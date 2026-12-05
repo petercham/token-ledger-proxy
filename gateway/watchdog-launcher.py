@@ -19,8 +19,10 @@ import socket
 import sys
 import time
 
-ROOT = r"C:\Work\LLM\token-ledger-proxy"
-PY = r"C:\Work\LLM\Strata\terminal\python\python.exe"
+# ROOT 从本文件位置派生（2026-12-06 包迁移 Projects 时修正）：
+# 不再硬编码绝对路径，任何克隆位置（本机/Linux/新机器）都成立。
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PY = sys.executable
 WD = os.path.join(ROOT, "gateway", "ledger_watchdog.py")
 LOG = os.path.join(ROOT, "logs", "ledger-watchdog.log")
 LOCK = 43176
