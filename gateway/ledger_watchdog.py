@@ -112,6 +112,15 @@ WAKE_POLL_S = 0.25               # how often the interruptible wait checks the f
 # Windows process-creation flags; on non-Windows platforms they stay 0.
 _DETACHED_PROCESS = 0x00000008
 _CREATE_NEW_PROCESS_GROUP = 0x00000200
+# 2026-12-06 console-title ruling: relaunches use CREATE_NEW_CONSOLE instead
+# of DETACHED_PROCESS. Under DETACHED the bat's `title` command runs on a
+# console-less cmd and is a no-op; the console only materializes later for the
+# service binary and shows its raw command line as window title (unidentifiable
+# windows). CREATE_NEW_CONSOLE gives the cmd its own console BEFORE the bat
+# runs, so the per-service `title` line applies and children inherit it.
+# stdout/stderr are still redirected to guard-*.log - the window is a titled
+# identity card, not the log surface.
+_CREATE_NEW_CONSOLE = 0x00000010
 
 
 def log(msg, path=None):
@@ -451,7 +460,7 @@ def launch_guarded(svc, log_fn):
         "close_fds": True,
     }
     if os.name == "nt":
-        popen_kwargs["creationflags"] = (_DETACHED_PROCESS
+        popen_kwargs["creationflags"] = (_CREATE_NEW_CONSOLE
                                          | _CREATE_NEW_PROCESS_GROUP)
     else:
         popen_kwargs["start_new_session"] = True
@@ -690,7 +699,7 @@ def launch_ledger(args, log_fn):
         "close_fds": True,
     }
     if os.name == "nt":
-        popen_kwargs["creationflags"] = _DETACHED_PROCESS | _CREATE_NEW_PROCESS_GROUP
+        popen_kwargs["creationflags"] = _CREATE_NEW_CONSOLE | _CREATE_NEW_PROCESS_GROUP
     else:
         popen_kwargs["start_new_session"] = True
     proc = subprocess.Popen(cmd, **popen_kwargs)
@@ -718,7 +727,7 @@ def launch_engine(cwd, cmd, log_fn):
         "close_fds": True,
     }
     if os.name == "nt":
-        popen_kwargs["creationflags"] = _DETACHED_PROCESS | _CREATE_NEW_PROCESS_GROUP
+        popen_kwargs["creationflags"] = _CREATE_NEW_CONSOLE | _CREATE_NEW_PROCESS_GROUP
     else:
         popen_kwargs["start_new_session"] = True
     proc = subprocess.Popen(cmd, **popen_kwargs)
