@@ -575,11 +575,28 @@ def guard_cycle(services, states, log_fn, cooldown, now, gens=None):
                        "is alive (loading); skip relaunch"
                        % (svc["name"], svc["port"], st["proc"].pid))
             continue
+        # ---- launch target must exist on disk (2026-12-05): while a package
+        #      directory is being renamed/deployed the path is simply absent.
+        #      That is a MISSING TARGET, not a crash: CreateProcess used to
+        #      raise NotADirectoryError (WinError 267) and print a traceback
+        #      every cycle. Now we say it once per 5 min and re-check later.
+        tgt = svc.get("cwd") or ""
+        if tgt and not os.path.isdir(tgt):
+            if _due(st, "tgt", now, 300):
+                log_fn("guard[%s]: launch target missing: %s "
+                       "(not relaunching until it appears)"
+                       % (svc["name"], tgt))
+            continue
         if st["last_launch"] is None or now - st["last_launch"] >= cd:
             log_fn("GUARD DOWN: %s:%d (%s) refused connection -> relaunch "
                    "via its launch script"
                    % (LEDGER_HOST, svc["port"], svc["name"]))
-            st["proc"] = launch_guarded(svc, log_fn)
+            try:
+                st["proc"] = launch_guarded(svc, log_fn)
+            except Exception as exc:
+                st["proc"] = None
+                log_fn("guard[%s]: relaunch failed: %s: %s"
+                       % (svc["name"], type(exc).__name__, exc))
             st["last_launch"] = now
             gens[svc["port"]] = gens.get(svc["port"], 0) + 1
         else:
