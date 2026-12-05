@@ -447,25 +447,22 @@ def launch_guarded(svc, log_fn):
     Same discipline as the proxy/engine guards: it is our child, its console
     output goes to guard-<name>.log, and nothing here can block the loop.
     """
-    safe = "".join(c if (c.isalnum() or c in "-_.") else "_"
-                   for c in svc["name"])
-    child_log = os.path.join(os.path.dirname(LOG_PATH) or ".",
-                             "guard-%s.log" % safe)
-    logf = open(child_log, "a", encoding="utf-8")
     popen_kwargs = {
         "cwd": svc["cwd"] or HERE,
         "stdin": subprocess.DEVNULL,
-        "stdout": logf,
-        "stderr": subprocess.STDOUT,
         "close_fds": True,
     }
     if os.name == "nt":
+        # CREATE_NEW_CONSOLE + redirected std handles makes cmd.exe die with
+        # "命令语法不正确" (verified 2026-12-06): the window IS the log
+        # surface now, so std goes to the new console, not to guard-*.log.
         popen_kwargs["creationflags"] = (_CREATE_NEW_CONSOLE
                                          | _CREATE_NEW_PROCESS_GROUP)
     else:
         popen_kwargs["start_new_session"] = True
+        popen_kwargs["stdout"] = subprocess.DEVNULL
+        popen_kwargs["stderr"] = subprocess.STDOUT
     proc = subprocess.Popen(svc["cmd"], **popen_kwargs)
-    logf.close()
     log_fn("guard[%s] relaunch issued: pid=%d svc=%r"
            % (svc["name"], proc.pid, svc["cmd"]))
     return proc
@@ -687,23 +684,25 @@ def launch_ledger(args, log_fn):
     # first. Destination: <log dir>/collector-proxy.log.
     child_log = os.path.join(os.path.dirname(log_path) or ".", CHILD_LOG_NAME)
     logf = open(child_log, "a", encoding="utf-8")
-    # Windows detaches via creation flags. On POSIX, start a NEW SESSION so the
-    # child leaves our process group: a SIGHUP from a closing terminal or a
-    # dropped SSH connection can no longer take the ledger down with the
-    # launcher. The parameter is POSIX-only, so it is never passed on Windows.
+    # Windows: CREATE_NEW_CONSOLE (no redirected handles - cmd dies with
+    # "命令语法不正确" when a new console is combined with redirected std
+    # handles, verified 2026-12-06). The titled console window is the log
+    # surface for the service. On POSIX, start a NEW SESSION so the child
+    # leaves our process group; std stays on the child log file there.
+    # The parameter is POSIX-only, so it is never passed on Windows.
     popen_kwargs = {
         "cwd": HERE,
         "stdin": subprocess.DEVNULL,
-        "stdout": logf,
-        "stderr": subprocess.STDOUT,
         "close_fds": True,
     }
     if os.name == "nt":
         popen_kwargs["creationflags"] = _CREATE_NEW_CONSOLE | _CREATE_NEW_PROCESS_GROUP
     else:
         popen_kwargs["start_new_session"] = True
+        popen_kwargs["stdout"] = logf
+        popen_kwargs["stderr"] = subprocess.STDOUT
     proc = subprocess.Popen(cmd, **popen_kwargs)
-    logf.close()   # the child kept its own handle; the parent must not leak one
+    logf.close()   # POSIX: the child kept its own handle; the parent must not leak one
     log_fn(f"relaunch issued: pid={proc.pid} cmd={cmd!r}")
     return proc
 
@@ -722,16 +721,16 @@ def launch_engine(cwd, cmd, log_fn):
     popen_kwargs = {
         "cwd": cwd or HERE,
         "stdin": subprocess.DEVNULL,
-        "stdout": logf,
-        "stderr": subprocess.STDOUT,
         "close_fds": True,
     }
     if os.name == "nt":
         popen_kwargs["creationflags"] = _CREATE_NEW_CONSOLE | _CREATE_NEW_PROCESS_GROUP
     else:
         popen_kwargs["start_new_session"] = True
+        popen_kwargs["stdout"] = logf
+        popen_kwargs["stderr"] = subprocess.STDOUT
     proc = subprocess.Popen(cmd, **popen_kwargs)
-    logf.close()   # the child kept its own handle; the parent must not leak one
+    logf.close()   # POSIX only handle; on Windows std went to the new console
     log_fn(f"engine relaunch issued: pid={proc.pid} cmd={cmd!r}")
     return proc
 
