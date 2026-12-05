@@ -1,7 +1,7 @@
 @echo off
 chcp 936
 cls
-title Token Ledger 总控看护
+title Token Ledger 总控看护（看门狗·关掉=停看护）
 cd /d C:\Work\LLM\token-ledger-proxy\gateway
 echo.
 echo   Token Ledger 总控看护

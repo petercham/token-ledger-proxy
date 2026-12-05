@@ -1,4 +1,6 @@
 @echo off
+chcp 936 >nul
+title Token Ledger 反代 8080（关掉=断服务）
 rem start-proxy.bat - human entry for the 8080 ledger proxy (rev17b).
 rem The watchdog relaunches the proxy through THIS script too, so one script
 rem defines one service everywhere (manual boot == watchdog boot).
