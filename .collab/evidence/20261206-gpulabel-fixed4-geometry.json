@@ -1,0 +1,46 @@
+{
+ "evidence": "INTK-0076 追加四更（用户 2026-12-06 20:3x：大字区域内单位小字字号跨卡不统一）真机取证（工程席 engineer-6，2026-12-06 20:3x，Playwright chromium＋curl 对拍换脑生效＝/monitor.js /monitor.css 响应体与本地文件 diff=0）",
+ "user_ruling_round4": "「现在看起来大字区域内的单位小字字号每张卡片没有统一！看起来你把速度卡、显卡卡的相关小字都缩小了？！」",
+ "pre_fix_survey_1920": {
+  "finding": "不统一精确形态＝显卡卡右列 -pv 单位 small 12px/margin-left 2px（GPUOVERFLOW gpu 作用域覆盖）vs 全部其余 small 14px/margin-left 4px（含显卡卡自身左列 -v 的 %）",
+  "rows": [
+   {"id": "gpu-14zvcij-v", "fs": "14px", "ml": "4px"},
+   {"id": "gpu-14zvcij-pv", "fs": "12px", "ml": "2px"},
+   {"id": "gpu-s4r5k8-v", "fs": "14px", "ml": "4px"},
+   {"id": "gpu-s4r5k8-pv", "fs": "12px", "ml": "2px"},
+   {"id": "card-pcie-v (x2)", "fs": "14px", "ml": "4px"},
+   {"id": "card-ram-v", "fs": "14px", "ml": "4px"},
+   {"id": "disk-1kwwtv-v", "fs": "14px", "ml": "4px"},
+   {"id": "net-1l5tu-v", "fs": "14px", "ml": "4px"}
+  ],
+  "speed_card_note": "速度卡在场时其 small 走共享 .st-metric__value small（14px/4px）——git 历史核查＝共享规则自 rev8 起逐字未动，速度卡路径未被实际改动；本轮不统一形态仅由 gpu 作用域覆盖造成。",
+  "shared_rule_history": "git log -L :st-metric__value small = 3912435 rev8 之后零改动"
+ },
+ "fix": "删除 `.metric-card[data-mx-section=\"gpu\"] .speed-prefill .st-metric__value small{font-size:var(--st-fs-xs);margin-left:2px}`（字号与 margin 均回归共享 14px/4px＝用户口径统一以共享为准）；gpu 族规则计数 5->4。",
+ "width_budget_measured_1920": {
+  "base_before_unify": {"card1_need": 227, "card2_need": 208, "avail": 256.7, "card1_pvScrollW": 117},
+  "after_unify": {"card1_need": 237, "card2_need": 218, "avail": 256.7, "card1_pvScrollW": 127, "margin_left": 19.7, "overflow": false},
+  "fallback_candidate_measured_not_needed": {"unified_plus_badge_pad5": {"card1_need": 235, "margin": 21.7}, "verdict": "徽章再收枝未触（统一后已有 19.7px 余量，区域外枝未穷尽无需启用）；small 差异化/小字通栏区/徽章落位零触"},
+  "gpufit_identity": "flex:0 0 auto（右列不可压缩）＋padding-right 4px 呼吸保持＝edgeMargin=4 恒等"
+ },
+ "post_fix_small_font_survey": {
+  "viewport_1920x1080": {"allSmallFs": "14px x9（含 gpu -pv 回归统一）", "allMarginLeft": "4px", "unique": ["14px"]},
+  "viewport_1400x900": {"allSmallFs": "14px x9", "allMarginLeft": "4px", "unique": ["14px"]}
+ },
+ "round3_criteria_still_green": {
+  "viewport_1400x900": {
+   "gpu-14zvcij": {"leftFs": "30.8px", "rightFs": "30.8px", "psSlotExists": false, "subW": 284, "speedValuesW": 284, "badgeInValueRow": true, "subHasBadge": false, "pvOverflowX": false, "leftOverflowX": false, "edgeMargin": 4},
+   "gpu-s4r5k8": {"leftFs": "30.8px", "rightFs": "30.8px", "psSlotExists": false, "subW": 284, "speedValuesW": 284, "badgeInValueRow": true, "subHasBadge": false, "pvOverflowX": false, "leftOverflowX": false, "edgeMargin": 4}
+  },
+  "viewport_1920x1080": {
+   "gpu-14zvcij": {"leftFs": "32px", "rightFs": "32px", "psSlotExists": false, "subW": 256.7, "speedValuesW": 256.7, "badgeInValueRow": true, "subHasBadge": false, "pvOverflowX": false, "leftOverflowX": false, "edgeMargin": 4},
+   "gpu-s4r5k8": {"leftFs": "32px", "rightFs": "32px", "psSlotExists": false, "subW": 256.7, "speedValuesW": 256.7, "badgeInValueRow": true, "subHasBadge": false, "pvOverflowX": false, "leftOverflowX": false, "edgeMargin": 4}
+  }
+ },
+ "screenshot_visual_check": "两视口目检＝显卡卡「/ 72 GB」「/ 24 GB」与其余卡 GB/MB/s/% 单位小字视觉一致；无溢出不重叠；徽章 MCDM/WDDM 仍内联左列大数字后；小字明细通栏一条。",
+ "evolution_chain": "三更收口＝20261206-gpulabel-fixed3-geometry.json；四更（单位统一）＝本件。",
+ "screenshots": [
+  ".collab/evidence/20261206-gpulabel-fixed4-1400.png",
+  ".collab/evidence/20261206-gpulabel-fixed4-1920.png"
+ ]
+}
