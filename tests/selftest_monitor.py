@@ -234,6 +234,9 @@ def load_module():
 
 def main():
     m = load_module()
+    # INTK-0079：monitor_ext.py 源体（静态锁面对拍用，沿例 open 读 bytes）
+    with open(os.path.join(HERE, "monitor", "monitor_ext.py"), "rb") as _f:
+        PY_SRC = _f.read()
 
     # ---- 1. parser: keys, values, 18 columns ----
     rows = m.parse_gpu_csv(CSV_T0)
@@ -384,9 +387,31 @@ def main():
         "missing samples push 0 so idle cards keep a flat resident line",
         js is not None
         and b"const series = gpus.map((g, i) => {" in js[0]
-        and b"color: SERIES_COLORS[i % SERIES_COLORS.length], values: hist.pcie[uid] || []" in js[0]
+        and b"const hv = bh && Array.isArray(bh[uid]) ? bh[uid] : (hist.pcie[uid] || []);" in js[0]
+        and b"return { uid, color: SERIES_COLORS[i % SERIES_COLORS.length], values: hv };" in js[0]
         and b"const series = leadUid" not in js[0]                # lead-only chart forbidden
         and b'ln.setAttribute("stroke", leadColor)' not in js[0])  # per-tick single-line repaint forbidden
+    # INTK-0079（用户 2026-12-07 戳破波形与显卡工作周期对不上；根修＝历史下沉后端）：
+    # 静态锁＝js 数据源选择两分支在场＋旧「每 ext 拍无条件 push」唯一路径不在场；
+    # py 面＝Sampler 缓冲/发布键 verbatim。行为锁（拷贝隔离＋三键发布）在第九段。
+    rec("GPU/PCIe waveform history lives in the backend ring buffers (INTK-0079): "
+        "js reads ext.gpu_hist/pcie_hist first and only falls back to local push; "
+        "the old unconditional per-ext-tick push paths are gone; "
+        "Sampler appends once per GPU tick and publishes gpu_hist/pcie_hist/gpu_hist_step",
+        js is not None
+        and b"const bh = (data.gpu_hist || {})[uid];" in js[0]     # renderGpus source pick
+        and b": push(hist.gpus[uid] || (hist.gpus[uid] = []), g.util), 100);" in js[0]  # fallback only
+        and b"const bh = (ext && ext.pcie_hist) || null;" in js[0]  # renderPcie source pick
+        and b"if (!bh) {" in js[0]                                  # local push only as fallback
+        and b'drawSpark($(id + "-sp"), push(hist.gpus[uid]' not in js[0]  # old unguarded per-tick push forbidden
+        and js[0].count(b"push(hist.pcie[uid]") == 1                 # pcie push survives only inside the !bh fallback
+        and PY_SRC is not None
+        and b"GPU_HIST_LEN = 180" in PY_SRC
+        and b"self._gpu_hist = {}" in PY_SRC and b"self._pcie_hist = {}" in PY_SRC
+        and b'out["gpu_hist"] = {uid: list(dq) for uid, dq in self._gpu_hist.items()}' in PY_SRC
+        and b'out["pcie_hist"] = {uid: list(dq) for uid, dq in self._pcie_hist.items()}' in PY_SRC
+        and b'out["gpu_hist_step"] = GPU_INTERVAL' in PY_SRC
+        and b"for buf, key in ((self._gpu_hist, \"util\"), (self._pcie_hist, \"pcie_rx_mb\")):" in PY_SRC)
     rec("PCIe standalone legend area removed (no legend rows in js, no legend:true "
         "opt passed, legend container stays empty)",
         js is not None and b"mx-legend__row" not in js[0] and b"legend: true" not in js[0]
@@ -1481,6 +1506,52 @@ try {
         and s2["gpus"][0]["uuid"] == "GPU-iso",
         "same-list=%s row-content-drift=%s" % (
             s1["gpus"] is s2["gpus"], s1["gpus"] != s1_rows))
+
+    # INTK-0079 行为锁：GPU 拍唯一 append 点＝每读数一次入缓冲（非每 ext 拍双推）；
+    # 三新键发布＝gpu_hist/pcie_hist/gpu_hist_step；发布＝新 list 拷贝（deque 不外泄）。
+    _gs, _ts = m.gpu_sample, m.gpu_txrx_sample
+    try:
+        _n = [0]
+
+        def _fake_gpu():
+            _n[0] += 1
+            return [{"uuid": "GPU-hist", "index": 0, "name": "T", "util": 10.0 * _n[0],
+                     "mem_used_mib": 1, "mem_total_mib": 2}]
+
+        def _fake_txrx():
+            return {0: (5.0 * _n[0], 1.0)}
+
+        m.gpu_sample, m.gpu_txrx_sample = _fake_gpu, _fake_txrx
+        m.SAMPLER._gpus, m.SAMPLER._txrx = [], {}
+        m.SAMPLER._gpu_hist, m.SAMPLER._pcie_hist = {}, {}
+        m.SAMPLER._gpu_at = 0.0                     # force the GPU tick branch
+        m.SAMPLER._sample()
+        h1 = m.SAMPLER.snapshot()
+        m.SAMPLER._gpu_at = 0.0
+        m.SAMPLER._sample()
+        h2 = m.SAMPLER.snapshot()
+        rec("INTK-0079 gpu_hist/pcie_hist: one append per GPU tick (2 ticks -> len 2), "
+            "gpu_hist_step published, snapshots are fresh list copies",
+            h1["gpu_hist"] == {"GPU-hist": [10.0]}
+            and h2["gpu_hist"] == {"GPU-hist": [10.0, 20.0]}
+            and h2["pcie_hist"] == {"GPU-hist": [5.0, 10.0]}
+            and h1["gpu_hist_step"] == m.GPU_INTERVAL == 2.0
+            and m.GPU_HIST_LEN == 180
+            and h1["gpu_hist"] is not h2["gpu_hist"]
+            and h1["gpu_hist"]["GPU-hist"] == [10.0],   # published copy never mutates
+            "h1=%s h2=%s step=%s" % (h1.get("gpu_hist"), h2.get("gpu_hist"),
+                                      h1.get("gpu_hist_step")))
+        # 消失卡历史随拍清退（新枚举不含该 uuid）
+        m.gpu_sample = lambda: []
+        m.gpu_txrx_sample = lambda: {}
+        m.SAMPLER._gpu_at = 0.0
+        m.SAMPLER._sample()
+        h3 = m.SAMPLER.snapshot()
+        rec("INTK-0079 stale uuid history pruned with the GPU tick",
+            h3["gpu_hist"] == {} and h3["pcie_hist"] == {},
+            "gpu_hist=%s pcie_hist=%s" % (h3.get("gpu_hist"), h3.get("pcie_hist")))
+    finally:
+        m.gpu_sample, m.gpu_txrx_sample = _gs, _ts
 
     srv.shutdown()
 
