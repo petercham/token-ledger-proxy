@@ -1,0 +1,48 @@
+{
+ "evidence": "INTK-0076 五更（用户 2026-12-06：「MCDM 和 WDDM 的字号和之前也不一样了吧」＝三更徽章收字枝的 font-size:10px 侵入未授权面）真机取证（工程席 engineer-6，2026-12-06 20:4x，Playwright chromium＋换脑生效＝GET /monitor.css 与本地 diff=0、js diff=0）",
+ "fix": "三更收字规则 `.metric-card[data-mx-section=\"gpu\"] .speed-values .st-metric__value .st-badge{padding:0 6px;font-size:10px;gap:3px}` 改写＝删除 font-size:10px 与 gap:3px 两个文字尺寸相关覆盖（字号/点距回归共享 12px/6px），只保留 padding:0 6px（收窄不动文字尺寸＝授权枝）；selftest 新增五更反锁（`font-size:10px;gap:3px` 字面不在场）。",
+ "width_budget_measured_1920_round5": {
+  "context": "四更 small 已统一 14px 后重算（右列 pvScrollW 127 固定），探针注入法实测各候选 need=左列 scrollW＋列 gap＋右列 scrollW vs 内容区 avail",
+  "candidates": {
+   "badge_all_params_restored (padding 0 10/gap 6/字号 12＝删规则)": {"card1_need": 255, "card2_need": 237, "avail": 256.7, "margin": 1.7, "verdict": "成立但贴边 1.7px＝弃"},
+   "branch1_pad8_gap6_font12": {"card1_need": 244, "card2_need": 225, "margin": 12.7, "verdict": "枝①候选"},
+   "branch1_pad6_gap6_font12 (选定)": {"card1_need": 240, "card2_need": 221, "margin": 16.7, "verdict": "选定＝padding 单枝最小收量达标（三更 pad 值保持、字号/点距复原）"},
+   "branch1_pad4_gap3": {"card1_need": 233, "margin": 23.7, "verdict": "无需再收＝弃"},
+   "branch2_gapx6_only": {"card1_need": 235, "margin": 21.7, "verdict": "枝②未触（枝①已达标，不动已锁 gap 8）"},
+   "branch3_pad6_gap6_plus_gapx6": {"card1_need": 235, "margin": 21.7, "verdict": "合用枝未触"}
+  },
+  "chosen_note": "枝序①单枝收口：padding 10→6（文字尺寸零动）＝need 240 ≤ 256.7 余 16.7px；四更前（small 12px 时代）同参数 need 会更小，本轮账＝四更统一后重算口径"
+ },
+ "badge_font_survey": {
+  "pre_fix_state_note": "三更态＝gpu 徽章 computed font-size 10px（规则 verbatim 在册三更件＋selftest 旧锁），盘卡 NVME SSD 徽章＝共享 12px＝跨卡不统一形态（用户戳破点）",
+  "post_1920x1080": [
+   {"id": "gpu-14zvcij-v (MCDM)", "fontSize": "12px", "padding": "0 6px"},
+   {"id": "gpu-s4r5k8-v (WDDM)", "fontSize": "12px", "padding": "0 6px"},
+   {"id": "disk-1kwwtv-v (NVME SSD)", "fontSize": "12px", "padding": "0 10px"}
+  ],
+  "post_1400x900": [
+   {"id": "gpu-14zvcij-v", "fontSize": "12px"},
+   {"id": "gpu-s4r5k8-v", "fontSize": "12px"},
+   {"id": "disk-1kwwtv-v", "fontSize": "12px"}
+  ],
+  "unique": ["12px"],
+  "note": "字号跨卡统一＝12px（含盘卡徽章）；padding 差异（gpu 6 vs disk 10）＝用户授权枝①的直接结果（只许动 padding/gap），文字尺寸零差。"
+ },
+ "small_font_survey_kept": {"unique_1920": ["14px"], "unique_1400": ["14px"], "count": "9 smalls 两视口同"},
+ "round3_criteria_still_green": {
+  "viewport_1920x1080": {
+   "gpu-14zvcij": {"leftFs": "32px", "rightFs": "32px", "psSlotExists": false, "subW": 256.7, "speedValuesW": 256.7, "badgeInValueRow": true, "subHasBadge": false, "pvOverflowX": false, "leftOverflowX": false, "leftOffW": 112, "leftScrollW": 112, "edgeMargin": 4},
+   "gpu-s4r5k8": {"leftFs": "32px", "rightFs": "32px", "psSlotExists": false, "subW": 256.7, "speedValuesW": 256.7, "badgeInValueRow": true, "subHasBadge": false, "pvOverflowX": false, "leftOverflowX": false, "leftOffW": 114, "leftScrollW": 114, "edgeMargin": 4}
+  },
+  "viewport_1400x900": {
+   "gpu-14zvcij": {"leftFs": "30.8px", "rightFs": "30.8px", "psSlotExists": false, "subW": 284, "speedValuesW": 284, "badgeInValueRow": true, "subHasBadge": false, "pvOverflowX": false, "leftOverflowX": false, "leftOffW": 111, "leftScrollW": 111, "edgeMargin": 4},
+   "gpu-s4r5k8": {"leftFs": "30.8px", "rightFs": "30.8px", "psSlotExists": false, "subW": 284, "speedValuesW": 284, "badgeInValueRow": true, "subHasBadge": false, "pvOverflowX": false, "leftOverflowX": false, "leftOffW": 113, "leftScrollW": 113, "edgeMargin": 4}
+  }
+ },
+ "screenshot_visual_check": "1920 目检＝MCDM/WDDM 徽章文字与 NVME SSD 徽章及单位小字视觉一致（无小一号观感）、徽章不挤右值、无溢出破版；1400 同内容态余量更大（内容区 284>256.7）。",
+ "evolution_chain": "四更收口＝20261206-gpulabel-fixed4-geometry.json；五更（徽章字号复原）＝本件。",
+ "screenshots": [
+  ".collab/evidence/20261206-gpulabel-fixed5-1400.png",
+  ".collab/evidence/20261206-gpulabel-fixed5-1920.png"
+ ]
+}
