@@ -544,11 +544,22 @@ def main():
     rec("gpu right column overflow fix: gpu-scoped font ladder + compact unit (css)",
         css is not None
         and _gpu_r1 in css[0] and _gpu_r2 in css[0] and _gpu_r3 in css[0]
-        and css[0].count(b'data-mx-section="gpu"]') == 3,
+        and css[0].count(b'data-mx-section="gpu"]') == 5,  # 3 -> 5: OPS-1206-GPUFIT 追加两条同族规则（A-5 沿例同步）
         "r1=%s r2=%s r3=%s mxcount=%s" % (
             css is not None and _gpu_r1 in css[0],
             css is not None and _gpu_r2 in css[0],
             css is not None and _gpu_r3 in css[0],
+            css[0].count(b'data-mx-section="gpu"]') if css else "-"))
+    # ---- OPS-1206-GPUFIT S-2: gpu right-column fit (incompressible + breathing) locks ----
+    _fit_r1 = b'.metric-card[data-mx-section="gpu"] .speed-prefill{flex:0 0 auto}'
+    _fit_r2 = b'.metric-card[data-mx-section="gpu"] .speed-prefill .st-metric__value{padding-right:var(--st-s-1)}'
+    rec("gpu right column fit: incompressible right column (flex 0 0 auto) + 4px edge breathing (css)",
+        css is not None
+        and _fit_r1 in css[0] and _fit_r2 in css[0]
+        and css[0].count(b'data-mx-section="gpu"]') == 5,
+        "fit_r1=%s fit_r2=%s mxcount=%s" % (
+            css is not None and _fit_r1 in css[0],
+            css is not None and _fit_r2 in css[0],
             css[0].count(b'data-mx-section="gpu"]') if css else "-"))
     # ---- 7b. node smoke: eval the whole IIFE against a DOM stub. Any
     # undefined identifier (the SPEED_DECODE-class incident: undefined consts

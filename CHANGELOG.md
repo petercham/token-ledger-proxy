@@ -1,4 +1,7 @@
 ﻿# 版本改动登记（CHANGELOG）
+## gpu-fit (2026-12-06) · INTK-0075（直修·不出票·DEC-HOST-20261206-GPUFIT-DIRECTFIX）
+- 一句话摘要：二修 /monitor 显卡卡右列溢出——前票字号阶梯真机坐实生效（右列 22px）但溢出照旧，根因＝`.speed-values > div{min-width:0}` 允许右列被压到 nowrap 内容固宽（真机 93px）之下（真机容器仅 46px）；修法＝css 两条显卡卡专属规则（`[data-mx-section="gpu"]`：右列 `flex:0 0 auto` 不可压缩固宽＋右列值 `padding-right:var(--st-s-1)` 4px 贴边呼吸量），前票三条保留不覆盖；js 零触碰（monitor.js 整件 diff＝0）、契约零变（monitor_ext.py diff＝0、`GATEWAY_VERSION` 不 bump＝不占 rev 号）、速度/CPU 等卡选择器不匹配零影响。宽度预算改真机真数（取证 json 1400x900：内容区 284／右列固宽 93／左列可用 179）。selftest_monitor 73→74（新增 css 规则锁一枚＋GPUOVERFLOW 计数锁 3→5 同步一枚＝A-5 沿例）；真机两视口（1400x900／1920x1080）截图＋DOM 几何读数取证＝③-9 必交物入机械闸；四套回归不回归（proxy 47 / gateway_status 18 / registry 6 / daily_report 15）。
+
 ## port-preflight (2026-12-06) · OPS-1206-PORTPREFLIGHT
 - 一句话摘要：selftest_proxy 起测前端口占用预检（`port_free` connect 探针 UP_PORT/PX_PORT，占用即 `occupant_report` 报占用 PID／命令行＋快速失败退出码 2＝本轮零子进程零 temp 不留新孤儿）＋子进程树登记自清（`CHILD_PROCS` 两处 Popen 登记＋finally 全量 `taskkill /T /F` 树级终止）＋假占用拦截锁两枚（`__main__` 前置闸门＝本进程 bind 18080 假占→子进程跑 main 必拦退出码 2＋标记＋快耗 <15s；主套静态账锁一枚）；`--reap-orphans` 特征定向自清默认关（只杀命令行含 selftest 特征且 PID≠自身者）。网关零改动、契约零变、既有用例语义零动（`GATEWAY_VERSION` 不 bump＝不占 rev 号）。selftest_proxy 46→47（主套新 rec 1 枚；闸门 1 枚为退出码级不入 RESULT 账）；四套回归不回归（monitor 73 / gateway_status 18 / registry 6 / daily_report 15）。
 

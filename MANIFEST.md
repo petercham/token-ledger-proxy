@@ -594,6 +594,15 @@ selftest：watchdog 31/0、proxy 45/45、monitor 57/57、daily_report 15/15（20
 
 契约面：`gateway/**`、`monitor/**`、其余四测试套、config 两件 diff＝0；/ext.json、/gateway/status、/health、/v1/* 键面零触；生产端口 8080/8787 零触碰不变；`GATEWAY_VERSION` 不 bump（rev17k 不动）。回归读数：proxy ≥47/47（＋闸门＋假占用独立复跑拦截成立）、monitor 73/73、gateway_status 18/18、registry 6/6、daily_report 15/15；跑毕 netstat 18080/18787 LISTENING 计数＝0。已知边界（票 A-5 如实申明）：父体被外部击杀时 finally 不跑的孤儿＝由下一轮预检拦截＋`--reap-orphans` 定向自清兜恢复面，不由 finally 自身兜。
 
+### 2.38 INTK-0075 直修：监视页显卡卡右列溢出二次修复（2026-12-06 · 直修·不出票·不走签字链 · 纯 css · 不占 rev 号 · 网关代码零改动）
+
+| 文件 | 改动 | 为什么 |
+|---|---|---|
+| `monitor/monitor.css` | 追加注释块＋两条显卡卡专属规则（插入位＝GPUOVERFLOW 三条 :184 之后）：`.metric-card[data-mx-section="gpu"] .speed-prefill{flex:0 0 auto}`（右列不可压缩固宽）／`.metric-card[data-mx-section="gpu"] .speed-prefill .st-metric__value{padding-right:var(--st-s-1)}`（右列值 4px 贴边呼吸量）；前票三条 :182-184 保留不覆盖（A-4 覆盖记裁义务兑现）；既有规则零改写（:119 nowrap 锚、:122 共享 small、:172 grid minmax 280、:174-176 共享 flex、:177 共享 clamp 逐字未动）；不引入新类名、不引入 `white-space:normal`/折行/省略号/裁剪 | 人类输入 INTK-0075（前票修不彻底二次回流）：「60.8 / 72 G…」「0.5 / 24 GE…」单位段仍被卡片右缘裁切（用户原话「你管这个叫修好了？不自己截屏检查一下的吗？」）。根因真机几何坐实（`.collab/evidence/20261206-gpufit-dom-geometry.json`）＝flex `min-width:0` 把右列压至 46px＜nowrap 内容固宽 93px，`<small>` 伸到 x=332..376 超卡框右缘 350 约 26px；非字号（前票阶梯真机确认生效）。机制裁＝flex 覆盖（A-1，grid 化共享规则违「:174-176 零改写」禁动面波及邻卡）；呼吸量＝padding 构造恒等式（A-2，`small.right ≤ 内容区右缘−4` 与内容宽/视口档位无关）；预算换真数（A-3，前票 E-估算已被真机证伪） |
+| `tests/selftest_monitor.py` | 73→74：新增 css 规则锁一枚 `gpu right column fit: incompressible right column (flex 0 0 auto) + 4px edge breathing (css)`——对 `/monitor.css` 响应体两条规则 verbatim bytes 断言＋`data-mx-section="gpu"]` 计数＝5；既有断言同步一枚＝GPUOVERFLOW rec 计数锁 `==3`→`==5`（A-5 沿例：计数锁随同族规则追加同步改数），该 rec 其余断言与详情串零改动；其余既有断言零改动（GPUSPLIT 三锁、node `_GPUSPLIT_SMOKE`、css served 锁、对齐锚锁全部保持） | 判据主体·机械可验收（票 ③-3/③-4） |
+
+契约面：`monitor/monitor.js` 整件 diff＝0（js 零触碰硬门＝③-2；判定必须动 js 结构才修得好＝停工回报主理，不自行扩面）；`gateway/**`、`monitor/monitor_ext.py`、`monitor/ext.js`、`monitor/monitor.html`、`monitor/monitor-sprite.svg` diff＝0；/ext.json、/gateway/status、/v1/capabilities、/health、/ports、/metrics、/slots 键面与形态零变；`GATEWAY_VERSION` 不 bump（rev17k 不动）。回归读数：monitor 74/74、proxy 47/47、gateway_status 18/18、registry 6/6、daily_report 15/15。真机取证（③-9 必交物·PRD A-1 直采）：1400x900 与 1920x1080 两视口全页截图＋逐卡 `getBoundingClientRect` 几何 JSON 落 `.collab/evidence/`（前缀 `20261206-gpufit-fixed-`），判据＝每张显卡卡 `small` 右缘 ≤ 内容区右缘−4px。已知边界（票 ④ 如实登记）：最窄格（内容区 240）左列可用 135px 预算内余量收窄；五位总显存读数（≥100 GB）或超长徽章贴边风险命中即另票。
+
 ## 三、如实登记：代码分叉
 
 这套脚本与 5090 工具包里的 `skill-token-ledger/scripts/collector_proxy.py`（母本，260 行）**不是同一份文件**：
