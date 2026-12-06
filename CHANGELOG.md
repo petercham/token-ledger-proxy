@@ -1,4 +1,8 @@
 ﻿# 版本改动登记（CHANGELOG）
+## monitor-cadence (2026-12-06) · OPS-1206-MONFE
+- 一句话摘要：取数分频（/ext.json 1s·/metrics+/slots 2.5s 时戳门控单循环）＋标签页隐藏 10s 空拍降频（visibilitychange 门控·回前台即时缩回全速）＋状态行如实性（硬件/闸新鲜度秒差＋在岗反代版本一次性拉 /v1/capabilities）＋闸「自本页打开」会话差分曲线＋snapshot 发布逐行拷贝竞态一行修（monitor_ext.py 仅两行：gate_at＋竞态）。
+- /ext.json 仅新增可选键 `gate_at`（gate 推送时刻；gate 段缺席时一并缺席）；/gateway/status envelope 五字段＋ports 行闭集、/v1/capabilities、/health、/ports、/metrics、/slots 透传形态零触碰，NAS 消费面零改动；`GATEWAY_VERSION` 不 bump（rev17k 不动）。selftest_monitor 57→67（S-7 七项＋静态锁、harness 三模式在场、gate 缺席不含 gate_at 三项辅登记）；五套回归不回归（proxy 46/gateway_status 18/registry 6/daily_report 15/watchdog 35）。
+
 ## (2026-11-23) · OPS-1123-ROOTLAYOUT-T1 仓根分层迁移
 - 仓根收敛白名单九件（H-8 裁①：`start-proxy.bat` 留根入列），代码与数据下沉 `gateway/` `monitor/` `reporting/` `data-defs/` 五区（17 条 git mv 全 rename 在册）＋全部引用链随动；`docs/STRUCTURE.md`＋`.workbuddy/swb-anchor` 建档收口。
 - **GATEWAY_VERSION 零 bump（rev17k 不动＝无功能变更）**；六套自测套数不变（proxy 46 / watchdog 31 / monitor 57 / daily_report 15 / registry 6 / gateway_status 18）。明细见 MANIFEST 2.32 节。

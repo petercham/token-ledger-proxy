@@ -556,13 +556,16 @@ class Sampler(threading.Thread):
                 g.setdefault("pcie_tx_mb", None)
             if "pcie_txrx_supported" not in out:
                 out["pcie_txrx_supported"] = bool(getattr(self, "_txrx", None))
-        out["gpus"] = self._gpus
+        # OPS-1206-MONFE S-6（P-8）：发布时逐行拷贝——后拍 setdefault 只写私有
+        # _gpus，绝不回写已发布对象（兑现「handler 只读缓存快照」设计声明）。
+        out["gpus"] = [dict(g) for g in self._gpus]
         out["gpu_query_fields"] = GPU_FIELDS
         # gate 段（rev10）：proxy 侧 push 过且仍新鲜（30s 内）才出；否则字段整体缺席
         g = get_gate()
         if g is not None and now - g.get("_at", 0) <= 30:
             out["gate"] = {k: g[k] for k in ("inflight", "queued", "limit",
                                              "waited_total", "beat_total") if k in g}
+            out["gate_at"] = g.get("_at")   # OPS-1206-MONFE S-3：顶层可选键＝推送时刻
         with self.lock:
             self.data = out
 

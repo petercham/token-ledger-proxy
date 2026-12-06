@@ -129,6 +129,8 @@ global.document = {
   addEventListener: () => {},
   documentElement: { dataset: {}, setAttribute() {}, getAttribute() { return null; } },
   matchMedia: () => ({ matches: false, addEventListener: () => {} }),
+  // OPS-1206-MONFE S-7：主循环加了可见性门控，桩缺省＝可见态，防既有断言被门控误伤
+  visibilityState: "visible",
 };
 global.localStorage = {
   _m: {},
@@ -139,6 +141,12 @@ global.localStorage = {
 global.window = global;
 global.matchMedia = () => ({ matches: false, addEventListener: () => {} });
 global.AbortController = class { constructor() { this.signal = {}; } abort() {} };
+
+// OPS-1206-MONFE S-2：分频靠 Date.now() 时戳门控；桩把时钟虚拟化，
+// 每次 setTimeout(fn, ms) 推进 ms，模拟 1s 主循环节拍下的真实流逝。
+const realNow = Date.now;
+let vnow = realNow();
+Date.now = () => vnow;
 
 let metricsCalls = 0;
 global.fetch = async (url, opts) => {
@@ -159,6 +167,11 @@ global.fetch = async (url, opts) => {
       }),
     };
   }
+  if (String(url).includes("/v1/capabilities")) {
+    return { ok: true, status: 200,
+      json: async () => ({ ok: true, gateway: { kind: "llm-ledger-proxy", version: "rev-smoke" },
+                           capacity: { admission_gate: { enabled: true, max_concurrency: 2 } } }) };
+  }
   return {
     ok: true, status: 200,
     json: async () => ({
@@ -178,8 +191,12 @@ global.fetch = async (url, opts) => {
 };
 
 const realSetTimeout = setTimeout;
-global.__budget = 6;
+// OPS-1206-MONFE S-2：分频后一次 /metrics 成功需要更多拍（时戳门控每 2.5s 放行），
+// budget 6 不够跑到第二次 200 分支；扩到 12（节拍结构不变）。
+// 虚拟时钟只在主循环挂拍（1000/10000ms）推进；fetch 的 2500/3500ms 超时桩不推进。
+global.__budget = 12;
 global.setTimeout = (fn, ms) => {
+  if (ms === 1000 || ms === 10000) vnow += ms;
   if (global.__budget-- <= 0) return 0;
   try { fn(); } catch (e) { console.error("SMOKE FAIL (tick):", (e && e.stack) || e); process.exit(1); }
   return 0;
@@ -571,9 +588,13 @@ function makeEl(id) {
       this._html += html;
       const re = /id="([^"]+)"/g; let m;
       const sec = /data-mx-section="([^"]+)"/.exec(html);
+      let firstId = true;
       while ((m = re.exec(html))) {
         if (!document.getElementById(m[1])) registerIds(m[1]);
-        if (sec) {
+        // 真实 DOM：网格 children 只含外层卡片（-v/-s/-sp 是孙节点），
+        // pruneSection 因此只可能收外层卡。
+        if (sec && firstId) {
+          firstId = false;
           const child = document.getElementById(m[1]);
           if (child && !this.children.includes(child)) {
             child.dataset = child.dataset || {};
@@ -610,12 +631,19 @@ global.document = {
   addEventListener: () => {},
   documentElement: { dataset: {}, setAttribute() {}, getAttribute() { return null; } },
   matchMedia: () => ({ matches: false, addEventListener: () => {} }),
+  // OPS-1206-MONFE S-7：既有桩缺省＝可见态，防可见性门控误伤既有断言
+  visibilityState: "visible",
 };
 global.localStorage = { _m: {}, getItem(k) { return k in this._m ? this._m[k] : null; },
   setItem(k, v) { this._m[k] = String(v); }, removeItem(k) { delete this._m[k]; } };
 global.window = global;
 global.matchMedia = () => ({ matches: false, addEventListener: () => {} });
 global.AbortController = class { constructor() { this.signal = {}; } abort() {} };
+
+// OPS-1206-MONFE S-2：分频靠 Date.now 时戳门控；桩把每次 setTimeout 视为时间流逝
+// （≥TICK_ENGINE_MS），保持既有桩"每拍都拉 /metrics 与 /slots"的覆盖面。
+let vnow = Date.now();
+Date.now = () => vnow;
 
 // __gate is swapped between explicit ticks: absent -> queued=2 -> queued=0
 global.__gate = undefined;
@@ -642,9 +670,11 @@ global.fetch = async (url, opts) => {
   return { ok: true, status: 200, json: async () => ext };
 };
 
-// stub setTimeout: capture the scheduled tick, do NOT auto-chain (explicit drive)
+// stub setTimeout: capture the scheduled tick, do NOT auto-chain (explicit drive).
+// OPS-1206-MONFE S-2：显式驱动的每拍间隔虚拟推进 ≥TICK_ENGINE_MS（2.6s），
+// 保持既有桩"每拍都拉 /metrics 与 /slots"的覆盖面语义。
 const realSetTimeout = setTimeout;
-global.setTimeout = (fn) => { global.__tick = fn; return 0; };
+global.setTimeout = (fn) => { vnow += 2600; global.__tick = fn; return 0; };
 
 const gateCard = () => els["card-gate"] && !els["card-gate"]._removed;
 
@@ -737,6 +767,314 @@ try {
     else:
         rec("gate-card behaviour smoke skipped (node not installed)", True)
 
+    # ---- 7d. OPS-1206-MONFE S-7: cadence / freshness / one-shot capabilities /
+    # gate session diff curve. Static locks first (no node needed), behaviour
+    # via one extra harness in three modes (full / caps404 / capsdisabled).
+    rec("cadence constants and visibility gate present, old single-cadence gone",
+        js is not None
+        and b"const TICK_EXT_MS = 1000;" in js[0]
+        and b"const TICK_ENGINE_MS = 2500;" in js[0]
+        and b"const TICK_HIDDEN_MS = 10000;" in js[0]
+        and b"document.visibilityState" in js[0]
+        and b'"visibilitychange"' in js[0]
+        # S-1 施工纪律：旧 TICK_MS 单节拍行不保留（分频后 /metrics 不再每秒拉）
+        and b"setTimeout(tick, TICK_MS)" not in js[0])
+
+    _CAD_MODES = ("full", "caps404", "capsdisabled")
+    if _node:
+        _CADENCE_SMOKE = r"""
+"use strict";
+const fs = require("fs");
+const src = fs.readFileSync(process.argv[2], "utf-8");
+const mode = process.argv[3] || "full";
+const els = {};
+function registerIds(id) { els[id] = makeEl(id); return els[id]; }
+function makeEl(id) {
+  const _s = new Set();
+  const el = {
+    id, hidden: false, _html: "", textContent: "", className: "",
+    dataset: {}, children: [], style: {}, _removed: false,
+    classList: {
+      toggle(c, force) {
+        if (force === true) _s.add(c);
+        else if (force === false) _s.delete(c);
+        else if (_s.has(c)) _s.delete(c); else _s.add(c);
+      },
+      add(c) { _s.add(c); }, remove(c) { _s.delete(c); },
+      contains(c) { return _s.has(c); },
+    },
+    set innerHTML(v) { this._html = String(v); },
+    get innerHTML() { return this._html; },
+    querySelector(sel) { return makeEl(id + sel); },
+    querySelectorAll(sel) { return [makeEl(id + sel + "0"), makeEl(id + sel + "1")]; },
+    setAttribute() {}, getAttribute() { return null; },
+    insertAdjacentHTML(pos, html) {
+      this._html += html;
+      const re = /id="([^"]+)"/g; let m;
+      const sec = /data-mx-section="([^"]+)"/.exec(html);
+      let firstId = true;
+      while ((m = re.exec(html))) {
+        if (!document.getElementById(m[1])) registerIds(m[1]);
+        // 真实 DOM 里网格容器的 children 只含外层卡片（-v/-s/-sp 是孙节点）；
+        // 桩照此只把首个 id（外层卡）登记进 children，避免 pruneSection 误伤子节点。
+        if (sec && firstId) {
+          firstId = false;
+          const child = document.getElementById(m[1]);
+          if (child && !this.children.includes(child)) {
+            child.dataset = child.dataset || {};
+            child.dataset.mxSection = sec[1];
+            child.remove = () => {
+              child._removed = true;
+              const i = this.children.indexOf(child);
+              if (i >= 0) this.children.splice(i, 1);
+            };
+            this.children.push(child);
+          }
+        }
+      }
+    },
+    remove() { this._removed = true; },
+  };
+  return el;
+}
+const IDS = ["api-key", "apikey-note", "apikey-row", "apikey-row-inner",
+  "cc-bars", "cc-card", "cc-facts", "cc-mem-bar", "cc-mem-text", "cc-note",
+  "cc-slots-bar", "cc-slots-text", "cc-sum", "ctx-fill", "ctx-pct", "ctx-sub",
+  "metrics", "mx-status", "ram-bar", "ram-progress", "ram-text", "req-all",
+  "req-body", "req-totals", "req-wrap", "slots-bar", "slots-text",
+  "state-badges", "state-bar", "state-detail", "state-gate",
+  "state-label", "state-progress",
+  "temp-bar", "temp-text", "theme-btn", "theme-icon"];
+for (const id of IDS) els[id] = makeEl(id);
+
+global.__visHandler = null;
+global.document = {
+  readyState: "complete",
+  visibilityState: "visible",           // S-7 桩缺省＝可见态（既有断言不被门控误伤）
+  getElementById: (id) => (els[id] && !els[id]._removed) ? els[id] : null,
+  querySelector: () => null,
+  querySelectorAll: () => [],
+  addEventListener: (type, fn) => { if (type === "visibilitychange") global.__visHandler = fn; },
+  documentElement: { dataset: {}, setAttribute() {}, getAttribute() { return null; } },
+  matchMedia: () => ({ matches: false, addEventListener: () => {} }),
+};
+global.localStorage = { _m: {}, getItem(k) { return k in this._m ? this._m[k] : null; },
+  setItem(k, v) { this._m[k] = String(v); }, removeItem(k) { delete this._m[k]; } };
+global.window = global;
+global.matchMedia = () => ({ matches: false, addEventListener: () => {} });
+global.AbortController = class { constructor() { this.signal = {}; } abort() {} };
+
+// 分频门控靠 Date.now：只有主循环挂拍（1000/10000ms）推进虚拟时钟；
+// fetch 的 2500/3500ms 超时桩不推进、不驱动。
+let vnow = Date.now();
+Date.now = () => vnow;
+const realSetTimeout = setTimeout;
+global.__tick = null;
+global.__lastArmMs = -1;
+global.setTimeout = (fn, ms) => {
+  if (ms === 1000 || ms === 10000) { vnow += ms; global.__lastArmMs = ms; global.__tick = fn; }
+  return 0;
+};
+global.clearTimeout = () => {};
+
+const calls = { ext: 0, metrics: 0, slots: 0, caps: 0 };
+global.__gate = undefined;
+global.fetch = async (url, opts) => {
+  url = String(url);
+  if (url.includes("/v1/capabilities")) {
+    calls.caps += 1;
+    if (mode === "caps404") return { ok: false, status: 404, json: async () => null };
+    return { ok: true, status: 200, json: async () => ({
+      ok: true, object: "gateway.capabilities",
+      gateway: { kind: "llm-ledger-proxy", version: "rev-test" },
+      capacity: { admission_gate: { enabled: mode !== "capsdisabled", max_concurrency: mode === "capsdisabled" ? null : 7 } },
+    }) };
+  }
+  if (url.includes("/slots")) { calls.slots += 1; return { ok: false, status: 404, json: async () => null }; }
+  if (url.includes("/metrics")) {
+    calls.metrics += 1;
+    return { ok: true, status: 200, json: async () => ({
+      engine: { state: "idle", expert_slots: 2, expert_cache_mib: 512, max_context: 131072 },
+      live: { state: "idle", prompt_tokens: 0, max_context: 131072 },
+      hardware: {}, hardware_static: {}, history: {}, requests: [], requests_kept: 0,
+      totals: {}, conversation_cache: { enabled: false } }) };
+  }
+  calls.ext += 1;
+  const ext = {
+    ok: true, ts: vnow / 1000, gpus: [], pcie_txrx_supported: false,
+    ram: { used: 8e9, total: 32e9 }, swap: { used: 0, total: 0 },
+    disks: [], net: [],
+  };
+  if (global.__gate !== undefined) {
+    ext.gate = global.__gate;
+    ext.gate_at = vnow / 1000 - 3;      // fixture：推送于 3s 前 → 「闸 3s」
+  }
+  return { ok: true, status: 200, json: async () => ext };
+};
+
+const curveText = () => {
+  const v = els["card-gate-curve-v"], s = els["card-gate-curve-s"];
+  return (v ? v.innerHTML : "") + "|" + (s ? s.textContent : "");
+};
+const statusLine = () => (els["mx-status"] && els["mx-status"].textContent) || "";
+const gateLine = () => (els["state-gate"] && els["state-gate"].textContent) || "";
+const drive = async () => { await global.__tick(); };
+
+try {
+  (0, eval)(src);                  // tick #1 立即开跑（readyState=complete）
+  process.on("uncaughtException", (e) => { console.error("CADENCE SMOKE FAIL (async):", (e && e.stack) || e); process.exit(1); });
+  process.on("unhandledRejection", (e) => { console.error("CADENCE SMOKE FAIL (rejection):", (e && e.stack) || e); process.exit(1); });
+  const settle = () => new Promise((res) => realSetTimeout(res, 80));
+  (async () => {
+    await settle();                                   // tick #1 完成
+    console.log("CAD GATE0 %s", JSON.stringify(gateLine()));   // gate 缺席期闸文案（S-3 两文案判点）
+    for (let i = 0; i < 7; i++) await drive();        // 再驱动 7 拍（共 8 拍可见）
+    console.log("CAD ENGINE ext=%d met=%d slots=%d caps=%d", calls.ext, calls.metrics, calls.slots, calls.caps);
+
+    // S-1 行为锁：hidden 拍零 fetch；回可见经 visibilitychange 即时缩回 1s 节拍
+    const before = calls.ext + calls.metrics + calls.slots;
+    document.visibilityState = "hidden";
+    await drive();                                    // 空拍：不发任何 fetch
+    const hiddenDelta = (calls.ext + calls.metrics + calls.slots) - before;
+    const hiddenArm = global.__lastArmMs;
+    document.visibilityState = "visible";
+    if (global.__visHandler) global.__visHandler();   // 事件即时重置节奏
+    const visArm = global.__lastArmMs;
+    await drive();                                    // 恢复拍
+    const visDelta = (calls.ext + calls.metrics + calls.slots) - before - hiddenDelta;
+    console.log("CAD VIS handler=%d hiddenDelta=%d hiddenArm=%d visArm=%d visDelta=%d",
+      global.__visHandler ? 1 : 0, hiddenDelta, hiddenArm, visArm, visDelta);
+
+    // S-5 差分曲线：beat_total 3 → 7（+4）→ 缺席一拍（冻结）→ 10（+3）→ 回落 2（重建）
+    global.__gate = { inflight: 1, queued: 2, limit: 7, waited_total: 1500, beat_total: 3 };
+    await drive();
+    global.__gate = { inflight: 1, queued: 1, limit: 7, waited_total: 2500, beat_total: 7 };
+    await drive();
+    console.log("CAD CURVE1 %s", JSON.stringify(curveText()));
+    global.__gate = undefined;
+    await drive();                                    // gate 缺席拍：冻结不差分
+    console.log("CAD CURVE2 %s", JSON.stringify(curveText()));
+    global.__gate = { inflight: 1, queued: 1, limit: 7, waited_total: 3500, beat_total: 10 };
+    await drive();                                    // Y-2：缺席拍后跳升，冻结实现才给 7
+    console.log("CAD CURVE3 %s", JSON.stringify(curveText()));
+    global.__gate = { inflight: 0, queued: 0, limit: 7, waited_total: 200, beat_total: 2 };
+    await drive();                                    // 进程重启样回落：缓冲清零重建
+    console.log("CAD CURVE4 %s", JSON.stringify(curveText()));
+    console.log("CAD STATUS %s", JSON.stringify(statusLine()));
+    console.log("CAD GATELINE %s", JSON.stringify(gateLine()));
+    console.log("CADENCE SMOKE DONE");
+    process.exit(0);
+  })().catch((e) => { console.error("CADENCE SMOKE FAIL:", (e && e.stack) || e); process.exit(1); });
+} catch (e) {
+  console.error("CADENCE SMOKE FAIL:", (e && e.stack) || e);
+  process.exit(1);
+}
+"""
+        _cadOut = {}
+        for _mode in _CAD_MODES:
+            with _tf.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as _t:
+                _t.write(_CADENCE_SMOKE)
+                _cp = _t.name
+            try:
+                _cr = _sp.run([_node, _cp, os.path.join(HERE, "monitor", "monitor.js"), _mode],
+                              capture_output=True, text=True, timeout=30)
+                _cadOut[_mode] = _cr.stdout or ""
+                if _cr.returncode != 0 or "CADENCE SMOKE DONE" not in (_cr.stdout or ""):
+                    _cadOut[_mode] += "\nSTDERR:" + (_cr.stderr or "")[-400:]
+            finally:
+                try:
+                    os.unlink(_cp)
+                except OSError:
+                    pass
+
+        def _cadline(out, tag):
+            for ln in out.splitlines():
+                if ln.startswith(tag):
+                    return ln[len(tag):].strip()
+            return ""
+
+        def _cadjson(out, tag):
+            raw = _cadline(out, tag)
+            try:
+                return json.loads(raw)
+            except Exception:
+                return raw
+
+        _full = _cadOut.get("full", "")
+        _m404 = _cadOut.get("caps404", "")
+        _moff = _cadOut.get("capsdisabled", "")
+
+        # 断言 1：cadence-visibilitychange gated
+        _vis = _cadline(_full, "CAD VIS")
+        import re as _re2
+        _vm = dict(_re2.findall(r"(\w+)=(-?\d+)", _vis))
+        rec("cadence-visibilitychange gated",
+            _vm.get("handler") == "1" and _vm.get("hiddenDelta") == "0"
+            and _vm.get("hiddenArm") == "10000" and _vm.get("visArm") == "1000"
+            and int(_vm.get("visDelta", "0")) > 0,
+            _vis or _full[-160:])
+
+        # 断言 2：cadence-engine sources downshifted（静态锁见上一条 rec；此处行为锁）
+        _eng = _cadline(_full, "CAD ENGINE")
+        _em = dict(_re2.findall(r"(\w+)=(\d+)", _eng))
+        _extN, _metN = int(_em.get("ext", "0")), int(_em.get("met", "0"))
+        rec("cadence-engine sources downshifted",
+            _extN >= 8 and _metN >= 1 and _metN * 2 <= _extN
+            and int(_em.get("slots", "0")) == _metN,
+            _eng or _full[-160:])
+
+        # 断言 3：freshness: status line carries source ages
+        _st = _cadjson(_full, "CAD STATUS")
+        _stS = _st if isinstance(_st, str) else json.dumps(_st, ensure_ascii=False)
+        rec("freshness: status line carries source ages",
+            "硬件 " in _stS and "s ·" in _stS and "闸 " in _stS,
+            "line=%r" % (_stS[:160],))
+
+        # 断言 4：gateway version from one-shot capabilities
+        _engF = dict(_re2.findall(r"(\w+)=(\d+)", _eng))
+        _st404 = _cadjson(_m404, "CAD STATUS")
+        _st404S = _st404 if isinstance(_st404, str) else json.dumps(_st404, ensure_ascii=False)
+        rec("gateway version from one-shot capabilities",
+            "反代 rev-test" in _stS and _engF.get("caps") == "1"
+            and "反代" not in _st404S,
+            "caps=%s full=%r 404=%r" % (_engF.get("caps"), _stS[:100], _st404S[:100]))
+
+        # 断言 5：gate diff curve (session scope)
+        _c1, _c2, _c3, _c4 = (_cadjson(_full, "CAD CURVE%d " % i) for i in (1, 2, 3, 4))
+        _cS = [x if isinstance(x, str) else json.dumps(x, ensure_ascii=False) for x in (_c1, _c2, _c3, _c4)]
+        def _beats(s):
+            _m2 = _re2.search(r"(\d+)<small>", s)
+            return _m2.group(1) if _m2 else "?"
+        # S-3 闸两文案（H-2 裁做）：读 gate 缺席期（tick#1）的 state-gate 行——
+        # caps 拿不到退「观测过期」；caps 报 enabled=false 显「未开启」
+        _g0f = _cadjson(_full, "CAD GATE0")
+        _g0fS = _g0f if isinstance(_g0f, str) else json.dumps(_g0f, ensure_ascii=False)
+        _g04 = _cadjson(_m404, "CAD GATE0")
+        _g04S = _g04 if isinstance(_g04, str) else json.dumps(_g04, ensure_ascii=False)
+        _g0o = _cadjson(_moff, "CAD GATE0")
+        _g0oS = _g0o if isinstance(_g0o, str) else json.dumps(_g0o, ensure_ascii=False)
+        rec("gate diff curve (session scope)",
+            _beats(_cS[0]) == "4" and _beats(_cS[1]) == "4"      # 3→7 差 4；缺席拍冻结
+            and _beats(_cS[2]) == "7"                            # Y-2：冻结实现缺席拍后跳升只 +3
+            and _beats(_cS[3]) == "0"                            # 回落重建不报负数
+            and all("自本页打开" in s for s in _cS)
+            and all("本日" not in s for s in _cS)
+            and "本日" not in (js[0].decode("utf-8", "replace") if js else "")
+            and "观测过期" in _g0fS and "观测过期" in _g04S and "未开启" in _g0oS,
+            "c=%r g0=%r/%r/%r" % (_cS, _g0fS[:60], _g04S[:60], _g0oS[:60]))
+
+        rec("cadence smoke harness ran all three modes (full/caps404/capsdisabled)",
+            all("CADENCE SMOKE DONE" in _cadOut.get(_mo, "") for _mo in _CAD_MODES),
+            "" if all("CADENCE SMOKE DONE" in _cadOut.get(_mo, "") for _mo in _CAD_MODES)
+            else _cadOut.get("full", "")[-200:])
+    else:
+        rec("cadence-visibilitychange gated", False, "node not installed — cadence asserts need node")
+        rec("cadence-engine sources downshifted", False, "node not installed")
+        rec("freshness: status line carries source ages", False, "node not installed")
+        rec("gateway version from one-shot capabilities", False, "node not installed")
+        rec("gate diff curve (session scope)", False, "node not installed")
+        rec("cadence smoke harness ran all three modes (full/caps404/capsdisabled)", False, "node not installed")
+
     rec("unknown path falls through to upstream", m.answer("/v1/models") is None)
     rec('"/" is NOT claimed (console belongs to upstream)', m.answer("/") is None)
 
@@ -827,6 +1165,58 @@ try {
     uuids2 = sorted(g["uuid"] for g in snap2["gpus"])
     rec("live snapshot index swap: uuid list unchanged",
         uuids2 == sorted(g["uuid"] for g in fake_gpus))
+
+    # ---- 9. OPS-1206-MONFE S-7 后两项：gate_at 经真实 push_gate -> _sample() ->
+    # /ext.json 路径（QA 黄项 Y-1：不以 fixture 直喂 SAMPLER.data 造 gate_at）；
+    # 以及 S-6 发布快照逐行拷贝隔离（竞态一行修）。_gpu_at=time.time() 强制走
+    # 非 GPU 拍分支，不触真 nvidia-smi。
+    with m._GATE_LOCK:
+        m._GATE_STATE = None
+    m.SAMPLER._gpu_at = time.time()
+    m.SAMPLER._sample()
+    keysA = set(m.SAMPLER.snapshot().keys())
+    m.push_gate({"inflight": 1, "queued": 2, "limit": 7,
+                 "waited_total": 1500, "beat_total": 3})
+    m.SAMPLER._gpu_at = time.time()
+    m.SAMPLER._sample()
+    r, body = get("/ext.json")
+    snapG = json.loads(body)
+    keysB = set(snapG.keys())
+    gate_keys = set(snapG.get("gate", {}).keys())
+    rec("ext.json optional key gate_at only",
+        keysA.issubset(keysB) and (keysB - keysA) == {"gate", "gate_at"}
+        and gate_keys == {"inflight", "queued", "limit", "waited_total", "beat_total"}
+        and isinstance(snapG.get("gate_at"), float)
+        and abs(snapG["gate_at"] - time.time()) < 30,
+        "A=%s B-A=%s gate=%s" % (len(keysA), sorted(keysB - keysA), sorted(gate_keys)))
+    with m._GATE_LOCK:
+        m._GATE_STATE = None               # 推送从未发生：gate 与 gate_at 一并缺席
+    m.SAMPLER._gpu_at = time.time()
+    m.SAMPLER._sample()
+    r, body = get("/ext.json")
+    snapN = json.loads(body)
+    rec("ext.json without a fresh push carries neither gate nor gate_at",
+        set(snapN.keys()) == keysA and "gate" not in snapN and "gate_at" not in snapN,
+        "extra=%s" % sorted(set(snapN.keys()) - keysA))
+
+    # P-8 published snapshot rows isolated（S-6 竞态一行修的行为锁）
+    m.SAMPLER._gpus = [{"uuid": "GPU-iso", "index": 0, "util": 1.0}]
+    m.SAMPLER._gpu_at = time.time()
+    m.SAMPLER._sample()
+    s1 = m.SAMPLER.snapshot()
+    s1_rows = json.loads(json.dumps(s1["gpus"]))
+    m.SAMPLER._gpu_at = time.time()
+    m.SAMPLER._sample()
+    m.SAMPLER._gpu_at = time.time()
+    m.SAMPLER._sample()
+    s2 = m.SAMPLER.snapshot()
+    rec("P-8 published snapshot rows isolated",
+        s1["gpus"] is not s2["gpus"]
+        and all(a is not b for a, b in zip(s1["gpus"], s2["gpus"]))
+        and s1["gpus"] == s1_rows
+        and s2["gpus"][0]["uuid"] == "GPU-iso",
+        "same-list=%s row-content-drift=%s" % (
+            s1["gpus"] is s2["gpus"], s1["gpus"] != s1_rows))
 
     srv.shutdown()
 

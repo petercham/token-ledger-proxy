@@ -550,6 +550,16 @@ selftest：watchdog 31/0、proxy 45/45、monitor 57/57、daily_report 15/15（20
 
 回归读数：六套套数锁＝proxy **46/46**、watchdog **RESULT: 31 passed, 0 failed**、monitor **57/57**、daily_report **15/15**、registry **6/6**、gateway_status **18/18**（迁移后不变＝断言零改机检）。`GATEWAY_VERSION` 零 bump。禁动面：两域 `config.json`、`benchmark-registry.json`/`api-price-table.csv` 内容、前端五件字节、在岗 8080/8787、启动夹实装 VBS、`D:\Strata-toolkit\**`。部署面同构迁移＋换载＝人工闸②（H-1/H-2）另呈。
 
+### 2.33 OPS-1206-MONFE：监视页取数节奏与如实性包（2026-12-06 · 维护票 · 不占 rev 号 · 网关代码零改动）
+
+| 文件 | 改动 | 为什么 |
+|---|---|---|
+| `monitor/monitor.js` | 取数分频（S-2：TICK_EXT_MS=1000 主循环节拍＋TICK_ENGINE_MS=2500 对 /metrics 与 /slots 时戳门控复用缓存，旧 TICK_MS 不保留）；可见性降频（S-1：TICK_HIDDEN_MS=10000 隐藏空拍不发 fetch，visibilitychange 回可见即时缩回全速）；状态行秒差（S-3：` · 硬件 Xs`／` · 闸 Ys`，gate 缺席不显闸秒差；lim「—」拆「未开启」vs「观测过期」两文案，capabilities 拿不到退观测过期）；反代版本（S-4：一次性拉 /v1/capabilities 取 gateway.version，失败整段省略不重试）；闸会话差分曲线（S-5：card-gate-curve 走 gate 区 prune 路径·豁免自身，口径＝本页会话，文案禁写「本日」，delta<0 进程重启重建） | P-1/P-4/P-5/P-9/P-6（产品件最小改法组） |
+| `monitor/monitor_ext.py` | 仅两行（A-7）：gate 新鲜分支追加 out["gate_at"] = g.get("_at")（顶层可选键，随 gate 段同生死）；snapshot 竞态修＝发布时 out["gpus"] = [dict(g) for g in self._gpus] 逐行拷贝，后拍 setdefault 只写私有对象（S-6·P-8） | 闸秒差数据面＋兑现「HTTP handler 只读缓存快照」设计声明 |
+| `tests/selftest_monitor.py` | 57→67：S-7 七项（cadence-visibilitychange gated／cadence-engine sources downshifted／freshness: status line carries source ages／gateway version from one-shot capabilities／gate diff curve (session scope)／ext.json optional key gate_at only（经 push_gate→_sample()→/ext.json 真实路径·QA Y-1）／P-8 published snapshot rows isolated）＋静态锁一项＋三模式 harness 在场一项＋gate 缺席不含 gate_at 辅断言一项（S-7 第六名第三判据独立成 rec）；两既有冒烟桩补 visibilityState:"visible" 缺省与虚拟时钟（防门控/分频误伤既有覆盖面） | 判据主体·机械可验收（票 ③-2） |
+
+契约面：/ext.json 必选键语义与形态零改，只新增顶层可选键 gate_at；gateway/ 全域与 monitor/ext.js、monitor.html、monitor.css diff＝0；GATEWAY_VERSION 不 bump。回归读数：monitor 67/67、proxy 46/46、gateway_status 18/18、registry 6/6、daily_report 15/15、watchdog 35 passed, 0 failed。
+
 ## 三、如实登记：代码分叉
 
 这套脚本与 5090 工具包里的 `skill-token-ledger/scripts/collector_proxy.py`（母本，260 行）**不是同一份文件**：

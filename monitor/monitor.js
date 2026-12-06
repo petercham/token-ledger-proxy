@@ -23,8 +23,10 @@
   if (window.__strataLedgerMonitor) return;
   window.__strataLedgerMonitor = true;
 
-  const HISTORY = 180;                 // 1s tick -> 3 minutes of waveform
-  const TICK_MS = 1000;
+  const HISTORY = 180;                 // waveform ring buffer（本地 push 拍：ext 1s，engine 2.5s）
+  const TICK_EXT_MS = 1000;            // 主循环节拍：/ext.json 每拍必拉（OPS-1206-MONFE S-2）
+  const TICK_ENGINE_MS = 2500;         // /metrics 与 /slots 共同下限间隔（引擎 GPU 段 2s 才出新值）
+  const TICK_HIDDEN_MS = 10000;        // 标签页隐藏：空拍节奏，不发 fetch、不动渲染（S-1·A-4）
   const SPRITE = "/monitor-sprite.svg";
   const GIB = 1024 ** 3;
   const hist = { ram: [], gpus: {}, disks: {}, diskW: {}, net: {}, netUp: {}, speed: [], prefill: [], cpu: [],
@@ -261,7 +263,14 @@
     // is_processing（bool）→ 退为"运行 n"不拆态。数据源 /slots 经网关透传。
     const gateEl = $("state-gate");
     if (gateEl) {
-      const lim = gate ? fmt(gate.limit) : "—";
+      // 闸态两文案（OPS-1206-MONFE S-3）：gate 段缺席分两样——一次性 capabilities
+      // 快照（S-4）报闸未开启才说「未开启」，否则「观测过期」；快照拿不到退观测过期
+      // （如实：不知晓不伪装）。
+      let lim;
+      if (gate) lim = fmt(gate.limit);
+      else if (capsSnap && capsSnap.capacity && capsSnap.capacity.admission_gate
+               && capsSnap.capacity.admission_gate.enabled === false) lim = "未开启";
+      else lim = "观测过期";
       let busySeg = "在跑 —";
       if (Array.isArray(slots) && slots.length) {
         const hasState = slots.some((s) => typeof s.state === "string");
@@ -526,9 +535,49 @@
   // ================= 网关排队闸：已并入顶部模型状态卡（2026-11-19 人类口径） =================
   // 独立「等待中」卡信息量过低，撤销。两条队列（网关闸 gate.queued / 引擎
   // live.queued）的计数与来源区分都在 renderState 的排队徽标＋标签行承载。
-  // 旧版在岗页缓存里的 card-gate 残留由下面 prune 清除。
+  // 旧版在岗页缓存里的 card-gate 残留由下面 prune 清除；OPS-1206-MONFE S-5
+  // 的会话差分曲线卡（card-gate-curve）走同一条 gate 区清理路径，仅豁免自己。
   function pruneStaleGateCard() {
-    pruneSection($("metrics"), "gate", new Set());
+    pruneSection($("metrics"), "gate", new Set(["card-gate-curve"]));
+  }
+
+  // ================= 闸差分曲线（OPS-1206-MONFE S-5·P-6 最小改法） =================
+  // 口径＝本页会话（A-6）：waited_total/beat_total 是进程累计量，前端相邻两拍
+  // 差分只能界定到本页打开。gate 段缺席→冻结不差分；差分<0＝进程重启累计量
+  // 归零→缓冲清零重建（不报负数）。波形＝每分钟差分和（HISTORY 长环形缓冲）。
+  let gatePrev = null;                 // 上一拍 gate 段累计量 {waited_total, beat_total}
+  const gateHist = [];                 // 每分钟 beat 差分和序列
+  let gateMinute = 0, gateMinuteBeat = 0;
+  let gateSessionWaitedMs = 0, gateSessionBeats = 0;
+  function renderGateCurve(gate) {
+    const host = $("metrics");
+    if (!host) return;
+    if (gate) {
+      const min = Math.floor(Date.now() / 60000);
+      if (gatePrev) {
+        const dw = (gate.waited_total || 0) - (gatePrev.waited_total || 0);
+        const db = (gate.beat_total || 0) - (gatePrev.beat_total || 0);
+        if (dw < 0 || db < 0) {
+          gateHist.length = 0;
+          gateMinute = min; gateMinuteBeat = 0;
+          gateSessionWaitedMs = 0; gateSessionBeats = 0;
+        } else {
+          gateSessionWaitedMs += dw; gateSessionBeats += db;
+          if (min > gateMinute) { push(gateHist, gateMinuteBeat); gateMinute = min; gateMinuteBeat = 0; }
+          gateMinuteBeat += db;
+        }
+      } else {
+        gateMinute = min;
+      }
+      gatePrev = { waited_total: gate.waited_total || 0, beat_total: gate.beat_total || 0 };
+    }
+    if (!gatePrev) return;             // 本页从未见过 gate 段：不建卡（闸从未开启的机器不留空曲线）
+    const id = "card-gate-curve";
+    ensure(host, id, cardHtml(id, "gate", "排队闸 · 等待", { icon: "activity", tone: "info" }));
+    const v = $(id + "-v");
+    if (v) v.innerHTML = `${fmt(gateSessionBeats)}<small>次</small>`;
+    setSub(id + "-s", `自本页打开 · 累计等待 ${fmt(gateSessionWaitedMs / 1000, 1)}s`);
+    drawSpark($(id + "-sp"), gateHist);
   }
 
   // ================= 每物理硬盘卡（/ext.json；读=绿 写=橙，波形双色） =================
@@ -771,15 +820,60 @@
       return await r.json();
     } finally { clearTimeout(timer); }
   }
+  async function fetchCapabilities() {
+    // OPS-1206-MONFE S-4（P-9）：页面打开时一次性拉既有本地路由 /v1/capabilities
+    // （无鉴权），取 gateway.version 与闸开关。失败/超时整段省略、不重试不上红。
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 2500);
+    try {
+      const r = await fetch("/v1/capabilities", { cache: "no-store", signal: controller.signal });
+      if (!r.ok) return null;
+      return await r.json();
+    } catch { return null; }
+    finally { clearTimeout(timer); }
+  }
+
+  // OPS-1206-MONFE S-4：一次性 capabilities 快照（版本＋闸开关文案共用，不周期刷新）
+  let capsSnap = null;
+  let capsVersionText = "";
+  fetchCapabilities().then((d) => {
+    if (d && d.gateway && d.gateway.version) capsVersionText = String(d.gateway.version);
+    capsSnap = d || null;
+  });
+
+  let lastEngineAt = 0;                // 上次拉 /metrics 与 /slots 的时刻（S-2 时戳门控）
+  let metCache = null, slotsCache = null;   // 复用上一拍的引擎侧缓存（跨拍只读）
+
+  // 单一循环节拍（A-2）：armLoop 是唯一挂点，先清旧拍再挂新拍，隐藏/可见切换
+  // 只换间隔不清链；visibilitychange 回可见时把隐藏的 10s 空拍即时缩回 1s 节奏
+  // （S-1：可见性事件即时重置节奏，A-4 接受 ≤10s 兜底语义）。
+  let loopTimer = 0, loopArmedMs = 0;
+  function armLoop(ms) {
+    loopArmedMs = ms;
+    clearTimeout(loopTimer);
+    loopTimer = setTimeout(tick, ms);
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState !== "hidden" && loopArmedMs === TICK_HIDDEN_MS) {
+      armLoop(TICK_EXT_MS);            // 回可见：立即恢复全速节拍（下一拍照常）
+    }
+  });
 
   async function tick() {
-    if (!$("metrics")) { setTimeout(tick, TICK_MS); return; }
-    let ext = null, met = null, slots = null, extErr = null, metErr = null, renderErr = null;
+    if (document.visibilityState === "hidden") {
+      // S-1 可见性门控：隐藏拍不发任何 fetch、不动渲染，只挂回循环（10s 空拍）
+      armLoop(TICK_HIDDEN_MS);
+      return;
+    }
+    if (!$("metrics")) { armLoop(TICK_EXT_MS); return; }
+    let ext = null, met = metCache, slots = slotsCache, extErr = null, metErr = null, renderErr = null;
+    const engineDue = !lastEngineAt || Date.now() - lastEngineAt >= TICK_ENGINE_MS;
     await Promise.all([
       fetchExt().then((d) => { ext = d; }, (e) => { extErr = e; }),
-      fetchMetrics().then((d) => { met = d; }, (e) => { metErr = e; }),
-      fetchSlots().then((d) => { slots = d; }),
+      engineDue ? fetchMetrics().then((d) => { met = d; }, (e) => { metErr = e; }) : Promise.resolve(),
+      engineDue ? fetchSlots().then((d) => { slots = d; }) : Promise.resolve(),
     ]);
+    if (engineDue) { lastEngineAt = Date.now(); metCache = met; slotsCache = slots; }
 
     // 卡片区顺序照旧融合视图：速度 → 每显卡 → PCIe → CPU → 系统内存 → 硬盘 → 网卡。
     // ensure() 在卡片第一次出现时按调用顺序插进网格，所以这里先渲染谁、谁就在前。
@@ -811,6 +905,7 @@
     if (ext) {
       renderRam(ext);
       pruneStaleGateCard();
+      renderGateCurve(ext.gate);       // OPS-1206-MONFE S-5：会话差分曲线（gate 缺席拍冻结）
       renderDisks(ext);
       renderNet(ext);
     }
@@ -833,11 +928,18 @@
       else if (metErr) { st.textContent = "引擎 /metrics 连不上（引擎没起或反代没转发）；硬件卡正常"; st.className = "bad"; }
       else {
         const g = ext && ext.gpus ? ext.gpus.length : 0;
-        st.textContent = `正常 · 显卡 ${g} 张 · 每秒刷新${met ? "" : "（仅硬件）"}`;
+        // 新鲜度秒差（OPS-1206-MONFE S-3）：硬件＝ext.ts 秒差；闸＝gate_at（推送时刻）
+        // 秒差，gate 段缺席时不显示。反代版本（S-4）＝一次性 capabilities 快照，
+        // 拉不到整段省略（版本缺席时如实缺席）。
+        let fresh = "";
+        if (ext && typeof ext.ts === "number") fresh += ` · 硬件 ${Math.max(0, Math.round(Date.now() / 1000 - ext.ts))}s`;
+        if (ext && typeof ext.gate_at === "number") fresh += ` · 闸 ${Math.max(0, Math.round(Date.now() / 1000 - ext.gate_at))}s`;
+        if (capsVersionText) fresh += ` · 反代 ${capsVersionText}`;
+        st.textContent = `正常 · 显卡 ${g} 张 · 每秒刷新${met ? "" : "（仅硬件）"}${fresh}`;
         st.className = "";
       }
     }
-    setTimeout(tick, TICK_MS);
+    setTimeout(tick, TICK_EXT_MS);
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", tick);
