@@ -418,7 +418,9 @@
     const gpus = (ext && ext.gpus) || [];
     const supported = ext ? ext.pcie_txrx_supported : null;
 
-    // 历史仍按 uuid 每卡分桶（身份契约不变），但图上只画“当前读速最快”的那一条。
+    // 历史仍按 uuid 每卡分桶（身份契约不变）；INTK-0078：图上同时画出全部卡
+    // 的线条（每卡一条、按枚举序取色，缺数由 push 补 0 = 平线常驻），
+    // 不随读数有无动态增删。
     gpus.forEach((g) => {
       const uid = g.uuid || "name:" + (g.name || "gpu" + g.index);
       push(hist.pcie[uid] || (hist.pcie[uid] = []), g.pcie_rx_mb);
@@ -434,7 +436,6 @@
       const rx = g.pcie_rx_mb || 0;
       if (!lead || rx > (lead.pcie_rx_mb || 0)) lead = g;
     }
-    const leadUid = lead ? (lead.uuid || "name:" + (lead.name || "gpu" + lead.index)) : null;
     const leadColor = lead ? SERIES_COLORS[Math.max(0, gpus.indexOf(lead)) % SERIES_COLORS.length]
       : SERIES_COLORS[0];
 
@@ -457,13 +458,16 @@
       else sub.innerHTML = `当前最高读速<br>${sw(leadColor)}${esc(String(lead.name || "").replace(/^NVIDIA\s+/i, ""))}`;
     }
 
-    // 单曲线：领先卡的历史波形（卡切换时曲线换色，历史仍各归各卡）
+    // 全插槽线条常驻：每张在页 GPU 各画一条历史波形，颜色按枚举序固定取
+    // SERIES_COLORS（与图例/领先色块同一取色式），卡数变化时 built 判据自动重建。
     const sp = $(id + "-sp");
-    const series = leadUid ? [{ uid: leadUid, color: leadColor, values: hist.pcie[leadUid] || [] }] : [];
+    const series = gpus.map((g, i) => {
+      const uid = g.uuid || "name:" + (g.name || "gpu" + g.index);
+      return { uid, color: SERIES_COLORS[i % SERIES_COLORS.length], values: hist.pcie[uid] || [] };
+    });
     const built = !!sp && sp.querySelectorAll(".mline").length === series.length;
     if (sp) sp.style.color = series.length ? series[0].color : "";
     drawMultiSpark(sp, series, built);
-    if (sp) { const ln = sp.querySelector(".mline"); if (ln) ln.setAttribute("stroke", leadColor); }
 
     // 图例区已并入小字第二行，卡片不再单独列图例
     const lg = $(id + "-lg");
