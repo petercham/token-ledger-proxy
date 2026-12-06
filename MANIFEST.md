@@ -568,6 +568,15 @@ selftest：watchdog 31/0、proxy 45/45、monitor 57/57、daily_report 15/15（20
 
 契约面：/ext.json 键面与形态零改（`monitor/monitor_ext.py` diff＝0）；`gateway/**`、`monitor/ext.js`、`monitor/monitor.html`、`monitor/monitor.css` diff＝0；`tests/selftest_monitor.py` 零文案断言锁该串，零改动（diff＝0）；`GATEWAY_VERSION` 不 bump（rev17k 不动）。回归读数：monitor 67/67、proxy 46/46、gateway_status 18/18、registry 6/6、daily_report 15/15。
 
+### 2.35 OPS-1206-GPUSPLIT：监视页显卡卡显存读数迁主数据行右列（2026-12-06 · 维护票·微档 · 不占 rev 号 · 网关代码零改动）
+
+| 文件 | 改动 | 为什么 |
+|---|---|---|
+| `monitor/monitor.js` | cardHtml 骨架（S-1）：双列条件参数化 `twoCol = o.speed \|\| o.splitValue`，右列 `-ps` 标签缺省经 `esc(o.splitLabel \|\| "")` 承载（`o.speed` 卡片默认文案「解码/预填充」经条件式逐字保留、`-sp2` 波形组条件仍仅 `o.speed`＝不产空组＝A-1 机制裁 (b)）；renderGpus（S-2）：ensure opts 增 `splitValue: true, splitLabel: "显存"` 两键＋`-v` 写入块后新增 `-pv` 写入单行（条件＋模板＋缺数降级 `\u2013` 三元合并单行＝A-4 计数纪律）＋删 parts 显存段两行（`X / Y GB` 离副行，首段变「显存利用率」）；左列 util%＋模式徽章、`-s`、`drawSpark`（波形 util 语义）、parts 其余段零触碰 | 人类输入 INTK-0045＋规格件 PRD-20261206-GPU-CARD-LAYOUT 案二（双列）：显存实时大数字＋单位小字右对齐，「和速度卡片的结构相似」 |
+| `tests/selftest_monitor.py` | 67→72：静态锁三枚（`gpu split-value skeleton (splitValue opts, no sp2)`／`gpu old mem segment in parts gone`／`gpu mem value rides pv slot`——grep -c 行计数语义沿票 A-4）＋node 行为锁两枚（`gpu card mem value rides main row (right-aligned)`：桩 mem_used_mib:100/mem_total_mib:24576 → `-pv` 含「0.1」「/ 24 GB」、`-v` 含 util＋MCDM、`-s` 不含显存段；缺数降级辅锁：mem_used_mib 缺席 → `-pv`＝`\u2013`）；既有断言零改动 | 判据主体·机械可验收（票 ③-2/③-3） |
+
+契约面：/ext.json 键面与形态零改（`monitor/monitor_ext.py` diff＝0）；`gateway/**`、`monitor/ext.js`、`monitor/monitor.html`、`monitor/monitor.css` diff＝0（零新建 CSS 类，`.speed-values`/`.speed-prefill`/`.st-metric__value` 全复用）；`GATEWAY_VERSION` 不 bump（rev17k 不动）。回归读数：monitor 72/72、proxy 46/46、gateway_status 18/18、registry 6/6、daily_report 15/15。
+
 ## 三、如实登记：代码分叉
 
 这套脚本与 5090 工具包里的 `skill-token-ledger/scripts/collector_proxy.py`（母本，260 行）**不是同一份文件**：

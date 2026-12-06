@@ -1,4 +1,7 @@
 ﻿# 版本改动登记（CHANGELOG）
+## gpu-card-layout (2026-12-06) · OPS-1206-GPUSPLIT
+- 一句话摘要：/monitor 显卡卡显存读数升主数据行右列（速度卡同款双列结构，cardHtml 新增 `splitValue` 机制·不产 `-sp2` 波形组），副行删「X / Y GB」显存段，缺数降级右列「–」；零 CSS、零契约、零 /ext.json 字段变化（`monitor_ext.py` diff＝0、网关代码零改动、`GATEWAY_VERSION` 不 bump＝不占 rev 号）。selftest_monitor 67→72（静态锁三枚＋node 行为锁两枚）；五套回归不回归（monitor 72 / proxy 46 / gateway_status 18 / registry 6 / daily_report 15）。
+
 ## monitor-label (2026-12-06) · OPS-1206-GPUDEDUP
 - 一句话摘要：/monitor 显卡卡副行显存量文案去「 显存」二字（「X / Y GB 显存」→「X / Y GB」），消与后段「显存利用率」的「显存 · 显存」连排重复；纯前端渲染层单行文案改，零契约变更（/ext.json 键面零触、网关代码零改动、`GATEWAY_VERSION` 不 bump＝不占 rev 号）。「显存利用率」段零变；五套回归不回归（monitor 67 / proxy 46 / gateway_status 18 / registry 6 / daily_report 15）。
 
