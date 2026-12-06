@@ -560,6 +560,14 @@ selftest：watchdog 31/0、proxy 45/45、monitor 57/57、daily_report 15/15（20
 
 契约面：/ext.json 必选键语义与形态零改，只新增顶层可选键 gate_at；gateway/ 全域与 monitor/ext.js、monitor.html、monitor.css diff＝0；GATEWAY_VERSION 不 bump。回归读数：monitor 67/67、proxy 46/46、gateway_status 18/18、registry 6/6、daily_report 15/15、watchdog 35 passed, 0 failed。
 
+### 2.34 OPS-1206-GPUDEDUP：监视页显卡行显存量文案去重（2026-12-06 · 维护票·微档 · 不占 rev 号 · 网关代码零改动）
+
+| 文件 | 改动 | 为什么 |
+|---|---|---|
+| `monitor/monitor.js` | 仅 :489 单行：显存量模板尾删「 显存」（一空格＋两汉字），`...toFixed(0)} GB 显存` → `...toFixed(0)} GB`；同文件「显存利用率」「编码」「解码」等其余 parts 段零触碰 | 人类输入 INTK-0036：副行「X / Y GB 显存 · 显存利用率 Z%」连排重复，对齐用户样张「61.5 / 72 GB · 显存利用率 64% · …」 |
+
+契约面：/ext.json 键面与形态零改（`monitor/monitor_ext.py` diff＝0）；`gateway/**`、`monitor/ext.js`、`monitor/monitor.html`、`monitor/monitor.css` diff＝0；`tests/selftest_monitor.py` 零文案断言锁该串，零改动（diff＝0）；`GATEWAY_VERSION` 不 bump（rev17k 不动）。回归读数：monitor 67/67、proxy 46/46、gateway_status 18/18、registry 6/6、daily_report 15/15。
+
 ## 三、如实登记：代码分叉
 
 这套脚本与 5090 工具包里的 `skill-token-ledger/scripts/collector_proxy.py`（母本，260 行）**不是同一份文件**：

@@ -1,4 +1,7 @@
 ﻿# 版本改动登记（CHANGELOG）
+## monitor-label (2026-12-06) · OPS-1206-GPUDEDUP
+- 一句话摘要：/monitor 显卡卡副行显存量文案去「 显存」二字（「X / Y GB 显存」→「X / Y GB」），消与后段「显存利用率」的「显存 · 显存」连排重复；纯前端渲染层单行文案改，零契约变更（/ext.json 键面零触、网关代码零改动、`GATEWAY_VERSION` 不 bump＝不占 rev 号）。「显存利用率」段零变；五套回归不回归（monitor 67 / proxy 46 / gateway_status 18 / registry 6 / daily_report 15）。
+
 ## monitor-cadence (2026-12-06) · OPS-1206-MONFE
 - 一句话摘要：取数分频（/ext.json 1s·/metrics+/slots 2.5s 时戳门控单循环）＋标签页隐藏 10s 空拍降频（visibilitychange 门控·回前台即时缩回全速）＋状态行如实性（硬件/闸新鲜度秒差＋在岗反代版本一次性拉 /v1/capabilities）＋闸「自本页打开」会话差分曲线＋snapshot 发布逐行拷贝竞态一行修（monitor_ext.py 仅两行：gate_at＋竞态）。
 - /ext.json 仅新增可选键 `gate_at`（gate 推送时刻；gate 段缺席时一并缺席）；/gateway/status envelope 五字段＋ports 行闭集、/v1/capabilities、/health、/ports、/metrics、/slots 透传形态零触碰，NAS 消费面零改动；`GATEWAY_VERSION` 不 bump（rev17k 不动）。selftest_monitor 57→67（S-7 七项＋静态锁、harness 三模式在场、gate 缺席不含 gate_at 三项辅登记）；五套回归不回归（proxy 46/gateway_status 18/registry 6/daily_report 15/watchdog 35）。
