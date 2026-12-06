@@ -1,0 +1,69 @@
+{
+ "evidence": "INTK-0075 追加直修（gpu-label followup）真机取证（工程席 engineer-6，2026-12-06 20:0x，Playwright chromium＋curl 对拍换脑生效＝/monitor.js /monitor.css 响应体与本地文件 diff=0）",
+ "criterion": "每张显卡卡：右列值 fontSize == 左列值 fontSize（同大数字档）；small.right <= .speed-values.right - 4；-ps 槽不含「显存」标签文本（空挂或模式徽章）；无 nowrap 溢出（scrollWidth<=offsetWidth）",
+ "served_asset_parity": {
+  "GET /monitor.js diff monitor/monitor.js": "0",
+  "GET /monitor.css diff monitor/monitor.css": "0"
+ },
+ "viewport_1400x900": {
+  "pre_fix": {
+   "gpu-14zvcij": { "leftFs": "30.8px", "rightFs": "22px", "psText": "显存", "svW": 284, "leftW": 179.3, "rightW": 96.7, "smallRight": 325, "svRight": 329 },
+   "gpu-s4r5k8": { "leftFs": "30.8px", "rightFs": "22px", "psText": "显存", "svW": 284, "leftW": 192.7, "rightW": 83.3, "smallRight": 667, "svRight": 671 }
+  },
+  "post_fix": {
+   "gpu-14zvcij": {
+    "leftFs": "30.8px", "rightFs": "30.8px",
+    "psText": "MCDM", "badgeInPs": true, "psHasMemLabel": false,
+    "pvOverflowX": false, "leftOverflowX": false,
+    "svW": 284, "svRight": 329, "pvW": 114.4,
+    "leftOffW": 162, "leftScrollW": 162,
+    "smallRight": 325, "edgeMargin": 4,
+    "badgeW": 76.3, "subH": 48.6, "psH": 32.4
+   },
+   "gpu-s4r5k8": {
+    "leftFs": "30.8px", "rightFs": "30.8px",
+    "psText": "WDDM", "badgeInPs": true, "psHasMemLabel": false,
+    "pvOverflowX": false, "leftOverflowX": false,
+    "svW": 284, "svRight": 671, "pvW": 95.7,
+    "leftOffW": 180, "leftScrollW": 180,
+    "smallRight": 667, "edgeMargin": 4,
+    "badgeW": 78.3, "subH": 48.6, "psH": 32.4
+   }
+  }
+ },
+ "viewport_1920x1080": {
+  "pre_fix": {
+   "gpu-14zvcij": { "leftFs": "32px", "rightFs": "22px", "psText": "显存", "svW": 256.7, "leftOffW": 152, "badgeInLeftNowrapW": 75, "rightW": 96.7, "smallRight": 297.7, "svRight": 301.7 },
+   "gpu-s4r5k8": { "leftFs": "32px", "rightFs": "22px", "psText": "显存", "svW": 256.7, "leftOffW": 165, "badgeInLeftNowrapW": 77, "rightW": 83.3, "smallRight": 612.3, "svRight": 616.3 }
+  },
+  "post_fix": {
+   "gpu-14zvcij": {
+    "leftFs": "32px", "rightFs": "32px",
+    "psText": "MCDM", "badgeInPs": true, "psHasMemLabel": false,
+    "pvOverflowX": false, "leftOverflowX": false,
+    "svW": 256.7, "svRight": 301.7, "pvW": 116.8,
+    "leftOffW": 132, "leftScrollW": 132,
+    "smallRight": 297.7, "edgeMargin": 4,
+    "badgeW": 76.3, "subH": 64.8, "psH": 32.4
+   },
+   "gpu-s4r5k8": {
+    "leftFs": "32px", "rightFs": "32px",
+    "psText": "WDDM", "badgeInPs": true, "psHasMemLabel": false,
+    "pvOverflowX": false, "leftOverflowX": false,
+    "svW": 256.7, "svRight": 616.3, "pvW": 97.4,
+    "leftOffW": 151, "leftScrollW": 151,
+    "smallRight": 612.3, "edgeMargin": 4,
+    "badgeW": 78.3, "subH": 48.6, "psH": 32.4
+   }
+  }
+ },
+ "width_budget_real_numbers": {
+  "note": "选型依据（真数非估算）：1920 四卡行内容区 256.7；徽章留在左列 nowrap 值 span＋右列升 2.2vw 满档 32px 的模拟实测＝右列固宽 116.8（含 4px 呼吸）、左列 nowrap 含徽章固宽 152（徽章 75-77）＝152+8+116.8=276.8 > 256.7，左列被 min-width:0 压到 131.8、nowrap 内容溢出（scrollW 139 > offW 132）＝徽章必须移出 nowrap 值 span（枝①成立）。移出后左列固宽 132/151（1920）、162/180（1400），两视口 offW==scrollW 无溢出。",
+  "viewport_1920": { "speedValuesW": 256.7, "rightColW_at_32px": 116.8, "gap": 8, "leftColW_badge_inside_nowrap": 152, "leftColW_badge_moved_out": 132 },
+  "viewport_1400": { "speedValuesW": 284, "rightColW_at_30.8px": 114.4, "gap": 8, "leftColW_badge_moved_out": 162 }
+ },
+ "screenshots": [
+  ".collab/evidence/20261206-gpulabel-fixed-1400.png",
+  ".collab/evidence/20261206-gpulabel-fixed-1920.png"
+ ]
+}
