@@ -1,0 +1,62 @@
+{
+ "evidence": "INTK-0075/0076 三更收口（用户 2026-12-06 20:1x 纠正令：徽章回大字行原位，小字通栏版式零动）真机取证（工程席 engineer-6，2026-12-06 20:2x，Playwright chromium＋curl 对拍换脑生效＝/monitor.js /monitor.css 响应体与本地文件 diff=0）",
+ "user_ruling_round3": "「MCDM 和 WDDM 为什么又给放下面去了？！就不能准确执行我的指令？非要把下面的小字从通栏改成双栏吗？我的需求从始至终没让动一点点小字区域的版式！」→ 二更把徽章挪挂通栏明细尾部＝把通栏变相改双栏＝违已裁边界；返工＝徽章回大字行内联原位（原始 GPUSPLIT 形制「94% ● MCDM」），小字区任何元素不得挂入；1920 宽度冲突在小字区之外解决。",
+ "criterion": "每张显卡卡：-ps 元素不存在且无内容；小字区＝通栏单元素（subW==svW 全宽、大字行之下唯一小字）；徽章内联大字行（badgeInValueRow=true 且 y 区间与大数字行重叠）；subHasBadge=false；左右 fontSize 相等；edgeMargin=4；逐卡 offW==scrollW 零溢出；截图目检徽章不与右值重叠、无破版。",
+ "width_conflict_resolution": {
+  "problem": "徽章原尺寸（padding 0 10px/12px/gap 6px）内联回 -v 后 1920 实测 need（左 scrollW＋gap 8＋右 scrollW）＝264 > 内容区 256.7＝溢出（探针实测 base）。",
+  "candidates_measured": {
+   "a_badge_pad8_fs11_gap4": {"need": 255, "avail": 256.7, "margin": 1.7, "verdict": "成立但贴边"},
+   "a_badge_pad6_fs10_gap3": {"need": 246, "avail": 256.7, "margin": 10.7, "verdict": "选定（侵入度最小档中的稳态：只动徽章自身 padding/字号/点距，位置与存在性零动）"},
+   "a_plus_b_gap6": {"need": 244, "avail": 256.7, "margin": 12.7, "verdict": "b（列距 8→6）叠加收益仅 2px，不动 GPUFIT/GPUOVERFLOW 已锁 gap 值，弃"},
+   "c_right30 / d_wrap": {"verdict": "c 违用户刚裁的字号对齐（慎用档未触）；d 换行形态跳变未触"}
+  },
+  "chosen": "css 一条 gpu 作用域徽章收字规则：.metric-card[data-mx-section=\"gpu\"] .speed-values .st-metric__value .st-badge{padding:0 6px;font-size:10px;gap:3px}（腾 ~18px）；其余卡徽章零影响；.metrics grid 全局列宽零触。"
+ },
+ "viewport_1920x1080": {
+  "ts": "2026-12-06T12:28:15.303Z",
+  "gpu-14zvcij": {
+   "leftFs": "32px", "rightFs": "32px",
+   "psSlotExists": false,
+   "subW": 256.7, "speedValuesW": 256.7, "subIsOnlyFullWidth": true,
+   "badgeInValueRow": true, "badgeYOverlapValueRow": true, "subHasBadge": false,
+   "pvOverflowX": false, "leftOverflowX": false,
+   "leftOffW": 102, "leftScrollW": 102,
+   "smallRight": 297.7, "svRight": 301.7, "edgeMargin": 4
+  },
+  "gpu-s4r5k8": {
+   "leftFs": "32px", "rightFs": "32px",
+   "psSlotExists": false,
+   "subW": 256.7, "speedValuesW": 256.7, "subIsOnlyFullWidth": true,
+   "badgeInValueRow": true, "badgeYOverlapValueRow": true, "subHasBadge": false,
+   "pvOverflowX": false, "leftOverflowX": false,
+   "leftOffW": 103, "leftScrollW": 103,
+   "smallRight": 612.3, "svRight": 616.3, "edgeMargin": 4
+  }
+ },
+ "viewport_1400x900": {
+  "ts": "2026-12-06T12:29:03.083Z",
+  "gpu-14zvcij": {
+   "leftFs": "30.8px", "rightFs": "30.8px",
+   "psSlotExists": false,
+   "subW": 284, "speedValuesW": 284,
+   "badgeInValueRow": true, "badgeYOverlapValueRow": true, "subHasBadge": false,
+   "pvOverflowX": false, "leftOverflowX": false,
+   "leftOffW": 101, "leftScrollW": 101,
+   "smallRight": 325, "svRight": 329, "edgeMargin": 4
+  },
+  "gpu-s4r5k8": {
+   "leftFs": "30.8px", "rightFs": "30.8px",
+   "psSlotExists": false,
+   "subW": 284, "speedValuesW": 284,
+   "badgeInValueRow": true, "badgeYOverlapValueRow": true, "subHasBadge": false,
+   "pvOverflowX": false, "leftOverflowX": false,
+   "leftOffW": 102, "leftScrollW": 102,
+   "smallRight": 667, "svRight": 671, "edgeMargin": 4
+  }
+ },
+ "evolution_chain": "pre（22px 钳制＋「显存」标签）→ 一更（撤钳制＋splitLabel 空挂＋徽章进 -ps）＝20261206-gpulabel-fixed-geometry.json；二更（splitSub:false 通栏＋徽章进通栏尾部）＝20261206-gpulabel-fixed2-geometry.json；三更收口（徽章回大字行内联原位＋css 徽章收字一条）＝本件。截图目检两视口＝徽章内联大数字后不重叠右值、小字通栏唯一、无破版。",
+ "screenshots": [
+  ".collab/evidence/20261206-gpulabel-fixed3-1400.png",
+  ".collab/evidence/20261206-gpulabel-fixed3-1920.png"
+ ]
+}
