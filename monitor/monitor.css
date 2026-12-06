@@ -183,11 +183,11 @@ html,body{margin:0;background:var(--st-bg);color:var(--st-ink);font-family:var(-
 /* OPS-1206-GPUOVERFLOW：显卡卡右列＝大数字＋「 / N GB」长单位，:177 的 2.2vw 是视口刻度非卡宽刻度，
    nowrap 下外溢卡框。当时修法＝右列降字号阶梯（22px 上限）＋缩单位＋收列间距；宽度预算见票 A-3（E-估算级）。
    INTK-0075 追加直修：22px 上限系估算级预算，真机被用户验收证伪（右列应与左列同为大数字档）＝该
-   font-size 钳制规则删除，右列回归 :177 共享 clamp(20px,2.2vw,32px) 阶梯；缩单位＋收列间距两条真机
-   有效（32px 档下右列固宽 116.8 含呼吸量）保留。溢出改由 GPUFIT 两条＋徽章挪出大数字行（js：挂
-   卡级通栏明细尾部；用户裁定 2026-12-06 二更＝显卡卡明细通栏不分列、右列无标签占位）兜住。 */
+   font-size 钳制规则删除，右列回归 :177 共享 clamp(20px,2.2vw,32px) 阶梯。四更（用户裁定
+   2026-12-06 20:3x＝大字区单位小字跨卡统一）＝本族 small 12px/margin 2px 缩单位覆盖同删，
+   显卡卡单位回归共享 .st-metric__value small（14px/margin 4）；收列间距一条保留。溢出由
+   GPUFIT 两条＋三更徽章收字一条兜住（统一后 1920 实测 need 237 ≤ 256.7，余 19.7px）。 */
 .metric-card[data-mx-section="gpu"] .speed-values{gap:var(--st-s-2)}
-.metric-card[data-mx-section="gpu"] .speed-prefill .st-metric__value small{font-size:var(--st-fs-xs);margin-left:2px}
 /* OPS-1206-GPUFIT：前票字号阶梯生效（真机右列 22px）但溢出照旧——根因＝:175 min-width:0
    允许右列被压到 nowrap 内容固宽（真机 93px）之下（真机容器仅 46px），nowrap 内容外溢压容器出卡框。
    修法＝仅对显卡卡右列不可压缩固宽（flex:0 0 auto），左列 min-width:0 保持退让（sub 本可换行）；

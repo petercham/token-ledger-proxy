@@ -542,20 +542,22 @@ def main():
             js is not None and _pv_tpl in js[0]))
     # ---- OPS-1206-GPUOVERFLOW S-2: gpu right-column overflow fix (css) locks ----
     # INTK-0075 追加直修沿例改锁：22px 字号钳制规则（估算级预算·真机被用户验收证伪）已从 css 删除，
-    # 该 rec 改为「两条保留＋钳制规则与其字面均不在场」断言；右列回归 :177 共享 2.2vw 阶梯由下方
-    # gpufit2 新锁断言。计数锁 5→4（gpu 族规则删一留四）。
+    # 该 rec 改为「gap 保留＋钳制规则与其字面均不在场」断言；右列回归 :177 共享 2.2vw 阶梯由下方
+    # 三更 directfix 锁断言。四更（用户裁定 2026-12-06 20:3x＝大字区单位小字跨卡统一）：
+    # small 12px/margin 2px 缩单位覆盖同删＝反转为「不在场」断言（含字面 not in）。计数 5->4。
     _gpu_r1 = b'.metric-card[data-mx-section="gpu"] .speed-values{gap:var(--st-s-2)}'
-    # 三更追加同族规则（徽章回大字行原位＝宽度冲突在区外收字解决）入计数：4->5
     _gpu_r2 = b'.metric-card[data-mx-section="gpu"] .speed-prefill .st-metric__value{font-size:clamp(var(--st-fs-lg),1.9vw,22px)}'
     _gpu_r3 = b'.metric-card[data-mx-section="gpu"] .speed-prefill .st-metric__value small{font-size:var(--st-fs-xs);margin-left:2px}'
-    rec("gpu right column overflow fix: compact unit + tight gap kept, 22px font clamp removed (css, INTK-0075 directfix)",
+    rec("gpu right column overflow fix: tight gap kept; 22px font clamp + 12px unit override removed "
+        "(css, INTK-0075/0076 directfix, unit unified to shared 14px)",
         css is not None
-        and _gpu_r1 in css[0] and _gpu_r3 in css[0]
+        and _gpu_r1 in css[0]
         and _gpu_r2 not in css[0] and b'1.9vw,22px' not in css[0]
-        and css[0].count(b'data-mx-section="gpu"]') == 5,  # 4 -> 5: INTK-0075 三更徽章收字规则一枚入列（沿例同步）
-        "r1=%s r3=%s r2gone=%s mxcount=%s" % (
+        and _gpu_r3 not in css[0]
+        and css[0].count(b'data-mx-section="gpu"]') == 4,  # 5 -> 4: INTK-0076 四更删 small 覆盖一枚（沿例同步）
+        "r1=%s r3gone=%s r2gone=%s mxcount=%s" % (
             css is not None and _gpu_r1 in css[0],
-            css is not None and _gpu_r3 in css[0],
+            css is not None and _gpu_r3 not in css[0],
             css is not None and _gpu_r2 not in css[0],
             css[0].count(b'data-mx-section="gpu"]') if css else "-"))
     # ---- OPS-1206-GPUFIT S-2: gpu right-column fit (incompressible + breathing) locks ----
@@ -564,7 +566,7 @@ def main():
     rec("gpu right column fit: incompressible right column (flex 0 0 auto) + 4px edge breathing (css)",
         css is not None
         and _fit_r1 in css[0] and _fit_r2 in css[0]
-        and css[0].count(b'data-mx-section="gpu"]') == 5,  # 4 -> 5: INTK-0075 三更徽章收字规则一枚入列（沿例同步）
+        and css[0].count(b'data-mx-section="gpu"]') == 4,  # 5 -> 4: INTK-0076 四更删 small 覆盖一枚（沿例同步）
         "fit_r1=%s fit_r2=%s mxcount=%s" % (
             css is not None and _fit_r1 in css[0],
             css is not None and _fit_r2 in css[0],
