@@ -7,9 +7,12 @@ the real proxy, never needs a GPU. Checks:
   * the 18-field nvidia-smi CSV parses into the right keys (uuid, mem_util,
     enc_util, dec_util and the 4 per-card PCIe link fields included)
   * `dmon -s t` tx/rx output parses per index (last full-window sample wins)
-  * the page renders ONE PCIe card showing only the LEAD line (big number =
+  * the page renders ONE PCIe card whose spark draws ALL in-page GPU lines
+    at once, one per card, resident regardless of readouts (INTK-0078:
+    "PCIe 卡应该同时把所有插槽的线条一起画出来，而不是读数显示谁才显示谁";
+    missing samples push 0 = flat line stays on the chart). Big number =
     the current-highest-read card's instant MB/s; two-line sub = fixed
-    "当前最高读速" + colour swatch + card name). The standalone legend area
+    "当前最高读速" + colour swatch + card name (unchanged). The standalone legend area
     is gone (no mx-legend__row, cardHtml never requests a legend, legend
     container stays empty). The card carries NO degradation-alarm machinery
     (rev4/rev5 rule: x8 is the normal steady state on this platform, never
@@ -367,7 +370,7 @@ def main():
         and b"app.css" not in page[0] and b"components.css" not in page[0])
     rec("js reads the official localStorage key for the engine key",
         js is not None and b"strata.apikey" in js[0] and b"/metrics" in js[0])
-    rec("js draws ONE PCIe card, lead-line only (rev5): big number = lead card's "
+    rec("js draws ONE PCIe card (rev5): big number = lead card's "
         "instant MB/s, sub = 当前最高读速 + colour swatch + card name",
         js is not None and b"drawMultiSpark" in js[0] and b"SERIES_COLORS" in js[0]
         and b"pcie_rx_mb" in js[0]
@@ -375,6 +378,15 @@ def main():
         and "当前最高读速".encode() in js[0]                                  # sub line 1 fixed text
         and "sub.innerHTML = `当前最高读速<br>${sw(leadColor)}".encode("utf-8") in js[0]  # sub line 2 = swatch + name
         and b"mx-badge--danger" not in js[0] and b"degraded" not in js[0])
+    rec("PCIe spark draws ALL in-page GPU lines, resident (INTK-0078): "
+        "series = gpus.map per card (one line each, SERIES_COLORS by enum "
+        "order), the lead-only series and the single-line stroke repaint are gone; "
+        "missing samples push 0 so idle cards keep a flat resident line",
+        js is not None
+        and b"const series = gpus.map((g, i) => {" in js[0]
+        and b"color: SERIES_COLORS[i % SERIES_COLORS.length], values: hist.pcie[uid] || []" in js[0]
+        and b"const series = leadUid" not in js[0]                # lead-only chart forbidden
+        and b'ln.setAttribute("stroke", leadColor)' not in js[0])  # per-tick single-line repaint forbidden
     rec("PCIe standalone legend area removed (no legend rows in js, no legend:true "
         "opt passed, legend container stays empty)",
         js is not None and b"mx-legend__row" not in js[0] and b"legend: true" not in js[0]
