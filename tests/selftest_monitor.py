@@ -516,7 +516,8 @@ def main():
     _pv_tpl = ('${(g.mem_used_mib / 1024).toFixed(1)}<small> / ${(g.mem_total_mib / 1024).toFixed(0)} GB</small>').encode("utf-8")
     rec("gpu split-value skeleton (splitValue opts, no sp2)",
         js is not None
-        and ('splitValue: true, splitLabel: "\u663e\u5b58"').encode("utf-8") in js[0]
+        # INTK-0075 追加直修：splitLabel 「显存」→ ""（右列标签冗余，-ps 槽空挂保留骨架、改挂模式徽章）
+        and ('splitValue: true, splitLabel: ""').encode("utf-8") in js[0]
         and b"o.speed || o.splitValue" in js[0]
         # -sp2 波形组条件仍仅 o.speed（splitValue 不产 sp2），sp2 行计数钉死 =3（改前对拍值）
         and b'(o.speed ? `<g id="${id}-sp2"' in js[0]
@@ -538,17 +539,21 @@ def main():
             sum(1 for _ln in js[0].splitlines() if b"g.mem_used_mib" in _ln) if js else "-",
             js is not None and _pv_tpl in js[0]))
     # ---- OPS-1206-GPUOVERFLOW S-2: gpu right-column overflow fix (css) locks ----
+    # INTK-0075 追加直修沿例改锁：22px 字号钳制规则（估算级预算·真机被用户验收证伪）已从 css 删除，
+    # 该 rec 改为「两条保留＋钳制规则与其字面均不在场」断言；右列回归 :177 共享 2.2vw 阶梯由下方
+    # gpufit2 新锁断言。计数锁 5→4（gpu 族规则删一留四）。
     _gpu_r1 = b'.metric-card[data-mx-section="gpu"] .speed-values{gap:var(--st-s-2)}'
     _gpu_r2 = b'.metric-card[data-mx-section="gpu"] .speed-prefill .st-metric__value{font-size:clamp(var(--st-fs-lg),1.9vw,22px)}'
     _gpu_r3 = b'.metric-card[data-mx-section="gpu"] .speed-prefill .st-metric__value small{font-size:var(--st-fs-xs);margin-left:2px}'
-    rec("gpu right column overflow fix: gpu-scoped font ladder + compact unit (css)",
+    rec("gpu right column overflow fix: compact unit + tight gap kept, 22px font clamp removed (css, INTK-0075 directfix)",
         css is not None
-        and _gpu_r1 in css[0] and _gpu_r2 in css[0] and _gpu_r3 in css[0]
-        and css[0].count(b'data-mx-section="gpu"]') == 5,  # 3 -> 5: OPS-1206-GPUFIT 追加两条同族规则（A-5 沿例同步）
-        "r1=%s r2=%s r3=%s mxcount=%s" % (
+        and _gpu_r1 in css[0] and _gpu_r3 in css[0]
+        and _gpu_r2 not in css[0] and b'1.9vw,22px' not in css[0]
+        and css[0].count(b'data-mx-section="gpu"]') == 4,  # 5 -> 4: INTK-0075 撤 font-size 钳制一枚（沿例同步）
+        "r1=%s r3=%s r2gone=%s mxcount=%s" % (
             css is not None and _gpu_r1 in css[0],
-            css is not None and _gpu_r2 in css[0],
             css is not None and _gpu_r3 in css[0],
+            css is not None and _gpu_r2 not in css[0],
             css[0].count(b'data-mx-section="gpu"]') if css else "-"))
     # ---- OPS-1206-GPUFIT S-2: gpu right-column fit (incompressible + breathing) locks ----
     _fit_r1 = b'.metric-card[data-mx-section="gpu"] .speed-prefill{flex:0 0 auto}'
@@ -556,11 +561,26 @@ def main():
     rec("gpu right column fit: incompressible right column (flex 0 0 auto) + 4px edge breathing (css)",
         css is not None
         and _fit_r1 in css[0] and _fit_r2 in css[0]
-        and css[0].count(b'data-mx-section="gpu"]') == 5,
+        and css[0].count(b'data-mx-section="gpu"]') == 4,  # 5 -> 4: INTK-0075 撤 font-size 钳制一枚（沿例同步）
         "fit_r1=%s fit_r2=%s mxcount=%s" % (
             css is not None and _fit_r1 in css[0],
             css is not None and _fit_r2 in css[0],
             css[0].count(b'data-mx-section="gpu"]') if css else "-"))
+    # ---- INTK-0075 追加直修 S-2: 右列回归共享大数字阶梯＋标签置空＋徽章挪挂 -ps 槽（js+css）----
+    _lbl_empty = ('splitValue: true, splitLabel: ""').encode("utf-8")
+    _ps_badge = ('ps.innerHTML = g.mode ? `<span class="st-badge" style="height:20px">${esc(g.mode)}</span>` : "";').encode("utf-8")
+    _v_nobadge = ('v.innerHTML = `${fmt(g.util)}<small>%</small>`;').encode("utf-8")
+    rec("gpu directfix (INTK-0075): empty split label + mode badge moved to -ps slot + "
+        "shared 2.2vw big-number ladder unlocked (js verbatim + css :177 kept)",
+        js is not None and css is not None
+        and _lbl_empty in js[0] and _ps_badge in js[0] and _v_nobadge in js[0]
+        and b'v.innerHTML = `${fmt(g.util)}<small>%</small>` +' not in js[0]
+        and b".speed-values .st-metric__value{font-size:clamp(20px,2.2vw,var(--st-fs-stat))}" in css[0],
+        "lbl=%s psbadge=%s vnobadge=%s shared=%s" % (
+            js is not None and _lbl_empty in js[0],
+            js is not None and _ps_badge in js[0],
+            js is not None and _v_nobadge in js[0],
+            css is not None and b".speed-values .st-metric__value{font-size:clamp(20px,2.2vw,var(--st-fs-stat))}" in css[0]))
     # ---- 7b. node smoke: eval the whole IIFE against a DOM stub. Any
     # undefined identifier (the SPEED_DECODE-class incident: undefined consts
     # -> ReferenceError -> EVERY readout gone, user-confirmed) throws here.
@@ -1261,12 +1281,16 @@ try {
             _row1, _row2 = _grow("GPUROW1"), _grow("GPUROW2")
             _pv1 = (_row1 or {}).get("pv") or ""
             _v1 = (_row1 or {}).get("v") or ""
+            _ps1 = (_row1 or {}).get("ps") or ""
             _s1 = (_row1 or {}).get("s") or ""
+            # INTK-0075 追加直修沿例同步：模式徽章从 -v（大数字行）挪挂 -ps 槽（原「显存」标签位），
+            # -ps 不再含「显存」二字文本；-v 只留数值＋%。
             rec("gpu card mem value rides main row (right-aligned)",
                 _rr.returncode == 0 and "0.1" in _pv1 and "/ 24 GB" in _pv1
-                and "5" in _v1 and "MCDM" in _v1
-                and "\u663e\u5b58\u5229\u7528\u7387" in _s1 and "/ 24 GB" not in _s1,
-                "pv=%r v=%r s=%r (%s)" % (_pv1[:70], _v1[:70], _s1[:70],
+                and "5" in _v1 and "MCDM" not in _v1 and "MCDM" in _ps1
+                and "\u663e\u5b58\u5229\u7528\u7387" in _s1 and "/ 24 GB" not in _s1
+                and "\u663e\u5b58" not in _ps1,  # -ps 槽＝徽章或空挂，不再渲染「显存」标签
+                "pv=%r v=%r ps=%r s=%r (%s)" % (_pv1[:70], _v1[:70], _ps1[:70], _s1[:70],
                                           (_rr.stderr or _rout or "").strip()[-120:]))
             _pv2 = (_row2 or {}).get("pv")
             _v2 = (_row2 or {}).get("v") or ""

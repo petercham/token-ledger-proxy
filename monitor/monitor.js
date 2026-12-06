@@ -480,13 +480,19 @@
       const label = `<span class="muted" title="槽位号会漂，仅供对照，不作为身份">#${esc(g.index + 1)}</span> ${esc(shortName)}`;
       // 图标走 cardHtml 的 opts.icon（与其他卡同一路径）；label 里不再自带图标，
       // 否则骨架的默认图标 + 自带图标 = 双图标，视觉上显卡图标偏右
-      ensure(host, id, cardHtml(id, "gpu", label, { icon: "gpu", splitValue: true, splitLabel: "显存" }));
-      // 大数字后缀：保留 % 单位，去掉 "SM"；运行模式沿用原徽章样式观感
+      // INTK-0075 追加直修：右列下标签「显存」二字冗余（数字本身就是显存占用＋左列 sub 已有其利用率段）
+      // ＝splitLabel 置空、-ps 槽空挂保留骨架；徽章从大数字行挪挂 -ps 槽（右列 2.2vw 满档 32px 时
+      // 左列 nowrap 含徽章固宽 152 > 可用 131.9＝真机实测；徽章移出后左列 ≈75-80 两视口都不溢）
+      ensure(host, id, cardHtml(id, "gpu", label, { icon: "gpu", splitValue: true, splitLabel: "" }));
+      // 大数字后缀：保留 % 单位，去掉 "SM"；运行模式徽章沿用原样式观感，挂在右列 -ps 槽（见上）
       const v = $(id + "-v");
-      if (v) v.innerHTML = `${fmt(g.util)}<small>%</small>` +
-        (g.mode ? ` <span class="st-badge" style="height:20px">${esc(g.mode)}</span>` : "");
+      if (v) v.innerHTML = `${fmt(g.util)}<small>%</small>`;
       const pv = $(id + "-pv");
       if (pv) pv.innerHTML = (g.mem_used_mib != null && g.mem_total_mib) ? `${(g.mem_used_mib / 1024).toFixed(1)}<small> / ${(g.mem_total_mib / 1024).toFixed(0)} GB</small>` : "\u2013";
+      // 运行模式徽章挂右列 -ps 槽（原「显存」标签位）：右列升共享 2.2vw 满档后
+      // 左列 nowrap 含徽章固宽装不下（真机 152 > 可用 131.9），徽章挪此零高度代价、右对齐
+      const ps = $(id + "-ps");
+      if (ps) ps.innerHTML = g.mode ? `<span class="st-badge" style="height:20px">${esc(g.mode)}</span>` : "";
       const parts = [];
       if (g.mem_util != null) parts.push("显存利用率 " + fmt(g.mem_util) + "%");
       if (g.enc_util != null) parts.push("编码 " + fmt(g.enc_util) + "%");
