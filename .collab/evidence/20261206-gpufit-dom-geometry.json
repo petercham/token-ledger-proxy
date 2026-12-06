@@ -1,0 +1,47 @@
+{
+ "evidence": "OPS-1206-GPUFIT 现场取证（2026-12-06 18:30，Playwright chromium，视口1400x900，rev17k，深色不适用＝浅色主题同现）",
+ "card_gpu1": {
+  "x": 24,
+  "right": 350,
+  "width": 326,
+  "padding": "16px 20px",
+  "content_width": 286
+ },
+ "speed_values": {
+  "x": 45,
+  "right": 329,
+  "width": 284
+ },
+ "left_col": {
+  "x": 45,
+  "right": 275,
+  "width": 230,
+  "note": "94% + MCDM徽章 + 可换行sub，吃掉 230px"
+ },
+ "right_col_container_speed-prefill": {
+  "x": 283,
+  "right": 329,
+  "width": 46,
+  "note": "被 flex min-width:0 压至 46px"
+ },
+ "right_value_span": {
+  "text": "60.8",
+  "x": 283,
+  "right": 329,
+  "width": 46,
+  "font-size": "22px",
+  "white-space": "nowrap",
+  "note": "GPUOVERFLOW 阶梯已生效（22px）"
+ },
+ "right_small_unit": {
+  "text": " / 72 GB",
+  "x": 332,
+  "right": 376,
+  "width": 45,
+  "font-size": "12px",
+  "white-space": "nowrap",
+  "note": "超出卡框右缘 x=350 约 26px ＝ 溢出本体"
+ },
+ "root_cause": ".speed-values 为 flex＋>div{min-width:0}→右列被压缩至远小于 nowrap 内容固宽(≈91px)，nowrap 子内容外溢压容器出卡框；GPUOVERFLOW 只降字号未给右列不可压缩固宽",
+ "screenshot": ".collab/evidence/20261206-gpufit-live-1400.png"
+}

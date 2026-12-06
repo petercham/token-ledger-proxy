@@ -1,0 +1,48 @@
+{
+ "evidence": "GPUFIT 直修后真机取证（主理补跑 ③-9，2026-12-06 19:0x，Playwright chromium，rev17k 在岗换脑生效＝computed flex:'0 0 auto'＋paddingRight:'4px'）",
+ "criterion": "每张显卡卡 small.right <= .speed-values.right - 4（构造恒等式，与视口档位无关）",
+ "viewport_1400x900": {
+  "cards": [
+   {
+    "label": "#1 RTX PRO 5000 72GB",
+    "cardRight": 350,
+    "speedValuesRight": 329,
+    "rightColW": 96.66,
+    "smallRight": 325,
+    "margin": 4
+   },
+   {
+    "label": "#2 RTX 4090",
+    "cardRight": 692,
+    "speedValuesRight": 671,
+    "rightColW": 83.31,
+    "smallRight": 667,
+    "margin": 4
+   }
+  ]
+ },
+ "viewport_1920x1080": {
+  "cards": [
+   {
+    "label": "#1 RTX PRO 5000 72GB",
+    "cardRight": 322.66,
+    "speedValuesRight": 301.66,
+    "rightColW": 96.66,
+    "smallRight": 297.66,
+    "margin": 4
+   },
+   {
+    "label": "#2 RTX 4090",
+    "cardRight": 637.33,
+    "speedValuesRight": 616.33,
+    "rightColW": 83.31,
+    "smallRight": 612.33,
+    "margin": 4
+   }
+  ]
+ },
+ "screenshots": [
+  ".collab/evidence/20261206-gpufit-fixed-1400.png",
+  ".collab/evidence/20261206-gpufit-fixed-1920.png"
+ ]
+}
