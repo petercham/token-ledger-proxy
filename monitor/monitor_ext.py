@@ -38,6 +38,7 @@ import re
 import subprocess
 import threading
 import time
+from collections import deque
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -71,6 +72,10 @@ GPU_QUERY = (
 )
 GPU_FIELDS = 18
 GPU_INTERVAL = 2.0                     # nvidia-smi costs ~150 ms; 2 s is plenty
+# INTK-0079：GPU util/PCIe rx 历史下沉后端环形缓冲——每个 GPU 拍 append 一次
+# （节拍=GPU_INTERVAL，2 s×180=6 min 窗），跨页面共享、标签页隐藏不断档、
+# 读数不重复入缓冲（根修 R-a 时间轴不同族 / R-b 双推失真 / R-c 隐藏断档）。
+GPU_HIST_LEN = 180
 
 # ---- gate observation channel (rev10): the proxy pushes snapshots, the
 # sampler merges them into /ext.json. No push ever = the "gate" field is
@@ -404,6 +409,11 @@ class Sampler(threading.Thread):
         self._gpus = []
         self._gpu_at = 0.0
         self._txrx = {}
+        # INTK-0079：按 uuid 的 GPU 利用率／PCIe rx 环形缓冲（限长 GPU_HIST_LEN，
+        # 只在 GPU 拍 append＝节拍与读数同族）；键口径与前端 uid 一致
+        # （uuid，缺 uuid 退 name，绝不用会漂的 index）。
+        self._gpu_hist = {}
+        self._pcie_hist = {}
         self._inv, self._letter_map = [], {}
         self._clock = None                        # PdhClock instance, False = unusable
         self._cpu_name = None                     # static CPU model, read once
@@ -548,6 +558,24 @@ class Sampler(threading.Thread):
                 g["pcie_rx_mb"] = pair[0] if pair else None
                 g["pcie_tx_mb"] = pair[1] if pair else None
             out["pcie_txrx_supported"] = bool(txrx)
+            # INTK-0079：GPU 拍唯一 append 点——每读数一次入缓冲（缺采补 0 平线），
+            # 键＝uuid（缺退 name:，与前端 uid 同口径）；消失卡的历史随拍清退。
+            seen_uids = set()
+            for g in self._gpus:
+                uid = g.get("uuid") or "name:" + (g.get("name") or "gpu%s" % g.get("index"))
+                seen_uids.add(uid)
+                for buf, key in ((self._gpu_hist, "util"), (self._pcie_hist, "pcie_rx_mb")):
+                    dq = buf.get(uid)
+                    if dq is None:
+                        dq = buf[uid] = deque(maxlen=GPU_HIST_LEN)
+                    v = g.get(key)
+                    dq.append(0 if v is None else v)
+            for uid in list(self._gpu_hist):
+                if uid not in seen_uids:
+                    del self._gpu_hist[uid]
+            for uid in list(self._pcie_hist):
+                if uid not in seen_uids:
+                    del self._pcie_hist[uid]
             self._gpu_at = now
         else:
             # between GPU ticks keep the last throughput pair visible
@@ -560,6 +588,11 @@ class Sampler(threading.Thread):
         # _gpus，绝不回写已发布对象（兑现「handler 只读缓存快照」设计声明）。
         out["gpus"] = [dict(g) for g in self._gpus]
         out["gpu_query_fields"] = GPU_FIELDS
+        # INTK-0079：三新键发布（逐行拷贝纪律同款＝deque 每次快照新 list，
+        # 绝不外泄可变缓冲本体）；gpu_hist_step＝相邻样本秒距（浮点）＝GPU_INTERVAL。
+        out["gpu_hist"] = {uid: list(dq) for uid, dq in self._gpu_hist.items()}
+        out["pcie_hist"] = {uid: list(dq) for uid, dq in self._pcie_hist.items()}
+        out["gpu_hist_step"] = GPU_INTERVAL
         # gate 段（rev10）：proxy 侧 push 过且仍新鲜（30s 内）才出；否则字段整体缺席
         g = get_gate()
         if g is not None and now - g.get("_at", 0) <= 30:

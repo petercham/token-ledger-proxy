@@ -29,6 +29,9 @@
   const TICK_HIDDEN_MS = 10000;        // 标签页隐藏：空拍节奏，不发 fetch、不动渲染（S-1·A-4）
   const SPRITE = "/monitor-sprite.svg";
   const GIB = 1024 ** 3;
+  // INTK-0079：gpus/pcie 两桶降级为**仅回退面**——后端 /ext.json 有 gpu_hist/
+  // pcie_hist（GPU 拍 2s 节拍、跨页共享、隐藏不断档）时波形直吃后端环形缓冲；
+  // 旧版后端无该键才走本地 push。其余桶（ram/disks/net/speed/cpu）语义零动。
   const hist = { ram: [], gpus: {}, disks: {}, diskW: {}, net: {}, netUp: {}, speed: [], prefill: [], cpu: [],
     pcie: {} };
 
@@ -418,13 +421,17 @@
     const gpus = (ext && ext.gpus) || [];
     const supported = ext ? ext.pcie_txrx_supported : null;
 
-    // 历史仍按 uuid 每卡分桶（身份契约不变）；INTK-0078：图上同时画出全部卡
-    // 的线条（每卡一条、按枚举序取色，缺数由 push 补 0 = 平线常驻），
-    // 不随读数有无动态增删。
-    gpus.forEach((g) => {
-      const uid = g.uuid || "name:" + (g.name || "gpu" + g.index);
-      push(hist.pcie[uid] || (hist.pcie[uid] = []), g.pcie_rx_mb);
-    });
+    // 历史按 uuid 每卡分桶（身份契约不变）；INTK-0078：图上同时画出全部卡
+    // 的线条（每卡一条、按枚举序取色，缺数补 0 = 平线常驻），不随读数有无动态增删。
+    // INTK-0079：数据源优先后端 pcie_hist（GPU 拍 2s 节拍，与 util 历史同族）；
+    // 后端旧版无该键才回退本地 hist.pcie push。常驻线语义零动，只换数据源。
+    const bh = (ext && ext.pcie_hist) || null;
+    if (!bh) {
+      gpus.forEach((g) => {
+        const uid = g.uuid || "name:" + (g.name || "gpu" + g.index);
+        push(hist.pcie[uid] || (hist.pcie[uid] = []), g.pcie_rx_mb);
+      });
+    }
     const seen = new Set(gpus.map((g) => g.uuid || "name:" + (g.name || "gpu" + g.index)));
     for (const uid of Object.keys(hist.pcie)) {
       if (!seen.has(uid)) delete hist.pcie[uid];
@@ -463,7 +470,8 @@
     const sp = $(id + "-sp");
     const series = gpus.map((g, i) => {
       const uid = g.uuid || "name:" + (g.name || "gpu" + g.index);
-      return { uid, color: SERIES_COLORS[i % SERIES_COLORS.length], values: hist.pcie[uid] || [] };
+      const hv = bh && Array.isArray(bh[uid]) ? bh[uid] : (hist.pcie[uid] || []);
+      return { uid, color: SERIES_COLORS[i % SERIES_COLORS.length], values: hv };
     });
     const built = !!sp && sp.querySelectorAll(".mline").length === series.length;
     if (sp) sp.style.color = series.length ? series[0].color : "";
@@ -514,7 +522,11 @@
       // 三更（用户裁定 2026-12-06 20:1x）：小字区＝纯通栏明细，任何元素不得挂入
       //（二更把徽章挪此＝把通栏变相改双栏＝违已裁边界）；徽章回大字行原位
       setSub(id + "-s", parts.join(" · "));
-      drawSpark($(id + "-sp"), push(hist.gpus[uid] || (hist.gpus[uid] = []), g.util), 100);
+      // INTK-0079：波形优先吃后端 gpu_hist[uid]（与速度卡吃引擎 history 同族），
+      // 后端旧版无该键才回退本地 hist.gpus push（回退面沿例补 0）
+      const bh = (data.gpu_hist || {})[uid];
+      drawSpark($(id + "-sp"), Array.isArray(bh) && bh.length ? bh
+        : push(hist.gpus[uid] || (hist.gpus[uid] = []), g.util), 100);
     }
     pruneSection(host, "gpu", seen);
     // uuid 消失：一并清掉波形历史，重新插卡不串历史
