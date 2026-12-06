@@ -617,6 +617,17 @@ selftest：watchdog 31/0、proxy 45/45、monitor 57/57、daily_report 15/15（20
 
 契约面：`gateway/**`、`monitor/monitor_ext.py`、`monitor/ext.js`、`monitor/monitor.html`、`monitor/monitor-sprite.svg` diff＝0；/ext.json、/gateway/status、/v1/capabilities、/health、/ports、/metrics、/slots 键面与形态零变；`GATEWAY_VERSION` 不 bump（rev17k 不动）。回归读数：monitor 75/75、proxy 47/47、gateway_status 18/18、registry 6/6、daily_report 15/15。真机取证（三更收口）：两视口全页截图＋逐卡 fontSize/几何 JSON 落 `.collab/evidence/`（前缀 `20261206-gpulabel-fixed3-`），判据读数＝1400x900 左右字号 30.8px/30.8px、1920x1080 左右 32px/32px、`-ps` 元素不存在（两卡两视口）、通栏明细宽 284.0/256.7==内容区全宽且其下唯一小字元素、徽章内联大字行（badgeInValueRow=true＋y 区间与大数字行重叠×4）且小字行无徽章（subHasBadge=false×4）、`small.right ≤ 内容区右缘−4`（edgeMargin=4 恒等）、逐卡 offW==scrollW 零溢出、换脑生效＝GET /monitor.js /monitor.css 与本地文件 diff=0、截图目检徽章不重叠右值无破版。已知边界（如实登记）：徽章收字后 1920 余量 10.7px＝超长模式名（四字以上）徽章固宽回涨命中溢出即另票；最窄格（280px 格内容区 240）左列含徽章 scrollW 预算收窄，命中即另票。
 
+### 2.40 INTK-0078 直修：PCIe 卡波形全插槽线条常驻（2026-12-06 · 直修·不出票·不走签字链 · js 渲染段 · 不占 rev 号 · 网关代码零改动）
+
+用户原话（2026-12-06 20:4x）「PCIe 卡应该同时把所有插槽的线条一起画出来，而不是读数显示谁才显示谁」；intake 原件 `.scratch/intake-20261206-pcie-allslots.txt`。语义坐实（现场读码）＝历史桶 `hist.pcie[uid]` 虽每卡分桶，图面 `series = leadUid ? [{lead}] : []` 只画本轮 `pcie_rx_mb` 最大的一条＋每 tick `ln.setAttribute("stroke", leadColor)` 单线换色＝用户所见机制的确切来源。「所有插槽」判定＝页内实际可画集合（全部在页 GPU 卡，每卡一条 rxpci 线）＝与数据面能力（monitor_ext.py 每卡 pcie_rx_mb/pcie_tx_mb＋pcie_txrx_supported 门）无出入＝不触发停工条款、零扩采集面。
+
+| 文件 | 改动 | 为什么 |
+|---|---|---|
+| `monitor/monitor.js` | `renderPcie` 渲染段三处：① `series` 由 lead-only 改为 `gpus.map((g, i) => ({ uid, color: SERIES_COLORS[i % SERIES_COLORS.length], values: hist.pcie[uid] || [] }))`＝每张在页 GPU 一条线、颜色按枚举序固定；② 删除 `leadUid` 局部与每 tick 单线 `setAttribute("stroke", leadColor)` 重绘；③ 注释改写注明 INTK-0078。`built = mline 数 === series 数` 判据保持＝卡数变化自动重建线条；缺数沿例 `push(v==null→0)` 补零＝空闲卡平线常驻不消失；`drawMultiSpark`/`sparkPaths`/`push`/`SERIES_COLORS` 零触碰；大数字（lead 即时 MB/s＋`GenN ×N`）与小字两行（「当前最高读速」＋leadColor 色块＋卡名）零动（读数语义未裁）；历史分桶/prune 零动 | 用户裁定＝图区不随读数有无动态增删线条；改色式与领先色块同式（枚举序取色）保证小字色块与其线一致 |
+| `tests/selftest_monitor.py` | 75→76：原 rev5 rec 标题「lead-line only」字样去除（其读数/文案断言零动）；新增 INTK-0078 rec＝`const series = gpus.map((g, i) => {` ＋ `color: SERIES_COLORS[i % SERIES_COLORS.length], values: hist.pcie[uid] || []` verbatim 在场＋`const series = leadUid` 与 `ln.setAttribute("stroke", leadColor)` 双不在场反锁（lead-only 图面与单线换色重绘不得回归）；docstring 头注同步；其余既有断言零改动 | 判据主体·机械可验收（沿例改锁注明 INTK-0078 依据） |
+
+契约面：`monitor/monitor_ext.py`、`gateway/**`、`monitor/monitor.html`、`monitor/monitor.css` diff＝0；/ext.json 键面零变（每卡 pcie_rx_mb/pcie_tx_mb/pcie_txrx_supported 既有）；`GATEWAY_VERSION` 不 bump（rev17k 不动）。回归读数：monitor 76/76、proxy 47/47、gateway_status 18/18、registry 6/6、watchdog 35/35。真机取证（两视口截图＋eval JSON 落 `.collab/evidence/`，前缀 `20261206-pcie-allslots-`）＝1400x900 与 1920x1080：`.metric-card#card-pcie` 图区 `.mline` 计数 == GPU 卡数 == 2 恒等；两线 stroke=#10b981/#f59e0b、d 长 307/310（1400）与 606/608（1920）均非空＝近空闲的 4090 线常驻不消失；换脑生效＝GET /monitor.js 与磁盘 diff=0。已知边界（如实登记）：`supported===false`（dmon -s t 无输出）时 series 仍按 gpus 画线（数值全 0＝平线族），与该机器采样不支持场景形态一致。
+
 ## 三、如实登记：代码分叉
 
 这套脚本与 5090 工具包里的 `skill-token-ledger/scripts/collector_proxy.py`（母本，260 行）**不是同一份文件**：

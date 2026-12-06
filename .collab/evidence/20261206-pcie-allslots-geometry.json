@@ -1,0 +1,29 @@
+{
+  "intake": "INTK-0078",
+  "ruling": "PCIe 卡应该同时把所有插槽的线条一起画出来，而不是读数显示谁才显示谁",
+  "date": "2026-12-06",
+  "mechanism_before": "renderPcie: hist.pcie[uid] 每卡分桶，但 series = leadUid ? [lead] : [] —— 图上只画本轮读速最大的一条线（=用户所见『读数显示谁才显示谁』）",
+  "mechanism_after": "series = gpus.map((g,i)=>({uid, color: SERIES_COLORS[i%6], values: hist.pcie[uid]})) —— 每张在页 GPU 一条线，按枚举序固定取色；缺数由 push(v==null→0) 补 0 = 平线常驻；built 判据（mline 数!=series 数）在卡数变化时自动重建",
+  "scope": "monitor.js renderPcie 渲染段 + tests/selftest_monitor.py；monitor_ext.py / gateway 零触碰；数据面零扩（所有插槽=页内全部 GPU 卡=数据面可画集合）",
+  "served_match": "curl http://127.0.0.1:8080/monitor.js | diff - monitor/monitor.js => 0",
+  "judgements": {
+    "1400x900": {
+      "mlineCount": 2,
+      "gpuCards": 2,
+      "strokes": ["#10b981", "#f59e0b"],
+      "dLens": [307, 310],
+      "big": "3.0 MB/s Gen1 ×8",
+      "sub": "当前最高读速 · GeForce RTX 4090"
+    },
+    "1920x1080": {
+      "mlineCount": 2,
+      "gpuCards": 2,
+      "strokes": ["#10b981", "#f59e0b"],
+      "dLens": [606, 608]
+    },
+    "idle_card_line_resident": "本机 4090 轮询近空闲轮，其线 d 长仍 307/606 非空（近零平线常驻）；每卡缺采轮由 push null→0 补零＝代码级常驻路径，selftest INTK-0078 rec 静态锁在岗（lead-only series 与单线换色重绘均反锁禁回归）"
+  },
+  "identity": "两视口 mline 计数 == GPU 卡数 == 2 恒等；两线均有非空路径（缺数轮不消失）",
+  "selftest": "monitor 76/76 PASS（新增 INTK-0078 rec）；四回归 gateway_status 18/18、proxy 47/47、registry 6/6、watchdog 35/35 全绿",
+  "screenshots": ["20261206-pcie-allslots-1400.png", "20261206-pcie-allslots-1920.png"]
+}
