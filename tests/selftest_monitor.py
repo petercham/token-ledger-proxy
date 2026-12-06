@@ -512,6 +512,31 @@ def main():
         # is the real cure. The short-lived inline-flex variant is banned.
         and b".st-metric__value .st-badge{vertical-align:middle}" in css[0]
         and b"display:inline-flex;align-items:center;gap:0" not in css[0])
+    # ---- OPS-1206-GPUSPLIT S-3: gpu split-value layout static locks ----
+    _pv_tpl = ('${(g.mem_used_mib / 1024).toFixed(1)}<small> / ${(g.mem_total_mib / 1024).toFixed(0)} GB</small>').encode("utf-8")
+    rec("gpu split-value skeleton (splitValue opts, no sp2)",
+        js is not None
+        and ('splitValue: true, splitLabel: "\u663e\u5b58"').encode("utf-8") in js[0]
+        and b"o.speed || o.splitValue" in js[0]
+        # -sp2 波形组条件仍仅 o.speed（splitValue 不产 sp2），sp2 行计数钉死 =3（改前对拍值）
+        and b'(o.speed ? `<g id="${id}-sp2"' in js[0]
+        and sum(1 for _ln in js[0].splitlines() if b"sp2" in _ln) == 3,
+        "sp2lines=%s" % (sum(1 for _ln in js[0].splitlines() if b"sp2" in _ln) if js else "-"))
+    rec("gpu old mem segment in parts gone",
+        js is not None
+        and b"parts.push(`${(g.mem_used_mib" not in js[0]
+        and 'GB \u663e\u5b58'.encode("utf-8") not in js[0]          # GPUDEDUP 锁不回归
+        and sum(1 for _ln in js[0].splitlines()
+                if '\u663e\u5b58\u5229\u7528\u7387'.encode("utf-8") in _ln) == 1,
+        "memutil-lines=%s" % (sum(1 for _ln in js[0].splitlines()
+                                  if '\u663e\u5b58\u5229\u7528\u7387'.encode("utf-8") in _ln) if js else "-"))
+    rec("gpu mem value rides pv slot",
+        js is not None
+        and _pv_tpl in js[0]                                        # pv 槽模板 verbatim
+        and sum(1 for _ln in js[0].splitlines() if b"g.mem_used_mib" in _ln) == 1,  # grep -c 语义＝1（A-4）
+        "memlines=%s pvtpl=%s" % (
+            sum(1 for _ln in js[0].splitlines() if b"g.mem_used_mib" in _ln) if js else "-",
+            js is not None and _pv_tpl in js[0]))
     # ---- 7b. node smoke: eval the whole IIFE against a DOM stub. Any
     # undefined identifier (the SPEED_DECODE-class incident: undefined consts
     # -> ReferenceError -> EVERY readout gone, user-confirmed) throws here.
@@ -1074,6 +1099,164 @@ try {
         rec("gateway version from one-shot capabilities", False, "node not installed")
         rec("gate diff curve (session scope)", False, "node not installed")
         rec("cadence smoke harness ran all three modes (full/caps404/capsdisabled)", False, "node not installed")
+
+    # ---- 7e. OPS-1206-GPUSPLIT node 行为锁：显卡卡主数据行右列（-pv）承载显存值；
+    # 缺数降级右列 \u2013（en-dash）。桩 fixture 沿规格口径 mem_used_mib:100/
+    # mem_total_mib:24576（→ 0.1 / 24 GB），util:5、mode MCDM（左列零动辅证）。
+    if _node:
+        _GPUSPLIT_SMOKE = r"""
+"use strict";
+const fs = require("fs");
+const src = fs.readFileSync(process.argv[2], "utf-8");
+const els = {};
+function registerIds(id) { els[id] = makeEl(id); return els[id]; }
+function makeEl(id) {
+  const _s = new Set();
+  const el = {
+    id, hidden: false, _html: "", textContent: "", className: "",
+    dataset: {}, children: [], style: {}, _removed: false,
+    classList: {
+      toggle(c, force) {
+        if (force === true) _s.add(c);
+        else if (force === false) _s.delete(c);
+        else if (_s.has(c)) _s.delete(c); else _s.add(c);
+      },
+      add(c) { _s.add(c); }, remove(c) { _s.delete(c); },
+      contains(c) { return _s.has(c); },
+    },
+    set innerHTML(v) { this._html = String(v); },
+    get innerHTML() { return this._html; },
+    querySelector(sel) { return makeEl(id + sel); },
+    querySelectorAll(sel) { return [makeEl(id + sel + "0"), makeEl(id + sel + "1")]; },
+    setAttribute() {}, getAttribute() { return null; },
+    insertAdjacentHTML(pos, html) {
+      this._html += html;
+      const re = /id="([^"]+)"/g; let m;
+      while ((m = re.exec(html))) if (!document.getElementById(m[1])) registerIds(m[1]);
+    },
+    remove() { this._removed = true; },
+  };
+  return el;
+}
+const IDS = ["api-key", "apikey-note", "apikey-row", "apikey-row-inner",
+  "cc-bars", "cc-card", "cc-facts", "cc-mem-bar", "cc-mem-text", "cc-note",
+  "cc-slots-bar", "cc-slots-text", "cc-sum", "ctx-fill", "ctx-pct", "ctx-sub",
+  "metrics", "mx-status", "ram-bar", "ram-progress", "ram-text", "req-all",
+  "req-body", "req-totals", "req-wrap", "slots-bar", "slots-text",
+  "state-badges", "state-bar", "state-detail", "state-gate",
+  "state-label", "state-progress",
+  "temp-bar", "temp-text", "theme-btn", "theme-icon"];
+for (const id of IDS) els[id] = makeEl(id);
+global.document = {
+  readyState: "complete",
+  visibilityState: "visible",
+  getElementById: (id) => (els[id] && !els[id]._removed) ? els[id] : null,
+  querySelector: () => null,
+  querySelectorAll: () => [],
+  addEventListener: () => {},
+  documentElement: { dataset: {}, setAttribute() {}, getAttribute() { return null; } },
+  matchMedia: () => ({ matches: false, addEventListener: () => {} }),
+};
+global.localStorage = { _m: {}, getItem(k) { return k in this._m ? this._m[k] : null; },
+  setItem(k, v) { this._m[k] = String(v); }, removeItem(k) { delete this._m[k]; } };
+global.window = global;
+global.matchMedia = () => ({ matches: false, addEventListener: () => {} });
+global.AbortController = class { constructor() { this.signal = {}; } abort() {} };
+let vnow = Date.now();
+Date.now = () => vnow;
+const realSetTimeout = setTimeout;
+global.__tick = null;
+global.setTimeout = (fn) => { vnow += 2600; global.__tick = fn; return 0; };
+global.clearTimeout = () => {};
+global.__memdrop = false;
+global.fetch = async (url) => {
+  if (String(url).includes("/metrics")) {
+    return { ok: true, status: 200, json: async () => ({
+      engine: { state: "idle", expert_slots: 2, expert_cache_mib: 512, max_context: 131072 },
+      live: { state: "idle", prompt_tokens: 0, max_context: 131072 },
+      hardware: {}, hardware_static: {}, history: {}, requests: [], requests_kept: 0,
+      totals: {}, conversation_cache: { enabled: false } }) };
+  }
+  const gpu = { uuid: "GPU-gpusplit", index: 0, name: "Split Smoke GPU", mode: "MCDM",
+    mem_total_mib: 24576, util: 5, temp: 40, power: 30, power_limit: 300, sm_clock: 1200,
+    mem_util: 5, enc_util: 0, dec_util: 0, pcie_gen: 5, pcie_width: 8,
+    pcie_gen_max: 5, pcie_width_max: 16, pcie_rx_mb: 10, pcie_tx_mb: 1 };
+  if (!global.__memdrop) gpu.mem_used_mib = 100;
+  return { ok: true, status: 200, json: async () => ({
+    ok: true, ts: vnow / 1000, gpus: [gpu], pcie_txrx_supported: false,
+    ram: { used: 8e9, total: 32e9 }, swap: { used: 0, total: 0 }, disks: [], net: [] }) };
+};
+const gpuBase = () => Object.keys(els).filter((k) => /^gpu-[0-9a-z]+$/.test(k) && els[k + "-pv"])[0] || null;
+const gpuOut = () => {
+  const b = gpuBase();
+  if (!b) return null;
+  const slot = (suf) => els[b + suf] ? (suf === "-s" ? els[b + suf].textContent : els[b + suf].innerHTML) : null;
+  return { pv: slot("-pv"), ps: slot("-ps"), v: slot("-v"), s: slot("-s") };
+};
+try {
+  (0, eval)(src);
+  process.on("uncaughtException", (e) => { console.error("GPUROW SMOKE FAIL (async):", (e && e.stack) || e); process.exit(1); });
+  process.on("unhandledRejection", (e) => { console.error("GPUROW SMOKE FAIL (rejection):", (e && e.stack) || e); process.exit(1); });
+  const settle = () => new Promise((res) => realSetTimeout(res, 80));
+  (async () => {
+    await settle();                                     // tick #1（ext 带全量显存数据）
+    for (let i = 0; i < 4 && !gpuBase(); i++) {         // 确保显卡卡已渲染
+      if (global.__tick) await global.__tick();
+      await settle();
+    }
+    console.log("GPUROW1 " + JSON.stringify(gpuOut()));
+    global.__memdrop = true;                            // 缺数拍：mem_used_mib 缺席
+    if (global.__tick) await global.__tick();
+    await settle();
+    console.log("GPUROW2 " + JSON.stringify(gpuOut()));
+    console.log("GPUROW SMOKE DONE");
+    process.exit(0);
+  })().catch((e) => { console.error("GPUROW SMOKE FAIL:", (e && e.stack) || e); process.exit(1); });
+} catch (e) {
+  console.error("GPUROW SMOKE FAIL:", (e && e.stack) || e);
+  process.exit(1);
+}
+"""
+        with _tf.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as _t:
+            _t.write(_GPUSPLIT_SMOKE)
+            _rp = _t.name
+        try:
+            _rr = _sp.run([_node, _rp, os.path.join(HERE, "monitor", "monitor.js")],
+                          capture_output=True, text=True, timeout=30)
+            _rout = _rr.stdout or ""
+
+            def _grow(tag):
+                for _ln in _rout.splitlines():
+                    if _ln.startswith(tag + " "):
+                        try:
+                            return json.loads(_ln[len(tag) + 1:])
+                        except Exception:
+                            return None
+                return None
+
+            _row1, _row2 = _grow("GPUROW1"), _grow("GPUROW2")
+            _pv1 = (_row1 or {}).get("pv") or ""
+            _v1 = (_row1 or {}).get("v") or ""
+            _s1 = (_row1 or {}).get("s") or ""
+            rec("gpu card mem value rides main row (right-aligned)",
+                _rr.returncode == 0 and "0.1" in _pv1 and "/ 24 GB" in _pv1
+                and "5" in _v1 and "MCDM" in _v1
+                and "\u663e\u5b58\u5229\u7528\u7387" in _s1 and "/ 24 GB" not in _s1,
+                "pv=%r v=%r s=%r (%s)" % (_pv1[:70], _v1[:70], _s1[:70],
+                                          (_rr.stderr or _rout or "").strip()[-120:]))
+            _pv2 = (_row2 or {}).get("pv")
+            _v2 = (_row2 or {}).get("v") or ""
+            rec("gpu pv falls back to en-dash when mem data missing",
+                _pv2 == "\u2013" and "5" in _v2,
+                "pv=%r v=%r" % (_pv2, _v2[:70]))
+        finally:
+            try:
+                os.unlink(_rp)
+            except OSError:
+                pass
+    else:
+        rec("gpu card mem value rides main row (right-aligned)", False, "node not installed")
+        rec("gpu pv falls back to en-dash when mem data missing", False, "node not installed")
 
     rec("unknown path falls through to upstream", m.answer("/v1/models") is None)
     rec('"/" is NOT claimed (console belongs to upstream)', m.answer("/") is None)

@@ -114,10 +114,11 @@
   // ---------- metric card skeleton（官方 st-metric 结构逐字复刻） ----------
   function cardHtml(id, section, labelHtml, opts) {
     const o = opts || {};
-    const speed = o.speed
+    const twoCol = o.speed || o.splitValue;
+    const speed = twoCol
       ? `<div class="speed-values">
-           <div><span class="st-metric__value" id="${id}-v">\u2013</span><span class="st-metric__sub" id="${id}-s">解码</span></div>
-           <div class="speed-prefill"><span class="st-metric__value" id="${id}-pv">\u2013</span><span class="st-metric__sub" id="${id}-ps">预填充</span></div>
+           <div><span class="st-metric__value" id="${id}-v">\u2013</span><span class="st-metric__sub" id="${id}-s">${o.speed ? "解码" : ""}</span></div>
+           <div class="speed-prefill"><span class="st-metric__value" id="${id}-pv">\u2013</span><span class="st-metric__sub" id="${id}-ps">${o.speed ? "预填充" : esc(o.splitLabel || "")}</span></div>
          </div>`
       : `<span class="st-metric__value" id="${id}-v">\u2013</span><span class="st-metric__sub" id="${id}-s"></span>`;
     const legend = o.legend ? `<div class="mx-legend" id="${id}-lg"></div>` : "";
@@ -479,14 +480,14 @@
       const label = `<span class="muted" title="槽位号会漂，仅供对照，不作为身份">#${esc(g.index + 1)}</span> ${esc(shortName)}`;
       // 图标走 cardHtml 的 opts.icon（与其他卡同一路径）；label 里不再自带图标，
       // 否则骨架的默认图标 + 自带图标 = 双图标，视觉上显卡图标偏右
-      ensure(host, id, cardHtml(id, "gpu", label, { icon: "gpu" }));
+      ensure(host, id, cardHtml(id, "gpu", label, { icon: "gpu", splitValue: true, splitLabel: "显存" }));
       // 大数字后缀：保留 % 单位，去掉 "SM"；运行模式沿用原徽章样式观感
       const v = $(id + "-v");
       if (v) v.innerHTML = `${fmt(g.util)}<small>%</small>` +
         (g.mode ? ` <span class="st-badge" style="height:20px">${esc(g.mode)}</span>` : "");
+      const pv = $(id + "-pv");
+      if (pv) pv.innerHTML = (g.mem_used_mib != null && g.mem_total_mib) ? `${(g.mem_used_mib / 1024).toFixed(1)}<small> / ${(g.mem_total_mib / 1024).toFixed(0)} GB</small>` : "\u2013";
       const parts = [];
-      if (g.mem_used_mib != null && g.mem_total_mib)
-        parts.push(`${(g.mem_used_mib / 1024).toFixed(1)} / ${(g.mem_total_mib / 1024).toFixed(0)} GB`);
       if (g.mem_util != null) parts.push("显存利用率 " + fmt(g.mem_util) + "%");
       if (g.enc_util != null) parts.push("编码 " + fmt(g.enc_util) + "%");
       if (g.dec_util != null) parts.push("解码 " + fmt(g.dec_util) + "%");
