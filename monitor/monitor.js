@@ -486,7 +486,7 @@
         (g.mode ? ` <span class="st-badge" style="height:20px">${esc(g.mode)}</span>` : "");
       const parts = [];
       if (g.mem_used_mib != null && g.mem_total_mib)
-        parts.push(`${(g.mem_used_mib / 1024).toFixed(1)} / ${(g.mem_total_mib / 1024).toFixed(0)} GB 显存`);
+        parts.push(`${(g.mem_used_mib / 1024).toFixed(1)} / ${(g.mem_total_mib / 1024).toFixed(0)} GB`);
       if (g.mem_util != null) parts.push("显存利用率 " + fmt(g.mem_util) + "%");
       if (g.enc_util != null) parts.push("编码 " + fmt(g.enc_util) + "%");
       if (g.dec_util != null) parts.push("解码 " + fmt(g.dec_util) + "%");
