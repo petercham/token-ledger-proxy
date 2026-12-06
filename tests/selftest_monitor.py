@@ -545,13 +545,14 @@ def main():
     # 该 rec 改为「两条保留＋钳制规则与其字面均不在场」断言；右列回归 :177 共享 2.2vw 阶梯由下方
     # gpufit2 新锁断言。计数锁 5→4（gpu 族规则删一留四）。
     _gpu_r1 = b'.metric-card[data-mx-section="gpu"] .speed-values{gap:var(--st-s-2)}'
+    # 三更追加同族规则（徽章回大字行原位＝宽度冲突在区外收字解决）入计数：4->5
     _gpu_r2 = b'.metric-card[data-mx-section="gpu"] .speed-prefill .st-metric__value{font-size:clamp(var(--st-fs-lg),1.9vw,22px)}'
     _gpu_r3 = b'.metric-card[data-mx-section="gpu"] .speed-prefill .st-metric__value small{font-size:var(--st-fs-xs);margin-left:2px}'
     rec("gpu right column overflow fix: compact unit + tight gap kept, 22px font clamp removed (css, INTK-0075 directfix)",
         css is not None
         and _gpu_r1 in css[0] and _gpu_r3 in css[0]
         and _gpu_r2 not in css[0] and b'1.9vw,22px' not in css[0]
-        and css[0].count(b'data-mx-section="gpu"]') == 4,  # 5 -> 4: INTK-0075 撤 font-size 钳制一枚（沿例同步）
+        and css[0].count(b'data-mx-section="gpu"]') == 5,  # 4 -> 5: INTK-0075 三更徽章收字规则一枚入列（沿例同步）
         "r1=%s r3=%s r2gone=%s mxcount=%s" % (
             css is not None and _gpu_r1 in css[0],
             css is not None and _gpu_r3 in css[0],
@@ -563,32 +564,37 @@ def main():
     rec("gpu right column fit: incompressible right column (flex 0 0 auto) + 4px edge breathing (css)",
         css is not None
         and _fit_r1 in css[0] and _fit_r2 in css[0]
-        and css[0].count(b'data-mx-section="gpu"]') == 4,  # 5 -> 4: INTK-0075 撤 font-size 钳制一枚（沿例同步）
+        and css[0].count(b'data-mx-section="gpu"]') == 5,  # 4 -> 5: INTK-0075 三更徽章收字规则一枚入列（沿例同步）
         "fit_r1=%s fit_r2=%s mxcount=%s" % (
             css is not None and _fit_r1 in css[0],
             css is not None and _fit_r2 in css[0],
             css[0].count(b'data-mx-section="gpu"]') if css else "-"))
-    # ---- INTK-0075 追加直修 S-2: 右列回归共享大数字阶梯＋明细通栏不分列＋徽章挪挂通栏尾部（js+css）
+    # ---- INTK-0075 追加直修 S-2: 右列回归共享大数字阶梯＋明细通栏不分列＋徽章回大字行原位（js+css）
     # （用户裁定 2026-12-06 二更：「底部小字部分根本就不应该分成左右两端，只有大字部分参考速度卡片」
-    #  ＋「为什么要保留骨架槽位」＝-ps 槽不空挂而是对显卡卡不存在）----
+    #  ＋「为什么要保留骨架槽位」＝-ps 槽不空挂而是对显卡卡不存在；
+    #  三更：「MCDM 和 WDDM 为什么又给放下面去了？！…我的需求从始至终没让动一点点小字区域的版式！」
+    #  ＝徽章回 -v 内联原位（原始 GPUSPLIT 形制），小字通栏内零徽章，1920 宽度冲突＝css gpu 作用域
+    #  徽章收字一条解决（padding/字号/gap，实测 need 264→246 ≤ 256.7），禁进小字区）----
     _fullsub_s = ('<span class="st-metric__sub" id="${id}-s"></span>').encode("utf-8")
-    _s_badge = ('s.innerHTML = esc(parts.join(" · ")) +').encode("utf-8")
-    _v_nobadge = ('v.innerHTML = `${fmt(g.util)}<small>%</small>`;').encode("utf-8")
-    rec("gpu directfix (INTK-0075, user ruling 2026-12-06-2): full-width detail sub (splitSub:false, "
-        "no -ps slot) + mode badge at sub tail + shared 2.2vw ladder unlocked (js verbatim + css :177 kept)",
+    _v_badge = ('(g.mode ? ` <span class="st-badge" style="height:20px">${esc(g.mode)}</span>` : "");').encode("utf-8")
+    _badge_shrink = b'.metric-card[data-mx-section="gpu"] .speed-values .st-metric__value .st-badge{padding:0 6px;font-size:10px;gap:3px}'
+    rec("gpu directfix (INTK-0075, user rulings 2026-12-06-2/-3): full-width detail sub (splitSub:false, "
+        "no -ps slot, no badge in sub) + mode badge inline in big-number row + gpu-scoped badge shrink "
+        "+ shared 2.2vw ladder unlocked (js verbatim + css :177 kept)",
         js is not None and css is not None
-        and _fullsub_s in js[0] and _s_badge in js[0] and _v_nobadge in js[0]
-        and b'v.innerHTML = `${fmt(g.util)}<small>%</small>` +' not in js[0]
-        # 显卡卡不再走 setSub 写 -s；该写法全 js 仅剩内存卡一处（改前 gpu＋ram 两处）
-        and sum(1 for _ln in js[0].splitlines() if b'setSub(id + "-s", parts.join' in _ln) == 1
+        and _fullsub_s in js[0] and _v_badge in js[0]
+        # 小字通栏＝纯 setSub textContent，不含徽章（二更 innerHTML 写法不得回归）
+        and b's.innerHTML = esc(parts.join' not in js[0]
+        and sum(1 for _ln in js[0].splitlines() if b'setSub(id + "-s", parts.join' in _ln) == 2  # gpu＋ram
         and b".speed-values .st-metric__value{font-size:clamp(20px,2.2vw,var(--st-fs-stat))}" in css[0]
-        and b".st-metric__sub .st-badge{vertical-align:middle}" in css[0],
-        "fullsub=%s sbadge=%s vnobadge=%s shared=%s subbadge-css=%s" % (
+        and _badge_shrink in css[0]
+        and b".st-metric__sub .st-badge" not in css[0],  # 二更「徽章进小字行」css 不得回归
+        "fullsub=%s vbadge=%s nosubbadge=%s shared=%s shrink=%s" % (
             js is not None and _fullsub_s in js[0],
-            js is not None and _s_badge in js[0],
-            js is not None and _v_nobadge in js[0],
+            js is not None and _v_badge in js[0],
+            js is not None and b's.innerHTML = esc(parts.join' not in js[0],
             css is not None and b".speed-values .st-metric__value{font-size:clamp(20px,2.2vw,var(--st-fs-stat))}" in css[0],
-            css is not None and b".st-metric__sub .st-badge{vertical-align:middle}" in css[0]))
+            css is not None and _badge_shrink in css[0]))
     # ---- 7b. node smoke: eval the whole IIFE against a DOM stub. Any
     # undefined identifier (the SPEED_DECODE-class incident: undefined consts
     # -> ReferenceError -> EVERY readout gone, user-confirmed) throws here.
@@ -1242,8 +1248,9 @@ const gpuBase = () => Object.keys(els).filter((k) => /^gpu-[0-9a-z]+$/.test(k) &
 const gpuOut = () => {
   const b = gpuBase();
   if (!b) return null;
-  const slot = (suf) => els[b + suf] ? els[b + suf].innerHTML : null;
-  // 用户裁定 2026-12-06 二更：显卡卡 -ps 槽不存在（明细通栏不分列）；-s 现为 innerHTML 写入（通栏＋徽章）
+  // 三更（用户裁定 2026-12-06 20:1x）：徽章回 -v 内联；-s ＝纯通栏明细（setSub＝textContent）；
+  // -ps 槽对显卡卡不存在（二更结论保持）
+  const slot = (suf) => els[b + suf] ? (suf === "-s" ? els[b + suf].textContent : els[b + suf].innerHTML) : null;
   return { pv: slot("-pv"), ps: els[b + "-ps"] ? "PRESENT" : null, v: slot("-v"), s: slot("-s") };
 };
 try {
@@ -1292,12 +1299,12 @@ try {
             _v1 = (_row1 or {}).get("v") or ""
             _ps1 = (_row1 or {}).get("ps")  # None＝槽不存在（通栏结构）；不得 or "" 吞掉
             _s1 = (_row1 or {}).get("s") or ""
-            # INTK-0075 追加直修沿例同步（用户裁定 2026-12-06 二更）：明细小字＝卡级通栏（-s 含全部
-            # 明细段＋徽章），-ps 槽对显卡卡不存在（非空挂）；-v 只留数值＋%、无徽章。
+            # INTK-0075 沿例同步（三更·用户裁定 2026-12-06 20:1x）：徽章回大字行内联原位（-v 含
+            # MCDM），小字通栏纯明细无徽章（-s 不含 MCDM），-ps 槽不存在保持。
             rec("gpu card mem value rides main row (right-aligned)",
                 _rr.returncode == 0 and "0.1" in _pv1 and "/ 24 GB" in _pv1
-                and "5" in _v1 and "MCDM" not in _v1
-                and "\u663e\u5b58\u5229\u7528\u7387" in _s1 and "MCDM" in _s1 and "/ 24 GB" not in _s1
+                and "5" in _v1 and "MCDM" in _v1
+                and "\u663e\u5b58\u5229\u7528\u7387" in _s1 and "MCDM" not in _s1 and "/ 24 GB" not in _s1
                 and _ps1 is None,  # -ps 槽不存在＝通栏明细不分列（骨架不产出该元素）
                 "pv=%r v=%r ps=%r s=%r (%s)" % (_pv1[:70], _v1[:70], _ps1, _s1[:70],
                                           (_rr.stderr or _rout or "").strip()[-120:]))

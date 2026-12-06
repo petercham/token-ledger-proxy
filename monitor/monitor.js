@@ -486,12 +486,14 @@
       // 否则骨架的默认图标 + 自带图标 = 双图标，视觉上显卡图标偏右
       // INTK-0075 追加直修（用户裁定 2026-12-06 二更）：显卡卡不走「两列各挂 sub」形制——
       // 大字行两列（-v／-pv，参考速度卡），明细小字＝卡级通栏单行（splitSub:false → -s 提出两列），
-      // 右列下方无任何标签/占位（「显存」二字彻底不存在）。徽章从左列大数字挪挂通栏明细尾部
-      //（右列 2.2vw 满档后左列 nowrap 含徽章固宽 152 > 可用 131.9＝真机实测放不下）
+      // 右列下方无任何标签/占位（「显存」二字彻底不存在）。
+      // 三更（用户裁定 2026-12-06 20:1x）：模式徽章回大字行原位（原始 GPUSPLIT 内联形制＝小字区
+      // 版式零动）；1920 宽度冲突在小字区之外用徽章自身收字解决（css gpu 作用域一条，实测腾 ~18px）
       ensure(host, id, cardHtml(id, "gpu", label, { icon: "gpu", splitValue: true, splitSub: false }));
-      // 大数字后缀：保留 % 单位，去掉 "SM"
+      // 大数字后缀：保留 % 单位，去掉 "SM"；运行模式徽章内联大数字之后（原始形制恢复）
       const v = $(id + "-v");
-      if (v) v.innerHTML = `${fmt(g.util)}<small>%</small>`;
+      if (v) v.innerHTML = `${fmt(g.util)}<small>%</small>` +
+        (g.mode ? ` <span class="st-badge" style="height:20px">${esc(g.mode)}</span>` : "");
       const pv = $(id + "-pv");
       if (pv) pv.innerHTML = (g.mem_used_mib != null && g.mem_total_mib) ? `${(g.mem_used_mib / 1024).toFixed(1)}<small> / ${(g.mem_total_mib / 1024).toFixed(0)} GB</small>` : "\u2013";
       const parts = [];
@@ -505,11 +507,9 @@
       // 稳态正常值，不做任何告警标记）。空闲时链路自动降代显示 Gen1 也属正常。
       if (g.pcie_gen != null)
         parts.push(`PCIe Gen${g.pcie_gen} ×${fmt(g.pcie_width)}`);
-      // 通栏明细行＋运行模式徽章挂其尾部（徽章在大数字行放不下＝真机 152 > 可用 131.9；
-      // 通栏行全宽，badge 20px 高经 .st-metric__sub .st-badge 居中不撑行）
-      const s = $(id + "-s");
-      if (s) s.innerHTML = esc(parts.join(" · ")) +
-        (g.mode ? ` <span class="st-badge" style="height:20px">${esc(g.mode)}</span>` : "");
+      // 三更（用户裁定 2026-12-06 20:1x）：小字区＝纯通栏明细，任何元素不得挂入
+      //（二更把徽章挪此＝把通栏变相改双栏＝违已裁边界）；徽章回大字行原位
+      setSub(id + "-s", parts.join(" · "));
       drawSpark($(id + "-sp"), push(hist.gpus[uid] || (hist.gpus[uid] = []), g.util), 100);
     }
     pruneSection(host, "gpu", seen);

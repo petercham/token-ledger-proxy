@@ -119,9 +119,11 @@ html,body{margin:0;background:var(--st-bg);color:var(--st-ink);font-family:var(-
 .st-metric__value{font-weight:900;font-size:var(--st-fs-stat);line-height:1;letter-spacing:-.01em;font-variant-numeric:tabular-nums;min-height:var(--st-fs-stat);white-space:nowrap}
 /* 徽章是行内块，默认按文字基线对齐会把行框撑高、把小字往下压——改为垂直居中钉进行内，行高不再被徽章撑大 */
 .st-metric__value .st-badge{vertical-align:middle}
-/* INTK-0075 追加直修（用户裁定 2026-12-06 二更）：显卡卡运行模式徽章挂卡级通栏明细行尾部，
-   同上一行纪律居中不撑行。共享选择器但仅显卡卡命中（其余卡通栏/列内 sub 从不放徽章）。 */
-.st-metric__sub .st-badge{vertical-align:middle}
+/* INTK-0075 三更（用户裁定 2026-12-06 20:1x：徽章回大字行原位，小字区版式零动）。
+   1920 四卡行宽度冲突（徽章原尺寸内联＝264 > 256.7 溢出）在「小字区之外」解决＝徽章自身收字
+   （padding 10→6／字号 12→10／点距 gap 6→3，腾 ~18px：实测 need 264→246 ≤ 256.7，余 10.7px）。
+   位置与存在性零动；gap 8 与右列字号档零动；gpu 作用域，其余卡徽章零影响。 */
+.metric-card[data-mx-section="gpu"] .speed-values .st-metric__value .st-badge{padding:0 6px;font-size:10px;gap:3px}
 .st-metric__value small{font-size:var(--st-fs-md);font-weight:var(--st-fw-medium);color:var(--st-ink-muted);margin-left:4px}
 .st-metric__sub{font-size:var(--st-fs-xs);color:var(--st-ink-muted);font-variant-numeric:tabular-nums;line-height:1.35;min-height:calc(2 * 1.35em)}
 .mx-sw{display:inline-block;width:10px;height:3px;border-radius:1.5px;margin-right:4px;vertical-align:middle}
