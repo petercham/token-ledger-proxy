@@ -8,7 +8,7 @@
 - 来源＝人类输入 INTK-0045（产品需求类，B1 登记 ledger.jsonl 第 45 笔 seq45，sha256＝`3ae1275ad4d477f388e21b6f71fa46c7aac57245c5f2d4c3905b599b117c8678` 现读校验一致，输入件 `.scratch/intake-20261206-gpuemph.txt`）；产品规格件 `.collab/drafts/PRD-20261206-GPU-CARD-LAYOUT.md`（sha256＝`b9b1874ec019da286c695ebd988da43f0e9170a27bf175f14166789ab7cde271`，14,312 字节，本席现读全文）。本席＝案二（双列）采纳，机制取规格件倾向 (b)（见 A-1）。
 - 开端读数（起草席当轮实跑）：ANCHOR＝`b3f71c6`；`git status --porcelain`＝空；NO_INDEX_LOCK。规格件基线＝`a6baf31`，`git diff a6baf31..b3f71c6 -- monitor/monitor.js monitor/monitor.css | wc -l`＝**0**＝规格件行号（cardHtml :115-135、renderGpus :468-511、parts :488-489）在 ANCHOR 现值上有效。主理违例登记件 `.collab/returns/HOST-NOTE-20261206-LEAD-WRITE-ATTEMPT.md` 在册＝monitor.js 工作树现值＝链上基线未污染（git status 空坐实）。基线五套（当轮实跑，退出码均 0）：selftest_monitor **67/67**、selftest_proxy **46/46**、selftest_gateway_status **18/18**、selftest_registry **6/6**、selftest_daily_report **15/15**。
 - 起草席位／修票权席位：架构席
-- 修订记录：**v1**（初稿；本票放行前零施工）
+- 修订记录：**v2**（主理派工指令「候裁 0 枚为目标」：原 H-1 标签视觉项转本席自裁 A-7 采规格件默认值；票体①②③与租约段零动）；v1（初稿；本票放行前零施工）
 
 ### 分档判据读数（微档入档）
 
@@ -20,7 +20,7 @@
 ### 准入自查（票面自证）
 
 1. **零对外契约变更**：/ext.json 键面与形态零改（mem_used_mib/mem_total_mib/mem_util 真源 monitor_ext.py 零触碰）；/gateway/status、/v1/capabilities、/health、/ports、/metrics、/slots 零触碰。
-2. **口径已裁**：版式样张由 INTK-0045 原话＋规格件④案二裁定；机制两择一属技法面，本席裁 (b)（A-1）；真未裁面仅标签视觉项列 H-1（带默认值，不阻塞施工）。
+2. **口径已裁**：版式样张由 INTK-0045 原话＋规格件④案二裁定；机制两择一属技法面，本席裁 (b)（A-1）；标签视觉项 v2 起本席自裁 A-7（采规格件默认值），候裁清零。
 3. **可机械验收**：③节＝静态锁五枚＋主套（含 node 行为锁）＋四回归＋css diff＝0＋编码锁＋版本锁。
 4. **不触真源**：monitor_ext.py 零触碰；波形 util 语义零触（规格件⑦ YAGNI 边界沿用）。
 
@@ -171,10 +171,11 @@ MANIFEST.md                              (S-4 登记节)
 - **A-4｜计数锁语义钉死＝grep -c 行计数**：规格件「g.mem_used_mib 出现次数＝1」操作化为 `grep -c` 行计数＝1＝施工规格 (S-2(2)) 要求条件＋模板＋降级三元合并单行落笔；行计数口径下「不留双份」可机械判，出现次数口径（会＝2 因条件引用）不作判据——规格件意图（parts 不留旧段）由残留锁 `parts.push(`${(g.mem_used_mib`＝0 承载。
 - **A-5｜新断言名**：node 行为锁采规格件建议名 `gpu card mem value rides main row (right-aligned)`；静态锁两名见 S-3。
 - **A-6｜单位文案维持 GB**：规格件 4.2 verbatim＋⑦ 已裁（GiB 名目更正＝扩项不入本票），票面照录不再复议。
+- **A-7｜右列 `-ps` 标签「显存」保留（v2 修票自裁，原 H-1 转 A）**：依据＝主理派工指令「候裁 0 枚为目标（用户原话已定样张方向）」＋规格件 4.2 默认值「规格默认带」＋用户原话「和速度卡片的结构相似」——速度卡右列带「预填充」标签行，同款结构＝标签在场才贴「结构相似」口径。若主理视觉后裁去标签＝回流件推翻此裁，修票删 S-2(1) 中 `splitLabel: "显存"` 一键（骨架 `esc(o.splitLabel || "")` 空串缺标签，其余零动）。
 
 ## 候裁单列（H-x·决策者/主理人拍板，本席不裁）
 
-- **H-1｜右列 `-ps` 标签「显存」是否保留**：规格件 4.2＝「是否要标签由主理人视觉定，规格默认带」——票面按默认带起草（S-2 splitLabel:"显存"）；主理如裁去标签，修票删 splitLabel 一键即可（骨架 `esc(o.splitLabel || "")` 空串缺标签，其余零动）。不阻塞放行：默认样先行，视觉后裁走修票一行。
+- 0 枚（主理派工指令「候裁 0 枚为目标·用户原话已定样张方向」在册＝原 v1 H-1 标签视觉项经修票权转本席自裁 A-7，票面无遗留未裁面）。
 
 ## 临时口径登记行＝不适用
 
