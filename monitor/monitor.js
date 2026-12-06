@@ -115,11 +115,15 @@
   function cardHtml(id, section, labelHtml, opts) {
     const o = opts || {};
     const twoCol = o.speed || o.splitValue;
+    // splitSub:false（显卡卡·用户裁定 2026-12-06）：大数字行仍两列（-v／-pv），但其下明细小字
+    // ＝卡级通栏单行（-s 提到 .speed-values 之外），两列不挂 sub、无 -ps 槽；
+    // 速度/CPU 卡（speed:true）两列各挂「解码／预填充」小字的形制零动。
+    const fullSub = twoCol && o.splitSub === false;
     const speed = twoCol
       ? `<div class="speed-values">
-           <div><span class="st-metric__value" id="${id}-v">\u2013</span><span class="st-metric__sub" id="${id}-s">${o.speed ? "解码" : ""}</span></div>
-           <div class="speed-prefill"><span class="st-metric__value" id="${id}-pv">\u2013</span><span class="st-metric__sub" id="${id}-ps">${o.speed ? "预填充" : esc(o.splitLabel || "")}</span></div>
-         </div>`
+           <div><span class="st-metric__value" id="${id}-v">\u2013</span>${fullSub ? "" : `<span class="st-metric__sub" id="${id}-s">${o.speed ? "解码" : ""}</span>`}</div>
+           <div class="speed-prefill"><span class="st-metric__value" id="${id}-pv">\u2013</span>${fullSub ? "" : `<span class="st-metric__sub" id="${id}-ps">${o.speed ? "预填充" : esc(o.splitLabel || "")}</span>`}</div>
+         </div>` + (fullSub ? `\n         <span class="st-metric__sub" id="${id}-s"></span>` : "")
       : `<span class="st-metric__value" id="${id}-v">\u2013</span><span class="st-metric__sub" id="${id}-s"></span>`;
     const legend = o.legend ? `<div class="mx-legend" id="${id}-lg"></div>` : "";
     return `<div class="st-card metric-card" id="${id}" data-mx-section="${section}"><div class="st-metric">` +
@@ -480,19 +484,16 @@
       const label = `<span class="muted" title="槽位号会漂，仅供对照，不作为身份">#${esc(g.index + 1)}</span> ${esc(shortName)}`;
       // 图标走 cardHtml 的 opts.icon（与其他卡同一路径）；label 里不再自带图标，
       // 否则骨架的默认图标 + 自带图标 = 双图标，视觉上显卡图标偏右
-      // INTK-0075 追加直修：右列下标签「显存」二字冗余（数字本身就是显存占用＋左列 sub 已有其利用率段）
-      // ＝splitLabel 置空、-ps 槽空挂保留骨架；徽章从大数字行挪挂 -ps 槽（右列 2.2vw 满档 32px 时
-      // 左列 nowrap 含徽章固宽 152 > 可用 131.9＝真机实测；徽章移出后左列 ≈75-80 两视口都不溢）
-      ensure(host, id, cardHtml(id, "gpu", label, { icon: "gpu", splitValue: true, splitLabel: "" }));
-      // 大数字后缀：保留 % 单位，去掉 "SM"；运行模式徽章沿用原样式观感，挂在右列 -ps 槽（见上）
+      // INTK-0075 追加直修（用户裁定 2026-12-06 二更）：显卡卡不走「两列各挂 sub」形制——
+      // 大字行两列（-v／-pv，参考速度卡），明细小字＝卡级通栏单行（splitSub:false → -s 提出两列），
+      // 右列下方无任何标签/占位（「显存」二字彻底不存在）。徽章从左列大数字挪挂通栏明细尾部
+      //（右列 2.2vw 满档后左列 nowrap 含徽章固宽 152 > 可用 131.9＝真机实测放不下）
+      ensure(host, id, cardHtml(id, "gpu", label, { icon: "gpu", splitValue: true, splitSub: false }));
+      // 大数字后缀：保留 % 单位，去掉 "SM"
       const v = $(id + "-v");
       if (v) v.innerHTML = `${fmt(g.util)}<small>%</small>`;
       const pv = $(id + "-pv");
       if (pv) pv.innerHTML = (g.mem_used_mib != null && g.mem_total_mib) ? `${(g.mem_used_mib / 1024).toFixed(1)}<small> / ${(g.mem_total_mib / 1024).toFixed(0)} GB</small>` : "\u2013";
-      // 运行模式徽章挂右列 -ps 槽（原「显存」标签位）：右列升共享 2.2vw 满档后
-      // 左列 nowrap 含徽章固宽装不下（真机 152 > 可用 131.9），徽章挪此零高度代价、右对齐
-      const ps = $(id + "-ps");
-      if (ps) ps.innerHTML = g.mode ? `<span class="st-badge" style="height:20px">${esc(g.mode)}</span>` : "";
       const parts = [];
       if (g.mem_util != null) parts.push("显存利用率 " + fmt(g.mem_util) + "%");
       if (g.enc_util != null) parts.push("编码 " + fmt(g.enc_util) + "%");
@@ -504,7 +505,11 @@
       // 稳态正常值，不做任何告警标记）。空闲时链路自动降代显示 Gen1 也属正常。
       if (g.pcie_gen != null)
         parts.push(`PCIe Gen${g.pcie_gen} ×${fmt(g.pcie_width)}`);
-      setSub(id + "-s", parts.join(" · "));
+      // 通栏明细行＋运行模式徽章挂其尾部（徽章在大数字行放不下＝真机 152 > 可用 131.9；
+      // 通栏行全宽，badge 20px 高经 .st-metric__sub .st-badge 居中不撑行）
+      const s = $(id + "-s");
+      if (s) s.innerHTML = esc(parts.join(" · ")) +
+        (g.mode ? ` <span class="st-badge" style="height:20px">${esc(g.mode)}</span>` : "");
       drawSpark($(id + "-sp"), push(hist.gpus[uid] || (hist.gpus[uid] = []), g.util), 100);
     }
     pruneSection(host, "gpu", seen);

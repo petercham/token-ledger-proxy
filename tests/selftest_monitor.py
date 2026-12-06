@@ -516,9 +516,11 @@ def main():
     _pv_tpl = ('${(g.mem_used_mib / 1024).toFixed(1)}<small> / ${(g.mem_total_mib / 1024).toFixed(0)} GB</small>').encode("utf-8")
     rec("gpu split-value skeleton (splitValue opts, no sp2)",
         js is not None
-        # INTK-0075 追加直修：splitLabel 「显存」→ ""（右列标签冗余，-ps 槽空挂保留骨架、改挂模式徽章）
-        and ('splitValue: true, splitLabel: ""').encode("utf-8") in js[0]
+        # INTK-0075 追加直修（用户裁定 2026-12-06 二更）：显卡卡明细小字＝卡级通栏不分列
+        # （splitSub:false＝-s 提到两列之外、两列不挂 sub、无「显存」标签与 -ps 占位）
+        and ('splitValue: true, splitSub: false').encode("utf-8") in js[0]
         and b"o.speed || o.splitValue" in js[0]
+        and b"o.splitSub === false" in js[0]
         # -sp2 波形组条件仍仅 o.speed（splitValue 不产 sp2），sp2 行计数钉死 =3（改前对拍值）
         and b'(o.speed ? `<g id="${id}-sp2"' in js[0]
         and sum(1 for _ln in js[0].splitlines() if b"sp2" in _ln) == 3,
@@ -566,21 +568,27 @@ def main():
             css is not None and _fit_r1 in css[0],
             css is not None and _fit_r2 in css[0],
             css[0].count(b'data-mx-section="gpu"]') if css else "-"))
-    # ---- INTK-0075 追加直修 S-2: 右列回归共享大数字阶梯＋标签置空＋徽章挪挂 -ps 槽（js+css）----
-    _lbl_empty = ('splitValue: true, splitLabel: ""').encode("utf-8")
-    _ps_badge = ('ps.innerHTML = g.mode ? `<span class="st-badge" style="height:20px">${esc(g.mode)}</span>` : "";').encode("utf-8")
+    # ---- INTK-0075 追加直修 S-2: 右列回归共享大数字阶梯＋明细通栏不分列＋徽章挪挂通栏尾部（js+css）
+    # （用户裁定 2026-12-06 二更：「底部小字部分根本就不应该分成左右两端，只有大字部分参考速度卡片」
+    #  ＋「为什么要保留骨架槽位」＝-ps 槽不空挂而是对显卡卡不存在）----
+    _fullsub_s = ('<span class="st-metric__sub" id="${id}-s"></span>').encode("utf-8")
+    _s_badge = ('s.innerHTML = esc(parts.join(" · ")) +').encode("utf-8")
     _v_nobadge = ('v.innerHTML = `${fmt(g.util)}<small>%</small>`;').encode("utf-8")
-    rec("gpu directfix (INTK-0075): empty split label + mode badge moved to -ps slot + "
-        "shared 2.2vw big-number ladder unlocked (js verbatim + css :177 kept)",
+    rec("gpu directfix (INTK-0075, user ruling 2026-12-06-2): full-width detail sub (splitSub:false, "
+        "no -ps slot) + mode badge at sub tail + shared 2.2vw ladder unlocked (js verbatim + css :177 kept)",
         js is not None and css is not None
-        and _lbl_empty in js[0] and _ps_badge in js[0] and _v_nobadge in js[0]
+        and _fullsub_s in js[0] and _s_badge in js[0] and _v_nobadge in js[0]
         and b'v.innerHTML = `${fmt(g.util)}<small>%</small>` +' not in js[0]
-        and b".speed-values .st-metric__value{font-size:clamp(20px,2.2vw,var(--st-fs-stat))}" in css[0],
-        "lbl=%s psbadge=%s vnobadge=%s shared=%s" % (
-            js is not None and _lbl_empty in js[0],
-            js is not None and _ps_badge in js[0],
+        # 显卡卡不再走 setSub 写 -s；该写法全 js 仅剩内存卡一处（改前 gpu＋ram 两处）
+        and sum(1 for _ln in js[0].splitlines() if b'setSub(id + "-s", parts.join' in _ln) == 1
+        and b".speed-values .st-metric__value{font-size:clamp(20px,2.2vw,var(--st-fs-stat))}" in css[0]
+        and b".st-metric__sub .st-badge{vertical-align:middle}" in css[0],
+        "fullsub=%s sbadge=%s vnobadge=%s shared=%s subbadge-css=%s" % (
+            js is not None and _fullsub_s in js[0],
+            js is not None and _s_badge in js[0],
             js is not None and _v_nobadge in js[0],
-            css is not None and b".speed-values .st-metric__value{font-size:clamp(20px,2.2vw,var(--st-fs-stat))}" in css[0]))
+            css is not None and b".speed-values .st-metric__value{font-size:clamp(20px,2.2vw,var(--st-fs-stat))}" in css[0],
+            css is not None and b".st-metric__sub .st-badge{vertical-align:middle}" in css[0]))
     # ---- 7b. node smoke: eval the whole IIFE against a DOM stub. Any
     # undefined identifier (the SPEED_DECODE-class incident: undefined consts
     # -> ReferenceError -> EVERY readout gone, user-confirmed) throws here.
@@ -1234,8 +1242,9 @@ const gpuBase = () => Object.keys(els).filter((k) => /^gpu-[0-9a-z]+$/.test(k) &
 const gpuOut = () => {
   const b = gpuBase();
   if (!b) return null;
-  const slot = (suf) => els[b + suf] ? (suf === "-s" ? els[b + suf].textContent : els[b + suf].innerHTML) : null;
-  return { pv: slot("-pv"), ps: slot("-ps"), v: slot("-v"), s: slot("-s") };
+  const slot = (suf) => els[b + suf] ? els[b + suf].innerHTML : null;
+  // 用户裁定 2026-12-06 二更：显卡卡 -ps 槽不存在（明细通栏不分列）；-s 现为 innerHTML 写入（通栏＋徽章）
+  return { pv: slot("-pv"), ps: els[b + "-ps"] ? "PRESENT" : null, v: slot("-v"), s: slot("-s") };
 };
 try {
   (0, eval)(src);
@@ -1281,16 +1290,16 @@ try {
             _row1, _row2 = _grow("GPUROW1"), _grow("GPUROW2")
             _pv1 = (_row1 or {}).get("pv") or ""
             _v1 = (_row1 or {}).get("v") or ""
-            _ps1 = (_row1 or {}).get("ps") or ""
+            _ps1 = (_row1 or {}).get("ps")  # None＝槽不存在（通栏结构）；不得 or "" 吞掉
             _s1 = (_row1 or {}).get("s") or ""
-            # INTK-0075 追加直修沿例同步：模式徽章从 -v（大数字行）挪挂 -ps 槽（原「显存」标签位），
-            # -ps 不再含「显存」二字文本；-v 只留数值＋%。
+            # INTK-0075 追加直修沿例同步（用户裁定 2026-12-06 二更）：明细小字＝卡级通栏（-s 含全部
+            # 明细段＋徽章），-ps 槽对显卡卡不存在（非空挂）；-v 只留数值＋%、无徽章。
             rec("gpu card mem value rides main row (right-aligned)",
                 _rr.returncode == 0 and "0.1" in _pv1 and "/ 24 GB" in _pv1
-                and "5" in _v1 and "MCDM" not in _v1 and "MCDM" in _ps1
-                and "\u663e\u5b58\u5229\u7528\u7387" in _s1 and "/ 24 GB" not in _s1
-                and "\u663e\u5b58" not in _ps1,  # -ps 槽＝徽章或空挂，不再渲染「显存」标签
-                "pv=%r v=%r ps=%r s=%r (%s)" % (_pv1[:70], _v1[:70], _ps1[:70], _s1[:70],
+                and "5" in _v1 and "MCDM" not in _v1
+                and "\u663e\u5b58\u5229\u7528\u7387" in _s1 and "MCDM" in _s1 and "/ 24 GB" not in _s1
+                and _ps1 is None,  # -ps 槽不存在＝通栏明细不分列（骨架不产出该元素）
+                "pv=%r v=%r ps=%r s=%r (%s)" % (_pv1[:70], _v1[:70], _ps1, _s1[:70],
                                           (_rr.stderr or _rout or "").strip()[-120:]))
             _pv2 = (_row2 or {}).get("pv")
             _v2 = (_row2 or {}).get("v") or ""

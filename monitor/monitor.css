@@ -119,6 +119,9 @@ html,body{margin:0;background:var(--st-bg);color:var(--st-ink);font-family:var(-
 .st-metric__value{font-weight:900;font-size:var(--st-fs-stat);line-height:1;letter-spacing:-.01em;font-variant-numeric:tabular-nums;min-height:var(--st-fs-stat);white-space:nowrap}
 /* 徽章是行内块，默认按文字基线对齐会把行框撑高、把小字往下压——改为垂直居中钉进行内，行高不再被徽章撑大 */
 .st-metric__value .st-badge{vertical-align:middle}
+/* INTK-0075 追加直修（用户裁定 2026-12-06 二更）：显卡卡运行模式徽章挂卡级通栏明细行尾部，
+   同上一行纪律居中不撑行。共享选择器但仅显卡卡命中（其余卡通栏/列内 sub 从不放徽章）。 */
+.st-metric__sub .st-badge{vertical-align:middle}
 .st-metric__value small{font-size:var(--st-fs-md);font-weight:var(--st-fw-medium);color:var(--st-ink-muted);margin-left:4px}
 .st-metric__sub{font-size:var(--st-fs-xs);color:var(--st-ink-muted);font-variant-numeric:tabular-nums;line-height:1.35;min-height:calc(2 * 1.35em)}
 .mx-sw{display:inline-block;width:10px;height:3px;border-radius:1.5px;margin-right:4px;vertical-align:middle}
@@ -179,7 +182,8 @@ html,body{margin:0;background:var(--st-bg);color:var(--st-ink);font-family:var(-
    nowrap 下外溢卡框。当时修法＝右列降字号阶梯（22px 上限）＋缩单位＋收列间距；宽度预算见票 A-3（E-估算级）。
    INTK-0075 追加直修：22px 上限系估算级预算，真机被用户验收证伪（右列应与左列同为大数字档）＝该
    font-size 钳制规则删除，右列回归 :177 共享 clamp(20px,2.2vw,32px) 阶梯；缩单位＋收列间距两条真机
-   有效（32px 档下右列固宽 116.8 含呼吸量）保留。溢出改由 GPUFIT 两条＋徽章挪挂 -ps 槽（js）兜住。 */
+   有效（32px 档下右列固宽 116.8 含呼吸量）保留。溢出改由 GPUFIT 两条＋徽章挪出大数字行（js：挂
+   卡级通栏明细尾部；用户裁定 2026-12-06 二更＝显卡卡明细通栏不分列、右列无标签占位）兜住。 */
 .metric-card[data-mx-section="gpu"] .speed-values{gap:var(--st-s-2)}
 .metric-card[data-mx-section="gpu"] .speed-prefill .st-metric__value small{font-size:var(--st-fs-xs);margin-left:2px}
 /* OPS-1206-GPUFIT：前票字号阶梯生效（真机右列 22px）但溢出照旧——根因＝:175 min-width:0
