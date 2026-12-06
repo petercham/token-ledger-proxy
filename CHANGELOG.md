@@ -1,4 +1,7 @@
 ﻿# 版本改动登记（CHANGELOG）
+## port-preflight (2026-12-06) · OPS-1206-PORTPREFLIGHT
+- 一句话摘要：selftest_proxy 起测前端口占用预检（`port_free` connect 探针 UP_PORT/PX_PORT，占用即 `occupant_report` 报占用 PID／命令行＋快速失败退出码 2＝本轮零子进程零 temp 不留新孤儿）＋子进程树登记自清（`CHILD_PROCS` 两处 Popen 登记＋finally 全量 `taskkill /T /F` 树级终止）＋假占用拦截锁两枚（`__main__` 前置闸门＝本进程 bind 18080 假占→子进程跑 main 必拦退出码 2＋标记＋快耗 <15s；主套静态账锁一枚）；`--reap-orphans` 特征定向自清默认关（只杀命令行含 selftest 特征且 PID≠自身者）。网关零改动、契约零变、既有用例语义零动（`GATEWAY_VERSION` 不 bump＝不占 rev 号）。selftest_proxy 46→47（主套新 rec 1 枚；闸门 1 枚为退出码级不入 RESULT 账）；四套回归不回归（monitor 73 / gateway_status 18 / registry 6 / daily_report 15）。
+
 ## gpu-overflow-fix (2026-12-06) · OPS-1206-GPUOVERFLOW
 - 一句话摘要：修 /monitor 显卡卡主数据行右列（显存大数字＋「 / N GB」单位）溢出卡框——css 三规则仅作用显卡卡（`[data-mx-section="gpu"]`：右列字号阶梯 clamp(18px,1.9vw,22px)、单位 small 12px＋margin 2px、两列间距 8px），js 零触碰（monitor.js 整件 diff＝0）、契约零变（monitor_ext.py diff＝0、`GATEWAY_VERSION` 不 bump＝不占 rev 号）、速度/CPU 等卡选择器不匹配零影响。selftest_monitor 72→73（新增 css 规则锁一枚）；五套回归不回归（monitor 73 / proxy 46 / gateway_status 18 / registry 6 / daily_report 15）。
 

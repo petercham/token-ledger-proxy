@@ -21,6 +21,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import socket
 import subprocess
 import sys
@@ -250,6 +251,186 @@ def wait_port(port, timeout=12):
         except OSError:
             time.sleep(0.1)
     return False
+
+
+# ---- OPS-1206-PORTPREFLIGHT S-1: port preflight + child-tree self-clean ----
+# Preflight probes are connect probes (ticket A-1): on Windows a bind probe can
+# falsely succeed (HTTPServer.allow_reuse_address), while a connect probe flags
+# both poisoning channels (bind fails / bind succeeds but the orphan answers).
+def port_free(port):
+    try:
+        s = socket.create_connection(("127.0.0.1", port), timeout=0.3)
+        s.close()
+        return False
+    except OSError:
+        return True
+
+
+def _run_captured(argv, timeout=5):
+    # Byte capture + lenient decode: console helpers (netstat/wmic/powershell)
+    # answer in the local codepage (GBK on zh-CN Windows), strict text=True
+    # would raise UnicodeDecodeError through the report path (ticket: gathering
+    # must never raise through). Returns decoded text or None on failure.
+    try:
+        out = subprocess.run(argv, capture_output=True, timeout=timeout)
+        return (out.stdout or b"").decode("utf-8", errors="replace")
+    except Exception:
+        return None
+
+
+def _proc_cmdline(pid):
+    if os.name == "nt":
+        for argv in (["wmic", "process", "where", "processid=%d" % pid, "get", "commandline"],
+                     ["powershell", "-NoProfile", "-Command",
+                      "(Get-CimInstance Win32_Process -Filter \"ProcessId=%d\").CommandLine" % pid]):
+            txt = _run_captured(argv)
+            if txt:
+                txt = txt.strip()
+                if txt and txt.lower() != "commandline":
+                    return txt.replace("\n", " ")[:400]
+        return "pid unknown"
+    try:
+        with open("/proc/%d/cmdline" % pid, "rb") as f:
+            return f.read().replace(b"\0", b" ").decode(errors="replace").strip()[:400]
+    except OSError:
+        return "pid unknown"
+
+
+def _listening_pid(port):
+    if os.name != "nt":
+        return None
+    out = _run_captured(["netstat", "-ano"], timeout=10)
+    for line in (out or "").splitlines():
+        if (":%d " % port) in line and "LISTENING" in line:
+            fields = line.split()
+            if fields:
+                return fields[-1]
+    return None
+
+
+def occupant_report(port):
+    # Preflight failure must print the marker + port + PID (ticket ③-5 anchor);
+    # material gathering must never raise through (print fallbacks only).
+    pid = _listening_pid(port)
+    print("PORT PREFLIGHT FAIL: port %d already in use (pid %s)" % (port, pid or "unknown"))
+    try:
+        cmd = _proc_cmdline(int(pid)) if pid else "pid unknown"
+    except Exception:
+        cmd = "pid unknown"
+    print("PORT PREFLIGHT FAIL report: pid=%s commandline=%s" % (pid or "unknown", cmd))
+
+
+def reap_selftest_orphans(exclude_pid=None):
+    # --reap-orphans (ticket A-3, OFF by default): only processes whose command
+    # line carries a selftest fingerprint (tests/selftest_proxy.py or a
+    # proxy-selftest- temp path) AND pid != self are eligible; everything else
+    # is reported, never killed.
+    victims = []
+    if os.name == "nt":
+        out = _run_captured(
+            ["powershell", "-NoProfile", "-Command",
+             "Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*selftest_proxy.py*' -or $_.CommandLine -like '*proxy-selftest-*' } | ForEach-Object { \"$($_.ProcessId)`t$($_.CommandLine)\" }"],
+            timeout=10)
+        if out is not None:
+            for line in out.splitlines():
+                fields = line.split("\t", 1)
+                if len(fields) != 2:
+                    continue
+                try:
+                    pid = int(fields[0])
+                except ValueError:
+                    continue
+                if exclude_pid is not None and pid == exclude_pid:
+                    continue
+                if "selftest_proxy.py" in fields[1] or "proxy-selftest-" in fields[1]:
+                    victims.append((pid, fields[1]))
+        else:
+            print("reap: material gathering failed, nothing killed")
+    else:
+        try:
+            for entry in os.listdir("/proc"):
+                if not entry.isdigit():
+                    continue
+                pid = int(entry)
+                if exclude_pid is not None and pid == exclude_pid:
+                    continue
+                cmd = _proc_cmdline(pid)
+                if "selftest_proxy.py" in cmd or "proxy-selftest-" in cmd:
+                    victims.append((pid, cmd))
+        except OSError:
+            print("reap: /proc unreadable, nothing killed")
+    for pid, cmd in victims:
+        print("reap: killing orphan pid=%d commandline=%s" % (pid, cmd[:300]))
+        try:
+            if os.name == "nt":
+                subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"],
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10)
+            else:
+                os.kill(pid, signal.SIGKILL)
+        except (OSError, subprocess.TimeoutExpired):
+            print("reap: kill failed for pid=%d" % pid)
+    return len(victims)
+
+
+CHILD_PROCS = []
+
+
+def kill_tree(p):
+    # Tree-level termination (ticket A-5): Windows taskkill /T /F, POSIX keeps
+    # the existing terminate/kill shape. Never raises through in finally.
+    try:
+        if os.name == "nt":
+            subprocess.run(["taskkill", "/PID", str(p.pid), "/T", "/F"],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10)
+        else:
+            p.terminate()
+        p.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        try:
+            p.kill()
+        except OSError:
+            pass
+    except OSError:
+        pass
+
+
+def _preflight_selfcheck():
+    # OPS-1206-PORTPREFLIGHT S-3/A-4: fake-occupant interception gate, run in the
+    # __main__ prelude BEFORE main() and outside the rec/RESULT frame (exit-code
+    # level: gate red => whole run exits non-zero with no PASS tail).
+    _gate_name = "preflight: fake occupant on PX_PORT intercepted with exit 2 + report marker"
+    fake = None
+    try:
+        fake = socket.socket()
+        fake.bind(("127.0.0.1", PX_PORT))
+        fake.listen(1)
+    except OSError:
+        # bind itself failed => a real occupant is already on PX_PORT
+        occupant_report(PX_PORT)
+        print("FAIL  " + _gate_name + "  PX_PORT bind failed before fake occupant could start (real occupant)")
+        if fake is not None:
+            fake.close()
+        return 2
+    t0 = time.monotonic()
+    try:
+        # child carries --no-preflight-gate so it reaches main() and is caught
+        # by the REAL preflight there (A-4: "subprocess runs main, must be
+        # intercepted by the preflight" — without the flag the child's own gate
+        # would short-circuit before main()).
+        cp = subprocess.run([sys.executable, os.path.abspath(__file__), "--no-preflight-gate"],
+                            capture_output=True, text=True, timeout=30)
+        code, out = cp.returncode, (cp.stdout or "") + (cp.stderr or "")
+    except subprocess.TimeoutExpired:
+        code, out = -1, "<child did not finish within 30s>"
+    elapsed = time.monotonic() - t0
+    fake.close()
+    ok = (code == 2 and "PORT PREFLIGHT FAIL" in out and str(PX_PORT) in out
+          and elapsed < 15.0 and port_free(PX_PORT))
+    if not ok:
+        print("FAIL  " + _gate_name + "  code=%s elapsed=%.2fs stdout=%s" % (code, elapsed, out[:600]))
+        return 3
+    print("PASS  " + _gate_name + "  child exit=2 elapsed=%.2fs marker+port in stdout, PX_PORT free after un-stub" % elapsed)
+    return 0
 
 
 def raw_chunked_request(path, body):
@@ -506,6 +687,19 @@ def fire_raw_stream(path, body_obj, auth_key, stats_box):
 
 def main():
     global STATUS_MODE, STATUS_SERVING, GET_STATUS_HITS
+    # OPS-1206-PORTPREFLIGHT S-1/A-2: preflight BEFORE any bind/Popen/tempdir —
+    # a failed preflight round structurally leaves zero new orphans (exit 2 =
+    # environment red, distinct from test red = exit 1).
+    for _pf_port in (UP_PORT, PX_PORT):
+        if not port_free(_pf_port):
+            occupant_report(_pf_port)
+            if "--reap-orphans" in sys.argv[1:]:
+                reap_selftest_orphans(os.getpid())
+                if not port_free(_pf_port):
+                    print("PORT PREFLIGHT FAIL: port %d still occupied after --reap-orphans" % _pf_port)
+                    return 2
+            else:
+                return 2
     tmp = tempfile.mkdtemp(prefix="proxy-selftest-")
     os.makedirs(os.path.join(tmp, "web"), exist_ok=True)
     cfg = {"name": "selftest", "mode": "proxy", "out_dir": tmp,
@@ -528,11 +722,25 @@ def main():
     child_env["NO_PROXY"] = "127.0.0.1,localhost"
     proc = subprocess.Popen([sys.executable, PROXY_SCRIPT, "--config", cfg_path],
                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=child_env)
+    CHILD_PROCS.append(proc)
     try:
         if not wait_port(PX_PORT):
             rec("proxy boots on throwaway port", False, "port %d never opened" % PX_PORT)
             return 1
         rec("proxy boots on throwaway port", True)
+
+        # OPS-1206-PORTPREFLIGHT S-3: static bookkeeping lock (A-6: +1 rec -> >=47)
+        with open(os.path.abspath(__file__), encoding="utf-8") as _f:
+            _src = _f.read()
+        _needles = {"port_free_def": "def port_" + "free",
+                    "child_appends": "CHILD_PROCS.append" + "(proc)",
+                    "taskkill_tree": "taskkill",
+                    "preflight_marker": "PORT PREFLIGHT " + "FAIL"}
+        _counts = {k: _src.count(v) for k, v in _needles.items()}
+        rec("preflight: port_free + CHILD_PROCS bookkeeping locked",
+            _counts["port_free_def"] == 1 and _counts["child_appends"] == 2
+            and _counts["taskkill_tree"] >= 1 and _counts["preflight_marker"] >= 1,
+            "counts=%s" % _counts)
 
         # 1. plain non-stream response: exact body + Content-Length + ledger usage
         c = post("/v1/chat/completions?case=json", {"model": "m", "stream": False})
@@ -781,6 +989,7 @@ def main():
         HOLD_GATE.clear()
         proc = subprocess.Popen([sys.executable, PROXY_SCRIPT, "--config", cfg_path],
                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=child_env)
+        CHILD_PROCS.append(proc)
         if not wait_port(PX_PORT):
             rec("gate:proxy restarts with gate config", False, "port %d never opened" % PX_PORT)
             bad = [n for n, ok, _ in RESULTS if not ok]
@@ -1568,9 +1777,22 @@ def main():
             proc.wait(timeout=5)
         except subprocess.TimeoutExpired:
             proc.kill()
+        for _cp in CHILD_PROCS:   # S-1/A-5: tree-level sweep of every registered child
+            kill_tree(_cp)        # (incl. the first proc overwritten by the restart round)
         upstream.shutdown()
         shutil.rmtree(tmp, ignore_errors=True)
 
 
 if __name__ == "__main__":
+    # OPS-1206-PORTPREFLIGHT S-3/A-4: the fake-occupant gate runs first. Its
+    # subprocess child carries --no-preflight-gate so it goes straight to main()
+    # (where the real preflight intercepts the fake occupant with exit 2).
+    # --reap-orphans (A-3, off by default): targeted self-clean pass before the
+    # gate, so a crashed-round orphan does not block the gate's bind either.
+    if "--reap-orphans" in sys.argv[1:]:
+        reap_selftest_orphans(os.getpid())
+    if "--no-preflight-gate" not in sys.argv[1:]:
+        _gate_code = _preflight_selfcheck()
+        if _gate_code:
+            sys.exit(_gate_code)
     sys.exit(main())

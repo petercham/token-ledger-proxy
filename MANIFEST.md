@@ -586,6 +586,14 @@ selftest：watchdog 31/0、proxy 45/45、monitor 57/57、daily_report 15/15（20
 
 契约面：`monitor/monitor.js` 整件 diff＝0（js 零触碰硬门＝③-2，GPUSPLIT 全部锁面天然保持）；`gateway/**`、`monitor/monitor_ext.py`、`monitor/ext.js`、`monitor/monitor.html`、`monitor/monitor-sprite.svg` diff＝0；/ext.json、/gateway/status、/v1/capabilities、/health、/ports、/metrics、/slots 键面与形态零变；`GATEWAY_VERSION` 不 bump（rev17k 不动）。回归读数：monitor 73/73、proxy 46/46、gateway_status 18/18、registry 6/6、daily_report 15/15。已知边界（票 ④ 如实登记）：四位读数域内预算成立；五位读数（总显存 ≥100 GB）贴边风险命中即另票。
 
+### 2.37 OPS-1206-PORTPREFLIGHT：selftest_proxy 测试端口占用预检＋孤儿自清（2026-12-06 · 维护票·微档 · 纯 tests · 不占 rev 号 · 网关代码零改动）
+
+| 文件 | 改动 | 为什么 |
+|---|---|---|
+| `tests/selftest_proxy.py` | S-1 预检＋自清：新增 `port_free(port)`（connect 探针 timeout 0.3s）／`occupant_report(port)`（netstat 取 LISTENING PID＋wmic/Get-CimInstance 取命令行，失败 print 兜底不抛穿，输出含标记 `PORT PREFLIGHT FAIL`＋端口＋PID）／`CHILD_PROCS` 登记表＋`kill_tree(p)`（Windows `taskkill /T /F` 树级，POSIX terminate/kill），两处 Popen 后各一行 `CHILD_PROCS.append(proc)`，main() 序段 `global` 与 `tempfile.mkdtemp` 之间插 UP_PORT/PX_PORT 逐枚预检（占用→报料→`return 2`＝tempdir 未建子进程未起）；finally 现读三件套保留＋追加登记表全量 `kill_tree`；`--reap-orphans` 旗标（默认关）＝`reap_selftest_orphans` 只杀命令行含 `selftest_proxy.py`／`proxy-selftest-` 特征且 PID≠自身者。S-3 新锁两枚：`__main__` 前置闸门 `_preflight_selfcheck()`（本进程 bind 18080 假占→子进程 `--no-preflight-gate` 跑 main 必被预检拦→退出码 2＋stdout 含标记与端口号＋耗时 <15s→关桩断言 `port_free` 转真；rec 框架外＝退出码级不入 RESULT 账）＋主套 rec `preflight: port_free + CHILD_PROCS bookkeeping locked`（本件源码四needle 计数锁：def port_free=1／CHILD_PROCS.append(proc)=2／taskkill≥1／标记≥1）。既有用例体 :536-1564 语义零改动，46→47；无新依赖（stdlib only）、无新端口字面量（只复用 PX_PORT/UP_PORT） | 人类输入 INTK-0065：崩溃轮孤儿 LISTEN 测试端口→后续轮被孤儿答→账本写另一 temp＝确定性误红（QA-ACCEPT-20261206-GPUOVERFLOW §四-2 现场取证在册）。预检＝connect 探针统一判两通道劫持（票 A-1）；预检位 mkdtemp 前＋退出码 2 区分环境红（A-2）；默认只报不杀＋定向自清显式旗标（A-3）；假占用闸门＝拦截与恢复双面同轮可测（A-4）；登记表＋树级终止封 restart 覆盖缺口（A-5） |
+
+契约面：`gateway/**`、`monitor/**`、其余四测试套、config 两件 diff＝0；/ext.json、/gateway/status、/health、/v1/* 键面零触；生产端口 8080/8787 零触碰不变；`GATEWAY_VERSION` 不 bump（rev17k 不动）。回归读数：proxy ≥47/47（＋闸门＋假占用独立复跑拦截成立）、monitor 73/73、gateway_status 18/18、registry 6/6、daily_report 15/15；跑毕 netstat 18080/18787 LISTENING 计数＝0。已知边界（票 A-5 如实申明）：父体被外部击杀时 finally 不跑的孤儿＝由下一轮预检拦截＋`--reap-orphans` 定向自清兜恢复面，不由 finally 自身兜。
+
 ## 三、如实登记：代码分叉
 
 这套脚本与 5090 工具包里的 `skill-token-ledger/scripts/collector_proxy.py`（母本，260 行）**不是同一份文件**：
