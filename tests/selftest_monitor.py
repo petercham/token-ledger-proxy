@@ -579,7 +579,8 @@ def main():
     #  徽章收字一条解决（padding/字号/gap，实测 need 264→246 ≤ 256.7），禁进小字区）----
     _fullsub_s = ('<span class="st-metric__sub" id="${id}-s"></span>').encode("utf-8")
     _v_badge = ('(g.mode ? ` <span class="st-badge" style="height:20px">${esc(g.mode)}</span>` : "");').encode("utf-8")
-    _badge_shrink = b'.metric-card[data-mx-section="gpu"] .speed-values .st-metric__value .st-badge{padding:0 6px;font-size:10px;gap:3px}'
+    # 五更（用户裁定：徽章字号不得变）＝收字规则改写为 padding-only；font-size/gap 覆盖不得回归
+    _badge_shrink = b'.metric-card[data-mx-section="gpu"] .speed-values .st-metric__value .st-badge{padding:0 6px}'
     rec("gpu directfix (INTK-0075, user rulings 2026-12-06-2/-3): full-width detail sub (splitSub:false, "
         "no -ps slot, no badge in sub) + mode badge inline in big-number row + gpu-scoped badge shrink "
         "+ shared 2.2vw ladder unlocked (js verbatim + css :177 kept)",
@@ -590,7 +591,9 @@ def main():
         and sum(1 for _ln in js[0].splitlines() if b'setSub(id + "-s", parts.join' in _ln) == 2  # gpu＋ram
         and b".speed-values .st-metric__value{font-size:clamp(20px,2.2vw,var(--st-fs-stat))}" in css[0]
         and _badge_shrink in css[0]
-        and b".st-metric__sub .st-badge" not in css[0],  # 二更「徽章进小字行」css 不得回归
+        and b".st-metric__sub .st-badge" not in css[0]  # 二更「徽章进小字行」css 不得回归
+        # 五更反锁：徽章字号/点距覆盖不得回归（三更 10px/3px 字面不在场）
+        and b'font-size:10px;gap:3px' not in css[0] and b'.st-badge{padding:0 6px;font-size' not in css[0],
         "fullsub=%s vbadge=%s nosubbadge=%s shared=%s shrink=%s" % (
             js is not None and _fullsub_s in js[0],
             js is not None and _v_badge in js[0],
