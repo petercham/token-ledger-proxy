@@ -1,4 +1,7 @@
 ﻿# 版本改动登记（CHANGELOG）
+## gpu-overflow-fix (2026-12-06) · OPS-1206-GPUOVERFLOW
+- 一句话摘要：修 /monitor 显卡卡主数据行右列（显存大数字＋「 / N GB」单位）溢出卡框——css 三规则仅作用显卡卡（`[data-mx-section="gpu"]`：右列字号阶梯 clamp(18px,1.9vw,22px)、单位 small 12px＋margin 2px、两列间距 8px），js 零触碰（monitor.js 整件 diff＝0）、契约零变（monitor_ext.py diff＝0、`GATEWAY_VERSION` 不 bump＝不占 rev 号）、速度/CPU 等卡选择器不匹配零影响。selftest_monitor 72→73（新增 css 规则锁一枚）；五套回归不回归（monitor 73 / proxy 46 / gateway_status 18 / registry 6 / daily_report 15）。
+
 ## gpu-card-layout (2026-12-06) · OPS-1206-GPUSPLIT
 - 一句话摘要：/monitor 显卡卡显存读数升主数据行右列（速度卡同款双列结构，cardHtml 新增 `splitValue` 机制·不产 `-sp2` 波形组），副行删「X / Y GB」显存段，缺数降级右列「–」；零 CSS、零契约、零 /ext.json 字段变化（`monitor_ext.py` diff＝0、网关代码零改动、`GATEWAY_VERSION` 不 bump＝不占 rev 号）。selftest_monitor 67→72（静态锁三枚＋node 行为锁两枚）；五套回归不回归（monitor 72 / proxy 46 / gateway_status 18 / registry 6 / daily_report 15）。
 

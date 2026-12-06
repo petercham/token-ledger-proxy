@@ -577,6 +577,15 @@ selftest：watchdog 31/0、proxy 45/45、monitor 57/57、daily_report 15/15（20
 
 契约面：/ext.json 键面与形态零改（`monitor/monitor_ext.py` diff＝0）；`gateway/**`、`monitor/ext.js`、`monitor/monitor.html`、`monitor/monitor.css` diff＝0（零新建 CSS 类，`.speed-values`/`.speed-prefill`/`.st-metric__value` 全复用）；`GATEWAY_VERSION` 不 bump（rev17k 不动）。回归读数：monitor 72/72、proxy 46/46、gateway_status 18/18、registry 6/6、daily_report 15/15。
 
+### 2.36 OPS-1206-GPUOVERFLOW：监视页显卡卡右列溢出修复（2026-12-06 · 维护票·微档 · 纯 css · 不占 rev 号 · 网关代码零改动）
+
+| 文件 | 改动 | 为什么 |
+|---|---|---|
+| `monitor/monitor.css` | 追加三条显卡卡专属规则（插入位＝共享 clamp 规则 :177 之后）：`.metric-card[data-mx-section="gpu"] .speed-values{gap:var(--st-s-2)}`（两列间距 12px→8px）／`.metric-card[data-mx-section="gpu"] .speed-prefill .st-metric__value{font-size:clamp(var(--st-fs-lg),1.9vw,22px)}`（右列大数字阶梯 20-32px→18-22px）／`.metric-card[data-mx-section="gpu"] .speed-prefill .st-metric__value small{font-size:var(--st-fs-xs);margin-left:2px}`（单位 14px→12px＋margin 4px→2px）；既有规则零改写（:119 nowrap 锚、:122 共享 small、:172 grid minmax 280、:174-176 共享 flex、:177 共享 clamp 逐字未动）；不引入新类名、不引入 `white-space:normal`/折行/省略号/裁剪 | 人类输入 INTK-0057：显卡卡改版（GPUSPLIT 上线后）右列「60.8」＋「 / 72 GB」整体超出卡片格子边界；根因＝:177 字号刻度是视口 vw 非卡宽，1920px 屏恒满档 32px，最窄卡内容宽 240px 装不下（票 ②-0 取证）。作用域＝属性选择器 `[data-mx-section="gpu"]`（骨架既有钩子，速度/CPU 等卡取值非 gpu＝结构上零命中）；数值系宽度预算算式（票 A-3，E-估算级） |
+| `tests/selftest_monitor.py` | 72→73：新增 css 规则锁一枚 `gpu right column overflow fix: gpu-scoped font ladder + compact unit (css)`——对 `/monitor.css` 响应体三条规则 verbatim bytes 断言＋`data-mx-section="gpu"]` 计数＝3；既有断言零改动（GPUSPLIT 三锁、node `_GPUSPLIT_SMOKE`、css served 锁、对齐锚锁全部保持） | 判据主体·机械可验收（票 ③-3/③-4） |
+
+契约面：`monitor/monitor.js` 整件 diff＝0（js 零触碰硬门＝③-2，GPUSPLIT 全部锁面天然保持）；`gateway/**`、`monitor/monitor_ext.py`、`monitor/ext.js`、`monitor/monitor.html`、`monitor/monitor-sprite.svg` diff＝0；/ext.json、/gateway/status、/v1/capabilities、/health、/ports、/metrics、/slots 键面与形态零变；`GATEWAY_VERSION` 不 bump（rev17k 不动）。回归读数：monitor 73/73、proxy 46/46、gateway_status 18/18、registry 6/6、daily_report 15/15。已知边界（票 ④ 如实登记）：四位读数域内预算成立；五位读数（总显存 ≥100 GB）贴边风险命中即另票。
+
 ## 三、如实登记：代码分叉
 
 这套脚本与 5090 工具包里的 `skill-token-ledger/scripts/collector_proxy.py`（母本，260 行）**不是同一份文件**：
