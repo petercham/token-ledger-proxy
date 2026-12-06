@@ -1,0 +1,56 @@
+{
+ "evidence": "INTK-0075 追加直修·二更（用户裁定 2026-12-06 19:3x：标签整删＋小字通栏不分列）真机取证（工程席 engineer-6，2026-12-06 20:2x，Playwright chromium＋curl 对拍换脑生效＝/monitor.js /monitor.css 响应体与本地文件 diff=0）",
+ "user_ruling": "「没懂，为什么要保留骨架槽位？我之前就已经裁决过要去掉显存数据后面的『显存』两个字，底部小字部分根本就不应该分成左右两端，只有大字部分参考速度卡片！」→ D-2 升级＝结构级：-ps 槽对显卡卡不存在（非空挂）；明细小字＝卡级通栏单行（splitSub:false）；大字行两列（-v/-pv）参考速度卡。",
+ "criterion": "每张显卡卡：psSlotExists=false（无 -ps 元素）；卡级 .st-metric__sub 宽 == .speed-values 内容区宽（通栏）；明细文本含「显存利用率」且无独立「显存」标签；模式徽章在通栏明细尾部；左右大数字 fontSize 相等；small.right <= .speed-values.right - 4；逐卡 nowrap offW==scrollW 零溢出；截图目检无破版无重叠。",
+ "served_asset_parity": {
+  "GET /monitor.js diff monitor/monitor.js": "0",
+  "GET /monitor.css diff monitor/monitor.css": "0"
+ },
+ "viewport_1400x900": {
+  "ts": "2026-12-06T12:20:30.496Z",
+  "gpu-14zvcij": {
+   "leftFs": "30.8px", "rightFs": "30.8px",
+   "psSlotExists": false,
+   "subFullWidthW": 284, "speedValuesW": 284,
+   "subText": "显存利用率 65% · 编码 0% · 解码 0% · 85°C · 300/300 W · 2,407 MHz · PCIe Gen5 ×8 MCDM",
+   "badgeInSub": true,
+   "pvOverflowX": false, "leftOverflowX": false,
+   "smallRight": 325, "svRight": 329, "edgeMargin": 4
+  },
+  "gpu-s4r5k8": {
+   "leftFs": "30.8px", "rightFs": "30.8px",
+   "psSlotExists": false,
+   "subFullWidthW": 284, "speedValuesW": 284,
+   "subText": "显存利用率 0% · 编码 0% · 解码 0% · 42°C · 26/450 W · 210 MHz · PCIe Gen1 ×8 WDDM",
+   "badgeInSub": true,
+   "pvOverflowX": false, "leftOverflowX": false,
+   "smallRight": 667, "svRight": 671, "edgeMargin": 4
+  }
+ },
+ "viewport_1920x1080": {
+  "ts": "2026-12-06T12:20:49.799Z",
+  "gpu-14zvcij": {
+   "leftFs": "32px", "rightFs": "32px",
+   "psSlotExists": false,
+   "subFullWidthW": 256.7, "speedValuesW": 256.7,
+   "subText": "显存利用率 63% · 编码 0% · 解码 0% · 87°C · 300/300 W · 2,437 MHz · PCIe Gen5 ×8 MCDM",
+   "badgeInSub": true,
+   "pvOverflowX": false, "leftOverflowX": false,
+   "smallRight": 297.7, "svRight": 301.7, "edgeMargin": 4
+  },
+  "gpu-s4r5k8": {
+   "leftFs": "32px", "rightFs": "32px",
+   "psSlotExists": false,
+   "subFullWidthW": 256.7, "speedValuesW": 256.7,
+   "subText": "显存利用率 0% · 编码 0% · 解码 0% · 42°C · 26/450 W · 210 MHz · PCIe Gen1 ×8 WDDM",
+   "badgeInSub": true,
+   "pvOverflowX": false, "leftOverflowX": false,
+   "smallRight": 612.3, "svRight": 616.3, "edgeMargin": 4
+  }
+ },
+ "pre_fix_chain_note": "改前读数在册：22px 钳制时代＝20261206-gpulabel-fixed-geometry.json pre_fix 节（左 30.8/32 vs 右 22＋「显存」标签）；一更（splitLabel 空挂＋徽章 -ps）＝同文件 post_fix 节。二更结构见本件 post 读数（＝本文件两视口节）。",
+ "screenshots": [
+  ".collab/evidence/20261206-gpulabel-fixed2-1400.png",
+  ".collab/evidence/20261206-gpulabel-fixed2-1920.png"
+ ]
+}
