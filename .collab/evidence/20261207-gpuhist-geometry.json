@@ -1,0 +1,22 @@
+{
+  "evidence": "INTK-0079（用户 2026-12-07 04:2x 戳破「显卡卡片上的利用率线形图明显没有对应上显卡实际工作的周期」）根修取证＝GPU/PCIe 波形历史下沉后端环形缓冲（engineer-6，直修轨）",
+  "root_cause_readback": "现读复核三根因坐实：R-a＝速度卡波形吃引擎侧 history（monitor.js :330 区）而 GPU 卡吃前端本地每 ext 拍 push＝时间轴不同族；R-b＝后端 GPU 采样 GPU_INTERVAL=2.0s、前端 1s 每拍无条件 push＝每读数重复入缓冲 2 次（主理连采 20 拍见 4 重复＝本会话 0.7s 间隔下 ×2×2 同族现象）；R-c＝TICK_HIDDEN_MS=10000 隐藏空拍不 push＝隐藏期波形压缩消失，而后端采样持续跑。",
+  "fix": "monitor_ext.py：Sampler 新增 _gpu_hist/_pcie_hist（按 uuid 键 deque maxlen=GPU_HIST_LEN=180，只在 GPU 拍 append 一次，缺采补 0，消失卡随拍清退）＋ext.json 发布三新键 gpu_hist/pcie_hist/gpu_hist_step（发布＝dict 推导新 list 拷贝＝S-6/P-8 逐行拷贝纪律同款）。monitor.js：renderGpus 波形优先吃 data.gpu_hist[uid]、renderPcie series 优先吃 ext.pcie_hist[uid]；旧「每 ext 拍无条件 push」路径删除，本地 hist 仅存 !bh 回退枝（兼容旧后端）。",
+  "selftest": "tests/selftest_monitor.py 76→79：静态锁一枚（js 数据源两分支 verbatim＋旧无门 push 路径不在场反锁＋py 缓冲/发布键 verbatim；INTK-0078 rec 沿例改 values:hv）＋行为锁两枚（GPU 拍唯一 append＝2 拍 len 1→2＋三键发布＋拷贝不随后续拍漂移；消失 uuid 历史随拍清退）。79/79 PASS；四回归 proxy 47/gateway_status 18/registry 6/watchdog 35＋daily_report 15 全绿。",
+  "evidence_extjson_6ticks": {
+    "context": "取证实例＝临时端口 19099 真 Sampler（miniconda python 带 psutil＋真 nvidia-smi，.scratch/INTK-0079/probe_server.py），不触在岗 8080/8787；连采 6 拍间隔 2.2s。",
+    "gpu_hist_len_by_tick": "5→6→7→8→9→10（两 uuid 同步；每 2.2s 拍 +1＝2s GPU 节拍一次 append＝无重复 push 失真）",
+    "tail_samples_card1": [[94, 94, 93], [94, 93, 94], [93, 94, 93], [94, 93, 91], [93, 91, 78], [91, 78, 93]],
+    "comparison_pre_fix": "改前同法连采（主理 INTK-0079 现场取证）＝每读数重复 4 次（0.7s 间隔×双推）；改后相邻样本互异＝缓冲与读数一对一。",
+    "gpu_hist_step": 2.0
+  },
+  "browser_d_len_growth": "取证实例页 #gpu-14zvcij 波形 .line d 属性长：T0=415 → T+12s=514（12s≈6 个 2s GPU 拍样本入窗）＝波形按后端节拍增长，非每 ext 拍失真增长。",
+  "viewports": {
+    "1400x900": {"gpuCards": 2, "gpuSparkDLens": [254, 274], "pcieMlines": 2, "pcieDLens": [273, 274], "cardGeomWxH": [[326, 180.53], [326, 180.53]]},
+    "1920x1080": {"gpuCards": 2, "gpuSparkDLens": [462, 500], "pcieMlines": 2, "pcieDLens": [499, 500], "cardGeomWxH": [[298.66, 180.53], [298.67, 180.53]], "badgeFs": ["12px", "12px"], "smallFs_unique": "14px x9"}
+  },
+  "layout_zero_change_vs_fixed5": "1920 版式判据与 fixed5 同口径复跑：leftFs/rightFs=32px、psSlotExists=false、subW==speedValuesW==256.66（全宽通栏）、badgeInValueRow=true、subHasBadge=false、徽章 12px/单位 small 14px 跨卡统一保持＝五更判据全绿＝版式零动（本轮 diff 零触 css/renderGpus 版式面）。",
+  "known_boundary_hit_report": "如实登记（闭清单外·非本案引入·五更已知边界条款命中）：1920 卡 gpu-14zvcij 左列 div offW=122 < scrollW=131（util 两位数 94%＋MCDM 徽章形态）＝左列被 flex 压至内容固宽下 9px。fixed5 当时读数 leftOffW==leftScrollW==112＝util 单位数形态；五更已登记「超长徽章/两位数读数预算收窄命中即另票」条款。本案零触 v.innerHTML/css/徽章面，该形态＝数据触发既有风险，交主理裁定另案。",
+  "served_match": "取证实例 answer() 直读磁盘资产＝天然换脑；在岗 8080 进程仍跑旧 monitor_ext.py（/ext.json 无三新键在册），前端 js 对旧后端走 !bh 回退枝＝兼容语义在册；重启在岗进程＝部署动作归主理，本席未动。",
+  "screenshots": ["20261207-gpuhist-1400.png", "20261207-gpuhist-1920.png"]
+}
