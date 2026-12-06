@@ -537,6 +537,19 @@ def main():
         "memlines=%s pvtpl=%s" % (
             sum(1 for _ln in js[0].splitlines() if b"g.mem_used_mib" in _ln) if js else "-",
             js is not None and _pv_tpl in js[0]))
+    # ---- OPS-1206-GPUOVERFLOW S-2: gpu right-column overflow fix (css) locks ----
+    _gpu_r1 = b'.metric-card[data-mx-section="gpu"] .speed-values{gap:var(--st-s-2)}'
+    _gpu_r2 = b'.metric-card[data-mx-section="gpu"] .speed-prefill .st-metric__value{font-size:clamp(var(--st-fs-lg),1.9vw,22px)}'
+    _gpu_r3 = b'.metric-card[data-mx-section="gpu"] .speed-prefill .st-metric__value small{font-size:var(--st-fs-xs);margin-left:2px}'
+    rec("gpu right column overflow fix: gpu-scoped font ladder + compact unit (css)",
+        css is not None
+        and _gpu_r1 in css[0] and _gpu_r2 in css[0] and _gpu_r3 in css[0]
+        and css[0].count(b'data-mx-section="gpu"]') == 3,
+        "r1=%s r2=%s r3=%s mxcount=%s" % (
+            css is not None and _gpu_r1 in css[0],
+            css is not None and _gpu_r2 in css[0],
+            css is not None and _gpu_r3 in css[0],
+            css[0].count(b'data-mx-section="gpu"]') if css else "-"))
     # ---- 7b. node smoke: eval the whole IIFE against a DOM stub. Any
     # undefined identifier (the SPEED_DECODE-class incident: undefined consts
     # -> ReferenceError -> EVERY readout gone, user-confirmed) throws here.
