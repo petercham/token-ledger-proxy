@@ -4,8 +4,7 @@ cls
 title [看门狗] Token Ledger 总控看护（关掉=停看护）
 cd /d "%~dp0"
 set "PY=%TOKEN_LEDGER_PYTHON%"
-if not defined PY set "PY=D:\Strata\.venv\Scripts\python.exe"
-if not exist "%PY%" set "PY=python"
+if not defined PY set "PY=python"
 rem 运行树才有 config.json；开发仓副本没有，误启会拉起一个无配置的看门狗
 if not exist "%~dp0..\config.json" (
   echo [X] 这里不是运行树：本目录上一级没有 config.json。

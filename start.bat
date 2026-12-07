@@ -2,8 +2,7 @@
 rem Token 账本反代工具（Strata / Basalt 兼容） - Windows 启动（GBK + CRLF）
 cd /d "%~dp0"
 set "PY=%TOKEN_LEDGER_PYTHON%"
-if not defined PY set "PY=D:\Strata\.venv\Scripts\python.exe"
-if not exist "%PY%" set "PY=python"
+if not defined PY set "PY=python"
 "%PY%" bootstrap.py --init
 if errorlevel 1 goto :fail
 "%PY%" bootstrap.py --check
