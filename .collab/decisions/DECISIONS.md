@@ -31,3 +31,4 @@ DEC-HOST-20261207-TICKET-ONEREADER（用户裁定 2026-12-07 03:2x）＝⟦WorkB
 ## DEC-HOST-20261208-NAS-CONTRACT-FROZEN（用户硬裁 2026-12-08 03:4x）
 - 用户原话＝⟦确定当前修改，一定不要触碰和 NAS 的契约面⟧
 - 执行口径＝OPS-1208-GWABSORB 全案合同对象唯一＝fork 现态（NAS 今日所见）字节对等：合成/重放/透传结果字段闭集与 fork 现态相等（不多不少）；主理此前 H-2「chat 注入 code/param」指示撤回（注入＝NAS 未见字段新增＝改契约面）。交接件摘录与 fork 实码冲突时以 fork 实码为准，差异归因登记。
+- 归因更正（主理 2026-12-08 03:5x）：主理 H-2 原理由「NAS 今天已见 chat code」经架构席真机＋源码双路证伪＝在岗 8080（patch 引擎）chat 溢出 400 体现场直测无 code/param；交接件 B 案摘录的 code/param 断言落点＝fork 测试 `if path == "/v1/responses":` 分支专属。＝「字节对等」与「回归清单该枚」不打架：chat 形态今天就没有该字段，对等＝不注入。主理误读交接件摘录作用域，登记归因。
