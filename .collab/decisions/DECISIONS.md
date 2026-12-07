@@ -83,3 +83,7 @@ DEC-HOST-20261207-TICKET-ONEREADER（用户裁定 2026-12-07 03:2x）＝⟦WorkB
 - 在岗实测：capabilities version=rev17r；/ledger-recent keyless＝401 字节对等、带 key＝200（total=3645）；serve 的 monitor.js 已含 ledger-recent；selftest_monitor 80/80（QA 建议的换窗日收口复跑兑现）；8787 零扰。
 - P3 转工程席知悉（非阻塞）：①带 key POST /ledger-recent 透传上游（闸不分方法，同 rev17q 观察③）；②gate 心跳自测项计时敏感偶发＝建议宽容带。
 - 探针件（.scratch QA-ACCEPT-REV17Q/REV17R）已按收口口径清理。
+## DEC-HOST-20261207-BAT-PATHS-LOCAL（用户裁定 2026-12-07 10:2x）
+- 原话（逐字）：「本机运行时和开发仓是已经合并了对吗？那么 .bat 的路径肯定要按本机为准」。
+- 事实面（主理现读核）：两树代码件已逐字节一致（40/40 同哈希、0 不一致），但不是同一棵树——开发仓 `D:\Projects\token-ledger-proxy` 含 `.git`，运行树 `D:\Strata-toolkit\token-ledger-proxy` 无 `.git` 且为 `config.json`／`logs`／`data` 锚根；`.bat` 的服务语义落在运行树一侧。
+- 执行口径：脚本路径以本机为准＝脚本自定位（`%~dp0`）＋解释器经 `TOKEN_LEDGER_PYTHON`（本机现值 `D:\Strata\.venv\Scripts\python.exe`），末级回落 `python`；机况不写死进共享仓（与 2026-11-24「机况不入共享仓」裁定同源）。三件直修在册：`start-proxy.bat`／`gateway/watchdog-console.bat`／运行树 `run-ledger-watchdog.bat`。
