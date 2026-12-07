@@ -32,3 +32,9 @@ DEC-HOST-20261207-TICKET-ONEREADER（用户裁定 2026-12-07 03:2x）＝⟦WorkB
 - 用户原话＝⟦确定当前修改，一定不要触碰和 NAS 的契约面⟧
 - 执行口径＝OPS-1208-GWABSORB 全案合同对象唯一＝fork 现态（NAS 今日所见）字节对等：合成/重放/透传结果字段闭集与 fork 现态相等（不多不少）；主理此前 H-2「chat 注入 code/param」指示撤回（注入＝NAS 未见字段新增＝改契约面）。交接件摘录与 fork 实码冲突时以 fork 实码为准，差异归因登记。
 - 归因更正（主理 2026-12-08 03:5x）：主理 H-2 原理由「NAS 今天已见 chat code」经架构席真机＋源码双路证伪＝在岗 8080（patch 引擎）chat 溢出 400 体现场直测无 code/param；交接件 B 案摘录的 code/param 断言落点＝fork 测试 `if path == "/v1/responses":` 分支专属。＝「字节对等」与「回归清单该枚」不打架：chat 形态今天就没有该字段，对等＝不注入。主理误读交接件摘录作用域，登记归因。
+
+## OPS-1208-GWABSORB 完工收口登记（主理 2026-12-08）
+- 完工＝engineer-7，commit `1e36b8a`（rev17n，闭集五件，未 push 前主理独立复核＝53/53 PASS＋rev17n 在位＋_CTX_SLACK 锁在场＋邻面零差）。③-1..8 全中；③-9 机械四枚 PASS，E/F＝换窗验证条款。
+- ③ 基准裁定＝开端 HEAD 447f4ab（票 ANCHOR 1e74a15 系起草时刻，其间纯登记面）＝票外口径在册。
+- 施工偏差四枚归因采信：①票面两支锚正则少括号转义（v0.7.1 真实句法数字带圆括号），按 ②-0-1 verbatim 句法编译＝票面文本笔误按源码真值修正，行为由 fixture 锁钉死；②外层 except 复用首 400 体（fp 读空防透传空体）；③CHILD_PROCS.extend 形避冻结针 verbatim 锁；④注释去 rev17m 字样（③-2 计数=0 要求）。均不触票体四字段，采信。
+- 待换窗批次（归主理候用户窗）：8080 重启换 rev17n（flag 关态零行为变）→ 与 Basalt 补丁撤除同批置 absorb_engine_contract=true → E/F 换窗对拍＋NAS 真机三形态回归（人类核验闸）。
