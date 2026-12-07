@@ -8,7 +8,7 @@
 - 来源＝人类输入 INTK-0080（已登记）＋裁定 DEC-HOST-20261208-GWABSORB（`.collab/decisions/DECISIONS.md` :25-29 现读在册，含用户原话 ⟦③在新的 fork 中不再保留，打包提交给反代网关吸收，将来逐步过渡成我们只维护反代网关和引擎之间的契约的形式，大家各自独立维护各自的领域。⟧）；交接件原件＝`.collab/evidence/gateway-absorb-contract-patches-20261208.md`（sha256[:16]＝`2429650ff0a78ac4`，本席当轮 `sha256sum` 实跑一致；六补丁行为规格＋测试钉死＋落点建议＋撤销顺序＋回归清单全在件内，本票①②③按它展开）。
 - 开端读数（起草席当轮实跑）：ANCHOR＝`1e74a15`（`git rev-parse --short HEAD`；主理指令所述 `192f150`＝rev17m 代码笔，`1e74a15`＝其后 INTK-0080 立案登记笔，本票基线取 HEAD 现值）；`git status --porcelain`＝**0**；`wc -l gateway/collector_proxy.py`＝**1343**（与主理锚一致）；`GATEWAY_VERSION = "rev17m"`（:88 现读）。基线五套（当轮实跑）：selftest_proxy **45/45**（主理指令写 46＝rev17l 退役 gate-follow 后两枚随退，现跑 45 为准）、selftest_gateway_status **15/18 在岗红**（GS-2/GS-4/GS-5 三枚红＝rev17m `engine_live` 键面既成漂移未同步测试，**非本票责任，归因照登，修复归属见 H-3**）、selftest_monitor **79/79**、selftest_registry **6/6**、selftest_daily_report **15/15**。编码守卫现跑：collector_proxy.py／selftest_proxy.py／config.template.json／MANIFEST.md＝noBOM＋全 CRLF；**CHANGELOG.md＝带 BOM＋全 CRLF（既有态，本票改动须保持 BOM 在场不删）**。
 - 起草席位／修票权席位：架构席
-- 修订记录：**v1**（初稿；本票放行前零施工）
+- 修订记录：**v1**（初稿）→ **v2**（按主理 H-2 裁定修订：chat 溢出错误体改网关合成注入 `param`/`code`＝H-1/H-2/H-3 判定结果入册；本席同步登记 ②-0-7 前提勘正——「NAS 今天已见 chat code 字段」经真机＋源码双重证伪，注入按**登记在册的超集变化**执行而非字节对等）
 
 ### 分档判据读数（微档入档）
 
@@ -19,7 +19,7 @@
 
 ### 准入自查（票面自证）
 
-1. **对外契约变化面已裁**：NAS↔网关面**零变化**——本票目标＝把今天 fork+patch 引擎向 NAS 呈现的既有行为（fit 照常服务／Anthropic 句式溢出文案／Responses 形状／单模型容忍）原样搬进网关，迁移窗口两端 NAS 所见字节合同不变；网关↔引擎面按 v0.7.1 原生形状走。/health、/capabilities、/gateway/status、/monitor* 、ext.json 键面零动；新增面＝config 新键 `absorb_engine_contract`（缺省 false＝行为零变，开/关属部署态而非代码面）＋台账 rec 新可选字段 `fit`（JSONL 增字段，消费端 NAS 不读台账该字段＝交接件 D 案原文「NAS 不消费此条」）。
+1. **对外契约变化面已裁**：NAS↔网关面**零变化为主＋一处登记在册的超集**——本票目标＝把今天 fork+patch 引擎向 NAS 呈现的既有行为（fit 照常服务／Anthropic 句式溢出文案／Responses 形状／单模型容忍）原样搬进网关，迁移窗口两端 NAS 所见字节合同不变；**唯一例外＝chat 形态溢出 400 体注入 `param`/`code` 两键（H-2 主理裁定＝合成注入；②-0-7 勘正登记＝该两键今天 NAS 未见，属新增字段超集，非字节对等）**；网关↔引擎面按 v0.7.1 原生形状走。/health、/capabilities、/gateway/status、/monitor* 、ext.json 键面零动；新增面＝config 新键 `absorb_engine_contract`（缺省 false＝行为零变，开/关属部署态而非代码面）＋台账 rec 新可选字段 `fit`（JSONL 增字段，消费端 NAS 不读台账该字段＝交接件 D 案原文「NAS 不消费此条」）。
 2. **口径已裁**：用户 2026-12-08 对答口径在册＝状态码 400 透传零合成；B/C 锁的是 error.message 文案关键词合同（Claude Code 系按 message 字符串匹配决定重试/压缩，Anthropic 无溢出专用 code）；实现优先确定性字段映射、无结构化字段才允许文本正则兜底——本席②-0 源码实证 v0.7.1 **无结构化 N/M/C 字段**（正则枝按该口径激活，且为钉死句法非启发式）。机制细节属技法面＝本席 A-x 自裁。候裁 3 枚（H-1/H-2/H-3，见候裁单列）。
 3. **可机械验收**：③＝闭集核验＋静态锁（verbatim＋计数）＋行为锁（假上游三形态溢出/重放/兜底/pass-through 逐枚）＋主套＋回归对基线（含在岗红套如实登记不恶化）＋编码锁＋版本钉 rev17n。
 4. **不触真源与邻面**：`monitor/**`、`reporting/**`、`gateway/` 其余四件、`config.json`（本机不入仓）、`data/**`、`logs/**`、四邻测试套零触碰；在岗 8080/8787 不触（selftest 走 throwaway 端口沿例）。
@@ -36,7 +36,7 @@
 
 ### ① 目标
 
-把 Basalt fork serve 层六条契约补丁吸收进反代网关，使 fork 完全还原 v0.7.1 后 NAS 面合同不变：**A** context-fit（超窗＋max_tokens 可缩＝网关捕获引擎 400→按报错数字重算 max_tokens→单发重放→照常 200，限单发防环）；**B** Anthropic 溢出文案合成（仅 /v1/messages：按钉死句法把上游原句转写为 Anthropic 两句式关键词＋原句拼接，形状 `{"error":{"type":"invalid_request_error","message":…}}` 与 fork 现态逐字对等）；**C** 三形态形状选择（messages 合成／chat 透传／responses 原生形状透传＋fit 重放枝）；**D** 台账 rec 加 `fit` 字段（from/to/prompt/context）＋stdout 一行贴合日志（对等 fork shortening_note 可观测性）；**E/F 换窗验证条款**（源码实证 v0.7.1 已原生 E、网关零消费 F＝零施工，验证项入换窗回归＝③-9）。撤销顺序 **F→E→D→A+B+C**、一次只动一边、绝不双实现同时生效（机制化＝config 缺省 off 闸，见 A-5；引擎补丁撤除归 Basalt 工作面换窗批次，本票不越面）。
+把 Basalt fork serve 层六条契约补丁吸收进反代网关，使 fork 完全还原 v0.7.1 后 NAS 面合同不变：**A** context-fit（超窗＋max_tokens 可缩＝网关捕获引擎 400→按报错数字重算 max_tokens→单发重放→照常 200，限单发防环）；**B** 溢出错误体合成（messages＝Anthropic 两句式关键词＋原句拼接，形状与 fork 现态逐字对等；chat＝按 H-2 主理裁定在锚命中时注入 `param="input"`＋`code="context_length_exceeded"`，message 字节不动——②-0-7 勘正登记＝该两键今天 NAS 未见，属新增字段超集）；**C** 三形态形状选择（messages 合成／chat 注入／responses 原生形状透传＋fit 重放枝）；**D** 台账 rec 加 `fit` 字段（from/to/prompt/context）＋stdout 一行贴合日志（对等 fork shortening_note 可观测性）；**E/F 换窗验证条款**（源码实证 v0.7.1 已原生 E、网关零消费 F＝零施工，验证项入换窗回归＝③-9）。撤销顺序 **F→E→D→A+B+C**、一次只动一边、绝不双实现同时生效（机制化＝config 缺省 off 闸，见 A-5；引擎补丁撤除归 Basalt 工作面换窗批次，本票不越面）。
 
 ### ② 规格
 
@@ -54,6 +54,7 @@
 4. **F 案网关零消费**：`grep STATS gateway/*.py`＝**0**（rev17l 起引擎读数走 /metrics，:500-560 段在册；usage 从响应体/SSE 取，:1050-1079 现读）＝STATS 管道行断供不影响台账＝**F 零施工，换窗验证条款（台账 usage 取数完整＝③-9 第④项）**。
 5. **网关落点锚（本席当轮现读 collector_proxy.py）**：`:945`＝`if path not in ("/v1/chat/completions","/v1/messages"): return self._pass_post(body)`（**/v1/responses 现走 _pass_post 透传无台账行**）；`:951-955` req_obj 已解析；`:971-977` 请求体改写先例（force_include_usage：改 req_obj→`json.dumps` 重编码，Content-Length 由 urlopen 依 data 重发——`_HOP_HEADERS` :94 含 content-length＝转发头不带陈旧 CL，实证）；`:1018-1027` urlopen 起点；`:1082-1091` HTTPError 现样透传（`responded` False 时 `_send_fixed(e.code, e.headers, data)`）＝**A/B 拦截窗＝该透传之前且 responded＝False 内**；`:1084-1085` responded True 时只 close_connection（gate 心跳已发面的边界，见④）；`:1020/:1109` rec 构造与 `recorder.write`；`:759-768 _clean_headers`、`:815-830 _send_fixed`（精确 Content-Length 纪律在场）；imports :54-67 **无 `re`**（S-1 须补）。
 6. **基线漂移登记**：proxy 45（指令 46＝rev17l 退役随退）；gateway_status 15/18 三红（GS-2 行键闭集／GS-4 engine slots available／GS-5 键闭集＝rev17m engine_live 未同步）——本票闭集不含 gateway_status 测试与其键面，验收按「对基线不恶化」口径＋H-3 归属呈报。
+7. **H-2 前提勘正（修票轮 v2 现跑实证·登记在册）**：主理 H-2 裁定理由「chat 形态 code 字段＝NAS 今天经网关已见」经两路证伪——①真机直测（v2 修票轮在岗 8080＝patch 态引擎实跑）：giant-prompt chat 溢出 400 体＝`{"error": {"type": "invalid_request_error", "message": "request exceeds the context window: prompt (500052 tokens) leaves no room to answer in the context (262144); requests are never truncated"}}`＝**无 code/param**；②源码＝交接件所引测试钉死 `error.code == "context_length_exceeded"`、`error.param == "input"` 在 fork `test_context_overflow.py` 的落点＝`if path == "/v1/responses":` 分支内（仅 responses 形态断言；fork main handler 内 `ResponsesError(str(e),"input","context_length_exceeded"...)` 三处全居 responses 路径，chat/messages 溢出走外层 `except ValueError` → wrapper 无 code）。**＝chat 形态该字段今天不存在**（交接件回归清单该枚系对清单自身的误读，与 H-2 裁定同源）。裁定仍照主理指令执行＝网关为 chat 溢出合成注入 `param="input"`＋`code="context_length_exceeded"`，但票面如实登记＝**此注入属 NAS 面新增字段（登记在册的超集变化），非「字节合同不变」的兑现**；准入自查第 1 条对该字段改口径＝「超集变化已呈裁在册」（H-2 判定行）。风险如实登记＝若 NAS 侧确有客户端按 OpenAI 文档消费 `code`，此前从未见过该字段＝新增消费面需 NAS 侧确认（主理已裁即担责登记）。
 
 #### ②-1 声明闭集（本票唯一可写仓内面）
 
@@ -122,14 +123,19 @@ except urlerr.HTTPError as first:
     else:
         raise
 # (b) 外层 except urlerr.HTTPError（现 :1082）data=e.read() 之后、_send_fixed 之前：
-if _absorb and e.code == 400 and kind == "anthropic" and not responded and not gate_headers_sent:
+if _absorb and e.code == 400 and not responded and not gate_headers_sent:
     plan = _overflow_plan(data, path, req_obj)
     if plan and plan[0] == "synth":
-        data = json.dumps({"error": {"type": "invalid_request_error",
-                                     "message": _anthropic_overflow(plan[1], plan[3], plan[2], <orig message>)}}).encode()
+        obj = json.loads(data)  # 锚命中已保证可解析（_overflow_plan 内已 json 面判定，此处复用其判定结果）
+        if kind == "anthropic":   # B 案：message 转写 Anthropic 句式＋原句，wrapper 逐字对等 fork 现态
+            obj["error"]["message"] = _anthropic_overflow(plan[1], plan[3], plan[2], obj["error"]["message"])
+        else:                     # chat＝H-2 主理裁定：注入两键，message 字节不动（②-0-7 勘正＝新增字段超集在册）
+            obj["error"]["param"] = "input"
+            obj["error"]["code"] = "context_length_exceeded"
+        data = json.dumps(obj).encode()
         self._send_fixed(400, {"Content-Type": "application/json"}, data)
         rec["synth"] = True
-        # 其余形态/锚 miss＝落入现样透传（chat/responses 原生形状）
+        # 锚 miss／responses（走 _pass_post 枝）＝落入现样透传（responses 原生形状）
 ```
 
 纪律：(a)(b) 两处插入不重排既有 relay 块；`responded`/`close_connection`/gate finally 语义零动；`_overflow_plan` 对非 JSON／无 message／锚 miss 一律 None；重放复用同 headers 字典与 up 目标（CL 由 urlopen 依新 body 重发，②-0-5 实证）。
@@ -140,7 +146,7 @@ if _absorb and e.code == 400 and kind == "anthropic" and not responded and not g
 - `INTK-0080 A: over-window chat with inflated max_tokens -> gateway single replay refits to 200 (ledger fit field)`——假上游第一次回 v0.7.1 fit 句 400（含 at most R 数），第二次断言收到的 body max_tokens＝R 并回 200；台账行读回 `fit` 字段 from/to 对等。
 - `INTK-0080 A: replay is single-shot (second 400 lands as passthrough, exactly 2 upstream hits)`——假上游两次都 400：命中计数＝2，客户端收引擎原 400 字节。
 - `INTK-0080 B: /v1/messages unfixable overflow synthesizes Anthropic wording; keywords + original sentence, fork-parity wrapper`——room 句 400→客户端 400 body：`error.message` 含 `prompt is too long:` 与 ` tokens > ` 与原句 `request exceeds the context window`；wrapper 键集＝{error:{type,message}}。
-- `INTK-0080 C: chat 400 and responses 400 stay byte-identical passthrough (native shapes; no code injected on chat)`——chat fit 句 flag 开＝透传等字节（无 code 注入）；responses 原生 `{"error":{message,type,param,code}}` 等字节（另例 responses fit＝重放 200 且无台账行）。
+- `INTK-0080 C: chat overflow 400 synthesized-injected (code=context_length_exceeded + param=input, message bytes unchanged; H-2 ruling, ②-0-7 superset registered) and responses 400 byte-identical passthrough (native shape)`——chat fit 句 flag 开＝客户端体含注入两键且 `error.message` 与引擎原字节相等；responses 原生 `{"error":{message,type,param,code}}` 等字节（另例 responses fit＝重放 200 且无台账行）。
 - `INTK-0080 A-2: unanchored 400 (garbage body / malformed json) passes through untouched`。
 - `INTK-0080 A-5: absorb_engine_contract absent/false -> all three shapes pure passthrough incl. patched-engine wording`（fork 句式打头 400 在场也不合成＝锚不中实证）。
 - 静态锁 `INTK-0080 static: five pinned anchors + _CTX_SLACK=8 + GATEWAY_VERSION rev17n + template key default false`（grep -F 面）。
@@ -163,7 +169,7 @@ if _absorb and e.code == 400 and kind == "anthropic" and not responded and not g
 7. **在岗面不触**：验收全程不重启 8080、不置 flag true（换窗部署归主理）；selftest 端口 18080/18787 跑毕 LISTENING 计数＝0（port-preflight 锁在场自证）。
 8. **重放与红线行为锁**：S-4 之 single-shot 锁＋「upstream 401/500 passes through」「SSE headers before upstream finishes」「mid-stream no 2nd response」既有锁保持（＝③-3 内逐名）；`git diff 1e74a15 -- gateway/collector_proxy.py | grep -cE '^-.*(responded|close_connection|gate\.|_send_fixed|_start_chunked|_pump)'`＝**0**（禁动面机检：既有节奏行零删除）。
 9. **交接件末节回归清单 verbatim 转验收（吸收完成定义）**：
-   - 「超窗请求 ×3 形态」→ 机械面＝S-4 B/C 三枚（假上游钉 v0.7.1 原生体）＋C fit 枚；
+   - 「超窗请求 ×3 形态」→ 机械面＝S-4 B/C 三枚（假上游钉 v0.7.1 原生体；chat 枚按 H-2 改＝网关合成体须含 `code=context_length_exceeded`＋`param=input` 且 message 字节不动；messages 枚＝Anthropic 关键词；responses 枚＝形状钉死透传）；
    - 「fit 场景 max_tokens 顶满→200 用量上限=余量」→ S-4 A 枚（重放 body max＝R；R 取引擎回传数）；
    - 「任意 model 名→200 回真名；空名→对应形态 404」＝**E 案＝换窗验证条款**（v0.7.1 原生，②-0-3 源码证）→ 真引擎换窗批次跑，机械闸不入（本票网关零代码可锁）；
    - 「台账 fit 事件可见」→ S-4 A 枚台账读回锁（＋H-1 路由名呈报）；
@@ -174,7 +180,7 @@ if _absorb and e.code == 400 and kind == "anthropic" and not responded and not g
 
 - **票间关系**：吸收票（INTK-0080/DEC-HOST-20261208-GWABSORB）；与 GPUOVERFLOW/GPUSPLIT/GPUDEDUP/MONFE/GPUFIT/PORTPREFLIGHT/INTK-0079 零交叠（monitor 面零触）。
 - **一次只动一边（硬纪律）**：网关吸收（本票）与引擎补丁撤除（Basalt 面换窗批次）＝两侧两动作，flag 缺省 false 机制化＝代码可先部署行为不生效；置 true＝换窗部署动作＝主理候窗程序（重启在岗 8080 归主理；本票施工与验收不触在岗）。误配双跑（patch 引擎＋flag 开）＝锚不中天然不合成（②反例③＋S-4 最后一枚锁钉）。
-- **契约红线**：/v1/chat/completions、/v1/messages、/v1/responses 成功路径字节节奏零改；错误路径＝chat/responses 纯透传（v0.7.1 原生形状），messages 溢出仅 message 字段合成（fork 现态对等）；/health、/gateway/status、/capabilities、/ports、/slots、/metrics、/monitor*、ext.json 零触。
+- **契约红线**：/v1/chat/completions、/v1/messages、/v1/responses 成功路径字节节奏零改；错误路径＝messages 溢出仅 message 字段合成（fork 现态对等）；chat 溢出＝锚命中时注入 `param`/`code` 两键、message 与其余字节不动（H-2 主理裁定，②-0-7 勘正＝新增字段超集登记在册）；responses 纯透传（v0.7.1/fork 原生形状均带 code/param＝零动）；/health、/gateway/status、/capabilities、/ports、/slots、/metrics、/monitor*、ext.json 零触。
 - **已知边界（如实登记）**：①gate 心跳已发（SSE 排队心跳已写头）之 400 请求＝不合成不重放＝沿现 close_connection（边界＝并发闸满＋排队＋超窗三条件叠合，命中即回流另票）；②/v1/responses 吸收重放无台账行（沿 _pass_post 既有无台账语义；fit 事件对该形态只有 stdout 一行）；③CTX_SLACK=8 为跨仓钉死常量——引擎升版改该常数即合同漂移，命中即回流件（换窗验证条款含 v0.7.1 该值复核）；④/v1/completions 等其余路径一律透传不吸收（NAS 实测消费面＝三形态，超出即另票）；⑤flag 开＋fit 后引擎仍可能因引擎侧独立原因 400＝单发终态透传，不追环。
 - **运行面**：重启依赖＝在岗 8080 换 rev17n 须主理候窗重启（flag 关态重启无行为风险）；selftest 不触在岗。
 - **施工面纪律**：临时工作物只落仓根 `.scratch/OPS-1208-GWABSORB/`，完工清零；单一工程师席新鲜实例、同席禁多实例。
@@ -195,17 +201,17 @@ if _absorb and e.code == 400 and kind == "anthropic" and not responded and not g
 - **A-2｜锚 miss＝fail-open 透传（绝不合成未知 400）**：两句锚定＝v0.7.1 钉死句法；任何非锚 400（chat 坏参、上游异体、未来版本措辞漂移）＝原样透传＝最坏退化＝今天行为。禁启发式数字嗅探（用户口径＋防误合成）。
 - **A-3｜文案合成合同对象＝fork 现态字节对等（不对等「理论 Anthropic」）**：fork messages 溢出 wrapper＝`{"error":{"type":"invalid_request_error","message":…}}`（②-0-2 钉死测试坐实），非 Anthropic 官方 `{"type":"error"}` 壳；NAS 今天所见即此，换窗无感定义＝该 wrapper＋关键词句＋原句拼接逐字对等。
 - **A-4｜正则枝＝口径内主枝非兜底枝**：②-0-1 实证 v0.7.1 无结构化 N/M/C 字段（responses 只有 code/param）——用户口径「仅当无结构化字段时才允许文本正则」条件已由源码满足；该枝＝对钉死句法的确定性锚定解析（版本钉 v0.7.1＋miss 透传双兜），非启发式。字段映射枝＝responses 原生形状走透传。证据登记级＝**源码直测**（git show v0.7.1 逐段现读，非估算）。
-- **A-5｜flag 缺省 false＝「一次只动一边」机制化**：代码先行部署（rev17n）零行为变；置 true 与引擎还原换窗同批＝主理程序；patch 引擎×flag 开＝锚不中天然无害（防误序保险）。
+- **A-5｜flag 缺省 false＝「一次只动一边」机制化**：代码先行部署（rev17n）零行为变；置 true 与引擎还原换窗同批＝主理程序；误配双跑（patch 引擎×flag 开）＝messages 锚不中不双合成（patch 文案打头 Anthropic 句）；chat 锚命中注入＝幂等收敛（patch 引擎 chat 体本无 code＝注入即目标态，无害；②-0-7 真机实证 chat message 上游原句在场）——两向均无害（S-4 末枚锁钉 patch 文案不合成面）。
 - **A-6｜E/F 零施工＝源码实证降档为换窗验证条款**：E v0.7.1 原生（②-0-3）；F 网关零消费（②-0-4，rev17l 后读数走 /metrics）。交接件「网关一行改写」建议按实证作废记裁（＝覆盖须在票面记裁义务的兑现处）。验证项入 ③-9 换窗清单不入机械闸。
 - **A-7｜重放复用同 headers/up/timeout，body 重编码**：CL 纪律由 urlopen 依 data 重发＋_HOP_HEADERS 剥陈旧 CL（②-0-5 先例实证）；不新建连接语义。
 - **A-8｜GATEWAY_VERSION bump rev17n**：网关功能改动占 rev 号（沿 :88 注释口径「bump with each functional change」），与 css 类维护票不 bump 先例区分。
 - **A-9｜新 rec 名挂 INTK-0080 前缀**（名单见 S-4），沿「锁名挂输入号」先例。
 
-## 候裁单列（H-x·决策者/主理人拍板，本席不裁）
+## 候裁单列（H-x·判定结果入册·v2）
 
-- **H-1｜「台账 fit 在 /v1/ledger 可见」的路由名**：现读全仓 `grep -rn "v1/ledger"`＝仅交接件自身命中＝网关无该 HTTP 路由（台账实体＝`requests-YYYY-MM-DD.jsonl` Recorder 面）。本票按「台账行含 fit 字段」兑现（S-4 行为锁已锁）；若需新增 GET 只读路由＝新对外契约面＝另行立项，本票不夹带。
-- **H-2｜交接件回归清单「chat 形态 code=context_length_exceeded」与源码实证不符**：v0.7.1 chat 溢出体无 code 字段（②-0-1），fork 现态同样无——清单该枚按「chat 透传等字节」验收（S-4 C 枚）已定；若决策者要求网关为 chat 补注 code＝改合同面（NAS 未见过的字段新增）＝需拍板后另票/修票，本票默认不改。
-- **H-3｜selftest_gateway_status 在岗红 15/18（rev17m 既成）**：GS-2/GS-4/GS-5 三红在 ANCHOR 已存在，修复归属（rev17m 补账 or 另票）归主理裁定；本票验收按「不恶化」口径（③-4）。
+- **H-1｜「台账 fit 在 /v1/ledger 可见」的路由名**：现读全仓 `grep -rn "v1/ledger"`＝仅交接件自身命中＝网关无该 HTTP 路由（台账实体＝`requests-YYYY-MM-DD.jsonl` Recorder 面）。**判定＝主理采信票口径（2026-12-08）**：兑现＝台账 JSONL 行含 fit 字段＋读回锁；不新增 GET 路由（新契约面另立项）；票面归因照登交接件路由名与实面差异＝②-0-6/H-1 行在册。
+- **H-2｜交接件回归清单「chat 形态 code=context_length_exceeded」**：**判定＝主理驳回票默认口径，改网关合成注入（2026-12-08）**——三形态合成层全按补丁后引擎行为对齐，chat 注入 `param="input"`＋`code="context_length_exceeded"`，③-9 该枚改合成断言（已改：S-4 C 枚＋②-3(b)＋④契约红线）。**起草席勘正随批登记（②-0-7）**：裁定前提「NAS 今天已见 chat code」经真机＋源码双路证伪——该测试钉死在 fork 测试内落点＝responses 分支专属，chat 溢出体今天（patch 引擎经网关实跑）无 code/param＝注入属**新增字段超集**而非字节对等，已如实入册并挂 NAS 侧消费确认风险一行（主理担责登记）。
+- **H-3｜selftest_gateway_status 在岗红 15/18**：**判定＝归主理另案直修（2026-12-08，主理现跑复核三红均 engine_live 相关）**，不挂本票；本票验收按「对基线 15/18 不恶化」口径不变（③-4）。
 
 ## 临时口径登记行＝不适用
 
@@ -217,4 +223,4 @@ if _absorb and e.code == 400 and kind == "anthropic" and not responded and not g
 - 判别力自评：③-1/③-5 对越领地判红；③-2 对规则走样/版本未钉/键缺省错向判红；③-3 七枚行为锁对「不重放/多发环/文案走样/形状注水/锚 miss 乱合成/flag 失效」逐一对红；③-8 对节奏行被删判红；③-9 对「自测绿但合同搬运缺枚」判红（假上游钉源证体＝与真引擎换窗同断言面）。
 - 未实跑面（留施工/QA/换窗）：真 v0.7.1 引擎在场回归＝换窗批次主理程序（E/F 两枚换窗条款在此面收口）；gate 心跳叠合边界无 harness＝已如实登记④①。判定＝**可施工**，无阻塞点。
 
-—— 架构席 · OPS-1208-GWABSORB v1 · 开端 HEAD 实测 `1e74a15`（git -C C:\Work\Projects\token-ledger-proxy rev-parse --short HEAD）· 源码取证居 basalt-fork git 对象库现读 · 起草实核居本仓 .collab/ · 2026-12-08
+—— 架构席 · OPS-1208-GWABSORB **v2**（H-1/H-2/H-3 判定入册＋H-2 修票＋②-0-7 前提勘正）· 开端 HEAD 实测 `1e74a15`（git -C C:\Work\Projects\token-ledger-proxy rev-parse --short HEAD）· 源码取证居 basalt-fork git 对象库现读 · v2 勘正真机直测居在岗 8080（patch 引擎）· 起草实核居本仓 .collab/ · 2026-12-08
