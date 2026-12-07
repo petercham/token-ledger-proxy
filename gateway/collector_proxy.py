@@ -85,7 +85,7 @@ from paths import expand_path        # rev11a A-2: strata_config path flattening
 CANON_INT = ("prompt", "cached", "new_prompt", "gen")
 BODY_ACCUM_CAP = 32 * 1024 * 1024        # stop keeping the private copy past 32 MiB; relay is unaffected
 GATE_DEFAULTS = (0, 10.0, 600.0)         # (max_inflight, queue_beat_s, gate_wait_s); 0 = gate off
-GATEWAY_VERSION = "rev17l"            # self-reported in /capabilities; bump with each functional change
+GATEWAY_VERSION = "rev17m"            # self-reported in /capabilities; bump with each functional change
 # rev11a X-2: FOLLOW_DEFAULTS deleted — the follow default (False) is carried by
 # `c.get("gate_follow") is True` in _gate_params; the poll-seconds key's consumer
 # (the polling thread) is torn out by X-1, so the constant would be dead code.
@@ -299,65 +299,195 @@ _engine_live_cache = None     # 模块级：(mono_ts, snapshot|None)
                               # 无锁纪律：写＝整体重绑元组（GIL 原子），读点可能拿到旧值——
                               # 展示面读数，幂等无害；引新锁即违红线四。
 
+def _prom_gauge(text, name):
+    """Sum one Prometheus gauge family across its label sets (engines tag the
+    same gauge per model_name). Pure text parse, zero deps: the gateway must
+    never need the prometheus_client package. Absent/garbage -> None."""
+    total = None
+    for line in text.splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        key, _, val = line.partition(" ")
+        if key.split("{", 1)[0] != name:
+            continue
+        try:
+            v = float(val)
+        except ValueError:
+            continue
+        total = v if total is None else total + v
+    if total is None:
+        return None
+    return int(total) if total == int(total) else total
+
+
+def _engine_key(c):
+    """Probe key for engine status endpoints: env tier then file tier (same
+    discipline as the engine's --api-key-file). Probe-only: the relay still
+    never injects it unless upstream_key_env says so."""
+    key = os.environ.get(c.get("upstream_key_env", ""), "").strip()
+    if not key:
+        raw_f = c.get("engine_metrics_key_file")
+        if raw_f:
+            try:
+                with open(expand_path(raw_f, c.get("config_dir")),
+                          encoding="utf-8") as f:
+                    key = f.readline().strip()
+            except Exception:
+                key = ""
+    return key
+
+
+def _engine_fetch(c, opener, path):
+    """GET upstream+path with the probe key; (text) or None on any failure."""
+    try:
+        headers = {}
+        key = _engine_key(c)
+        if key:
+            headers["Authorization"] = key if key.lower().startswith("bearer ") \
+                else "Bearer " + key
+        req = urlreq.Request(c["upstream"].rstrip("/") + path, headers=headers)
+        with opener.open(req, timeout=2) as r:
+            return r.read().decode("utf-8", "replace")
+    except Exception:
+        return None
+
+
+def _pos(v):
+    return v if isinstance(v, int) and not isinstance(v, bool) and v >= 0 else None
+
+
+def _live_lineage(c, opener):
+    """Strata-lineage engines (official Strata AND its Basalt fork): JSON
+    /metrics -> live.slots. Dict shape {total, active, queue_depth} (Basalt
+    0.5.5/0.7.1); list shape = one entry per slot (Strata BATCHING docs), so
+    capacity = len and active counts entries whose state is not idle. Both
+    stay engine-REPORTED; the engine.batch_slots tier is the shape fallback."""
+    body = _engine_fetch(c, opener, "/metrics")
+    if body is None:
+        return None
+    try:
+        m = json.loads(body)
+    except Exception:
+        return None
+    live = m.get("live") or {}
+    slots = live.get("slots")
+    total = active = queued = None
+    if isinstance(slots, dict):
+        total = _pos(slots.get("total"))
+        active = _pos(slots.get("active"))
+        queued = _pos(slots.get("queue_depth"))
+    elif isinstance(slots, list):
+        total = len(slots)
+        states = [s.get("state") for s in slots if isinstance(s, dict)]
+        if any(st is not None for st in states):
+            active = sum(1 for st in states if st and st != "idle")
+    else:
+        total = _pos((m.get("engine") or {}).get("batch_slots"))
+    if total is None and active is None and queued is None:
+        return None
+    return {"capacity": total, "active": active, "queued": queued}
+
+
+def _live_prom(c, opener, running_name, waiting_name):
+    """Continuous-batching engines that self-report Prometheus text gauges
+    (vLLM, SGLang). Capacity is NOT in their metrics (it is a launch-level
+    cap: max_num_seqs / max_running_requests) — a declared engine_capacity
+    config value fills it, otherwise it stays absent. Never guessed."""
+    body = _engine_fetch(c, opener, "/metrics")
+    if body is None:
+        return None
+    active = _prom_gauge(body, running_name)
+    queued = _prom_gauge(body, waiting_name)
+    if active is None and queued is None:
+        return None
+    return {"capacity": _pos(c.get("engine_capacity")),
+            "active": active, "queued": queued}
+
+
+def _live_llamacpp(c, opener):
+    """llama.cpp llama-server: /metrics (--metrics) gauges for active/deferred;
+    capacity from GET /slots (--slots): one entry per slot. Declared
+    engine_capacity fills in only if /slots is off."""
+    body = _engine_fetch(c, opener, "/metrics")
+    active = queued = None
+    if body is not None:
+        active = _prom_gauge(body, "llamacpp:requests_processing")
+        queued = _prom_gauge(body, "llamacpp:requests_deferred")
+    total = None
+    slots_body = _engine_fetch(c, opener, "/slots")
+    if slots_body is not None:
+        try:
+            s = json.loads(slots_body)
+            if isinstance(s, list):
+                total = len(s)
+        except Exception:
+            pass
+    if total is None:
+        total = _pos(c.get("engine_capacity"))
+    if total is None and active is None and queued is None:
+        return None
+    return {"capacity": total, "active": active, "queued": queued}
+
+
+_LIVE_PROM_NAMES = {            # backend -> (running gauge, waiting gauge)
+    "vllm": ("vllm:num_requests_running", "vllm:num_requests_waiting"),
+    "sglang": ("sglang:num_running_reqs", "sglang:num_queue_reqs"),
+}
+
 def _engine_live_snapshot(c):
-    """rev17l (user ruling 2026-12-08): the engine's OWN live readings — how
-    many decode slots are active and how many requests queue INSIDE the
-    engine — read from the engine's own /metrics, never parsed out of its
-    startup-config file again (the parallel/max-running key names are the
-    engine's internal business and churn across versions).
+    """rev17l+rev17m (user rulings 2026-12-08): the engine's OWN live
+    readings — pool capacity, how many requests are active, how many queue
+    INSIDE the engine — normalised to {capacity, active, queued} from the
+    engine's own status endpoints, never from its startup-config file (key
+    names are the engine's internal business and churn across versions).
+
+    rev17m: backend adapters behind the one snapshot. The NAS talks ONLY to
+    the gateway; the gateway is the normaliser. Backends by the config's
+    engine_backend label: strata | basalt (JSON lineage), vllm | sglang
+    (Prometheus gauges), llamacpp (gauges + /slots). Unknown label ->
+    content-sniff: JSON lineage shape first, then any known Prometheus gauge
+    family seen in the body. A gauge we cannot see stays null (absent), never
+    guessed — vLLM/SGLang carry no capacity gauge, so that one comes from the
+    declared engine_capacity config key or is absent.
 
     Best-effort display surface: ANY failure (engine down, key missing,
-    shape changed) -> None: the consumer omits the field, never guesses.
-    TTL-cached (2s) so /capabilities and /gateway/status probes never
-    stampede the engine. NEVER called on the request relay hot path.
-    Key for /metrics: env named by upstream_key_env (same env the relay
-    uses to inject the upstream key; a 0.5.5/0.7.1 /metrics needs one).
+    shape changed) -> None. TTL-cached (2s). NEVER on the request relay
+    hot path.
     """
     global _engine_live_cache
     now = time.monotonic()
     cache = _engine_live_cache
     if cache is not None and now - cache[0] < _ENGINE_LIVE_TTL_S:
         return cache[1]
+    # ProxyHandler({}): a machine-level HTTP_PROXY must never fake this
+    # probe (known 502 forgery trap on this host).
+    opener = urlreq.build_opener(urlreq.ProxyHandler({}))
+    backend = str(c.get("engine_backend") or "basalt").strip().lower()
     snap = None
     try:
-        url = c["upstream"].rstrip("/") + "/metrics"
-        headers = {}
-        key = os.environ.get(c.get("upstream_key_env", ""), "").strip()
-        if not key:
-            # file tier (same discipline as the engine's --api-key-file):
-            # the watchdog-launched proxy has no env key; a config-declared
-            # file whose first line is the key fills the probe. Probe-only:
-            # the relay still never injects it unless upstream_key_env says so.
-            raw_f = c.get("engine_metrics_key_file")
-            if raw_f:
-                try:
-                    with open(expand_path(raw_f, c.get("config_dir")),
-                              encoding="utf-8") as f:
-                        key = f.readline().strip()
-                except Exception:
-                    key = ""
-        if key:
-            headers["Authorization"] = key if key.lower().startswith("bearer ") \
-                else "Bearer " + key
-        req = urlreq.Request(url, headers=headers)
-        # ProxyHandler({}): a machine-level HTTP_PROXY must never fake this
-        # probe (known 502 forgery trap on this host).
-        opener = urlreq.build_opener(urlreq.ProxyHandler({}))
-        with opener.open(req, timeout=2) as r:
-            m = json.loads(r.read().decode("utf-8", "replace"))
-        live = m.get("live") or {}
-        slots = live.get("slots")
-        def _pos(v):
-            return v if isinstance(v, int) and not isinstance(v, bool) and v >= 0 else None
-        if isinstance(slots, dict):
-            total = _pos(slots.get("total"))
-            active = _pos(slots.get("active"))
-            queued = _pos(slots.get("queue_depth"))
-        else:                                   # shape guard: fall back to the
-            total = _pos((m.get("engine") or {}).get("batch_slots"))   # engine section, still
-            active = queued = None              # engine-REPORTED, never config-parsed
-        if total is not None or active is not None or queued is not None:
-            snap = {"capacity": total, "active": active, "queued": queued}
+        if backend in ("basalt", "strata"):
+            snap = _live_lineage(c, opener)
+        elif backend in _LIVE_PROM_NAMES:
+            snap = _live_prom(c, opener, *_LIVE_PROM_NAMES[backend])
+        elif backend in ("llamacpp", "llama.cpp"):
+            snap = _live_llamacpp(c, opener)
+        else:                                   # unknown label: sniff, don't guess
+            body = _engine_fetch(c, opener, "/metrics")
+            if body is not None:
+                stripped = body.lstrip()
+                if stripped.startswith("{"):
+                    snap = _live_lineage(c, opener)
+                else:
+                    candidates = list(_LIVE_PROM_NAMES.values()) + [
+                        ("llamacpp:requests_processing", "llamacpp:requests_deferred"),
+                    ]
+                    for running, waiting in candidates:
+                        a, q = _prom_gauge(body, running), _prom_gauge(body, waiting)
+                        if a is not None or q is not None:
+                            snap = {"capacity": _pos(c.get("engine_capacity")),
+                                    "active": a, "queued": q}
+                            break
     except Exception:
         snap = None                       # engine down / no key / new shape: absent, no guess
     _engine_live_cache = (now, snap)
