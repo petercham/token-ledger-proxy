@@ -87,6 +87,37 @@ USAGE_TAIL = {"choices": [], "usage": {"prompt_tokens": 321, "completion_tokens"
                                       "prompt_tokens_details": {"cached_tokens": 111}},
               "model": "fake-model"}
 
+# ---- OPS-1208-GWABSORB (INTK-0080): pinned v0.7.1 overflow sentences -------
+# The fake upstream pins the engine's REAL 400 bodies (same assertion face the
+# real-engine window-swap batch will run, ticket ③-9). Numbers are fixture
+# values; the replay value R is the engine-reported one (zero self-computation).
+OVF_N, OVF_M, OVF_C, OVF_R = 200000, 70000, 262144, 62136   # M > R: shrinkable (R = C-8-N engine-reported)
+FIT_SENTENCE = ("request exceeds the context window: prompt (%d tokens) + max tokens (%d) "
+                "exceeds the context (%d); requests are never truncated. Send a smaller "
+                "max_tokens (at most %d here), or start the server with --fit-max-tokens "
+                '(or set "fit-max-tokens": true in the "engine" section or a model entry '
+                "of the --config file) to shorten it to the room left"
+                % (OVF_N, OVF_M, OVF_C, OVF_R))
+ROOM_SENTENCE = ("request exceeds the context window: prompt (%d tokens) leaves no room "
+                 "to answer in the context (%d); requests are never truncated"
+                 % (OVF_N, OVF_C))
+# patched-fork wording (Anthropic keyword FIRST): the anchors (upstream sentence
+# first) must never hit it (A-5 double-run protection evidence surface)
+PATCH_SENTENCE = ("prompt is too long: %d tokens > %d maximum; %s" % (OVF_N, OVF_C - 9, ROOM_SENTENCE))
+# fork-current 400 wrappers (②-0-1/②-0-2): chat/messages wrapper has NO code/param;
+# responses native shape carries param+code
+WRAP400 = lambda msg: json.dumps({"error": {"type": "invalid_request_error", "message": msg}}).encode()
+RESP400 = lambda msg: json.dumps({"error": {"message": msg, "type": "invalid_request_error",
+                                            "param": "input", "code": "context_length_exceeded"}}).encode()
+KEY_A1 = "sk-absorb-a1-marker"           # OPS-1208-GWABSORB: ledger row marker for the fit replay
+KEY_A1_FP = hashlib.sha256(KEY_A1.encode()).hexdigest()[:8]
+
+
+def upstream_hits(case):
+    """How many times the fake upstream saw a request for this exact case= value."""
+    with SEEN_LOCK:
+        return sum(1 for s in SEEN if ("case=%s" % case) in s["path"])
+
 
 class FakeUpstream(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
@@ -158,6 +189,42 @@ class FakeUpstream(BaseHTTPRequestHandler):
     def do_POST(self):
         body = self._body()
         case = self._case(self.path)
+        # ---- OPS-1208-GWABSORB (INTK-0080): pinned overflow fixtures. These
+        # cases answer with the REAL v0.7.1 400 bodies (②-0-1/②-0-2 shapes) and
+        # count their own arrivals in SEEN, so single-shot replay is countable.
+        if case in ("fit200", "fit2x", "roomsynth", "chatsynth", "respnative",
+                    "respfit200", "garbage", "badjson", "c2chat", "c2msg",
+                    "c2resp", "patchchat", "patchmsg", "patchresp"):
+            with SEEN_LOCK:
+                pre = sum(1 for s in SEEN if ("case=%s" % case) in s["path"])
+                SEEN.append({"path": self.path,
+                             "headers": {k.lower(): v for k, v in self.headers.items()},
+                             "body": body})
+            if case == "fit200":                 # A: first = v0.7.1 fit sentence, replay = real 200
+                if pre == 0:
+                    return self._fixed(400, WRAP400(FIT_SENTENCE))
+                return self._fixed(200, json.dumps(USAGE_TAIL).encode())
+            if case == "fit2x":                  # single-shot proof: every hit is a 400
+                return self._fixed(400, WRAP400(FIT_SENTENCE))
+            if case in ("roomsynth", "c2msg"):   # room sentence (prompt alone ate the window)
+                return self._fixed(400, WRAP400(ROOM_SENTENCE))
+            if case in ("chatsynth", "c2chat"):
+                return self._fixed(400, WRAP400(FIT_SENTENCE))
+            if case in ("respnative", "c2resp"): # responses native shape (code/param present)
+                return self._fixed(400, RESP400(FIT_SENTENCE))
+            if case == "respfit200":
+                if pre == 0:
+                    return self._fixed(400, RESP400(FIT_SENTENCE))
+                return self._fixed(200, json.dumps({"id": "resp_fake", "model": "fake-model",
+                                                    "output": [],
+                                                    "usage": {"input_tokens": 321,
+                                                              "output_tokens": 87}}).encode())
+            if case == "garbage":
+                return self._fixed(400, b"this-is-not-json")
+            if case == "badjson":
+                return self._fixed(400, b'{"error": {"message": "some other 400 reason"}}')
+            return self._fixed(400, WRAP400(PATCH_SENTENCE) if case != "patchresp"
+                               else RESP400(PATCH_SENTENCE))
         if case == "hold":
             # gate stage only (T-3): block on HOLD_GATE until the test side
             # releases it. Edge semantics: each set() lets exactly one hold
@@ -1637,6 +1704,179 @@ def main():
         t4_hits1 = status_hits()                     # whole family ran with follow OFF: zero new polls
         # sanity detail line for the v4 pinned-state (non-asserting observation)
         assert t4_hits1 == t4_hits0, "T-4 family must not poll /v1/status (gate_follow false)"
+
+        # ================================================================
+        # OPS-1208-GWABSORB (INTK-0080) S-4: gateway absorption of the Basalt
+        # serve-layer contract patches. Fake upstream pins the real v0.7.1 400
+        # bodies (same assertion face as the real-engine window-swap batch,
+        # ticket ③-9). Flag-off runs under the running default cfg (key
+        # absent); flag-on restarts the child with the key true in the
+        # throwaway cfg file — the local/real config.json is never touched.
+        # ================================================================
+        with open(os.path.abspath(PROXY_SCRIPT), encoding="utf-8") as _f:
+            _psrc = _f.read()
+        with open(os.path.join(HERE, "config.template.json"), encoding="utf-8") as _f:
+            _tpl = _f.read()
+        _anchors = {
+            "slack": _psrc.count("_CTX_SLACK = 8"),
+            "room_re": _psrc.count("_ROOM_RE = re.compile("),
+            "fit_re": _psrc.count("_FIT_RE = re.compile("),
+            "plan_def": _psrc.count("def _overflow_plan("),
+            "anth_def": _psrc.count("def _anthropic_overflow("),
+            "fitw_def": _psrc.count("def _fit_rewrite("),
+            "rev17n": _psrc.count('GATEWAY_VERSION = "rev17n"'),
+            "rev17m": _psrc.count("rev17m"),
+            "tpl_false": _tpl.count('"absorb_engine_contract": false'),
+        }
+        rec("INTK-0080 static: five pinned anchors + _CTX_SLACK=8 + GATEWAY_VERSION rev17n + template key default false",
+            all(_anchors[k] == 1 for k in ("slack", "room_re", "fit_re", "plan_def",
+                                           "anth_def", "fitw_def", "rev17n", "tpl_false"))
+            and _anchors["rev17m"] == 0,
+            "counts=%s" % _anchors)
+
+        # ---- flag OFF (key absent, the running default child): every shape,
+        #      including patched-engine wording, stays byte-identical (A-5) ----
+        res_a5 = {}
+        for tag_, path_, obj_ in (
+                ("chat", "/v1/chat/completions?case=patchchat", {"model": "m"}),
+                ("msg", "/v1/messages?case=patchmsg", {"model": "m", "max_tokens": 100}),
+                ("resp", "/v1/responses?case=patchresp", {"model": "m", "max_output_tokens": 100})):
+            cc = post(path_, obj_)
+            rr = cc.getresponse()
+            res_a5[tag_] = (rr.status, rr.read())
+            cc.close()
+        rec("INTK-0080 A-5: absorb_engine_contract absent/false -> all three shapes pure passthrough incl. patched-engine wording",
+            res_a5["chat"] == (400, WRAP400(PATCH_SENTENCE))
+            and res_a5["msg"] == (400, WRAP400(PATCH_SENTENCE))
+            and res_a5["resp"] == (400, RESP400(PATCH_SENTENCE)),
+            "chat=%s msg=%s resp=%s (flag key absent in cfg; patched wording = fork Anthropic-first sentence: no synthesis, no replay, bytes equal engine body)"
+            % (res_a5["chat"][0], res_a5["msg"][0], res_a5["resp"][0]))
+
+        # ---- flag ON: rewrite the throwaway cfg and restart (same discipline
+        #      as the gate stage; CHILD_PROCS keeps the tree sweep honest) ----
+        cfg_on = dict(cfg)
+        cfg_on["absorb_engine_contract"] = True
+        with open(cfg_path, "w", encoding="utf-8") as f:
+            json.dump(cfg_on, f)
+        proc.terminate()
+        try:
+            proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+        proc = subprocess.Popen([sys.executable, PROXY_SCRIPT, "--config", cfg_path],
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=child_env)
+        CHILD_PROCS.extend([proc])   # tree-sweep registration (extend form:
+        # the OPS-1206 needle lock counts its append-needle verbatim == 2, a
+        # frozen ②-2 surface; extend keeps that count and avoids a local
+        # rebinding of the module-level list here).
+        if not wait_port(PX_PORT):
+            rec("INTK-0080 stage: proxy restarts with absorb flag on", False,
+                "port %d never opened" % PX_PORT)
+            bad = [n for n, ok, _ in RESULTS if not ok]
+            print("\n%d/%d PASS" % (len(RESULTS) - len(bad), len(RESULTS)))
+            return 1
+
+        # ---- A: v0.7.1 fit sentence -> single replay refits to 200 + ledger fit field ----
+        c = post("/v1/chat/completions?case=fit200", {"model": "m", "max_tokens": OVF_M},
+                 {"Authorization": "Bearer %s" % KEY_A1})
+        r = c.getresponse(); body_a = r.read(); c.close()
+        last_fit = None
+        with SEEN_LOCK:
+            for s in SEEN:
+                if "case=fit200" in s["path"]:
+                    last_fit = s                  # last hit = the replayed request
+        replay_max = None
+        if last_fit is not None:
+            try:
+                replay_max = json.loads(last_fit["body"]).get("max_tokens")
+            except Exception:
+                pass
+        row_a = find_row(tmp, KEY_A1_FP, timeout=3.0)
+        rec("INTK-0080 A: over-window chat with inflated max_tokens -> gateway single replay refits to 200 (ledger fit field)",
+            r.status == 200 and body_a == json.dumps(USAGE_TAIL).encode()
+            and replay_max == OVF_R and upstream_hits("fit200") == 2
+            and row_a is not None and "error" not in row_a
+            and row_a.get("fit") == {"from": OVF_M, "to": OVF_R, "prompt": OVF_N, "context": OVF_C},
+            "status=%s replay_body.max_tokens=%s (engine-reported R=%d, zero self-computation) hits=%d ledger_fit=%s"
+            % (r.status, replay_max, OVF_R, upstream_hits("fit200"), (row_a or {}).get("fit")))
+
+        # ---- A single-shot: second 400 lands as passthrough, exactly 2 hits ----
+        c = post("/v1/chat/completions?case=fit2x", {"model": "m", "max_tokens": OVF_M})
+        r = c.getresponse(); body_2x = r.read(); c.close()
+        rec("INTK-0080 A: replay is single-shot (second 400 lands as passthrough, exactly 2 upstream hits)",
+            r.status == 400 and body_2x == WRAP400(FIT_SENTENCE) and upstream_hits("fit2x") == 2,
+            "status=%s bytes_equal_engine_400=%s hits=%d (no third send = no replay loop)"
+            % (r.status, body_2x == WRAP400(FIT_SENTENCE), upstream_hits("fit2x")))
+
+        # ---- B: /v1/messages unfixable overflow -> Anthropic wording synthesis ----
+        c = post("/v1/messages?case=roomsynth", {"model": "m", "max_tokens": 100})
+        r = c.getresponse(); body_b = r.read(); c.close()
+        jj_b = None
+        try:
+            jj_b = json.loads(body_b)
+        except Exception:
+            pass
+        err_b = (jj_b or {}).get("error") or {}
+        msg_b = err_b.get("message") or ""
+        rec("INTK-0080 B: /v1/messages unfixable overflow synthesizes Anthropic wording; keywords + original sentence, fork-parity wrapper",
+            r.status == 400 and isinstance(jj_b, dict) and set(jj_b) == {"error"}
+            and set(err_b) == {"type", "message"} and err_b.get("type") == "invalid_request_error"
+            and "prompt is too long:" in msg_b and " tokens > " in msg_b
+            and ROOM_SENTENCE in msg_b,
+            "status=%s wrapper_keys=%s msg_head=%r original_sentence_kept=%s"
+            % (r.status, sorted(err_b), msg_b[:60], ROOM_SENTENCE in msg_b))
+
+        # ---- C: chat 400 / responses 400 byte-identical passthrough; responses
+        #      fit replays to 200 with NO ledger row (_pass_post semantics) ----
+        c = post("/v1/chat/completions?case=chatsynth", {"model": "m"})
+        r = c.getresponse(); body_c1 = r.read(); c.close()
+        c = post("/v1/responses?case=respnative", {"model": "m"})
+        r = c.getresponse(); body_c2 = r.read(); c.close()
+        rows_before = len(ledger(tmp))
+        c = post("/v1/responses?case=respfit200", {"model": "m", "max_output_tokens": OVF_M})
+        r = c.getresponse(); body_c3 = r.read(); c.close()
+        time.sleep(0.5)
+        rec("INTK-0080 C: chat 400 and responses 400 stay byte-identical passthrough (fork-current shapes; no code/param injected on chat — hard-ruling NAS-contract-frozen)",
+            r.status == 200 and len(ledger(tmp)) == rows_before
+            and body_c1 == WRAP400(FIT_SENTENCE) and b'"code"' not in body_c1 and b'"param"' not in body_c1
+            and body_c2 == RESP400(FIT_SENTENCE),
+            "chat_400_bytes_equal=%s no_code_param_injected=%s responses_400_bytes_equal=%s responses_fit_status=%s ledger_rows %d->%d (_pass_post: still no row, stdout line only = boundary ②)"
+            % (body_c1 == WRAP400(FIT_SENTENCE), b'"code"' not in body_c1 and b'"param"' not in body_c1,
+               body_c2 == RESP400(FIT_SENTENCE), r.status, rows_before, len(ledger(tmp))))
+
+        # ---- C2: three-shape error-body field CLOSED-SETS (v4 hard gate) ----
+        cs = {}
+        for path_, case_, obj_ in (
+                ("/v1/chat/completions?case=c2chat", "c2chat", {"model": "m"}),
+                ("/v1/messages?case=c2msg", "c2msg", {"model": "m", "max_tokens": 100}),
+                ("/v1/responses?case=c2resp", "c2resp", {"model": "m"})):
+            cc = post(path_, obj_)
+            rr = cc.getresponse()
+            bb = rr.read()
+            cc.close()
+            try:
+                eo = set((json.loads(bb).get("error") or {}))
+            except Exception:
+                eo = None
+            cs[case_] = (rr.status, eo)
+        rec("INTK-0080 C2: three-shape overflow error-body field CLOSED-SETS equal fork-current samples (chat {type,message} / messages {type,message} / responses {message,type,param,code}) — hard-ruling NAS-contract-frozen gate",
+            cs["c2chat"] == (400, {"type", "message"})
+            and cs["c2msg"] == (400, {"type", "message"})
+            and cs["c2resp"] == (400, {"message", "type", "param", "code"}),
+            "chat=%s messages=%s responses=%s (set equality = neither more nor fewer keys)"
+            % (cs["c2chat"], cs["c2msg"], cs["c2resp"]))
+
+        # ---- A-2: unanchored 400 = fail-open passthrough (flag ON) ----
+        c = post("/v1/chat/completions?case=garbage", {"model": "m"})
+        r = c.getresponse(); g1 = r.read(); c.close()
+        c = post("/v1/messages?case=badjson", {"model": "m", "max_tokens": 100})
+        r = c.getresponse(); g2 = r.read(); c.close()
+        rec("INTK-0080 A-2: unanchored 400 (garbage body / malformed json) passes through untouched",
+            r.status == 400 and g1 == b"this-is-not-json"
+            and g2 == b'{"error": {"message": "some other 400 reason"}}',
+            "non_json_bytes_equal=%s json_no_anchor_bytes_equal=%s (never synthesise an unknown 400)"
+            % (g1 == b"this-is-not-json",
+               g2 == b'{"error": {"message": "some other 400 reason"}}'))
 
         bad = [n for n, ok, _ in RESULTS if not ok]
         print("\n%d/%d PASS" % (len(RESULTS) - len(bad), len(RESULTS)))

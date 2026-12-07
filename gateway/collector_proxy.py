@@ -56,6 +56,7 @@ import gzip
 import hashlib
 import json
 import os
+import re
 import socket
 import sys
 import threading
@@ -85,7 +86,7 @@ from paths import expand_path        # rev11a A-2: strata_config path flattening
 CANON_INT = ("prompt", "cached", "new_prompt", "gen")
 BODY_ACCUM_CAP = 32 * 1024 * 1024        # stop keeping the private copy past 32 MiB; relay is unaffected
 GATE_DEFAULTS = (0, 10.0, 600.0)         # (max_inflight, queue_beat_s, gate_wait_s); 0 = gate off
-GATEWAY_VERSION = "rev17m"            # self-reported in /capabilities; bump with each functional change
+GATEWAY_VERSION = "rev17n"            # self-reported in /capabilities; bump with each functional change
 # rev11a X-2: FOLLOW_DEFAULTS deleted — the follow default (False) is carried by
 # `c.get("gate_follow") is True` in _gate_params; the poll-seconds key's consumer
 # (the polling thread) is torn out by X-1, so the constant would be dead code.
@@ -436,13 +437,13 @@ _LIVE_PROM_NAMES = {            # backend -> (running gauge, waiting gauge)
 }
 
 def _engine_live_snapshot(c):
-    """rev17l+rev17m (user rulings 2026-12-08): the engine's OWN live
+    """rev17l onwards (user rulings 2026-12-08): the engine's OWN live
     readings — pool capacity, how many requests are active, how many queue
     INSIDE the engine — normalised to {capacity, active, queued} from the
     engine's own status endpoints, never from its startup-config file (key
     names are the engine's internal business and churn across versions).
 
-    rev17m: backend adapters behind the one snapshot. The NAS talks ONLY to
+    This snapshot has per-backend adapters. The NAS talks ONLY to
     the gateway; the gateway is the normaliser. Backends by the config's
     engine_backend label: strata | basalt (JSON lineage), vllm | sglang
     (Prometheus gauges), llamacpp (gauges + /slots). Unknown label ->
@@ -739,6 +740,92 @@ def usage_from_sse(body, kind):
     return out
 
 
+# ---- OPS-1208-GWABSORB (INTK-0080): absorb the Basalt serve-layer contract
+# patches A/B/C into the gateway (DEC-HOST-20261208-GWABSORB). The NAS contract
+# face is frozen (DEC-HOST-20261208-NAS-CONTRACT-FROZEN): synthesis / replay /
+# passthrough results stay byte-parity with what the patched fork serves today
+# (closed field sets, no extra keys). The whole group is reachable only behind
+# the absorb_engine_contract config flag (default false = pure passthrough,
+# zero behaviour change; A-5 = "one side at a time" mechanised).
+# A-1: no tokenizer in the gateway, so this is catch-400 -> parse the two
+# pinned v0.7.1 sentences -> single replay with the engine's own room number
+# (zero self-computation), never a forward-time pre-check. A-2: anchor miss =
+# fail-open passthrough (never synthesise an unknown 400). A-3: the synthesised
+# messages wording is fork-current parity, not "the theoretical Anthropic shape".
+_CTX_SLACK = 8                     # pinned cross-repo constant (basalt v0.7.1 serve/prompt.py)
+_ROOM_RE = re.compile(r"^request exceeds the context window: prompt \((\d+) tokens\) leaves no room to answer in the context \((\d+)\);")
+_FIT_RE = re.compile(r"^request exceeds the context window: prompt \((\d+) tokens\) \+ max tokens \((\d+)\) exceeds the context \((\d+)\); requests are never truncated\. Send a smaller max_tokens \(at most (\d+) here\)")
+
+
+def _overflow_plan(err_body, path, req_obj):
+    """err_body = the engine's raw 400 bytes. Returns None on any non-JSON body,
+    missing error.message, or anchor miss (= passthrough, A-2 fail-open);
+    ("fit", n, m, c, room) when the _FIT_RE sentence matches AND room >= 1 AND
+    req_obj carries an int max field for this shape whose current value is
+    bigger than room (replay possible); ("synth", n, m_or_None, c) for the
+    _ROOM_RE sentence, or a _FIT_RE hit that cannot be rewritten (room == 0,
+    no max field, or value already <= room) = wording-only terminal."""
+    try:
+        obj = json.loads(err_body)
+    except (ValueError, TypeError):
+        return None
+    if not isinstance(obj, dict):
+        return None
+    err = obj.get("error")
+    if not isinstance(err, dict):
+        return None
+    msg = err.get("message")
+    if not isinstance(msg, str):
+        return None
+    mfit = _FIT_RE.match(msg)
+    if mfit:
+        n, mval, c, room = (int(g) for g in mfit.groups())
+        if room >= 1:
+            rewritten = _fit_rewrite(req_obj, path, room)
+            if rewritten is not None and rewritten[1] > room:
+                return ("fit", n, mval, c, room)
+        return ("synth", n, mval, c)
+    mroom = _ROOM_RE.match(msg)
+    if mroom:
+        return ("synth", int(mroom.group(1)), None, int(mroom.group(2)))
+    return None
+
+
+def _anthropic_overflow(n, c, m, orig):
+    """Verbatim replica of the fork's ContextOverflow.anthropic_text(): the
+    keyword sentence + "; " + the upstream original sentence (②-0-2)."""
+    if m is None or n > c - _CTX_SLACK - 1:
+        return "prompt is too long: %d tokens > %d maximum; %s" % (n, c - _CTX_SLACK - 1, orig)
+    return "input length and `max_tokens` exceed context limit: %d + %d > %d; %s" % (n, m, c - _CTX_SLACK, orig)
+
+
+def _fit_rewrite(req_obj, path, room):
+    """Return (new req_obj copy, old value) with the shape's max field set to
+    the engine's room number; None when the shape carries no int max field
+    (=> no replay possible). chat: max_completion_tokens else max_tokens;
+    messages: max_tokens; responses: max_output_tokens."""
+    if path == "/v1/chat/completions":
+        keys = ("max_completion_tokens", "max_tokens")
+    elif path == "/v1/messages":
+        keys = ("max_tokens",)
+    elif path == "/v1/responses":
+        keys = ("max_output_tokens",)
+    else:
+        return None
+    field = None
+    for k in keys:
+        v = req_obj.get(k)
+        if isinstance(v, int) and not isinstance(v, bool):
+            field = k
+            break
+    if field is None:
+        return None
+    new_obj = dict(req_obj)
+    from_val = new_obj[field]
+    new_obj[field] = room
+    return (new_obj, from_val)
+
+
 class Handler(BaseHTTPRequestHandler):
     # HTTP/1.1 is required for Transfer-Encoding: chunked, which is how SSE is
     # relayed without buffering. Every non-chunked branch sends an exact
@@ -927,6 +1014,46 @@ class Handler(BaseHTTPRequestHandler):
                 data = e.read() or b""
             except Exception:
                 data = b""
+            # OPS-1208-GWABSORB S-3 (insert-only, no rhythm line touched):
+            # /v1/responses gets the fit single-shot replay branch; still no
+            # ledger row (existing _pass_post semantics, known boundary ②).
+            # synth / None / anchor-miss = passthrough as before (responses
+            # keeps its native code/param shape = C case, hard-ruling frozen).
+            if (bool(self.cfg.get("absorb_engine_contract"))
+                    and e.code == 400 and not responded
+                    and self.path.split("?", 1)[0] == "/v1/responses"):
+                parsed_req_obj = None
+                try:
+                    parsed_req_obj = json.loads(body)
+                except (ValueError, TypeError):
+                    parsed_req_obj = None
+                plan = (_overflow_plan(data, "/v1/responses", parsed_req_obj)
+                        if isinstance(parsed_req_obj, dict) else None)
+                if plan and plan[0] == "fit":
+                    new_obj, from_val = _fit_rewrite(parsed_req_obj, "/v1/responses", plan[4])
+                    print("[gateway] max_tokens %d shortened to %d: prompt (%d) leaves that much of the context (%d)"
+                          % (from_val, plan[4], plan[1], plan[3]), flush=True)   # D same sentence as do_POST
+                    req2 = urlreq.Request(self.cfg["upstream"].rstrip("/") + self.path,
+                                          data=json.dumps(new_obj).encode(),
+                                          headers=self._forward_headers(), method="POST")
+                    try:
+                        resp2 = urlreq.urlopen(req2, timeout=1800)
+                    except urlerr.HTTPError as second:      # second 400 = terminal passthrough, no third send
+                        try:
+                            data2 = second.read() or b""
+                        except Exception:
+                            data2 = b""
+                        self._send_fixed(second.code, second.headers, data2)
+                    else:
+                        with resp2:
+                            ctype2 = resp2.headers.get("Content-Type", "application/json")
+                            if "event-stream" in ctype2.lower() and hasattr(resp2, "read1"):
+                                self._start_chunked(resp2.status, resp2.headers)
+                                self._pump(resp2, False)
+                            else:
+                                data2 = resp2.read()
+                                self._send_fixed(resp2.status, resp2.headers, data2)
+                    return
             if not responded:
                 self._send_fixed(e.code, e.headers, data)
             else:
@@ -945,6 +1072,7 @@ class Handler(BaseHTTPRequestHandler):
         if path not in ("/v1/chat/completions", "/v1/messages"):
             return self._pass_post(body)
         kind = "anthropic" if path.startswith("/v1/messages") else "openai"
+        _absorb = bool(cfg.get("absorb_engine_contract"))   # read once per request, after the kind decision (A-5: absent/false = zero behaviour change)
         t0 = time.monotonic()
         req_obj = {}
         try:
@@ -1023,8 +1151,33 @@ class Handler(BaseHTTPRequestHandler):
             fwd = self.headers.get("X-Forwarded-For")
             if fwd:
                 rec["fwd"] = fwd.split(",", 1)[0].strip()
+            first_body = None           # OPS-1208-GWABSORB: bytes already read from a first 400 (A branch); fp reads empty afterwards
+            consumed_first = None       # the HTTPError those bytes belong to (outer except restores them instead of re-reading)
             try:
-                with urlreq.urlopen(req, timeout=1800) as resp:
+                try:
+                    resp = urlreq.urlopen(req, timeout=1800)
+                except urlerr.HTTPError as first:
+                    plan = None
+                    if (_absorb and first.code == 400
+                            and not responded and not gate_headers_sent):
+                        try:
+                            first_body = first.read() or b""
+                        except Exception:
+                            first_body = b""
+                        consumed_first = first
+                        plan = _overflow_plan(first_body, path, req_obj)
+                    if plan and plan[0] == "fit":
+                        new_obj, from_val = _fit_rewrite(req_obj, path, plan[4])
+                        print("[gateway] max_tokens %d shortened to %d: prompt (%d) leaves that much of the context (%d)"
+                              % (from_val, plan[4], plan[1], plan[3]), flush=True)   # D: fork shortening_note parity (stdout)
+                        req_obj = new_obj
+                        body = json.dumps(req_obj).encode()
+                        req = urlreq.Request(up, data=body, headers=headers, method="POST")
+                        resp = urlreq.urlopen(req, timeout=1800)   # single-shot replay; a second 400 lands in the outer except (terminal, no third send)
+                        rec["fit"] = {"from": from_val, "to": plan[4], "prompt": plan[1], "context": plan[3]}
+                    else:
+                        raise
+                with resp:
                     ctype = resp.headers.get("Content-Type", "application/json")
                     is_sse = (("event-stream" in ctype.lower()
                                or req_obj.get("stream") is True)
@@ -1085,9 +1238,20 @@ class Handler(BaseHTTPRequestHandler):
                     self.close_connection = True
                 else:
                     try:
-                        data = e.read() or b""
+                        # the first-400 bytes were already consumed by the absorb
+                        # check above; reuse them instead of re-reading an empty fp
+                        data = (first_body if (e is consumed_first and first_body is not None)
+                                else (e.read() or b""))
                     except Exception:
                         data = b""
+                    if (_absorb and e.code == 400 and kind == "anthropic"
+                            and not responded and not gate_headers_sent):
+                        plan = _overflow_plan(data, path, req_obj)
+                        if plan and plan[0] == "synth":
+                            obj = json.loads(data)   # an anchor hit already proved this parses (_overflow_plan's json face)
+                            obj["error"]["message"] = _anthropic_overflow(plan[1], plan[3], plan[2], obj["error"]["message"])
+                            data = json.dumps(obj).encode()   # message field only — no key added (NAS-contract-frozen)
+                            rec["synth"] = True
                     self._send_fixed(e.code, e.headers, data)
             except Exception as e:            # record the failure, then surface a 502 if nothing was sent yet
                 rec["error"] = f"{type(e).__name__}: {e}"[:120]
