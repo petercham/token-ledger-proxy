@@ -25,7 +25,7 @@ gateway/  monitor/  reporting/  data-defs/  docs/
 ```
 
 保留现位区：`config-examples/` · `service-examples/` · `tests/` · `legacy/` · `.collab/`。
-模板例外：`config.template.json` 留根入 git（＝母票表"config-examples 保留现位"同理的运行时模板件例外）。
+模板例外：`config.json.example` 留根入 git（＝母票表"config-examples 保留现位"同理的运行时模板件例外；2026-12-07 更名自 config.template.json＝样例件禁带现行配置后缀误读面）。
 
 ## 三、锚定行
 
@@ -33,12 +33,12 @@ gateway/  monitor/  reporting/  data-defs/  docs/
 
 ## 四、仓根白名单条款（写死·九件）
 
-仓根受版本管理的文件恰＝`CHANGELOG.md INSTALL.md MANIFEST.md README.md bootstrap.py start-proxy.bat start.sh start.bat .gitignore` 九件的排序集（`config.template.json`＝模板例外照旧不计入恰集；`config.json` 等 gitignore 域运行时件除外）。
+仓根受版本管理的文件恰＝`CHANGELOG.md INSTALL.md MANIFEST.md README.md bootstrap.py start-proxy.bat start.sh start.bat .gitignore` 九件的排序集（`config.json.example`＝模板例外照旧不计入恰集；`config.json` 等 gitignore 域运行时件除外）。
 
 **第 10 个受版本管理的仓根文件长出＝机检判红**。机检命令：
 
 ```bash
-git ls-files | grep -v / | grep -v '^config.template.json$' | sort
+git ls-files | grep -v / | grep -v '^config.json.example$' | sort
 # 期望恰九行（上述排序集）
 ```
 

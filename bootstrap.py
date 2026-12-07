@@ -25,7 +25,7 @@ except Exception:
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)          # find paths.py however this module is loaded
 sys.path.insert(0, os.path.join(HERE, "gateway"))
-TEMPLATE = os.path.join(HERE, "config.template.json")
+TEMPLATE = os.path.join(HERE, "config.json.example")
 CONFIG = os.path.join(HERE, "config.json")
 
 REQUIRED = (
@@ -62,7 +62,7 @@ def do_init():
             text = src.read()
         with open(CONFIG, "w", encoding="utf-8", newline="\n") as dst:
             dst.write(text)
-        say("OK", "已生成 config.json（来自 config.template.json）")
+        say("OK", "已生成 config.json（来自 config.json.example）")
     with open(CONFIG, encoding="utf-8") as f:
         cfg = json.load(f)
     from paths import expand_path

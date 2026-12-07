@@ -91,3 +91,6 @@ DEC-HOST-20261207-TICKET-ONEREADER（用户裁定 2026-12-07 03:2x）＝⟦WorkB
 - 原话（逐字）：「所以，也说明一个问题，就是本地环境路径应该走配置，而非硬编码，否则这个网关部署到任何一个终端都要重复一次这个错误，而 config.yaml 本身不进 git，我们可以只提供一个 example 即可」。
 - 效力＝跨终端部署常设纪律：任何机况（盘符／venv 路径／机名）禁写死入共享仓；机况落 config.json（不入 git，仓内备 template＋examples）或环境变量（TOKEN_LEDGER_PYTHON），脚本一律自定位（%~dp0／__file__）。
 - 对上一笔 DEC-HOST-20261207-BAT-PATHS-LOCAL 的矫正：该笔把「按本机为准」执成「本机路径写进缺省回落」＝仍属硬编码；本节终态＝两级链（env→python），仓内四件 bat 零 `D:\Strata` 字面。
+## DEC-HOST-20261207-CONFIG-EXAMPLE-RENAME（用户裁定 2026-12-07 10:4x）
+- 原话（逐字）：「config.template.json→config.json.example 才是符合我们习惯的样例定义，避免直接使用 json 形成误读」。
+- 执行＝git mv 改名＋引用链随动（bootstrap.py／.gitignore 注释／STRUCTURE.md 含机检命令／MANIFEST 现册清单行）；历史登记笔零回改。样例件命名纪律入册：样例＝`*.example` 语义，禁裸 `.json` 后缀（防误读成现行配置）。

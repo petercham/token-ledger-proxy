@@ -1,5 +1,5 @@
 # machine-local state — never commit (see README: config.json is generated
-# by `python bootstrap.py --init` from config.template.json, each box edits
+# by `python bootstrap.py --init` from config.json.example, each box edits
 # its own listen / upstream / lock ports)
 config.json
 data/
