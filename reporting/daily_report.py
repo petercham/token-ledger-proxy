@@ -119,8 +119,9 @@ def gate_section(out_dir, day, req, cfg):
         lines.append(f"| 最长等待 | {max(wm):,} ms（{max(wm)/1000:.1f} s） |")
         lines.append(f"| 平均等待 | {mean:,.0f} ms（{mean/1000:.1f} s） |")
         return lines
-    if int(cfg.get("max_inflight", 0) or 0) <= 0 and cfg.get("gate_follow") is not True:
-        lines.append("闸未启用（config 静态 `max_inflight`=0 且无 `gate_follow`）——本日无闸管辖，"
+    if int(cfg.get("max_inflight", 0) or 0) <= 0:
+        lines.append("闸未启用（config 静态 `max_inflight`=0；rev17l 起准入闸只看该声明值，"
+                     "`gate_follow` 已退役不再参看）——本日无闸管辖，"
                      "不计闸统计。开闸判定按**日报生成时刻** config 现值，回填历史日时该判定可能失真。")  # C1 态
         return lines
     lines.append("| 指标 | 数值 |")                      # C2 态
@@ -128,7 +129,7 @@ def gate_section(out_dir, day, req, cfg):
     lines.append("| 拦截入栈（queued） | 0 |")
     lines.append("| 最长等待（released.max） | — |")
     lines.append("| 平均等待（released.mean） | — |")
-    lines.append("\n> 口径：开闸（含 gate_follow 跟随态）但当日无 `gate-events` 文件——可能闸开而零拦截，"
+    lines.append("\n> 口径：开闸但当日无 `gate-events` 文件——可能闸开而零拦截，"
                  "也可能事件日志未启用（换脑前）。开闸判定按**日报生成时刻** config 现值，回填历史日时该判定可能失真。")
     return lines
 

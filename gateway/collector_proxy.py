@@ -85,7 +85,7 @@ from paths import expand_path        # rev11a A-2: strata_config path flattening
 CANON_INT = ("prompt", "cached", "new_prompt", "gen")
 BODY_ACCUM_CAP = 32 * 1024 * 1024        # stop keeping the private copy past 32 MiB; relay is unaffected
 GATE_DEFAULTS = (0, 10.0, 600.0)         # (max_inflight, queue_beat_s, gate_wait_s); 0 = gate off
-GATEWAY_VERSION = "rev17k"            # self-reported in /capabilities; bump with each functional change
+GATEWAY_VERSION = "rev17l"            # self-reported in /capabilities; bump with each functional change
 # rev11a X-2: FOLLOW_DEFAULTS deleted — the follow default (False) is carried by
 # `c.get("gate_follow") is True` in _gate_params; the poll-seconds key's consumer
 # (the polling thread) is torn out by X-1, so the constant would be dead code.
@@ -294,85 +294,61 @@ def _push_gate(gate):
             pass
 
 
-def _strata_parallel_parse(path):
-    """rev11a A-1 + rev13 dual-backend: pure parse helper for the ACTIVE
-    engine's startup-config file (Strata OR Basalt).
+_ENGINE_LIVE_TTL_S = 2.0
+_engine_live_cache = None     # 模块级：(mono_ts, snapshot|None)
+                              # 无锁纪律：写＝整体重绑元组（GIL 原子），读点可能拿到旧值——
+                              # 展示面读数，幂等无害；引新锁即违红线四。
 
-    Called ONLY when the mtime/size guard below goes stale (0-1 times per
-    request, 0 in the steady state). Returns the effective gate limit for the
-    follow mode, or None when the file cannot be read/parsed at all.
+def _engine_live_snapshot(c):
+    """rev17l (user ruling 2026-12-08): the engine's OWN live readings — how
+    many decode slots are active and how many requests queue INSIDE the
+    engine — read from the engine's own /metrics, never parsed out of its
+    startup-config file again (the parallel/max-running key names are the
+    engine's internal business and churn across versions).
 
-    Strata format (serve/server.py:3588-3602 read-only reference): a top-level
-    "parallel" that is an int (not bool) and >= 1 is returned as-is — NO
-    PARALLEL_MAX clamping here (clamping is the engine's business, ticket A-4).
-    False/None/absent/1/bool/non-int/negative all mean the engine runs
-    single-shot, so the gate caps at 1.
-
-    Basalt format (basalt_config.json, rev13 2026-11-19): NO top-level
-    "parallel"; the value lives per-model as models[].parallel. Basalt is a
-    single-VRAM one-brain-at-a-time router, so which entry is on duty cannot
-    be read from the file — the gate takes the MAX across entries that carry a
-    valid parallel (gate caps the upper bound, INTK-0003). An entry without a
-    valid parallel contributes 1 (its single-shot semantics). A file that has
-    neither shape (no top-level int AND no models list) is a read failure ->
-    None (never guesses); the caller falls back to static. Any file or JSON
-    failure returns None. Zero urlreq, zero threads.
+    Best-effort display surface: ANY failure (engine down, key missing,
+    shape changed) -> None: the consumer omits the field, never guesses.
+    TTL-cached (2s) so /capabilities and /gateway/status probes never
+    stampede the engine. NEVER called on the request relay hot path.
+    Key for /metrics: env named by upstream_key_env (same env the relay
+    uses to inject the upstream key; a 0.5.5/0.7.1 /metrics needs one).
     """
+    global _engine_live_cache
+    now = time.monotonic()
+    cache = _engine_live_cache
+    if cache is not None and now - cache[0] < _ENGINE_LIVE_TTL_S:
+        return cache[1]
+    snap = None
     try:
-        with open(path, encoding="utf-8") as f:
-            obj = json.load(f)
-        if not isinstance(obj, dict):
-            return None
-        p = obj.get("parallel")
-        if isinstance(p, int) and not isinstance(p, bool):
-            return p if p >= 1 else 1
-        if "parallel" in obj:      # key present but not int (bool/str/None) = Strata single-shot
-            return 1
-        models = obj.get("models")
-        if isinstance(models, list) and models:
-            vals = []
-            for m in models:
-                mp = m.get("parallel") if isinstance(m, dict) else None
-                vals.append(mp if isinstance(mp, int) and not isinstance(mp, bool) and mp >= 1 else 1)
-            return max(vals)
-        return None                # neither engine shape recognised = failure state, no guess
+        url = c["upstream"].rstrip("/") + "/metrics"
+        headers = {}
+        key = os.environ.get(c.get("upstream_key_env", ""), "").strip()
+        if key:
+            headers["Authorization"] = key if key.lower().startswith("bearer ") \
+                else "Bearer " + key
+        req = urlreq.Request(url, headers=headers)
+        # ProxyHandler({}): a machine-level HTTP_PROXY must never fake this
+        # probe (known 502 forgery trap on this host).
+        opener = urlreq.build_opener(urlreq.ProxyHandler({}))
+        with opener.open(req, timeout=2) as r:
+            m = json.loads(r.read().decode("utf-8", "replace"))
+        live = m.get("live") or {}
+        slots = live.get("slots")
+        def _pos(v):
+            return v if isinstance(v, int) and not isinstance(v, bool) and v >= 0 else None
+        if isinstance(slots, dict):
+            total = _pos(slots.get("total"))
+            active = _pos(slots.get("active"))
+            queued = _pos(slots.get("queue_depth"))
+        else:                                   # shape guard: fall back to the
+            total = _pos((m.get("engine") or {}).get("batch_slots"))   # engine section, still
+            active = queued = None              # engine-REPORTED, never config-parsed
+        if total is not None or active is not None or queued is not None:
+            snap = {"capacity": total, "active": active, "queued": queued}
     except Exception:
-        return None
-
-
-_strata_parallel_cache = None   # 模块级：(path:str, guard:(mtime_ns,size), limit:int) | None
-                                # 无锁纪律：写＝整体重绑元组（GIL 原子）；多请求线程并发
-                                # miss 时允许重复解析（幂等读数，last-write-wins，无撕裂
-                                # 读、无正确性问题）——引新锁即违红线四。
-
-def _strata_parallel_limit(c):
-    global _strata_parallel_cache   # ← 必须（rev11a B-1 修·rev11 D1 同族坑第二次）：
-                                    # 函数体内对 _strata_parallel_cache 的任何赋值使 Python
-                                    # 把该名全程判为局部——缺这行则读点 cache = ... 先于
-                                    # 赋值执行＝UnboundLocalError，且本函数炸点穿
-                                    # _gate_params 穿 do_POST（实码 673 行无外层 try）
-                                    # ＝跟随态每请求热路径炸。教训就近登记于此，照抄勿删。
-    raw = c.get("strata_config")
-    if not raw:
-        return None                          # 未配路径：不猜，退静态档
-    path = expand_path(raw, c.get("config_dir"))   # @here/相对口径（paths 已依赖）
-    try:
-        st = os.stat(path)
-    except Exception:
-        # 抓 Exception 非 OSError（rev11a B-1 顺带修·QA 探针实证）：os.stat 对含 NUL 的
-        # 路径串抛 ValueError（非 OSError 族）——统一退静态档，一切读失败不抛穿热路径。
-        _strata_parallel_cache = None        # stat 失败＝缓存作废，本请求退静态档
-        return None
-    guard = (st.st_mtime_ns, st.st_size)
-    cache = _strata_parallel_cache
-    if cache is not None and cache[0] == path and cache[1] == guard:
-        return cache[2]                      # 命中：零 open 零 parse
-    v = _strata_parallel_parse(path)
-    if v is not None:
-        _strata_parallel_cache = (path, guard, v)
-    else:
-        _strata_parallel_cache = None        # 解析失败＝不缓存坏值，下请求再试
-    return v
+        snap = None                       # engine down / no key / new shape: absent, no guess
+    _engine_live_cache = (now, snap)
+    return snap
 
 
 def _gate_params(cfg_path):
@@ -387,27 +363,17 @@ def _gate_params(cfg_path):
         static_limit = int(c.get("max_inflight", 0))
     except (TypeError, ValueError, AttributeError):
         static_limit = GATE_DEFAULTS[0]
-    # rev11a gate-follow (A-2 hook): with the switch on, the effective limit is
-    # the FIXED "parallel" value in the Strata startup-config file named by
-    # `strata_config` — the gateway only caps that upper bound (INTK-0003:
-    # 网关只卡上限，读启动配置定死值；引擎运行时降级网关不跟不问；INTK(00:31):
-    # 数字启动一次定死，不每请求重读——mtime 守卫缓存). Two-level fallback:
-    # file reading -> static max_inflight -> 0 = gate off. No file-cache
-    # last-good tier (rev11's polling last-good is retired; a read failure
-    # falls back to static, see _strata_parallel_limit failure states).
-    # A-3 (relation of max_inflight): it serves exactly two purposes — the
-    # fixed limit when follow is off, AND the fallback when follow is on but
-    # the file read fails. On-duty both are filled with the human-ruled
-    # parallel count (currently 2).
-    # Switch off (default) -> the old fixed-value path, byte-for-byte unchanged.
-    # Hot path cost when follow is on: ONE os.stat + tuple compare (~4µs);
-    # guard hit = zero open, zero parse; zero upstream calls, zero locks (红线四).
-    follow = c.get("gate_follow") is True
-    if follow:
-        v = _strata_parallel_limit(c)
-        limit = v if v is not None else static_limit   # 两级回退：文件读数→静态兜底
-    else:
-        limit = static_limit
+    # rev17l (user ruling 2026-12-08): the gate-follow tier is RETIRED. The
+    # admission limit no longer depends on any engine startup-config key —
+    # reading the engine's parameter NAMES from its config file coupled the
+    # gateway to one engine's version (Strata top-level "parallel" -> Basalt
+    # models[].parallel -> Basalt 0.7.x drops "parallel" for continuous
+    # batching -- each rename silently degraded the gate). Admission is a
+    # gateway policy: the limit is the declared static `max_inflight`
+    # (0 = gate off). The engine's live slot readings are a separate,
+    # engine-reported surface — see _engine_live_snapshot — never the limit.
+    # `gate_follow` / `strata_config` config keys are inert from here on.
+    limit = static_limit
     try:
         beat_s = float(c.get("queue_beat_s", 10))
     except (TypeError, ValueError, AttributeError):
@@ -430,12 +396,11 @@ def _capabilities_payload(handler):
     cfg = handler.cfg
     limit, _beat, _wait = _gate_params(handler.cfg_path)
     gate_snap = handler.gate.snapshot(limit) if handler.gate is not None else None
-    # engine slot count: the engine's OWN launch config, disclosure only
-    # (gate_follow remains the sole tuning consumer of startup params).
-    slots = None
-    raw_e = cfg.get("engine_launch_config")
-    if raw_e:
-        slots = _strata_parallel_parse(expand_path(raw_e, cfg.get("config_dir")))
+    # rev17l: engine live readings come from the engine's OWN /metrics
+    # (active slots / engine-side queue), never from parsing the engine's
+    # startup-config file. The admission ceiling is a gateway policy: the
+    # declared max_inflight (0 = gate off = not capped).
+    live = _engine_live_snapshot(cfg)
     engine, routable = None, False
     try:
         # ProxyHandler({}): a machine-level HTTP_PROXY must never fake this
@@ -485,14 +450,20 @@ def _capabilities_payload(handler):
                 "note": "NOT comparable to a video gateway's DiT-instance "
                         "lane count. One resident model on one GPU serves "
                         "several requests SIMULTANEOUSLY, one decode slot "
-                        "per request; the hard ceiling is the launch "
-                        "config's parallel value (engine_parallel_slots) "
-                        "and the admission gate only caps below it as a "
-                        "policy. Schedulers must not read slots as "
-                        "independent worker instances.",
+                        "per request. Since rev17l the slot numbers are "
+                        "ENGINE-REPORTED live readings (engine_live), not "
+                        "startup-config key values; the admission gate only "
+                        "caps below the engine capacity as a gateway policy. "
+                        "Schedulers must not read slots as independent "
+                        "worker instances.",
             },
-            "engine_parallel_slots": slots,
-            "concurrency_ceiling": (limit if limit else slots),
+            # rev17l (user ruling 2026-12-08): engine capacity/queue come from
+            # the engine's own /metrics. engine_parallel_slots & ceiling stay
+            # as TRANSITION ALIASES (same source now, kept one NAS migration
+            # window; removal requires NAS-side confirmation).
+            "engine_live": live,
+            "engine_parallel_slots": (live or {}).get("capacity"),
+            "concurrency_ceiling": (limit if limit else (live or {}).get("capacity")),
             "queue": ({"inflight": gate_snap["inflight"], "queued": gate_snap["queued"]}
                       if gate_snap else None),
             "routable": routable,
@@ -505,10 +476,13 @@ def _capabilities_payload(handler):
 
 def _gateway_status_payload(handler):
     """OPS-1123-GWSTATUS: GET /gateway/status - unified-status/v0 envelope for
-    the NAS compute pool. Read-only; every reading is gate-local or config-
-    declared, zero upstream I/O. The benchmark-derived speed field has no
-    archive in v1 = key absent, never filled 1.0. gpu_bind/vram_gb come only
-    from the declared config key machine_profile, absent -> null (no infer)."""
+    the NAS compute pool. Read-only; every reading is gate-local, config-
+    declared, or engine-reported via the TTL-cached /metrics probe (rev17l:
+    the startup-config parse is retired; one 2s-budget best-effort GET is
+    the only upstream touch, never on the request relay path). The
+    benchmark-derived speed field has no archive in v1 = key absent, never
+    filled 1.0. gpu_bind/vram_gb come only from the declared config key
+    machine_profile, absent -> null (no infer)."""
     cfg = handler.cfg
     machine_id = (cfg.get("machine_id") or "").strip() or socket.gethostname()
     # listen port: rpartition like main() (:1102) - IPv6 hosts contain colons
@@ -520,11 +494,10 @@ def _gateway_status_payload(handler):
     snap = handler.gate.snapshot(limit) if handler.gate is not None else None
     in_flight = snap["inflight"] if snap else 0
     queued = snap["queued"] if snap else 0                     # live queue length, snapshot-issued
-    slots = None
-    raw_e = cfg.get("engine_launch_config")
-    if raw_e:
-        slots = _strata_parallel_parse(expand_path(raw_e, cfg.get("config_dir")))
-    serving = limit if limit else slots                        # :491 precedent
+    # rev17l (user ruling 2026-12-08): engine capacity comes from the engine's
+    # own /metrics (engine-reported), never parsed from its startup config.
+    live = _engine_live_snapshot(cfg)
+    serving = limit if limit else (live or {}).get("capacity")
     available = (serving - in_flight) if serving else None     # no clamp (A-3)
     profile = cfg.get("machine_profile") or {}
     row = {
@@ -534,6 +507,10 @@ def _gateway_status_payload(handler):
         "vram_gb": profile.get("vram_gb"),
         "available": available,
         "current_tasks": {"in_flight": in_flight, "queued": queued},
+        # rev17l transition alias: engine-side live readings (capacity/active/
+        # queue inside the engine); NAS may migrate to this and drop the
+        # derived `available` arithmetic later.
+        "engine_live": live,
         # benchmark speed field: no archive in v1 = whole field absent (A-6/H-3) — key not written
     }
     return {

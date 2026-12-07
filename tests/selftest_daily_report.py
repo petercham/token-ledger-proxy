@@ -145,7 +145,7 @@ rec("report:C2 open-gate zero metrics wording",
     and "闸未启用" not in text_c2)
 rec("report:C1 and C2 wordings are mutually exclusive",
     "闸未启用" not in sec_c2
-    and "开闸（含 gate_follow 跟随态）但当日无" not in sec_c1
+    and "开闸但当日无" not in sec_c1
     and "| 拦截入栈（queued） | 0 |" not in sec_c1)
 
 # ---------------- privacy scan over all four states ----------------

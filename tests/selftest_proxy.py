@@ -1398,190 +1398,62 @@ def main():
             json.dump(cfg2, f)
 
         # ================================================================
-        # rev11 T-2 follow-assertion group / rev11a rework. All run inside the
-        # gate-ON stage using rev10's per-request config re-read (cfg edits
-        # need no restart). Each parameterising assertion restores cfg on exit
-        # (rev10a lesson). rev11a: reading source = Strata startup config file
-        # (strata_config) with an mtime-guarded cache; the runtime-polling trio
-        # (tracks / last-good / poll-bypass) is retired per INTK-0003 — X-4
-        # names registered in the ticket, deletion NOT silent.
+        # rev17l (user ruling 2026-12-08): the gate-follow tier is RETIRED.
+        # The old group (K-1 + A-4 strata_config tiers + A-5 no-poll proof)
+        # asserted the parse-file mechanism; deletion is NOT silent — the
+        # mechanism was renamed dead. The replacement is one DISCRIMINATING
+        # retirement proof: the same setup where the OLD follow would have
+        # capped at 1 (file {"parallel": 1}) must now use the static
+        # max_inflight 2 — a 2nd concurrent request fast-paths instead of
+        # queueing, and ext gate.limit reads 2. gate_follow/strata_config
+        # keys are inert: setting them changes nothing.
         # ================================================================
-        # ---- K-1 判据③-5(承接): boot fallback to static max_inflight ----
-        # follow ON but strata_config points at a NON-EXISTENT path AND the
-        # static fallback (1) deliberately DIFFERS from what a file would give.
-        # The effective limit must fall back to static 1 -> a 2nd request
-        # queues. (rev11a K-1 改体留名: name and claim unchanged — reading
-        # unavailable falls back to static; the mechanism follows the new
-        # reading source, STATUS_MODE dependency deleted per ticket.)
-        cfgf = dict(cfg2)                            # gate_wait_s stays at the stage's 1.0
-        cfgf["max_inflight"] = 1
-        cfgf["gate_follow"] = True
-        cfgf["strata_config"] = os.path.join(tmp, "no-such-startup-config.json")
-        with open(cfg_path, "w", encoding="utf-8") as f:
-            json.dump(cfgf, f)
-        held = {}
-        tA = pin_slot("bootfb", held)               # occupies the (fallback) single slot
-        res_fb = {}
-        def second_fb():
-            try:
-                cc = post("/v1/chat/completions?case=json", {"model": "m"})
-                rr = cc.getresponse()
-                res_fb["status"] = rr.status
-                res_fb["body"] = rr.read()
-                cc.close()
-            except Exception as e:
-                res_fb["err"] = str(e)
-        t_fb0 = time.monotonic()
-        tB = threading.Thread(target=second_fb); tB.start()
-        # Discriminator: fallback used static 1 -> the 2nd QUEUES (waits, only
-        # expiry-forwards at gate_wait_s=1.0). It must still be waiting at
-        # 0.65s (wrong fallback 2 would fast-path it done in ~0.05s).
-        remain = 0.65 - (time.monotonic() - t_fb0)
-        if remain > 0:
-            time.sleep(remain)
-        still_queued = tB.is_alive()                # not released inside the gate_wait_s window
-        q_fb = (read_ext().get("gate") or {}).get("queued") or 0   # supplementary ext read
-        #                                      (sampler-merged, may lag ~2.5s; the
-        #                                      liveness reading above is the primary)
-        HOLD_GATE.set()
-        tB.join(timeout=10); tA.join(timeout=10)
-        rec("gate:follow boot fallback to static max_inflight",
-            still_queued,
-            "2nd still waiting at 0.65s (gate_wait_s=1.0 stage value; fast-path would be done by now): %s; ext queued read=%s; static_fallback=1 strata_config=%s (file absent -> static tier)"
-            % (still_queued, q_fb, cfgf["strata_config"]))
-
-        # ---- A-4 (rev11a) 判据③-7: limit from strata_config parallel ------
-        # follow ON, strata_config = a temp startup-config file whose initial
-        # {"parallel": 1} deliberately DIFFERS from the static max_inflight 2
-        # (discriminating: wrongly using the static 2 would fast-path the 2nd
-        # request instead of queueing). gate_wait_s raised to 8.0 so the 2nd
-        # stays queued across the file edit (no expiry-forward). Then the file
-        # is rewritten to {"parallel": 2} (st_mtime_ns changes -> guard stale
-        # -> re-parse): the 3rd request fast-paths on the new value and ext
-        # gate.limit follows 1->2 (monitor-page dynamisation proof, R-5 face).
-        # A 4th request exercises the guard-HIT path: reading stays 2 (cache
-        # never swallows the fresh value). Zero upstream GETs throughout
-        # (A-5 carries the hits proof).
         sc_path = os.path.join(tmp, "fake-strata-startup-config.json")
         with open(sc_path, "w", encoding="utf-8") as f:
             json.dump({"parallel": 1}, f)
-        cfgfa = dict(cfg2)
-        cfgfa["gate_wait_s"] = 8.0
-        cfgfa["max_inflight"] = 2                    # static tier DIFFERS from file value 1
-        cfgfa["gate_follow"] = True
-        cfgfa["strata_config"] = sc_path
+        HOLD_GATE.set()                              # drain the group-25 leftover hold: that pin
+        #  is still parked upstream and its slot never came back; without this
+        #  drain the retirement group starts with a leaked inflight and the
+        #  fast-path discriminator is skewed (agent fix 2026-12-08).
+        cfgret = dict(cfg2)
+        cfgret["gate_wait_s"] = 8.0                  # if wrongly queued, it stays queued
+        cfgret["max_inflight"] = 2                   # static tier is the ONLY source now
+        cfgret["gate_follow"] = True                 # inert since rev17l
+        cfgret["strata_config"] = sc_path            # inert since rev17l
         with open(cfg_path, "w", encoding="utf-8") as f:
-            json.dump(cfgfa, f)
-        hits_fol0 = status_hits()                    # A-5 baseline (follow-group start)
+            json.dump(cfgret, f)
+        hits_ret0 = status_hits()
         held = {}
-        tA = pin_slot("sc1", held)                   # file value 1 -> the only slot pinned
-        res_sc2 = {}
-        def second_sc():
+        tA = pin_slot("ret1", held)                  # 1 of 2 slots pinned
+        res_ret = {}
+        def second_ret():
             try:
                 cc = post("/v1/chat/completions?case=json", {"model": "m"})
                 rr = cc.getresponse()
-                res_sc2["status"] = rr.status
-                res_sc2["body"] = rr.read()
+                res_ret["status"] = rr.status
+                res_ret["body"] = rr.read()
                 cc.close()
             except Exception as e:
-                res_sc2["err"] = str(e)
-        tB = threading.Thread(target=second_sc); tB.start()
-        g_sc1 = wait_gate_fresh(lambda g: (g.get("queued") or 0) >= 1, timeout=6.0)
-        lim_sc1 = (g_sc1 or {}).get("limit")         # ext read must be the FILE value 1
-        time.sleep(0.05)                             # ordering margin: mtime_ns strictly newer
-        with open(sc_path, "w", encoding="utf-8") as f:   # mtime guard -> stale, re-parse
-            json.dump({"parallel": 2}, f)
-        res_sc3 = {}
-        def third_sc():
-            try:
-                cc = post("/v1/chat/completions?case=json", {"model": "m"})
-                rr = cc.getresponse()
-                res_sc3["status"] = rr.status
-                res_sc3["body"] = rr.read()
-                cc.close()
-            except Exception as e:
-                res_sc3["err"] = str(e)
-        tC = threading.Thread(target=third_sc); tC.start()
-        g_sc2 = wait_gate(lambda g: g.get("limit") == 2, timeout=3.0)  # ext limit 1->2 (file value)
-        lim_sc2 = (g_sc2 or {}).get("limit")
-        tC.join(timeout=15)                          # 3rd: real 200 (miss -> re-read -> fast path)
-        c4 = post("/v1/chat/completions?case=json", {"model": "m"})
-        r4sc = c4.getresponse(); res_sc4_status = r4sc.status; r4sc.read(); c4.close()
-        lim_sc4 = (read_ext().get("gate") or {}).get("limit")  # guard-HIT path: value still 2
-        HOLD_GATE.set()                              # release the pinned hold -> 2nd completes
-        tB.join(timeout=15); tA.join(timeout=15)
-        want_sc = json.dumps(USAGE_TAIL).encode()
-        rec("gate:follow limit from strata_config parallel",
-            lim_sc1 == 1 and lim_sc2 == 2 and lim_sc4 == 2
-            and res_sc3.get("status") == 200 and res_sc3.get("body") == want_sc
-            and res_sc4_status == 200
-            and res_sc2.get("status") == 200 and res_sc2.get("body") == want_sc,
-            "strata_config=%s file parallel 1->2; ext gate.limit %s->%s; 4th reading (mtime guard HIT, zero re-parse)=%s; 2nd queued on file value 1 (static was 2), 3rd fast-path on re-read, 4th fast-path on cache-hit; cache states: 3rd=miss(st_mtime_ns stale)->(path,guard,2), 4th=hit->2; statuses 3rd=%s 4th=%s 2nd=%s"
-            % (sc_path, lim_sc1, lim_sc2, lim_sc4,
-               res_sc3.get("status"), res_sc4_status, res_sc2.get("status")))
-
-        # ---- A-4 (rev11a) 判据③-7: file failure falls back to static ------
-        # follow ON, strata_config -> a NON-EXISTENT path, max_inflight 1:
-        # the effective limit is the static tier -> the 2nd request QUEUES
-        # (wrongly reading "file failed" as 0/off or all-open would fast-path
-        # it instead). Then, before closing, strata_config is re-pointed at a
-        # BROKEN-JSON file and one more request runs: ext gate.limit must
-        # STILL be 1 — a parse failure is never cached as a bad value and
-        # falls back to static in that request (A-2 failure states).
-        cfgff = dict(cfg2)
-        cfgff["gate_wait_s"] = 8.0                   # queued stays queued: no expiry-forward
-        cfgff["max_inflight"] = 1
-        cfgff["gate_follow"] = True
-        cfgff["strata_config"] = os.path.join(tmp, "no-such-strata-file-2.json")
-        with open(cfg_path, "w", encoding="utf-8") as f:
-            json.dump(cfgff, f)
-        held = {}
-        tA = pin_slot("ff1", held)                   # static 1 -> the only slot pinned
-        res_ff2 = {}
-        def second_ff():
-            try:
-                cc = post("/v1/chat/completions?case=json", {"model": "m"})
-                rr = cc.getresponse()
-                res_ff2["status"] = rr.status
-                res_ff2["body"] = rr.read()
-                cc.close()
-            except Exception as e:
-                res_ff2["err"] = str(e)
-        tB = threading.Thread(target=second_ff); tB.start()
-        g_ff1 = wait_gate_fresh(lambda g: (g.get("queued") or 0) >= 1, timeout=6.0)
-        q_ff = (g_ff1 or {}).get("queued") or 0
-        lim_ff1 = (g_ff1 or {}).get("limit")         # static fallback tier reading = 1
-        HOLD_GATE.set()                              # drain: 2nd handed the slot, both 200
-        tB.join(timeout=15); tA.join(timeout=15)
-        bad_path = os.path.join(tmp, "broken-strata-config.json")
-        with open(bad_path, "w", encoding="utf-8") as f:
-            f.write("{broken")                       # malformed JSON
-        cfgff["strata_config"] = bad_path            # running-state flip: missing -> bad JSON
-        with open(cfg_path, "w", encoding="utf-8") as f:
-            json.dump(cfgff, f)
-        c3ff = post("/v1/chat/completions?case=json", {"model": "m"})
-        r3ff = c3ff.getresponse(); res_ff3_status = r3ff.status; r3ff.read(); c3ff.close()
-        lim_ff2 = (read_ext().get("gate") or {}).get("limit")  # still static 1, no bad-value cache
-        want_ff = json.dumps(USAGE_TAIL).encode()
-        rec("gate:follow file failure falls back to static",
-            q_ff >= 1 and lim_ff1 == 1 and lim_ff2 == 1
-            and res_ff3_status == 200 and res_ff2.get("status") == 200
-            and res_ff2.get("body") == want_ff,
-            "strata_config two failure states: missing=%s then bad-json=%s; ext gate.limit=%s (missing->static 1) / %s (bad JSON->static 1, bad value NOT cached); queued>=%s read=%s; statuses 2nd=%s 3rd=%s"
-            % (cfgf["strata_config"], bad_path, lim_ff1, lim_ff2, q_ff >= 1, q_ff,
-               res_ff2.get("status"), res_ff3_status))
-
-        # ---- A-5 (rev11a) 判据③-4: follow ON still never polls upstream ----
-        # The whole follow group above (K-1 + both A-4 assertions) ran with
-        # gate_follow true: the stub's passive /v1/status counter must show
-        # ZERO hits — structurally, follow mode has no upstream GETs at all
-        # (zero threads, zero HTTP; the reading is a local file stat).
-        # ③-4 judgement carrier: this detail must contain hits=0.
-        hits_fol1 = status_hits()
-        rec("gate:follow on still never polls upstream",
-            hits_fol1 == hits_fol0 and hits_fol1 == 0,
-            "hits=0 (stub passive counter: delta=%d absolute=%d across the whole follow group; follow reads only the local strata_config file via os.stat — zero upstream GETs)"
-            % (hits_fol1 - hits_fol0, hits_fol1))
+                res_ret["err"] = str(e)
+        t_ret0 = time.monotonic()
+        tB = threading.Thread(target=second_ret); tB.start()
+        tB.join(timeout=1.0)                         # fast-path completes well inside 1s;
+        ret_fast = not tB.is_alive()                 # follow-alive would still be queued (wait 8.0)
+        g_ret = wait_gate(lambda g: g.get("limit") == 2, timeout=3.0)
+        lim_ret = (g_ret or {}).get("limit")
+        want_ret = json.dumps(USAGE_TAIL).encode()
+        HOLD_GATE.set()                              # release the pinned hold (cleanup discipline)
+        tA.join(timeout=15)
+        rec("gate:follow retired — static max_inflight is the only limit source (rev17l)",
+            ret_fast and lim_ret == 2 and res_ret.get("status") == 200
+            and res_ret.get("body") == want_ret,
+            "file says parallel 1, gate_follow true, strata_config set — all inert: 2nd request fast-pathed (done=%s in %.2fs, old follow would queue it at gate_wait_s 8.0); ext gate.limit=%s (static 2, NOT file 1); statuses=%s err=%s body_ok=%s"
+            % (ret_fast, time.monotonic() - t_ret0, lim_ret, res_ret.get("status"), res_ret.get("err"), res_ret.get("body") == want_ret))
+        hits_ret1 = status_hits()
+        rec("gate:retirement adds no relay-path upstream GET",
+            hits_ret1 == hits_ret0,
+            "stub /v1/status passive counter delta=%d across the retirement group (the relay path never GETs upstream; the rev17l /metrics probe fires only from /capabilities and /gateway/status, not here)"
+            % (hits_ret1 - hits_ret0))
         with open(cfg_path, "w", encoding="utf-8") as f:   # restore gate-stage cfg (T-3 self-restore)
             json.dump(cfg2, f)
 
