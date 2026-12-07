@@ -13,6 +13,15 @@
 
 ## gpu-hist-sink (2026-12-07) · INTK-0079：GPU/PCIe 波形历史下沉后端环形缓冲（直修·不出票·DEC-HOST-20261206-GPUFIT-DIRECTFIX 同轨）
 - 一句话摘要：用户戳破「显卡卡片上的利用率线形图明显没有对应上显卡实际工作的周期」——三根因现读坐实＝R-a 时间轴不同族（速度卡吃引擎 history，GPU 卡吃前端本地每 ext 拍 push）＋R-b 节拍失真（后端 GPU 采样 2s、前端 1s 每拍无条件 push＝每读数重复入缓冲 2 次；主理连采 20 拍见 ×4 重复同族）＋R-c 隐藏断档（标签页隐藏 10s 空拍不 push＝隐藏期波形压缩消失，后端采样却持续跑）。根修＝历史下沉后端与速度卡同族：Sampler 新增按 uuid 的 `_gpu_hist`/`_pcie_hist`（deque maxlen 180＝6min 窗，只在 GPU 拍 append 一次、缺采补 0、消失卡随拍清退），/ext.json 发布三新键 `gpu_hist`/`pcie_hist`/`gpu_hist_step`（发布＝新 list 拷贝＝S-6/P-8 逐行拷贝纪律同款）；renderGpus/renderPcie 波形优先吃后端历史、旧「每 ext 拍无条件 push」路径删除、本地 hist 仅作旧后端回退枝；版式/徽章/small/通栏/PCIe 常驻线语义（db30599）零动只换数据源；速度/CPU/RAM/硬盘/网卡波形零动。selftest 76→79（静态锁一枚＝js 两分支 verbatim＋旧无门 push 不在场反锁＋py 缓冲与发布键 verbatim；行为锁两枚＝GPU 拍唯一 append＋三键发布拷贝不漂移＋消失 uuid 随拍清退）；四回归＋daily_report 不回归（proxy 47/gateway_status 18/registry 6/watchdog 35/daily_report 15）。取证（临时 19099 真采样实例·不触在岗 8080）＝ext.json 连采 6 拍 gpu_hist 长度 5→10 逐拍 +1 无重复失真（对比改前每读数 ×2/×4）＋浏览器波形 d 长 415→514/12s（按 2s 节拍增长）＋两视口截图与版式判据 fixed5 同口径全绿（32px/32px、通栏全宽 256.66、徽章 12px、small 14px×9）。如实登记：1920 卡 gpu-14zvcij 左列 offW122<scrollW131＝util 两位数＋徽章形态命中五更已登记「预算收窄命中即另票」既有边界（本案零触该面）；在岗 8080 仍跑旧后端＝前端走回退枝兼容，重启归主理部署动作。契约面＝/ext.json 仅新增三可选键（旧消费面零影响），`GATEWAY_VERSION` 不 bump（rev17k 不动）。
+## gate-curve-card-removal (2026-12-07)
+
+「排队闸 · 等待」会话差分曲线卡（OPS-1206-MONFE S-5）经用户裁定撤销。裁定原话（2026-12-07 11:2x）：「既然我从来没有让在卡片列表里增加排队闸卡片，还不赶紧去掉？保持和远程 git 相同版本」。
+定性：该卡＝席位自发起产品分析件 P-6 借维护票快车道长出的界面净新增面，未经人类界面裁定（裁决册零 MONFE 笔、票面候裁段无新增卡候裁点）；案型已递他域工单 EXT-2026-12-07-百工维护票界面缝隙三案-v1（T-1..T-3）。
+
+- monitor/monitor.js：renderGateCurve 及 gate 差分缓冲全部移除；pruneStaleGateCard gate 区豁免集清空（在岗页缓存里的 card-gate-curve 残留随下一拍清除）。
+- tests/selftest_monitor.py：断言5 反转反锁（curve probe 恒空＋源码零 card-gate-curve 字面）；S-3 闸两文案断言（状态卡 state-gate 行）与「闸 Ns」新鲜度文案保留——属状态卡非曲线卡，不在撤除射程。
+- 回归：74/76＝改动前基线持平（ext.json gate_at 两条红＝MONFE 存量红，stash 对拍实证，非本次引入）。
+- 契约零触：/ext.json gate 段与 gate_at 推送零改动（数据面保留＝日报 T+1 与 NAS 消费不受影响），GATEWAY_VERSION rev17k 不动。
 
 ## config-example-rename (2026-12-07) · 样例件更名 config.template.json→config.json.example（直修·用户裁定）
 - 一句话摘要：用户裁定「config.template.json→config.json.example 才是符合我们习惯的样例定义，避免直接使用 json 形成误读」——`.json` 后缀易被误读为现行配置件；改 `example` 后缀＝业界通用样例语义。git mv 在册（rename 不裂史）；随动面＝`bootstrap.py`（TEMPLATE 常量＋提示文案两处）、`.gitignore`:2 注释、`docs/STRUCTURE.md` 三处（模板例外面＋白名单条款括注＋**机检命令** `grep -v '^config.json.example$'`）、`MANIFEST.md` 第一节节名行；历史节（CHANGELOG/MANIFEST 旧笔）零回改＝当时名实在册。仓根白名单机检复跑＝恰九行绿；运行树同改名＋`bootstrap.py --check` 全绿；`config.json` gitignore 域零触。契约零变（rev17k 不动）、服务零重启。

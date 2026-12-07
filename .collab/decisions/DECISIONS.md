@@ -94,3 +94,11 @@ DEC-HOST-20261207-TICKET-ONEREADER（用户裁定 2026-12-07 03:2x）＝⟦WorkB
 ## DEC-HOST-20261207-CONFIG-EXAMPLE-RENAME（用户裁定 2026-12-07 10:4x）
 - 原话（逐字）：「config.template.json→config.json.example 才是符合我们习惯的样例定义，避免直接使用 json 形成误读」。
 - 执行＝git mv 改名＋引用链随动（bootstrap.py／.gitignore 注释／STRUCTURE.md 含机检命令／MANIFEST 现册清单行）；历史登记笔零回改。样例件命名纪律入册：样例＝`*.example` 语义，禁裸 `.json` 后缀（防误读成现行配置）。
+
+## DEC-HOST-20261207-GATECARD-REMOVAL
+- 时间：2026-12-07 11:2x（GMT+8）
+- 裁定人：皮总（决策者）
+- 原话（逐字）：「既然我从来没有让在卡片列表里增加排队闸卡片，还不赶紧去掉？保持和远程 git 相同版本」
+- 裁定语义：未经决策者诉求的界面净新增卡（排队闸·等待曲线卡，MONFE S-5）＝撤销；仓内直修＋回归断言反转反锁＝人机面与 git 版本一致原则沿续（运行树与仓同哈希）。
+- 数据面保留：gate 段/gate_at 推送、gate-events 台账、日报统计零触。
+- 关联：RETRO-20261207-MONFE-GATECARD（复盘三层归类）＋EXT-2026-12-07-百工维护票界面缝隙三案-v1（制度补洞，领办域＝专家团）。

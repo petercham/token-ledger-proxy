@@ -1187,27 +1187,22 @@ try {
             and "反代" not in _st404S,
             "caps=%s full=%r 404=%r" % (_engF.get("caps"), _stS[:100], _st404S[:100]))
 
-        # 断言 5：gate diff curve (session scope)
+        # 断言 5：gate diff curve 卡已撤销（2026-12-07 人类裁定·未经界面裁定的新增面）
+        # 反转反锁：card-gate-curve 不得渲染（probe 读数恒空）；在岗页缓存残留由 prune 清除。
+        # S-3 闸两文案（H-2 裁做）不变：读 gate 缺席期（tick#1）的 state-gate 行——
+        # caps 拿不到退「观测过期」；caps 报 enabled=false 显「未开启」
         _c1, _c2, _c3, _c4 = (_cadjson(_full, "CAD CURVE%d " % i) for i in (1, 2, 3, 4))
         _cS = [x if isinstance(x, str) else json.dumps(x, ensure_ascii=False) for x in (_c1, _c2, _c3, _c4)]
-        def _beats(s):
-            _m2 = _re2.search(r"(\d+)<small>", s)
-            return _m2.group(1) if _m2 else "?"
-        # S-3 闸两文案（H-2 裁做）：读 gate 缺席期（tick#1）的 state-gate 行——
-        # caps 拿不到退「观测过期」；caps 报 enabled=false 显「未开启」
         _g0f = _cadjson(_full, "CAD GATE0")
         _g0fS = _g0f if isinstance(_g0f, str) else json.dumps(_g0f, ensure_ascii=False)
         _g04 = _cadjson(_m404, "CAD GATE0")
         _g04S = _g04 if isinstance(_g04, str) else json.dumps(_g04, ensure_ascii=False)
         _g0o = _cadjson(_moff, "CAD GATE0")
         _g0oS = _g0o if isinstance(_g0o, str) else json.dumps(_g0o, ensure_ascii=False)
-        rec("gate diff curve (session scope)",
-            _beats(_cS[0]) == "4" and _beats(_cS[1]) == "4"      # 3→7 差 4；缺席拍冻结
-            and _beats(_cS[2]) == "7"                            # Y-2：冻结实现缺席拍后跳升只 +3
-            and _beats(_cS[3]) == "0"                            # 回落重建不报负数
-            and all("自本页打开" in s for s in _cS)
-            and all("本日" not in s for s in _cS)
-            and "本日" not in (js[0].decode("utf-8", "replace") if js else "")
+        rec("gate diff curve card removed (human ruling 2026-12-07)",
+            all(s.strip() in ("", "|") for s in _cS)          # 卡不渲染：probe 恒空
+            and all("自本页打开" not in s for s in _cS)
+            and "card-gate-curve" not in (js[0].decode("utf-8", "replace") if js else "")
             and "观测过期" in _g0fS and "观测过期" in _g04S and "未开启" in _g0oS,
             "c=%r g0=%r/%r/%r" % (_cS, _g0fS[:60], _g04S[:60], _g0oS[:60]))
 

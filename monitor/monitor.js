@@ -564,48 +564,10 @@
   // 独立「等待中」卡信息量过低，撤销。两条队列（网关闸 gate.queued / 引擎
   // live.queued）的计数与来源区分都在 renderState 的排队徽标＋标签行承载。
   // 旧版在岗页缓存里的 card-gate 残留由下面 prune 清除；OPS-1206-MONFE S-5
-  // 的会话差分曲线卡（card-gate-curve）走同一条 gate 区清理路径，仅豁免自己。
+  // 的会话差分曲线卡未经人类界面裁定，2026-12-07 人类裁定撤销——gate 区零豁免，
+  // 在岗页缓存里的任何 gate 区残留均由 prune 清除。
   function pruneStaleGateCard() {
-    pruneSection($("metrics"), "gate", new Set(["card-gate-curve"]));
-  }
-
-  // ================= 闸差分曲线（OPS-1206-MONFE S-5·P-6 最小改法） =================
-  // 口径＝本页会话（A-6）：waited_total/beat_total 是进程累计量，前端相邻两拍
-  // 差分只能界定到本页打开。gate 段缺席→冻结不差分；差分<0＝进程重启累计量
-  // 归零→缓冲清零重建（不报负数）。波形＝每分钟差分和（HISTORY 长环形缓冲）。
-  let gatePrev = null;                 // 上一拍 gate 段累计量 {waited_total, beat_total}
-  const gateHist = [];                 // 每分钟 beat 差分和序列
-  let gateMinute = 0, gateMinuteBeat = 0;
-  let gateSessionWaitedMs = 0, gateSessionBeats = 0;
-  function renderGateCurve(gate) {
-    const host = $("metrics");
-    if (!host) return;
-    if (gate) {
-      const min = Math.floor(Date.now() / 60000);
-      if (gatePrev) {
-        const dw = (gate.waited_total || 0) - (gatePrev.waited_total || 0);
-        const db = (gate.beat_total || 0) - (gatePrev.beat_total || 0);
-        if (dw < 0 || db < 0) {
-          gateHist.length = 0;
-          gateMinute = min; gateMinuteBeat = 0;
-          gateSessionWaitedMs = 0; gateSessionBeats = 0;
-        } else {
-          gateSessionWaitedMs += dw; gateSessionBeats += db;
-          if (min > gateMinute) { push(gateHist, gateMinuteBeat); gateMinute = min; gateMinuteBeat = 0; }
-          gateMinuteBeat += db;
-        }
-      } else {
-        gateMinute = min;
-      }
-      gatePrev = { waited_total: gate.waited_total || 0, beat_total: gate.beat_total || 0 };
-    }
-    if (!gatePrev) return;             // 本页从未见过 gate 段：不建卡（闸从未开启的机器不留空曲线）
-    const id = "card-gate-curve";
-    ensure(host, id, cardHtml(id, "gate", "排队闸 · 等待", { icon: "activity", tone: "info" }));
-    const v = $(id + "-v");
-    if (v) v.innerHTML = `${fmt(gateSessionBeats)}<small>次</small>`;
-    setSub(id + "-s", `自本页打开 · 累计等待 ${fmt(gateSessionWaitedMs / 1000, 1)}s`);
-    drawSpark($(id + "-sp"), gateHist);
+    pruneSection($("metrics"), "gate", new Set());
   }
 
   // ================= 每物理硬盘卡（/ext.json；读=绿 写=橙，波形双色） =================
@@ -1032,7 +994,6 @@
     if (ext) {
       renderRam(ext);
       pruneStaleGateCard();
-      renderGateCurve(ext.gate);       // OPS-1206-MONFE S-5：会话差分曲线（gate 缺席拍冻结）
       renderDisks(ext);
       renderNet(ext);
     }
