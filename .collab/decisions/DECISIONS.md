@@ -27,3 +27,7 @@ DEC-HOST-20261207-TICKET-ONEREADER（用户裁定 2026-12-07 03:2x）＝⟦WorkB
 - 裁定内核（交接件内 verbatim 引用用户 2026-12-08 原话）＝⟦③在新的 fork 中不再保留，打包提交给反代网关吸收，将来逐步过渡成我们只维护反代网关和引擎之间的契约的形式，大家各自独立维护各自的领域。⟧
 - 执行口径＝网关面按交接件六补丁（A context-fit／B Anthropic 溢出文案／C Responses 形状／D clamp 日志→台账 fit 字段／E 单模型容忍／F STATS 门控）立案吸收；撤销顺序 F→E→D→A+B+C；一次只动一边（网关吸收并 NAS 验证后，下一引擎换窗批次撤对应引擎补丁，绝不双实现同时生效）。F＝零吸收成本（升 0.7.1 时验证台账对新 usage/metrics 取数完整即弃）。
 - 原件存档＝.collab/evidence/gateway-absorb-contract-patches-20261208.md（sha256 2429650ff0a78ac438a30b8a697c6e84cb4a6a993b209d9867f50a899e38dab5）；BASALT 面 fork 还原动作归 Basalt 工作面，本面只出吸收侧。
+
+## DEC-HOST-20261208-NAS-CONTRACT-FROZEN（用户硬裁 2026-12-08 03:4x）
+- 用户原话＝⟦确定当前修改，一定不要触碰和 NAS 的契约面⟧
+- 执行口径＝OPS-1208-GWABSORB 全案合同对象唯一＝fork 现态（NAS 今日所见）字节对等：合成/重放/透传结果字段闭集与 fork 现态相等（不多不少）；主理此前 H-2「chat 注入 code/param」指示撤回（注入＝NAS 未见字段新增＝改契约面）。交接件摘录与 fork 实码冲突时以 fork 实码为准，差异归因登记。
