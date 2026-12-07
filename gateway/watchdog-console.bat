@@ -6,6 +6,13 @@ cd /d "%~dp0"
 set "PY=%TOKEN_LEDGER_PYTHON%"
 if not defined PY set "PY=D:\Strata\.venv\Scripts\python.exe"
 if not exist "%PY%" set "PY=python"
+rem 运行树才有 config.json；开发仓副本没有，误启会拉起一个无配置的看门狗
+if not exist "%~dp0..\config.json" (
+  echo [X] 这里不是运行树：本目录上一级没有 config.json。
+  echo     服务请从运行树里启动（含 config.json 和 logs/ 的那一份）。
+  pause
+  exit /b 1
+)
 echo.
 echo   Token Ledger 总控看护
 echo   网关 8080 / 引擎 8787 / ComfyUI 门面 8188(清单自报)
