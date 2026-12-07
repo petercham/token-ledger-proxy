@@ -323,6 +323,19 @@ def _engine_live_snapshot(c):
         url = c["upstream"].rstrip("/") + "/metrics"
         headers = {}
         key = os.environ.get(c.get("upstream_key_env", ""), "").strip()
+        if not key:
+            # file tier (same discipline as the engine's --api-key-file):
+            # the watchdog-launched proxy has no env key; a config-declared
+            # file whose first line is the key fills the probe. Probe-only:
+            # the relay still never injects it unless upstream_key_env says so.
+            raw_f = c.get("engine_metrics_key_file")
+            if raw_f:
+                try:
+                    with open(expand_path(raw_f, c.get("config_dir")),
+                              encoding="utf-8") as f:
+                        key = f.readline().strip()
+                except Exception:
+                    key = ""
         if key:
             headers["Authorization"] = key if key.lower().startswith("bearer ") \
                 else "Bearer " + key
