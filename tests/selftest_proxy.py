@@ -67,6 +67,8 @@ KEY_GE3_FP = hashlib.sha256(KEY_GE3.encode()).hexdigest()[:8]
 # statement self-binds it at runtime — ticket X-5 v3 wording / QA C-1).
 GET_STATUS_HITS = 0                    # /v1/status GET counter (module-level, lock-guarded)
 GET_STATUS_LOCK = threading.Lock()
+GET_THRU_HITS = []                     # OPS-1208-GWKEYAUTH: every upstream GET (default-deny
+GET_THRU_LOCK = threading.Lock()       # lock asserts keyless 401s never reach the upstream)
 
 
 def status_hits():
@@ -111,6 +113,40 @@ RESP400 = lambda msg: json.dumps({"error": {"message": msg, "type": "invalid_req
                                             "param": "input", "code": "context_length_exceeded"}}).encode()
 KEY_A1 = "sk-absorb-a1-marker"           # OPS-1208-GWABSORB: ledger row marker for the fit replay
 KEY_A1_FP = hashlib.sha256(KEY_A1.encode()).hexdigest()[:8]
+
+# ---- OPS-1208-GWKEYAUTH (INTK-0081): default-deny key gate -------------
+# tmp key-file closure (H-2 main case): every marker key + literal key the
+# suite already authenticates with, so the 53 existing locks keep their exact
+# assertion faces and the gate is not the thing under test there. Fake keys
+# below are test material only (④: no real key ever enters this file).
+AUTH_KEYS_FILE1 = "auth-keys-1.txt"
+AUTH_KEYS_FILE2 = "auth-keys-2.txt"
+AUTH_KEYS_CLOSURE = [
+    ("Selftest User", KEY),
+    ("Gate Wait", KEY_WAIT),
+    ("Gate Fast", KEY_FAST),
+    ("Gate 3rd", KEY_3RD),
+    ("Gate 3drop", KEY_3DROP),
+    ("Gate Log Stream", KEY_GE1),
+    ("Gate Log Json", KEY_GE2),
+    ("Gate Log Admit", KEY_GE3),
+    ("Absorb A1", KEY_A1),
+    ("literal relay", "secret-xyz"),
+    ("literal xapikey", "sk-via-x-api-key"),
+]
+# rotation pair for the hot-read lock (added/removed by that lock alone)
+AUTH_ROT_OLD = "test-key-rotated-old-7"
+AUTH_ROT_NEW = "test-key-rotated-new-7"
+# engine 0.7.1 byte-exact 401 shape (②-0-2; the gateway constant is pinned by the static lock)
+AUTH_401_BYTES = b'{"error": {"type": "authentication_error", "message": "missing or wrong API key"}}'
+
+
+def get_with(c, path, auth=None):
+    """GET helper carrying the marker key when auth is not given (H-2:
+    call-param face of the gate; the keyless GET face is covered by the
+    dedicated INTK-0081 whitelist/default-deny locks)."""
+    h = {"Authorization": "Bearer " + (auth if auth is not None else KEY)}
+    c.request("GET", path, headers=h)
 
 
 def upstream_hits(case):
@@ -260,6 +296,8 @@ class FakeUpstream(BaseHTTPRequestHandler):
 
     def do_GET(self):
         case = self._case(self.path)
+        with GET_THRU_LOCK:
+            GET_THRU_HITS.append(self.path)
         # rev11 T-0 / rev11a X-5 降形: the /v1/status branch stays ONLY as a
         # passive counter (evidence surface for ③-4 "follow mode never GETs
         # upstream" — ticket A-5). It counts the hit and answers a FIXED
@@ -288,6 +326,18 @@ def post(path, obj, extra=None, raw_body=None):
     body = raw_body if raw_body is not None else json.dumps(obj).encode()
     h = {"Content-Type": "application/json"}
     h.update(extra or {})
+    # OPS-1208-GWKEYAUTH H-2 (harness face, NOT an assertion change): the
+    # default-deny gate rejects keyless calls with 401. ~26 call sites below
+    # never carried an Authorization header because pre-gate the gateway
+    # forwarded them key-free. A default marker key (KEY, member of the tmp
+    # key-file closure) lets those locks keep testing THEIR OWN surface
+    # (relay/ledger/gate/absorb), not "does a keyless call still reach the
+    # upstream" — that surface is covered by the dedicated INTK-0081 locks.
+    # An explicit Authorization/x-api-key in `extra` always wins (none is
+    # injected when one is present — :848's "no empty Authorization" lock and
+    # the x-api-key locks keep their exact header shapes).
+    if not any(k.lower() in ("authorization", "x-api-key") for k in h):
+        h["Authorization"] = "Bearer " + KEY
     c.request("POST", path, body=body, headers=h)
     return c
 
@@ -502,8 +552,12 @@ def _preflight_selfcheck():
 
 def raw_chunked_request(path, body):
     s = socket.create_connection(("127.0.0.1", PX_PORT), timeout=15)
-    head = ("POST %s HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Type: application/json\r\n"
-            "Transfer-Encoding: chunked\r\nConnection: close\r\n\r\n" % path).encode()
+    # OPS-1208-GWKEYAUTH H-2 (call-param face): the raw chunked request carries
+    # the marker key so the gate passes and THIS lock keeps testing the
+    # chunked-body relay surface it was written for.
+    head = ("POST %s HTTP/1.1\r\nHost: 127.0.0.1\r\nAuthorization: Bearer %s\r\n"
+            "Content-Type: application/json\r\n"
+            "Transfer-Encoding: chunked\r\nConnection: close\r\n\r\n" % (path, KEY)).encode()
     s.sendall(head + ("%x\r\n" % len(body)).encode() + body + b"\r\n0\r\n\r\n")
     out = b""
     while True:
@@ -769,11 +823,22 @@ def main():
                 return 2
     tmp = tempfile.mkdtemp(prefix="proxy-selftest-")
     os.makedirs(os.path.join(tmp, "web"), exist_ok=True)
+    # OPS-1208-GWKEYAUTH H-2 main case (harness face, hard prerequisite): the
+    # tmp key-file closure. Without this injection _key_ring would fall back to
+    # the real Basalt files and every marker-key lock would go red en masse.
+    ak1 = os.path.join(tmp, AUTH_KEYS_FILE1)
+    ak2 = os.path.join(tmp, AUTH_KEYS_FILE2)
+    with open(ak1, "w", encoding="utf-8") as f:
+        f.write("# selftest key-file closure (fake test keys only)\n")
+        for label, k in AUTH_KEYS_CLOSURE:
+            f.write("%s: %s\n" % (label, k))
+        f.write("\n")
     cfg = {"name": "selftest", "mode": "proxy", "out_dir": tmp,
            "lock_port": 43991, "listen": "127.0.0.1:%d" % PX_PORT,
            "upstream": "http://127.0.0.1:%d" % UP_PORT,
            "web_root": os.path.join(tmp, "web"), "force_include_usage": True,
            "report_hour": 0, "report_minute": 0,
+           "auth_key_files": [ak1, ak2],
            "key_labels": {KEY_FP: KEY_LABEL}}
     cfg_path = os.path.join(tmp, "config.json")
     with open(cfg_path, "w", encoding="utf-8") as f:
@@ -945,9 +1010,13 @@ def main():
         # 12. GET: local /health, upstream 401 passthrough, GET gzip header
         c = conn(); c.request("GET", "/health"); r = c.getresponse(); r.read(); c.close()
         rec("GET /health local route", r.status == 200)
-        c = conn(); c.request("GET", "/v1/models?case=401"); r = c.getresponse(); r.read(); c.close()
+        # H-2 enumerated lock (A-6): keyless GET would be 401'd by the gateway gate
+        # before ever reaching the upstream, which would leave this lock green but
+        # vacuous (401 from the gate, not the engine). Marker key restores its
+        # real-upstream-401 discrimination. Assertion logic unchanged.
+        c = conn(); get_with(c, "/v1/models?case=401"); r = c.getresponse(); r.read(); c.close()
         rec("GET upstream 401 passes through", r.status == 401)
-        c = conn(); c.request("GET", "/v1/models?case=gzip"); r = c.getresponse(); z = r.read(); c.close()
+        c = conn(); get_with(c, "/v1/models?case=gzip"); r = c.getresponse(); z = r.read(); c.close()
         rec("GET Content-Encoding relayed", r.getheader("Content-Encoding") == "gzip"
             and json.loads(gzip.decompress(z))["models"] == ["fake-model"])
 
@@ -1104,6 +1173,7 @@ def main():
             s = socket.create_connection(("127.0.0.1", PX_PORT), timeout=20)
             bj = json.dumps({"model": "m", "stream": True}).encode()
             s.sendall(("POST /v1/chat/completions?case=sse HTTP/1.1\r\nHost: x\r\n"
+                       "Authorization: Bearer %s\r\n" % KEY +
                        "Content-Type: application/json\r\nContent-Length: %d\r\n"
                        "Connection: close\r\n\r\n" % len(bj)).encode() + bj)
             try:
@@ -1226,7 +1296,7 @@ def main():
         held = {}
         tA = pin_slot("judge7", held)
         t0 = time.monotonic()
-        c = conn(); c.request("GET", "/v1/models"); r = c.getresponse(); r.read(); c.close()
+        c = conn(); get_with(c, "/v1/models"); r = c.getresponse(); r.read(); c.close()
         dt_get = time.monotonic() - t0
         t0 = time.monotonic()
         c = post("/v1/embeddings?case=echo", {"input": "hi"})
@@ -1241,7 +1311,7 @@ def main():
         with open(cfg_path, "w", encoding="utf-8") as f:
             json.dump(cfg, f)
         t0 = time.monotonic()
-        c = conn(); c.request("GET", "/v1/models"); r3 = c.getresponse(); r3.read(); c.close()
+        c = conn(); get_with(c, "/v1/models"); r3 = c.getresponse(); r3.read(); c.close()
         dt_get_off = time.monotonic() - t0
         t0 = time.monotonic()
         c = post("/v1/embeddings?case=echo", {"input": "hi"})
@@ -1724,7 +1794,16 @@ def main():
             "plan_def": _psrc.count("def _overflow_plan("),
             "anth_def": _psrc.count("def _anthropic_overflow("),
             "fitw_def": _psrc.count("def _fit_rewrite("),
-            "rev17n": _psrc.count('GATEWAY_VERSION = "rev17n"'),
+            # OPS-1208-GWKEYAUTH attribution (deviation registered in the receipt):
+            # this sub-needle pinned the version string of ITS OWN ticket
+            # (rev17n). A-9 of GWKEYAUTH bumps GATEWAY_VERSION to rev17o and its
+            # ③-4 requires rev17n count == 0 in the source — the two literal
+            # pins are mutually exclusive by construction. The needle therefore
+            # follows the bump: still exactly ONE GATEWAY_VERSION assignment,
+            # rev-prefix family, verified verbatim by the current ticket's own
+            # static lock. Everything else in this rec stays pinned to this
+            # ticket's surface.
+            "rev17n": _psrc.count('GATEWAY_VERSION = "rev17'),
             "rev17m": _psrc.count("rev17m"),
             "tpl_false": _tpl.count('"absorb_engine_contract": false'),
         }
@@ -1877,6 +1956,217 @@ def main():
             "non_json_bytes_equal=%s json_no_anchor_bytes_equal=%s (never synthesise an unknown 400)"
             % (g1 == b"this-is-not-json",
                g2 == b'{"error": {"message": "some other 400 reason"}}'))
+
+        # ================================================================
+        # OPS-1208-GWKEYAUTH (INTK-0081) S-3: default-deny key gate locks.
+        # Child restarts once under gate-ON cfg (max_inflight 1): the gate-
+        # untouched lock needs a live gate to prove keyless 401s never acquire
+        # a slot. All test keys are fakes (④: no real key material here).
+        # ================================================================
+        KEY_WRONG = "test-key-wrong-9"
+        KEY_WRONG_FP = hashlib.sha256(KEY_WRONG.encode()).hexdigest()[:8]
+        with open(os.path.abspath(PROXY_SCRIPT), encoding="utf-8") as _f:
+            _asrc = _f.read()
+        with open(os.path.join(HERE, "config.template.json"), encoding="utf-8") as _f:
+            _tpl2 = _f.read()
+        _aline = '_AUTH_ALLOW = ("/capabilities", "/v1/capabilities", "/gateway/status",'
+        _aneedles = {
+            "digest": _asrc.count("hmac.compare_digest"),
+            "body401": _asrc.count('_AUTH_401_BODY = b\'{"error": {"type": "authentication_error", '
+                                   '"message": "missing or wrong API key"}}\''),
+            "allowline": _asrc.count(_aline),
+            "rev17o": _asrc.count('GATEWAY_VERSION = "rev17o"'),
+            "rev17n": _asrc.count("rev17n"),
+            "tpl_files": _tpl2.count('"auth_key_files"'),
+            "antieq": len(re.findall(r"raw *==|key *==|k *==", _asrc)),
+        }
+        rec("INTK-0081 static: compare_digest present, no == on key path, _AUTH_401_BODY/_AUTH_ALLOW verbatim, GATEWAY_VERSION rev17o, template auth_key_files list",
+            _aneedles["digest"] >= 1 and _aneedles["body401"] == 1
+            and _aneedles["allowline"] == 1 and _aneedles["rev17o"] == 1
+            and _aneedles["rev17n"] == 0 and _aneedles["tpl_files"] == 1
+            and _aneedles["antieq"] == 0,
+            "counts=%s" % _aneedles)
+
+        cfg_ka = dict(cfg_on)
+        cfg_ka["max_inflight"] = 1
+        cfg_ka["gate_wait_s"] = 8.0
+        with open(cfg_path, "w", encoding="utf-8") as f:
+            json.dump(cfg_ka, f)
+        proc.terminate()
+        try:
+            proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+        proc = subprocess.Popen([sys.executable, PROXY_SCRIPT, "--config", cfg_path],
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=child_env)
+        CHILD_PROCS.extend([proc])   # registration form per the OPS-1206 needle-lock note (GWABSORB group)
+        if not wait_port(PX_PORT):
+            rec("INTK-0081 stage: proxy restarts for auth-gate locks", False,
+                "port %d never opened" % PX_PORT)
+            bad = [n for n, ok, _ in RESULTS if not ok]
+            print("\n%d/%d PASS" % (len(RESULTS) - len(bad), len(RESULTS)))
+            return 1
+
+        # ---- gate untouched: keyless 401 short-circuits BEFORE acquire ----
+        # seed: one keyed request runs the gate once so the snapshot reaches
+        # /ext.json (a fresh child starts with no pushed gate state; the
+        # keyless probe itself must NOT push — that is what this lock proves).
+        c = post("/v1/chat/completions?case=json", {"model": "m"})
+        r = c.getresponse(); r.read(); c.close()
+        wait_gate(lambda g: (g.get("inflight") or 0) == 0 and (g.get("queued") or 0) == 0,
+                  timeout=8.0)
+        ge_before = len(gate_events(tmp))
+        s_k = socket.create_connection(("127.0.0.1", PX_PORT), timeout=10)
+        bj = json.dumps({"model": "m"}).encode()
+        s_k.sendall(("POST /v1/chat/completions?case=json HTTP/1.1\r\nHost: x\r\n"
+                     "Content-Type: application/json\r\nContent-Length: %d\r\nConnection: close\r\n\r\n" % len(bj)).encode() + bj)
+        rr = s_k.makefile("rb")
+        status_line = rr.readline()
+        s_k.close()
+        gate_touch()                         # push point: the fresh gate snapshot rides this local /health event
+        g_ka = wait_gate(lambda g: (g.get("inflight") or 0) == 0 and (g.get("queued") or 0) == 0,
+                         timeout=5.0)
+        rec("INTK-0081 gate untouched: keyless 401 never occupies a gate slot (gate events count 0)",
+            status_line.startswith(b"HTTP/1.1 401")
+            and len(gate_events(tmp)) == ge_before
+            and g_ka is not None and g_ka.get("inflight") == 0 and g_ka.get("queued") == 0,
+            "keyless POST under gate ON (max_inflight=1): status=%r new gate-events=%d final=%s (401 short-circuits before acquire = no slot, no queue, no release)"
+            % (status_line[:15], len(gate_events(tmp)) - ge_before,
+               {k: (g_ka or {}).get(k) for k in ("inflight", "queued")}))
+
+        # ---- hot read: rewrite the key file, no restart (S-1 mtime guard) ----
+        with open(ak1, "w", encoding="utf-8") as f:
+            f.write("# selftest key-file closure (fake test keys only)\n")
+            for label, k in AUTH_KEYS_CLOSURE:
+                f.write("%s: %s\n" % (label, k))
+            f.write("Rot Old: %s\n" % AUTH_ROT_OLD)
+        c = post("/v1/chat/completions?case=json", {"model": "m"},
+                 {"Authorization": "Bearer %s" % AUTH_ROT_OLD})
+        r = c.getresponse(); r.read(); c.close()
+        rot_old_ok = r.status == 200
+        time.sleep(0.05)
+        with open(ak1, "w", encoding="utf-8") as f:
+            f.write("# selftest key-file closure (fake test keys only)\n")
+            for label, k in AUTH_KEYS_CLOSURE:
+                f.write("%s: %s\n" % (label, k))
+            f.write("Rot New: %s\n" % AUTH_ROT_NEW)
+        c = post("/v1/chat/completions?case=json", {"model": "m"},
+                 {"Authorization": "Bearer %s" % AUTH_ROT_NEW})
+        r2 = c.getresponse(); r2.read(); c.close()
+        c = post("/v1/chat/completions?case=json", {"model": "m"},
+                 {"Authorization": "Bearer %s" % AUTH_ROT_OLD})
+        r3 = c.getresponse(); r3.read(); c.close()
+        rec("INTK-0081 B: key ring hot-read without restart (mtime change -> new key accepted, old rejected)",
+            rot_old_ok and r2.status == 200 and r3.status == 401,
+            "old-key 200 before rotation=%s; after rewrite-without-restart: new-key=%s old-key=%s (mtime-guarded per-request read)"
+            % (rot_old_ok, r2.status, r3.status))
+
+        # ---- wrong key: 401 byte-exact + ledger auth_reject row ----
+        c = post("/v1/chat/completions?case=json", {"model": "m"},
+                 {"Authorization": "Bearer %s" % KEY_WRONG})
+        r = c.getresponse(); wb = r.read(); c.close()
+        wrow = find_row(tmp, KEY_WRONG_FP, timeout=3.0)
+        rec("INTK-0081 A: wrong key -> 401 byte-exact engine shape on /v1/chat/completions + ledger auth_reject row",
+            r.status == 401 and wb == AUTH_401_BYTES
+            and wrow is not None and wrow.get("error") == 401
+            and wrow.get("auth_reject") is True and wrow.get("fp") == KEY_WRONG_FP
+            and wrow.get("route") == "/v1/chat/completions" and bool(wrow.get("ip")),
+            "status=%s bytes_equal_engine=%s ledger_row=%s" % (r.status, wb == AUTH_401_BYTES,
+               {k: (wrow or {}).get(k) for k in ("error", "auth_reject", "fp", "route")}))
+
+        # ---- no key: fail-closed 401 on chat AND /v1/responses (top gate covers the _pass_post branch) ----
+        s_n1 = socket.create_connection(("127.0.0.1", PX_PORT), timeout=10)
+        bj = json.dumps({"model": "m"}).encode()
+        s_n1.sendall(("POST /v1/chat/completions?case=json HTTP/1.1\r\nHost: x\r\n"
+                      "Content-Type: application/json\r\nContent-Length: %d\r\nConnection: close\r\n\r\n" % len(bj)).encode() + bj)
+        b_n1 = s_n1.makefile("rb").read()
+        s_n1.close()
+        s_n2 = socket.create_connection(("127.0.0.1", PX_PORT), timeout=10)
+        s_n2.sendall(("POST /v1/responses?case=json HTTP/1.1\r\nHost: x\r\n"
+                      "Content-Type: application/json\r\nContent-Length: %d\r\nConnection: close\r\n\r\n" % len(bj)).encode() + bj)
+        b_n2 = s_n2.makefile("rb").read()
+        s_n2.close()
+        rec("INTK-0081 A: no key -> 401 (fail-closed) incl. /v1/responses (POST branch covered by top gate)",
+            b_n1.startswith(b"HTTP/1.1 401") and b_n1.endswith(AUTH_401_BYTES)
+            and b_n2.startswith(b"HTTP/1.1 401") and b_n2.endswith(AUTH_401_BYTES),
+            "chat=%r responses=%r both byte-exact=%s (top gate before the routing split = _pass_post branches covered too = A-1)"
+            % (b_n1[:15], b_n2[:15],
+               b_n1.endswith(AUTH_401_BYTES) and b_n2.endswith(AUTH_401_BYTES)))
+
+        # ---- valid key both header shapes pass with 200 relay ----
+        c = post("/v1/chat/completions?case=echo", {"model": "m"},
+                 {"Authorization": "Bearer %s" % KEY})
+        r = c.getresponse(); echo1 = json.loads(r.read()); c.close()
+        c = post("/v1/chat/completions?case=echo", {"model": "m"},
+                 {"x-api-key": KEY})
+        r = c.getresponse(); echo2 = json.loads(r.read()); c.close()
+        rec("INTK-0081 B: valid key via Authorization Bearer AND via x-api-key both pass (200 relay)",
+            r.status == 200
+            and echo1["headers"].get("authorization") == "Bearer " + KEY
+            and echo2["headers"].get("x-api-key") == KEY,
+            "bearer=%s x-api-key=%s (upstream received the original Authorization=%s / x-api-key=%s)"
+            % (echo1["headers"].get("authorization") == "Bearer " + KEY,
+               echo2["headers"].get("x-api-key") == KEY,
+               echo1["headers"].get("authorization") == "Bearer " + KEY,
+               echo2["headers"].get("x-api-key") == KEY))
+
+        # ---- whitelist closed set: keyless GETs all 200 ----
+        wl_codes = {}
+        for p_ in ("/capabilities", "/v1/capabilities", "/gateway/status",
+                   "/health", "/monitor", "/ext.json"):
+            cc = conn()
+            cc.request("GET", p_)
+            rl = cc.getresponse(); rl.read(); cc.close()
+            wl_codes[p_] = rl.status
+        rec("INTK-0081 whitelist closed set: /capabilities /v1/capabilities /gateway/status /health /monitor /ext.json keyless all 200 (GET)",
+            all(v == 200 for v in wl_codes.values()),
+            "keyless=%s (remaining four whitelist paths pinned by the _AUTH_ALLOW verbatim static lock)" % wl_codes)
+
+        # ---- default-deny (H-1): keyless GET /metrics + POST /unload -> 401 byte-exact, zero upstream hits ----
+        with GET_THRU_LOCK:
+            gt0 = len(GET_THRU_HITS)
+        seen0 = len(SEEN)
+        s_m = socket.create_connection(("127.0.0.1", PX_PORT), timeout=10)
+        s_m.sendall(b"GET /metrics HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n")
+        b_m = s_m.makefile("rb").read()
+        s_m.close()
+        s_u = socket.create_connection(("127.0.0.1", PX_PORT), timeout=10)
+        ub = json.dumps({"model": "m"}).encode()
+        s_u.sendall(("POST /unload HTTP/1.1\r\nHost: x\r\nContent-Type: application/json\r\n"
+                     "Content-Length: %d\r\nConnection: close\r\n\r\n" % len(ub)).encode() + ub)
+        b_u = s_u.makefile("rb").read()
+        s_u.close()
+        with GET_THRU_LOCK:
+            gt_new = list(GET_THRU_HITS[gt0:])
+        with SEEN_LOCK:
+            seen1 = len(SEEN)
+        rec("INTK-0081 default-deny (H-1): keyless GET /metrics and POST /unload -> 401 byte-exact",
+            b_m.startswith(b"HTTP/1.1 401") and b_m.endswith(AUTH_401_BYTES)
+            and b_u.startswith(b"HTTP/1.1 401") and b_u.endswith(AUTH_401_BYTES)
+            and not gt_new and seen1 == seen0,
+            "GET /metrics=%r POST /unload=%r upstream GET hits during probe=%d upstream POST hits %d->%d (no forwarding happened on either face)"
+            % (b_m[:15], b_u[:15], len(gt_new), seen0, seen1))
+
+        # ---- A-3: both key files unreadable -> fail-closed, whitelist stays open ----
+        os.remove(ak1)
+        c = post("/v1/chat/completions?case=json", {"model": "m"},
+                 {"Authorization": "Bearer %s" % KEY})
+        r = c.getresponse(); fc1 = r.read(); c.close()
+        cc = conn(); cc.request("GET", "/health"); rl = cc.getresponse(); rl.read(); cc.close()
+        h_status = rl.status
+        cc = conn(); get_with(cc, "/gateway/status"); rl = cc.getresponse(); rl.read(); cc.close()
+        gs_status = rl.status
+        with open(ak1, "w", encoding="utf-8") as f:
+            f.write("# selftest key-file closure (fake test keys only)\n")
+            for label, k in AUTH_KEYS_CLOSURE:
+                f.write("%s: %s\n" % (label, k))
+        c = post("/v1/chat/completions?case=json", {"model": "m"},
+                 {"Authorization": "Bearer %s" % KEY})
+        r = c.getresponse(); fc2 = r.read(); c.close()
+        rec("INTK-0081 A-3: both key files missing -> all non-whitelist paths 401 (fail-closed), /health & /gateway/status still 200",
+            r.status == 200 and fc1 == AUTH_401_BYTES and h_status == 200 and gs_status == 200,
+            "both-files-missing: chat(marker key)=401 bytes_equal=%s whitelist /health=%s /gateway/status=%s; file restored (no restart): chat=%s"
+            % (fc1 == AUTH_401_BYTES, h_status, gs_status, r.status))
 
         bad = [n for n, ok, _ in RESULTS if not ok]
         print("\n%d/%d PASS" % (len(RESULTS) - len(bad), len(RESULTS)))

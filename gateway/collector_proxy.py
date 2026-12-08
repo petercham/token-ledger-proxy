@@ -54,6 +54,7 @@ upstream and never create ledger rows.
 import collections
 import gzip
 import hashlib
+import hmac
 import json
 import os
 import re
@@ -86,7 +87,7 @@ from paths import expand_path        # rev11a A-2: strata_config path flattening
 CANON_INT = ("prompt", "cached", "new_prompt", "gen")
 BODY_ACCUM_CAP = 32 * 1024 * 1024        # stop keeping the private copy past 32 MiB; relay is unaffected
 GATE_DEFAULTS = (0, 10.0, 600.0)         # (max_inflight, queue_beat_s, gate_wait_s); 0 = gate off
-GATEWAY_VERSION = "rev17n"            # self-reported in /capabilities; bump with each functional change
+GATEWAY_VERSION = "rev17o"            # self-reported in /capabilities; bump with each functional change
 # rev11a X-2: FOLLOW_DEFAULTS deleted — the follow default (False) is carried by
 # `c.get("gate_follow") is True` in _gate_params; the poll-seconds key's consumer
 # (the polling thread) is torn out by X-1, so the constant would be dead code.
@@ -666,18 +667,27 @@ def _gateway_status_payload(handler):
     }
 
 
-def key_identity(headers, cfg):
-    """Return (tag, fp): fp is the 8-hex SHA-256 prefix of the raw API key
-    (or "none"); tag is the human label from key_labels, else fp itself.
-    The ledger stores BOTH so a future label/fingerprint collision stays
-    auditable and historical rows can still be split.
-    """
+def _raw_key(headers):
+    """ONE raw-key extraction point, shared by the ledger fingerprint and the
+    auth gate (OPS-1208-GWKEYAUTH A-2: two extraction paths = two identities
+    waiting to diverge). Authorization or x-api-key, `bearer ` prefix stripped
+    case-insensitively (RFC 7235 auth-scheme)."""
     raw = headers.get("Authorization") or headers.get("x-api-key") or ""
     raw = raw.strip()
     # RFC 7235 auth-scheme is case-insensitive: "bearer"/"BEARER" must not
     # turn one person's key into a second, unlabelled identity.
     if raw[:7].lower() == "bearer ":
         raw = raw[7:].strip()
+    return raw
+
+
+def key_identity(headers, cfg):
+    """Return (tag, fp): fp is the 8-hex SHA-256 prefix of the raw API key
+    (or "none"); tag is the human label from key_labels, else fp itself.
+    The ledger stores BOTH so a future label/fingerprint collision stays
+    auditable and historical rows can still be split.
+    """
+    raw = _raw_key(headers)
     if not raw:
         return ("none", "none")
     fp = hashlib.sha256(raw.encode()).hexdigest()[:8]
@@ -687,6 +697,78 @@ def key_identity(headers, cfg):
 def key_tag(headers, cfg):
     """Backward-compatible wrapper: just the display tag."""
     return key_identity(headers, cfg)[0]
+
+
+# ---- OPS-1208-GWKEYAUTH (INTK-0081): gateway-side key gate, default-deny.
+# Engine key patch retired -> the gateway (listen 0.0.0.0) was the only place
+# left able to authenticate; H-1 ruling = whitelist closed set passes, every
+# other path (POST and GET) requires a key. No config switch (A-5).
+_AUTH_401_BODY = b'{"error": {"type": "authentication_error", "message": "missing or wrong API key"}}'   # byte-exact engine 0.7.1 shape (INTK-0081 work-item 3; NAS parser unchanged)
+_AUTH_ALLOW = ("/capabilities", "/v1/capabilities", "/gateway/status",
+               "/ext.json", "/monitor", "/monitor.js", "/monitor.css",
+               "/monitor-sprite.svg", "/ext.js", "/health")     # closed set, code-pinned (②-0-6); config-reload-proof by design
+
+_KEY_RING_CACHE = None      # (files_tuple, mtimes_tuple, keys|None) — per-request mtime-guarded, no threads (precedent: _gate_params)
+_KEY_RING_STATE = None      # last stdout-reported ring state (status-change lines only, no key material)
+
+
+def _key_ring(cfg):
+    """Union of the configured key files, hot-read on mtime change (no
+    restart). Parse per ②-0-3: strip each line; skip blanks and #-comments;
+    take the token right of the first ':' when present, else the whole line;
+    non-empty token joins the set. No readable file -> None; file present but
+    empty set stays empty — _auth_ok treats both as reject (A-3 fail-closed:
+    a key-side failure must never degrade back into open access)."""
+    global _KEY_RING_CACHE, _KEY_RING_STATE
+    files = tuple(cfg.get("auth_key_files") or ())
+    mtimes = []
+    for p in files:
+        try:
+            mtimes.append((os.path.getmtime(p), os.path.getsize(p)))
+        except OSError:
+            mtimes.append(None)
+    mt = tuple(mtimes)
+    if _KEY_RING_CACHE is not None and _KEY_RING_CACHE[0] == files and _KEY_RING_CACHE[1] == mt:
+        ring = _KEY_RING_CACHE[2]
+    else:
+        keys = set()
+        alive = False
+        for p in files:
+            try:
+                with open(p, encoding="utf-8", errors="replace") as f:
+                    text = f.read()
+            except OSError:
+                continue
+            alive = True
+            for line in text.splitlines():
+                line = line.strip()
+                if not line or line.startswith("#"):
+                    continue
+                token = line.split(":", 1)[1] if ":" in line else line
+                token = token.strip()
+                if token:
+                    keys.add(token)
+        ring = keys if alive else None
+        _KEY_RING_CACHE = (files, mt, ring)
+    state = "none" if ring is None else ("empty" if not ring else "ok")
+    if state != _KEY_RING_STATE:      # ops visibility: transitions only, no key material
+        if state == "none":
+            print("[gateway] auth: no key file readable -> all non-whitelist paths rejected", flush=True)
+        elif state == "empty":
+            print("[gateway] auth: key files present but hold no key -> rejecting", flush=True)
+        _KEY_RING_STATE = state
+    return ring
+
+
+def _auth_ok(headers, cfg):
+    keys = _key_ring(cfg)
+    if not keys:
+        return False                    # fail-closed (A-3)
+    raw = _raw_key(headers)
+    if not raw:
+        return False
+    # constant-time compare only (③-4: no == on the key path); ring size <10, O(n) fine (④③)
+    return any(hmac.compare_digest(raw, k) for k in keys)
 
 
 def usage_from_openai(obj):
@@ -1069,6 +1151,26 @@ class Handler(BaseHTTPRequestHandler):
         cfg = self.cfg
         path = self.path.split("?", 1)[0]
         body = self._read_body()
+        # OPS-1208-GWKEYAUTH S-2 (default-deny, H-1 ruling): top gate BEFORE any
+        # routing split — _pass_post has exactly one call site below, so this
+        # single gate covers every POST branch (A-1). Short-circuit happens
+        # before gate acquire and before urlopen: no slot, no upstream traffic.
+        if path not in _AUTH_ALLOW and not _auth_ok(self.headers, cfg):
+            tag, fp = key_identity(self.headers, cfg)
+            model = ""
+            try:
+                parsed = json.loads(body)
+                if isinstance(parsed, dict):
+                    model = parsed.get("model", "")
+            except (ValueError, TypeError):
+                pass
+            rec401 = {"ts": datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "src": "proxy",
+                      "model": model, "key": tag, "fp": fp,
+                      "ip": client_ip(self), "error": 401, "auth_reject": True, "route": path}
+            self.recorder.write(rec401)
+            print("[gateway] auth reject: 401 from %s route=%s fp=%s" % (rec401["ip"], path, fp), flush=True)  # counter/status line, no key material
+            self._send_fixed(401, {"Content-Type": "application/json"}, _AUTH_401_BODY)
+            return
         if path not in ("/v1/chat/completions", "/v1/messages"):
             return self._pass_post(body)
         kind = "anthropic" if path.startswith("/v1/messages") else "openai"
@@ -1330,7 +1432,21 @@ class Handler(BaseHTTPRequestHandler):
             except (BrokenPipeError, ConnectionResetError):
                 pass
             return
+        # OPS-1208-GWKEYAUTH S-2 (do_GET face): everything that fell through to
+        # the pass-through surface (no local answer above) needs a key — H-1
+        # default-deny, no /v1/ prefix test. Local monitor routes returned
+        # earlier; _AUTH_ALLOW double-covers them by design (code-pinned).
         cfg = self.cfg
+        gpath = self.path.split("?", 1)[0]
+        if gpath not in _AUTH_ALLOW and not _auth_ok(self.headers, cfg):
+            tag, fp = key_identity(self.headers, cfg)
+            rec401 = {"ts": datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "src": "proxy",
+                      "model": "", "key": tag, "fp": fp,
+                      "ip": client_ip(self), "error": 401, "auth_reject": True, "route": gpath}
+            self.recorder.write(rec401)
+            print("[gateway] auth reject: 401 from %s route=%s fp=%s" % (rec401["ip"], gpath, fp), flush=True)  # counter/status line, no key material
+            self._send_fixed(401, {"Content-Type": "application/json"}, _AUTH_401_BODY)
+            return
         req = urlreq.Request(cfg["upstream"].rstrip("/") + self.path, method="GET",
                              headers=self._forward_headers())
         # forward the browser's credentials so engine-served pages (/metrics, #monitor) keep working
