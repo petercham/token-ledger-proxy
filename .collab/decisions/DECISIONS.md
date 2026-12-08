@@ -102,3 +102,8 @@ DEC-HOST-20261207-TICKET-ONEREADER（用户裁定 2026-12-07 03:2x）＝⟦WorkB
 - 裁定语义：未经决策者诉求的界面净新增卡（排队闸·等待曲线卡，MONFE S-5）＝撤销；仓内直修＋回归断言反转反锁＝人机面与 git 版本一致原则沿续（运行树与仓同哈希）。
 - 数据面保留：gate 段/gate_at 推送、gate-events 台账、日报统计零触。
 - 关联：RETRO-20261207-MONFE-GATECARD（复盘三层归类）＋EXT-2026-12-07-百工维护票界面缝隙三案-v1（制度补洞，领办域＝专家团）。
+
+## DEC-HOST-20261208-CONSOLE-TITLE (2026-12-08 22:51, 皮总原话规范)
+- 原话（要点逐字）：「控制台标题规范……规范格式：`title [端口] 中文名（关掉=<后果说明>）`……看门狗这类无端口总控用 `[看门狗]`……另外两条配套的 bat 纪律（同批沉淀）：`chcp 936 >nul`（GBK 无 BOM，防中文乱码）、bat 本体 CRLF 行尾」。
+- 跨域参考表在册（网关仓两实样＋LLM 引擎面两 bat＋ComfyUI 分段五 bat＋update_nodes 例外无 title）。
+- 本仓执行口径：常驻服务窗（含 start 出的 /min 窗）一律规范窗名；两实样现跑核验合规；start.bat/run-ledger-watchdog.bat 窗名随动＋chcp 头补齐＝落链本笔。

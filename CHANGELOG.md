@@ -1,4 +1,10 @@
 ﻿# 版本改动登记（CHANGELOG）
+## bat-paths-local 追加：控制台标题规范随动 (2026-12-08)
+
+- 用户规范（2026-12-08 22:51 原话在册 DEC-HOST-20261208-CONSOLE-TITLE）：`title [端口] 中文名（关掉=<后果>）`；看门狗类无端口用 `[看门狗]`；bat＝GBK 无 BOM＋CRLF＋含中文头部 `chcp 936 >nul`。
+- 本仓两常驻 bat（start-proxy / watchdog-console）实样已合规（现跑核验逐字对上参考表）。
+- 随动两件：`start.bat` 与运行树专属 `run-ledger-watchdog.bat` 的 `start "Token ledger watchdog"` 窗名 -> `"[看门狗] Token Ledger 总控看护（关掉=停看护）"`（与 watchdog-console 同字）；补 `chcp 936 >nul` 头（窗名含中文）。零服务重启。
+
 ## ledger-recent-webui (2026-12-08) · OPS-1208-LEDGERALL：WebUI「全部」读数源改网关台账＋分页（维护票·rev bump rev17q→rev17r）
 - 一句话摘要：WebUI「最近请求」的「全部」按钮此前＝引擎 /metrics 环形缓冲（容量 12）的空操作展开（kept 恒 12＝无意义）。按用户裁定（DEC-HOST-20261208-LEDGERALL）改读**网关自己的台账**：网关新增只读端点 `GET /ledger-recent?limit=N&before=<游标>`（读**当日** `requests-YYYY-MM-DD.jsonl` 尾部，缺省 100 条/页、上限 500 钳制；**seek 回溯 64 KiB 分块有界读取＝禁整文件读入**，游标＝字节偏移＝页间必不重叠必不丢条；行指纹＝位置，与时间戳无关）；端点**不入鉴权白名单**＝default-deny 闸按分流位置天然覆盖（免 key＝401 字节对等，代码零例外）；前端「全部」＝读数源切换：默认视图＝引擎 12 条**零变化**（slice(0,12) verbatim＋`/metrics?requests=all` 旧取数删除＝不留双路），点「全部」调 /ledger-recent 拉第一页（100 条）渲染进现表列（映射：ts＋key 人名进时间列、prompt/cached/gen/decode_tok_s/gen_ms 对齐既有列、无值列显 –、route 小字进时间列；auth_reject/401 行标「拒」红徽章**标注不隐藏**＝S-4），下一页按钮文案「台账（第 N 页 · 共 M 条）」＋滚动到底自动加载；游标耗尽＝按钮收起。selftest_proxy 68→**72**（四枚新锁＝③-1 免 key 401 字节＋带 key 200＋limit 钳 500／③-1b 钳制读数／③-2 三页不重叠不丢条倒序单调／③-3 3.8 MB 台账页响应 0.008s＝有界读取坐实）；selftest_monitor 79→**80**（静态锁一枚＝引擎 slice(0,12) verbatim＋旧 ?requests=all 不在场＋/ledger-recent 取数＋before 游标＋拒行徽章在场）；真机目检三件（throwaway 19099＋真当日台账 3,440 行副本＋假引擎 12 条）＝默认 12 条→点「全部」DOM 100 行含「机主」人名行与「拒」徽章→下一页 DOM 200 行→回「只看最近」复原 12 条。`GATEWAY_VERSION`＝rev17r。INTK-0081 static 锁版本针随 bump 改 family 形式（rev17q 字面针与 bump 构造性互斥＝沿 INTK-0080 先例·归因入回执）。E 面＝NAS/引擎契约零触碰（/metrics 转发面零动，引擎只被默认视图按旧样消费）。
 ## gateway-key-auth-keys-as-data (2026-12-08) · OPS-1208-GWKEYAUTH P0 追补：键册结构化 JSON（DEC-HOST-20261208-KEYS-AS-DATA · rev bump rev17p→rev17q）

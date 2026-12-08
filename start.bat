@@ -1,4 +1,5 @@
 @echo off
+chcp 936 >nul
 rem Token 账本反代工具（Strata / Basalt 兼容） - Windows 启动（GBK + CRLF）
 cd /d "%~dp0"
 set "PY=%TOKEN_LEDGER_PYTHON%"
@@ -7,7 +8,7 @@ if not defined PY set "PY=python"
 if errorlevel 1 goto :fail
 "%PY%" bootstrap.py --check
 if errorlevel 1 goto :fail
-start "Token ledger watchdog" /min "%PY%" gateway\ledger_watchdog.py
+start "[看门狗] Token Ledger 总控看护（关掉=停看护）" /min "%PY%" gateway\ledger_watchdog.py
 echo 已启动守护进程，由它负责拉起账本服务。
 echo 查看状态： "%PY%" gateway\switch_proxy.py --check
 goto :eof
