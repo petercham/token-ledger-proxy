@@ -44,3 +44,9 @@ DEC-HOST-20261207-TICKET-ONEREADER（用户裁定 2026-12-07 03:2x）＝⟦WorkB
 - 主理现场复核一致＝listen 0.0.0.0:8080、key_identity :671/:684 纯标签、do_POST/do_GET 无鉴权分支。
 - 裁定＝网关侧补装 key 校验闸（OPS-1208-GWKEYAUTH）：/v1/* 全校验；Bearer＋x-api-key 双形态；键集＝team-keys.txt＋api-key.txt（与 keys-arg.py 同口径，读 Basalt 面文件沿 engine_metrics_key_file 先例）；401 报文字节对齐引擎形态（NAS 解析不改＝NAS-CONTRACT-FROZEN 同源）；监控端点白名单放行；hmac.compare_digest 恒时比较。
 - 过渡期兜底归用户域＝启动脚本暂传单把 key 压回引擎侧（代价＝其余 3 把被拒，限网关 1-2 天内补上）。
+
+## OPS-1208-GWKEYAUTH 完工收口登记（主理 2026-12-08）
+- 完工＝engineer-7，commit `4212069`（rev17o，闭集五件）；主理独立复核＝selftest_proxy 62/62 PASS＋rev17o 在位＋compare_digest 在场＋diff --stat 五件与回执一致。③-1..9 全中；keyless GET /metrics＋POST /unload＝401 字节等（default-deny H-1 兑现）；fail-closed/热读轮换免重启/双 header／gate 槽位零占均有锁。
+- 采信两枚归因：①③-1 读数 1＝DECISIONS.md（开端前登记笔，票面豁免表漏列＝票面 drift，非席位写入；分段核验席位写入面越界＝0）；②INTK-0080 static 版本针 family 化（rev17n 计数针与 rev17o bump 构造性互斥）＝既有锁断言面唯一改动，确认入册。
+- H-2 补 key 逐枚归因采信（harness 单点化吸收＋raw 面 6 处显式补）。
+- 换窗批次（归主理候用户窗）：重启在岗 8080 换 rev17o（鉴权闸即时生效＝无开关）＋真 NAS 冒烟＋局域网第二机免 key 实测 401（人类核验面）；与 rev17n 吸收票（flag 关态）并窗。
