@@ -38,3 +38,9 @@ DEC-HOST-20261207-TICKET-ONEREADER（用户裁定 2026-12-07 03:2x）＝⟦WorkB
 - ③ 基准裁定＝开端 HEAD 447f4ab（票 ANCHOR 1e74a15 系起草时刻，其间纯登记面）＝票外口径在册。
 - 施工偏差四枚归因采信：①票面两支锚正则少括号转义（v0.7.1 真实句法数字带圆括号），按 ②-0-1 verbatim 句法编译＝票面文本笔误按源码真值修正，行为由 fixture 锁钉死；②外层 except 复用首 400 体（fp 读空防透传空体）；③CHILD_PROCS.extend 形避冻结针 verbatim 锁；④注释去 rev17m 字样（③-2 计数=0 要求）。均不触票体四字段，采信。
 - 待换窗批次（归主理候用户窗）：8080 重启换 rev17n（flag 关态零行为变）→ 与 Basalt 补丁撤除同批置 absorb_engine_contract=true → E/F 换窗对拍＋NAS 真机三形态回归（人类核验闸）。
+
+## DEC-HOST-20261208-GWKEYAUTH（用户审计 2026-12-08 10:0x，INTK-0081）
+- 用户三铁证在册（intake 原件 verbatim）：①401 根因＝0.7.1 官方 --api-key 整串恒时比较，逗号拼 4 key＝171 字符单 key（用户已修＝回环监听不传 --api-key，备份 start-basalt.bat.bak-2026-12-08）；②网关全仓无生成 401 的代码，key_labels 仅账本标签；③「准入闸移到网关」裁定网关侧从未实现——此前挡人的一直是引擎多 key 补丁，引擎放开＝链路零鉴权＋网关听 0.0.0.0:8080（实测免 key chat 200）。
+- 主理现场复核一致＝listen 0.0.0.0:8080、key_identity :671/:684 纯标签、do_POST/do_GET 无鉴权分支。
+- 裁定＝网关侧补装 key 校验闸（OPS-1208-GWKEYAUTH）：/v1/* 全校验；Bearer＋x-api-key 双形态；键集＝team-keys.txt＋api-key.txt（与 keys-arg.py 同口径，读 Basalt 面文件沿 engine_metrics_key_file 先例）；401 报文字节对齐引擎形态（NAS 解析不改＝NAS-CONTRACT-FROZEN 同源）；监控端点白名单放行；hmac.compare_digest 恒时比较。
+- 过渡期兜底归用户域＝启动脚本暂传单把 key 压回引擎侧（代价＝其余 3 把被拒，限网关 1-2 天内补上）。
