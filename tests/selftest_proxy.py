@@ -115,12 +115,15 @@ KEY_A1 = "sk-absorb-a1-marker"           # OPS-1208-GWABSORB: ledger row marker 
 KEY_A1_FP = hashlib.sha256(KEY_A1.encode()).hexdigest()[:8]
 
 # ---- OPS-1208-GWKEYAUTH (INTK-0081): default-deny key gate -------------
-# tmp key-file closure (H-2 main case): every marker key + literal key the
+# tmp key-book closure (H-2 main case): every marker key + literal key the
 # suite already authenticates with, so the 53 existing locks keep their exact
 # assertion faces and the gate is not the thing under test there. Fake keys
 # below are test material only (④: no real key ever enters this file).
-AUTH_KEYS_FILE1 = "auth-keys-1.txt"
-AUTH_KEYS_FILE2 = "auth-keys-2.txt"
+# DEC-HOST-20261208-KEYS-AS-DATA: auth_key_files now points at structured JSON
+# key books ({"keys": [{"key": ..., "label": ...}]}); the line-oriented txt
+# format is retired, so the fixture is JSON too.
+AUTH_KEYS_FILE1 = "auth-keys-1.json"
+AUTH_KEYS_FILE2 = "auth-keys-2.json"
 AUTH_KEYS_CLOSURE = [
     ("Selftest User", KEY),
     ("Gate Wait", KEY_WAIT),
@@ -139,6 +142,23 @@ AUTH_ROT_OLD = "test-key-rotated-old-7"
 AUTH_ROT_NEW = "test-key-rotated-new-7"
 # engine 0.7.1 byte-exact 401 shape (②-0-2; the gateway constant is pinned by the static lock)
 AUTH_401_BYTES = b'{"error": {"type": "authentication_error", "message": "missing or wrong API key"}}'
+
+
+def write_keybook(path, entries):
+    """Write a structured key book (DEC-HOST-20261208-KEYS-AS-DATA). `entries`
+    items are (label, key) pairs or raw dicts passed through verbatim (the
+    dirty-row lock feeds malformed entries on purpose)."""
+    keys = []
+    for ent in entries:
+        if isinstance(ent, dict):
+            keys.append(ent)
+        elif isinstance(ent, str):
+            keys.append(ent)          # raw dirty row (a bare string instead of an object)
+        else:
+            lab, k = ent
+            keys.append({"key": k, "label": lab})
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump({"schema": "gateway-keybook/v1", "keys": keys}, f, ensure_ascii=False, indent=1)
 
 
 def get_with(c, path, auth=None):
@@ -164,7 +184,12 @@ def auth_probe(key, path="/v1/chat/completions?case=json"):
         c = conn()
         h = {"Content-Type": "application/json"}
         if key is not None:
-            h["Authorization"] = "Bearer " + key
+            hv = "Bearer " + key
+            try:
+                hv.encode("latin-1")
+            except UnicodeEncodeError:
+                hv = hv.encode("utf-8")   # non-ASCII credential goes on the wire as raw UTF-8 bytes
+            h["Authorization"] = hv
         c.request("POST", path, body=json.dumps({"model": "m"}).encode(), headers=h)
         r = c.getresponse()
         b = r.read()
@@ -844,15 +869,11 @@ def main():
     tmp = tempfile.mkdtemp(prefix="proxy-selftest-")
     os.makedirs(os.path.join(tmp, "web"), exist_ok=True)
     # OPS-1208-GWKEYAUTH H-2 main case (harness face, hard prerequisite): the
-    # tmp key-file closure. Without this injection _key_ring would fall back to
+    # tmp key-book closure. Without this injection _key_ring would fall back to
     # the real Basalt files and every marker-key lock would go red en masse.
     ak1 = os.path.join(tmp, AUTH_KEYS_FILE1)
     ak2 = os.path.join(tmp, AUTH_KEYS_FILE2)
-    with open(ak1, "w", encoding="utf-8") as f:
-        f.write("# selftest key-file closure (fake test keys only)\n")
-        for label, k in AUTH_KEYS_CLOSURE:
-            f.write("%s: %s\n" % (label, k))
-        f.write("\n")
+    write_keybook(ak1, AUTH_KEYS_CLOSURE)
     cfg = {"name": "selftest", "mode": "proxy", "out_dir": tmp,
            "lock_port": 43991, "listen": "127.0.0.1:%d" % PX_PORT,
            "upstream": "http://127.0.0.1:%d" % UP_PORT,
@@ -2000,13 +2021,16 @@ def main():
             "rev17n": _asrc.count("rev17n"),
             "tpl_files": _tpl2.count('"auth_key_files"'),
             "antieq": len(re.findall(r"raw *==|key *==|k *==", _asrc)),
+            "txtparse": _asrc.count('line.split(":", 1)[1]'),     # retired txt token rule must be GONE
+            "keybook": _asrc.count("def _load_keybook("),
         }
-        rec("INTK-0081 static: compare_digest present, no == on key path, _AUTH_401_BODY/_AUTH_ALLOW verbatim, GATEWAY_VERSION rev17p, template auth_key_files list",
+        rec("INTK-0081 static: compare_digest present, no == on key path, _AUTH_401_BODY/_AUTH_ALLOW verbatim, GATEWAY_VERSION rev17p, template auth_key_files list, no twin key formats",
             _aneedles["digest"] >= 1 and _aneedles["body401"] == 1
             and _aneedles["allowline"] == 1 and _aneedles["rev17p"] == 1
             and _aneedles["rev17o"] == 0 and _aneedles["rev17n"] == 0
             and _aneedles["tpl_files"] == 1
-            and _aneedles["antieq"] == 0,
+            and _aneedles["antieq"] == 0
+            and _aneedles["txtparse"] == 0 and _aneedles["keybook"] == 1,
             "counts=%s" % _aneedles)
 
         # P0-fix (rev17p) static: every compare_digest() call site must encode to
@@ -2069,22 +2093,14 @@ def main():
             % (status_line[:15], len(gate_events(tmp)) - ge_before,
                {k: (g_ka or {}).get(k) for k in ("inflight", "queued")}))
 
-        # ---- hot read: rewrite the key file, no restart (S-1 mtime guard) ----
-        with open(ak1, "w", encoding="utf-8") as f:
-            f.write("# selftest key-file closure (fake test keys only)\n")
-            for label, k in AUTH_KEYS_CLOSURE:
-                f.write("%s: %s\n" % (label, k))
-            f.write("Rot Old: %s\n" % AUTH_ROT_OLD)
+        # ---- hot read: rewrite the key book, no restart (mtime guard) ----
+        write_keybook(ak1, list(AUTH_KEYS_CLOSURE) + [("Rot Old", AUTH_ROT_OLD)])
         c = post("/v1/chat/completions?case=json", {"model": "m"},
                  {"Authorization": "Bearer %s" % AUTH_ROT_OLD})
         r = c.getresponse(); r.read(); c.close()
         rot_old_ok = r.status == 200
         time.sleep(0.05)
-        with open(ak1, "w", encoding="utf-8") as f:
-            f.write("# selftest key-file closure (fake test keys only)\n")
-            for label, k in AUTH_KEYS_CLOSURE:
-                f.write("%s: %s\n" % (label, k))
-            f.write("Rot New: %s\n" % AUTH_ROT_NEW)
+        write_keybook(ak1, list(AUTH_KEYS_CLOSURE) + [("Rot New", AUTH_ROT_NEW)])
         c = post("/v1/chat/completions?case=json", {"model": "m"},
                  {"Authorization": "Bearer %s" % AUTH_ROT_NEW})
         r2 = c.getresponse(); r2.read(); c.close()
@@ -2191,10 +2207,7 @@ def main():
         h_status = rl.status
         cc = conn(); get_with(cc, "/gateway/status"); rl = cc.getresponse(); rl.read(); cc.close()
         gs_status = rl.status
-        with open(ak1, "w", encoding="utf-8") as f:
-            f.write("# selftest key-file closure (fake test keys only)\n")
-            for label, k in AUTH_KEYS_CLOSURE:
-                f.write("%s: %s\n" % (label, k))
+        write_keybook(ak1, AUTH_KEYS_CLOSURE)
         c = post("/v1/chat/completions?case=json", {"model": "m"},
                  {"Authorization": "Bearer %s" % KEY})
         r = c.getresponse(); fc2 = r.read(); c.close()
@@ -2203,22 +2216,61 @@ def main():
             "both-files-missing: chat(marker key)=401 bytes_equal=%s whitelist /health=%s /gateway/status=%s; file restored (no restart): chat=%s"
             % (fc1 == AUTH_401_BYTES, h_status, gs_status, r.status))
 
-        # ---- P0-fix (rev17p): key file carrying a non-ASCII header line ----
-        # Blind spot that shipped rev17o: the closure file was pure ASCII while
-        # the REAL team-keys.txt line 1 is "Strata 团队密钥（4 把 …）2026-11-04"
-        # (no colon -> S-1 kept the whole line as a candidate key) -> one CJK
-        # member in the ring made every str-vs-str compare raise -> every keyed
-        # request dropped its connection. The fixture now mirrors that shape.
-        with open(ak1, "w", encoding="utf-8") as f:
-            f.write("Strata 团队密钥（4 把 team/nas）2026-11-04\n")   # mirrors the real header line shape, fake labels only
-            for label, k in AUTH_KEYS_CLOSURE:
-                f.write("%s: %s\n" % (label, k))
+        # ---- KEYS-AS-DATA (DEC-HOST-20261208-KEYS-AS-DATA): structured JSON ----
+        # The rev17o P0 was not "a Chinese line slipped into a txt": a line-
+        # oriented file cannot carry "key + person" as data (no schema; header/
+        # comment/value share one line space -> dirty rows are structural). The
+        # key book is now JSON and the txt rules are gone (no twin formats).
+        write_keybook(ak1, [("柯会码", KEY), ("门闸等待", KEY_WAIT)])
         st_ok, b_ok = auth_probe(KEY)
         st_bad, b_bad = auth_probe(KEY_WRONG)
-        rec("INTK-0081 P0-fix: key ring containing a non-ASCII header line -> valid key still 200, bogus key still 401 byte-exact",
+        rec("INTK-0081 KEYS-AS-DATA: JSON key book with Chinese labels -> valid key 200, bogus key 401 byte-exact",
             st_ok == 200 and st_bad == 401 and b_bad == AUTH_401_BYTES,
-            "cjk-header key file: valid-key=%r (body %r) bogus-key=%r bytes_equal=%s (header line = mixed ASCII+CJK, no colon = real team-keys.txt shape)"
-            % (st_ok, b_ok[:24], st_bad, b_bad == AUTH_401_BYTES))
+            "cjk-label book: valid-key=%r bogus-key=%r bytes_equal=%s (label is free text, key stays ASCII)"
+            % (st_ok, st_bad, b_bad == AUTH_401_BYTES))
+
+        # label source = the book that carries the key (config key_labels is an overlay)
+        _lend = time.monotonic() + 3.0
+        lrow = None
+        while time.monotonic() < _lend:
+            _cands = [x for x in ledger(tmp) if x.get("fp") == KEY_FP and x.get("key") == "柯会码"]
+            if _cands:
+                lrow = _cands[-1]
+                break
+            time.sleep(0.1)
+        rec("INTK-0081 KEYS-AS-DATA: ledger label comes from the key book, not the config fingerprint table",
+            lrow is not None and lrow.get("key") == "柯会码" and lrow.get("fp") == KEY_FP,
+            "row key=%r fp=%r (config key_labels still maps this fp to %r -> the book wins)"
+            % ((lrow or {}).get("key"), (lrow or {}).get("fp"), KEY_LABEL))
+
+        # per-book fail-closed: a wrong-shape book contributes nothing, others keep serving
+        with open(ak2, "w", encoding="utf-8") as f:
+            f.write('{"keys": "not-a-list"}')          # right file, wrong shape
+        good_beside_bad = auth_probe(KEY)[0]
+        with open(ak1, "w", encoding="utf-8") as f:
+            f.write("Selftest User: %s\n" % KEY)       # retired line format: unreadable by design
+        closed_st, closed_b = auth_probe(KEY)
+        rec("INTK-0081 KEYS-AS-DATA: wrong-shape book contributes nothing; retired txt shape = unreadable (fail-closed)",
+            good_beside_bad == 200 and closed_st == 401 and closed_b == AUTH_401_BYTES,
+            "wrong-shape book beside a good one: valid key still %r; both books unusable (one wrong shape, one retired txt): valid key -> %r bytes_equal=%s"
+            % (good_beside_bad, closed_st, closed_b == AUTH_401_BYTES))
+        os.remove(ak2)
+
+        # dirty rows are data errors, never crashes: skip and keep the rest usable
+        write_keybook(ak1, [
+            {"key": "", "label": "empty key row"},
+            {"key": "密钥中文", "label": "non-ASCII key"},
+            "just-a-string",
+            {"label": "no key field"},
+            {"key": KEY, "label": "柯会码"},
+        ])
+        st_d = auth_probe(KEY)[0]
+        st_na, b_na = auth_probe("密钥中文")
+        rec("INTK-0081 KEYS-AS-DATA: dirty entries (empty key / non-ASCII key / non-dict / missing key) skipped, remaining keys usable",
+            st_d == 200 and st_na == 401 and b_na == AUTH_401_BYTES,
+            "dirty-row book: good key=%r, non-ASCII key -> %r bytes_equal=%s (skipped as data, never a dropped connection)"
+            % (st_d, st_na, b_na == AUTH_401_BYTES))
+        write_keybook(ak1, AUTH_KEYS_CLOSURE)          # restore the closure for the locks below
 
         # ---- P0-fix (rev17p): auth-path exception -> 401, never a drop ----
         # Black-box construction: an auth_key_files entry that is not a path makes

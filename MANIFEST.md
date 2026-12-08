@@ -678,6 +678,19 @@ rev17o 上在岗后**任何带 key 请求一律断连**（`RemoteDisconnected`�
 
 契约面＝带 key 请求成功/错误路径字节零动（本次只改比较的表示形式与解析过滤，不改任何响应体）；401 报文仍引擎 0.7.1 verbatim；`auth_key_files` 解析对纯 ASCII 键文件行为逐字不变。回归读数（施工席当轮实跑）：proxy **65/65**、monitor 79/79、registry 6/6、daily_report 15/15、gateway_status 15/18（红集 {GS-2,GS-4,GS-5} 不变＝零恶化）；③-8 禁动机检 0；编码守卫五件全 CRLF（CHANGELOG BOM 保持）。已知边界（如实登记）＝①非 ASCII 键**不能**用作合法 key（解析侧一律跳过＝真实键文件语义下键值必为 ASCII，若将来需要非 ASCII 键＝另票改规则）；②fail-closed 总闸会把编程错误也表现为 401，故错误类名进 stdout 一行（零键明文）供运维定位。部署＝在岗 8080 换 rev17p 须主理重启（无 flag）；恢复判据＝带 key 请求 200、错 key 401 字节等、无 key 非白名单 401。
 
+### 2.45 OPS-1208-GWKEYAUTH P0 追补：键册结构化 JSON（2026-12-08 · DEC-HOST-20261208-KEYS-AS-DATA · rev17p 同号收口 · 四套不恶化）
+
+用户裁定＝「团队成员名字只是 key 的配套附加字段……应该使用 json 或者 yaml 实现真正的数据入库」。P0 根因重定性＝行式 txt 承载不了「key＋人名」结构数据（无 schema、表头/注释/键值三态混写必出脏行），非「中文行」表层。
+
+| 文件 | 改动 | 为什么 |
+|---|---|---|
+| `gateway/collector_proxy.py` | ① 新增 `_load_keybook(path)`：解析键册 JSON `{"keys": [{"key": "sk-…", "label": "人名"}, …]}`，key 须非空 ASCII str、label 选填自由文本；坏 JSON／形制错／不可读 → None（该册不贡献任何键）；脏条目逐条跳过不抛。② `_key_ring` 改按册并集，返回 `{"keys": set, "labels": {fp: label}}`（mtime 热读与 fail-closed 语义不变，状态行仍 stdout 一行零键明文）。③ `key_identity` 标签优先级＝键册 label → config `key_labels` → fp（人名随键走＝数据入库落点）。④ 旧行式解析规则（strip／跳注释／冒号右取）整体删除＝不留双格式。⑤ P0 两条纵深防御保留：字节面比对＋`_auth_ok` fail-closed 总闸／`key_identity` 异常安全 | 结构化数据必须有形制：JSON 给 schema，脏行变成可判定数据（跳过／整册拒）而非解析歧义；label 与 key 同源存储，不再靠指纹旁表手工对齐 |
+| `tests/selftest_proxy.py` | 65→68：`write_keybook()` 夹具助手；closure 键册 JSON 化（11 枚 fake key＋label）；新锁四枚＝中文 label 合法册（200／401 字节等）／台账 label 取自键册（压过 config key_labels）／坏形制册不贡献＋旧 txt 形制＝读不到（fail-closed）／脏条目跳过且余键可用（非 ASCII 凭据 401 不断连）；static 锁补两针＝旧 txt token 规则计数 0＋`_load_keybook` 在场 1；`auth_probe` 支持非 ASCII 凭据按 UTF-8 字节上线上报（latin-1 限制绕行） | 盲区的机械兑现：夹具必须说数据形制本身（坏册／脏行／非 ASCII 凭据），不能只测幸福路径 |
+| `config.template.json` | `auth_key_files` 缺省改 `["data/auth-keys.json"]`；`comment` 键内鉴权闸段改述 JSON 形制／逐册 fail-closed／label 优先级／落位建议 `data/auth-keys.json`／旧 txt 不再解析 | 模板即运维面真源：配置字段语义必须与实现同拍，否则运维照旧填 txt 即全拒 |
+| `CHANGELOG.md` | keys-as-data 登记节（保持既有 BOM） | 同拍登记 |
+
+契约面＝带 key 请求成功/错误路径字节零动（只改键册来源与 label 来源）；401 报文仍引擎 0.7.1 verbatim；`auth_key_files` 结构变化属配置面（旧 txt 值一律 fail-closed＝安全侧失能，不静默开洞）。回归读数（施工席当轮实跑）：proxy **68/68**、monitor 79/79、registry 6/6、daily_report 15/15、gateway_status 15/18（红集 {GS-2,GS-4,GS-5} 不变）；③-8 禁动机检 0；反锁 grep 0；编码守卫五件全 CRLF（CHANGELOG BOM 保持）。运维边界（如实登记）＝①换 rev17p 前必须先落 JSON 键册（旧 txt 读不到＝全拒）；②非 ASCII key 不能作合法凭据（键是 ASCII 不透明串，label 才承载人名）；③键册含敏感值，不得入仓（`data/` 建议 gitignore）。
+
 ## 三、如实登记：代码分叉
 
 这套脚本与 5090 工具包里的 `skill-token-ledger/scripts/collector_proxy.py`（母本，260 行）**不是同一份文件**：

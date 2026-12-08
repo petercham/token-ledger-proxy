@@ -696,7 +696,17 @@ def key_identity(headers, cfg):
         if not raw:
             return ("none", "none")
         fp = hashlib.sha256(raw.encode("utf-8", "surrogateescape")).hexdigest()[:8]
-        return ((cfg.get("key_labels") or {}).get(fp, fp), fp)
+        # Label priority (DEC-HOST-20261208-KEYS-AS-DATA): the key book's own
+        # label travels with the key — a member's name is part of the credential
+        # record, not a side table. The config `key_labels` fingerprint map stays
+        # as a compatibility overlay; no label anywhere -> the fp itself.
+        tag = None
+        ring = _key_ring(cfg)
+        if ring:
+            tag = ring["labels"].get(fp)
+        if not tag:
+            tag = (cfg.get("key_labels") or {}).get(fp, fp)
+        return (tag, fp)
     except Exception:               # deliberate total catch (P0: reject path must not drop the socket)
         return ("none", "none")
 
@@ -719,13 +729,45 @@ _KEY_RING_CACHE = None      # (files_tuple, mtimes_tuple, keys|None) — per-req
 _KEY_RING_STATE = None      # last stdout-reported ring state (status-change lines only, no key material)
 
 
+def _load_keybook(path):
+    """One structured key book (DEC-HOST-20261208-KEYS-AS-DATA): JSON of the shape
+    {"keys": [{"key": "sk-...", "label": "人名"}, ...]}. The line-oriented text
+    format is retired on purpose — no dual-format branch: a txt file cannot carry
+    "key + person" as data (no schema; header/comment/value live in one undifferentiated
+    line space, so dirty rows are unavoidable). Returns (keys, labels) or None when the
+    file is unreadable or not in this shape — a book we cannot trust contributes
+    nothing (fail-closed). A key must be a non-empty ASCII str (a key is an opaque
+    ASCII token); label is optional free text in any language and never affects auth."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            doc = json.load(f)
+    except (OSError, ValueError):
+        return None
+    if not isinstance(doc, dict) or not isinstance(doc.get("keys"), list):
+        return None
+    keys, labels = set(), {}
+    for ent in doc["keys"]:
+        if not isinstance(ent, dict):
+            continue                      # dirty row: skipped, never raised
+        k = ent.get("key")
+        if not isinstance(k, str):
+            continue
+        k = k.strip()
+        if not k or not k.isascii():
+            continue                      # empty / non-ASCII key = dirty row, not a credential
+        keys.add(k)
+        lab = ent.get("label")
+        if isinstance(lab, str) and lab.strip():
+            labels[hashlib.sha256(k.encode("utf-8", "surrogateescape")).hexdigest()[:8]] = lab.strip()
+    return (keys, labels)
+
+
 def _key_ring(cfg):
-    """Union of the configured key files, hot-read on mtime change (no
-    restart). Parse per ②-0-3: strip each line; skip blanks and #-comments;
-    take the token right of the first ':' when present, else the whole line;
-    non-empty token joins the set. No readable file -> None; file present but
-    empty set stays empty — _auth_ok treats both as reject (A-3 fail-closed:
-    a key-side failure must never degrade back into open access)."""
+    """Union of the configured key books, hot-read on mtime change (no restart).
+    Each entry of auth_key_files is a JSON key book (see _load_keybook). No readable
+    book -> None; books present but holding no key stay empty — _auth_ok treats both
+    as reject (A-3 fail-closed: a key-side failure must never degrade back into open
+    access). Returns {"keys": set, "labels": {fp: label}} or None."""
     global _KEY_RING_CACHE, _KEY_RING_STATE
     files = tuple(cfg.get("auth_key_files") or ())
     mtimes = []
@@ -738,33 +780,17 @@ def _key_ring(cfg):
     if _KEY_RING_CACHE is not None and _KEY_RING_CACHE[0] == files and _KEY_RING_CACHE[1] == mt:
         ring = _KEY_RING_CACHE[2]
     else:
-        keys = set()
-        alive = False
+        keys, labels, alive = set(), {}, False
         for p in files:
-            try:
-                with open(p, encoding="utf-8", errors="replace") as f:
-                    text = f.read()
-            except OSError:
-                continue
+            book = _load_keybook(p)
+            if book is None:
+                continue                  # unreadable / not a key book: contributes nothing
             alive = True
-            for line in text.splitlines():
-                line = line.strip()
-                if not line or line.startswith("#"):
-                    continue
-                # P0 (rev17p): a non-ASCII line is a header/comment line, never a
-                # key. The real team-keys.txt line 1 is "Strata 团队密钥（4 把 …）
-                # 2026-11-04" — no colon, so S-1 used to keep the WHOLE line as a
-                # candidate key, which poisoned the ring and (pre-fix) made every
-                # compare_digest() raise. Skip such lines outright.
-                if not line.isascii():
-                    continue
-                token = line.split(":", 1)[1] if ":" in line else line
-                token = token.strip()
-                if token:
-                    keys.add(token)
-        ring = keys if alive else None
+            keys |= book[0]
+            labels.update(book[1])
+        ring = {"keys": keys, "labels": labels} if alive else None
         _KEY_RING_CACHE = (files, mt, ring)
-    state = "none" if ring is None else ("empty" if not ring else "ok")
+    state = "none" if ring is None else ("empty" if not ring["keys"] else "ok")
     if state != _KEY_RING_STATE:      # ops visibility: transitions only, no key material
         if state == "none":
             print("[gateway] auth: no key file readable -> all non-whitelist paths rejected", flush=True)
@@ -788,8 +814,8 @@ def _auth_ok(headers, cfg):
 
 
 def _auth_ok_decide(headers, cfg):
-    keys = _key_ring(cfg)
-    if not keys:
+    ring = _key_ring(cfg)
+    if not ring or not ring["keys"]:
         return False                    # fail-closed (A-3)
     raw = _raw_key(headers)
     if not raw:
@@ -800,7 +826,7 @@ def _auth_ok_decide(headers, cfg):
     # no charset limit and stay constant-time, so the guarantee is unchanged.
     raw_b = raw.encode("utf-8", "surrogateescape")
     # constant-time compare only (③-4: no == on the key path); ring size <10, O(n) fine (④③)
-    return any(hmac.compare_digest(raw_b, k.encode("utf-8", "surrogateescape")) for k in keys)
+    return any(hmac.compare_digest(raw_b, k.encode("utf-8", "surrogateescape")) for k in ring["keys"])
 
 
 def usage_from_openai(obj):
