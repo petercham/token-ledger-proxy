@@ -72,3 +72,7 @@ DEC-HOST-20261207-TICKET-ONEREADER（用户裁定 2026-12-07 03:2x）＝⟦WorkB
 - 分页纪律：一页 100 或 500（工程侧定档），分页或滚动加载皆可，禁止一次性全量加载（性能闸）。
 - 新端点走 default-deny：不入白名单＝自动需 key；WebUI 调用须复用页面现有对 /metrics 的带 key 通道。
 - NAS/引擎契约面零触碰（DEC-HOST-20261208-NAS-CONTRACT-FROZEN 沿在）；换窗前过 QA 独立验收（DEC-HOST-20261208-DEPLOY-QA-GATE）。
+# OPS-1208-LEDGERALL 混窗归因（2026-12-08 19:1x 用户报障「台账读数失败：HTTP 404」）
+- 根因＝部署态错配：monitor/** 为**在岗进程盘读资产**，工程席 commit 后落盘即被在岗 rev17q 网关 serve＝前端已调 /ledger-recent 而 rev17q 无该路由＝404。后端 py 代码 commit 不落进程＝安全；**盘读资产（monitor/**、键册、config）commit 即上线**——换窗批次纪律补条：前端资产与后端代码必须随重启同批生效，未换窗前先回滚资产。
+- 止损＝monitor 三件回滚 rev17q 版（commit 见本登记前笔），在岗实况复核＝serve 的 monitor.js 不再含 ledger-recent＝404 消失。
+- rev17r 换窗仍候 qa-5 判词。
