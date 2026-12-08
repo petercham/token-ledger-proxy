@@ -1826,7 +1826,7 @@ def main():
         # ================================================================
         with open(os.path.abspath(PROXY_SCRIPT), encoding="utf-8") as _f:
             _psrc = _f.read()
-        with open(os.path.join(HERE, "config.template.json"), encoding="utf-8") as _f:
+        with open(os.path.join(HERE, "config.json.example"), encoding="utf-8") as _f:
             _tpl = _f.read()
         _anchors = {
             "slack": _psrc.count("_CTX_SLACK = 8"),
@@ -2008,7 +2008,7 @@ def main():
         KEY_WRONG_FP = hashlib.sha256(KEY_WRONG.encode()).hexdigest()[:8]
         with open(os.path.abspath(PROXY_SCRIPT), encoding="utf-8") as _f:
             _asrc = _f.read()
-        with open(os.path.join(HERE, "config.template.json"), encoding="utf-8") as _f:
+        with open(os.path.join(HERE, "config.json.example"), encoding="utf-8") as _f:
             _tpl2 = _f.read()
         _aline = '_AUTH_ALLOW = ("/capabilities", "/v1/capabilities", "/gateway/status",'
         _aneedles = {
