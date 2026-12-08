@@ -118,7 +118,7 @@ function makeEl(id) {
 const IDS = ["api-key", "apikey-note", "apikey-row", "apikey-row-inner",
   "cc-bars", "cc-card", "cc-facts", "cc-mem-bar", "cc-mem-text", "cc-note",
   "cc-slots-bar", "cc-slots-text", "cc-sum", "ctx-fill", "ctx-pct", "ctx-sub",
-  "metrics", "mx-status", "ram-bar", "ram-progress", "ram-text", "req-all",
+  "metrics", "mx-status", "ram-bar", "ram-progress", "ram-text", "req-all", "req-more",
   "req-body", "req-totals", "req-wrap", "slots-bar", "slots-text",
   "state-badges", "state-bar", "state-detail", "state-gate",
   "state-label", "state-progress",
@@ -391,6 +391,29 @@ def main():
         and b"return { uid, color: SERIES_COLORS[i % SERIES_COLORS.length], values: hv };" in js[0]
         and b"const series = leadUid" not in js[0]                # lead-only chart forbidden
         and b'ln.setAttribute("stroke", leadColor)' not in js[0])  # per-tick single-line repaint forbidden
+    # OPS-1208-LEDGERALL S-3/S-4（「全部」读数源改网关台账）：静态锁＝
+    # 引擎视图 12 条切片 verbatim（默认视图零变化＝③-4 的前端面）＋旧
+    # 「/metrics?requests=all」取数不在场（读数源切换＝不留双路）＋台账
+    # 模式三要素在场（/ledger-recent 取数、byte-offset 游标、auth_reject
+    # 标注徽章＝S-4 标注不隐藏）。
+    rec("requests table has TWO sources behind one face (LEDGERALL S-3/S-4): "
+        "engine view keeps slice(0, 12) verbatim, the retired /metrics?requests=all "
+        "fetch is gone, ledger mode fetches /ledger-recent with the byte-offset "
+        "cursor and badges auth_reject/401 rows instead of hiding them",
+        js is not None
+        and b"body.innerHTML = requests.slice(0, 12).map((r) => {" in js[0]
+        and b'"/metrics?requests=all"' not in js[0]
+        and b'reqShowAll ? "/metrics?requests=all"' not in js[0]
+        and b'"/ledger-recent?limit=" + LEDGER_PAGE' in js[0]
+        and b'"&before=" + before' in js[0]
+        and b"const rej = r.auth_reject || r.error === 401;" in js[0]
+        and b'reqShowAll = false;              // false = engine view, true = ledger view' in js[0],
+        "slice(0,12)=%s old-all-fetch-gone=%s ledger-fetch=%s cursor=%s reject-badge=%s"
+        % (b"body.innerHTML = requests.slice(0, 12).map((r) => {" in js[0],
+           b'"/metrics?requests=all"' not in js[0],
+           b'"/ledger-recent?limit=" + LEDGER_PAGE' in js[0],
+           b'"&before=" + before' in js[0],
+           b"const rej = r.auth_reject || r.error === 401;" in js[0]))
     # INTK-0079（用户 2026-12-07 戳破波形与显卡工作周期对不上；根修＝历史下沉后端）：
     # 静态锁＝js 数据源选择两分支在场＋旧「每 ext 拍无条件 push」唯一路径不在场；
     # py 面＝Sampler 缓冲/发布键 verbatim。行为锁（拷贝隔离＋三键发布）在第九段。
@@ -741,7 +764,7 @@ function makeEl(id) {
 const IDS = ["api-key", "apikey-note", "apikey-row", "apikey-row-inner",
   "cc-bars", "cc-card", "cc-facts", "cc-mem-bar", "cc-mem-text", "cc-note",
   "cc-slots-bar", "cc-slots-text", "cc-sum", "ctx-fill", "ctx-pct", "ctx-sub",
-  "metrics", "mx-status", "ram-bar", "ram-progress", "ram-text", "req-all",
+  "metrics", "mx-status", "ram-bar", "ram-progress", "ram-text", "req-all", "req-more",
   "req-body", "req-totals", "req-wrap", "slots-bar", "slots-text",
   "state-badges", "state-bar", "state-detail", "state-gate",
   "state-label", "state-progress",
@@ -965,7 +988,7 @@ function makeEl(id) {
 const IDS = ["api-key", "apikey-note", "apikey-row", "apikey-row-inner",
   "cc-bars", "cc-card", "cc-facts", "cc-mem-bar", "cc-mem-text", "cc-note",
   "cc-slots-bar", "cc-slots-text", "cc-sum", "ctx-fill", "ctx-pct", "ctx-sub",
-  "metrics", "mx-status", "ram-bar", "ram-progress", "ram-text", "req-all",
+  "metrics", "mx-status", "ram-bar", "ram-progress", "ram-text", "req-all", "req-more",
   "req-body", "req-totals", "req-wrap", "slots-bar", "slots-text",
   "state-badges", "state-bar", "state-detail", "state-gate",
   "state-label", "state-progress",
@@ -1241,7 +1264,7 @@ function makeEl(id) {
 const IDS = ["api-key", "apikey-note", "apikey-row", "apikey-row-inner",
   "cc-bars", "cc-card", "cc-facts", "cc-mem-bar", "cc-mem-text", "cc-note",
   "cc-slots-bar", "cc-slots-text", "cc-sum", "ctx-fill", "ctx-pct", "ctx-sub",
-  "metrics", "mx-status", "ram-bar", "ram-progress", "ram-text", "req-all",
+  "metrics", "mx-status", "ram-bar", "ram-progress", "ram-text", "req-all", "req-more",
   "req-body", "req-totals", "req-wrap", "slots-bar", "slots-text",
   "state-badges", "state-bar", "state-detail", "state-gate",
   "state-label", "state-progress",

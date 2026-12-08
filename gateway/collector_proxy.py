@@ -87,7 +87,7 @@ from paths import expand_path        # rev11a A-2: strata_config path flattening
 CANON_INT = ("prompt", "cached", "new_prompt", "gen")
 BODY_ACCUM_CAP = 32 * 1024 * 1024        # stop keeping the private copy past 32 MiB; relay is unaffected
 GATE_DEFAULTS = (0, 10.0, 600.0)         # (max_inflight, queue_beat_s, gate_wait_s); 0 = gate off
-GATEWAY_VERSION = "rev17q"            # self-reported in /capabilities; bump with each functional change
+GATEWAY_VERSION = "rev17r"            # self-reported in /capabilities; bump with each functional change
 # rev11a X-2: FOLLOW_DEFAULTS deleted — the follow default (False) is carried by
 # `c.get("gate_follow") is True` in _gate_params; the poll-seconds key's consumer
 # (the polling thread) is torn out by X-1, so the constant would be dead code.
@@ -829,6 +829,100 @@ def _auth_ok_decide(headers, cfg):
     return any(hmac.compare_digest(raw_b, k.encode("utf-8", "surrogateescape")) for k in ring["keys"])
 
 
+def _ledger_page(out_dir, limit_raw, before_raw):
+    """OPS-1208-LEDGERALL S-1: one bounded page of TODAY's ledger, newest first.
+
+    GET /ledger-recent?limit=N&before=<byte-offset cursor>. limit defaults to 100,
+    clamped to 500. `before` is the byte offset the previous page stopped at
+    (exclusive); omit for the newest page. The tail is read BACKWARD in 64 KiB
+    chunks via seek() — the day file is never loaded into memory whole (it already
+    runs to thousands of lines and only grows; ③-3). Rows are identified by byte
+    position, so pages never overlap and never drop a row regardless of timestamps.
+    Returns (status, payload)."""
+    day = datetime.now().strftime("%Y-%m-%d")
+    path = os.path.join(out_dir, f"requests-{day}.jsonl")
+    try:
+        limit = int(limit_raw) if limit_raw not in (None, "") else 100
+    except (TypeError, ValueError):
+        return 400, {"ok": False, "error": "limit must be an integer"}
+    limit = max(1, min(limit, 500))
+    if before_raw in (None, ""):
+        cursor = None
+    else:
+        try:
+            cursor = max(0, int(before_raw))
+        except (TypeError, ValueError):
+            return 400, {"ok": False, "error": "before must be an integer byte offset"}
+    try:
+        fsize = os.path.getsize(path)
+    except OSError:
+        return 200, {"ok": True, "day": day, "limit": limit, "count": 0,
+                     "total": 0, "rows": [], "next_before": None}
+    end = fsize if cursor is None else min(fsize, cursor)
+    CHUNK = 65536
+    rows, next_before = [], None
+    try:
+        with open(path, "rb") as f:
+            lo = end                        # file offset covered by the left of `buf`
+            buf = b""
+            exhausted = False               # read all the way back to byte 0
+            while lo > 0 and len(rows) < limit:
+                start = max(0, lo - CHUNK)
+                f.seek(start)
+                buf = f.read(lo - start) + buf
+                lo = start
+                parts = buf.split(b"\n")
+                # byte offset where each part begins (parts are NOT re-joined)
+                offs, acc = [], lo
+                for p in parts:
+                    offs.append(acc)
+                    acc += len(p) + 1
+                first = 1 if lo > 0 else 0  # part 0 may be a head fragment
+                for i in range(len(parts) - 1, first - 1, -1):
+                    line = parts[i]
+                    if not line.strip():
+                        continue
+                    try:
+                        rows.append(json.loads(line.decode("utf-8", "replace")))
+                    except ValueError:
+                        continue            # malformed row: skipped, never a 500
+                    next_before = offs[i]   # next page = rows starting BEFORE this offset
+                    if len(rows) >= limit:
+                        break
+                buf = parts[0] if lo > 0 else b""   # carry the head fragment down
+                if lo == 0 and len(rows) < limit:
+                    exhausted = True
+                    break
+            if exhausted or lo == 0 and len(rows) < limit:
+                next_before = None          # nothing older remains
+    except OSError:
+        pass
+    # total = physical line count of the day file (forward 64 KiB scan: bounded
+    # memory, the file itself never lands in RAM whole).
+    total = 0
+    try:
+        with open(path, "rb") as f:
+            while True:
+                chunk = f.read(CHUNK)
+                if not chunk:
+                    break
+                total += chunk.count(b"\n")
+    except OSError:
+        total = 0
+    return 200, {"ok": True, "day": day, "limit": limit, "count": len(rows),
+                 "total": total, "rows": rows, "next_before": next_before}
+
+
+def _ledger_recent_payload(handler):
+    q = {}
+    qs = handler.path.split("?", 1)[1] if "?" in handler.path else ""
+    for kv in qs.split("&"):
+        if "=" in kv:
+            k, v = kv.split("=", 1)
+            q[k] = v
+    return _ledger_page(handler.recorder.dir, q.get("limit"), q.get("before"))
+
+
 def usage_from_openai(obj):
     u = obj.get("usage") or {}
     details = u.get("prompt_tokens_details") or {}
@@ -1504,6 +1598,15 @@ class Handler(BaseHTTPRequestHandler):
             self.recorder.write(rec401)
             print("[gateway] auth reject: 401 from %s route=%s fp=%s" % (rec401["ip"], gpath, fp), flush=True)  # counter/status line, no key material
             self._send_fixed(401, {"Content-Type": "application/json"}, _AUTH_401_BODY)
+            return
+        # OPS-1208-LEDGERALL S-1/S-2: local read-only ledger page. Placed AFTER
+        # the auth gate on purpose — the path is NOT in _AUTH_ALLOW, so the
+        # default-deny gate above covers it with zero extra code (S-2 says do
+        # not add an exception; this placement IS the guarantee).
+        if gpath == "/ledger-recent":
+            status, payload = _ledger_recent_payload(self)
+            body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+            self._send_fixed(status, {"Cache-Control": "no-store"}, body)
             return
         req = urlreq.Request(cfg["upstream"].rstrip("/") + self.path, method="GET",
                              headers=self._forward_headers())

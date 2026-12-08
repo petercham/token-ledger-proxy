@@ -209,6 +209,11 @@ html,body{margin:0;background:var(--st-bg);color:var(--st-ink);font-family:var(-
 .table-wrap{overflow-x:auto}
 #req-wrap .st-table th,#req-wrap .st-table td{white-space:nowrap}
 .req-head{display:flex;align-items:center;justify-content:space-between;gap:var(--st-s-2)}
+.req-head-btns{display:flex;align-items:center;gap:var(--st-s-2)}
+/* .st-btn sets display:inline-flex which beats the UA [hidden] rule; the ledger
+   paging button must actually disappear in engine view, so pin it explicitly
+   (scoped to this pair — global button semantics untouched). */
+.req-head-btns .st-btn[hidden]{display:none}
 .table-wrap.all{max-height:420px;overflow-y:auto}
 .req-totals{margin:0;font-size:var(--st-fs-sm)}
 .req-totals:empty{display:none}

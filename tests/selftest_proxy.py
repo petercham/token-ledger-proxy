@@ -2016,7 +2016,13 @@ def main():
             "body401": _asrc.count('_AUTH_401_BODY = b\'{"error": {"type": "authentication_error", '
                                    '"message": "missing or wrong API key"}}\''),
             "allowline": _asrc.count(_aline),
-            "rev17q": _asrc.count('GATEWAY_VERSION = "rev17q"'),
+            # OPS-1208-LEDGERALL attribution (same precedent as INTK-0080's
+            # family needle): this sub-needle pinned the version of ITS OWN
+            # ticket (rev17q). OPS-1208-LEDGERALL bumps GATEWAY_VERSION to
+            # rev17r, so a literal rev17q pin and a live bump are mutually
+            # exclusive by construction. The needle follows the bump: still
+            # exactly ONE GATEWAY_VERSION assignment, rev-prefix family.
+            "revfam": _asrc.count('GATEWAY_VERSION = "rev17'),
             "rev17p": _asrc.count('GATEWAY_VERSION = "rev17p"'),
             "rev17o": _asrc.count('GATEWAY_VERSION = "rev17o"'),
             "rev17n": _asrc.count("rev17n"),
@@ -2025,9 +2031,9 @@ def main():
             "txtparse": _asrc.count('line.split(":", 1)[1]'),     # retired txt token rule must be GONE
             "keybook": _asrc.count("def _load_keybook("),
         }
-        rec("INTK-0081 static: compare_digest present, no == on key path, _AUTH_401_BODY/_AUTH_ALLOW verbatim, GATEWAY_VERSION rev17q, template auth_key_files list, no twin key formats",
+        rec("INTK-0081 static: compare_digest present, no == on key path, _AUTH_401_BODY/_AUTH_ALLOW verbatim, GATEWAY_VERSION rev17 family, template auth_key_files list, no twin key formats",
             _aneedles["digest"] >= 1 and _aneedles["body401"] == 1
-            and _aneedles["allowline"] == 1 and _aneedles["rev17q"] == 1
+            and _aneedles["allowline"] == 1 and _aneedles["revfam"] == 1
             and _aneedles["rev17p"] == 0 and _aneedles["rev17o"] == 0
             and _aneedles["rev17n"] == 0
             and _aneedles["tpl_files"] == 1
@@ -2273,6 +2279,76 @@ def main():
             "dirty-row book: good key=%r, non-ASCII key -> %r bytes_equal=%s (skipped as data, never a dropped connection)"
             % (st_d, st_na, b_na == AUTH_401_BYTES))
         write_keybook(ak1, AUTH_KEYS_CLOSURE)          # restore the closure for the locks below
+
+        # ================================================================
+        # OPS-1208-LEDGERALL (INTK-0082) ③-1/③-2/③-3: GET /ledger-recent.
+        # The child still runs the gate-ON auth cfg (cfg_ka, ak1 restored).
+        # ================================================================
+        import datetime as _dt
+        _day = _dt.datetime.now().strftime("%Y-%m-%d")
+        _led = os.path.join(tmp, "requests-%s.jsonl" % _day)
+        with open(_led, "w", encoding="utf-8") as f:
+            for i in range(250):
+                f.write(json.dumps({"ts": "2026-12-08 %02d:%02d:%02d" % (10 + i // 3600, (i // 60) % 60, i % 60),
+                                    "src": "seed", "i": i, "key": "seed-%d" % i,
+                                    "pad": "x" * 120}) + "\n")
+
+        def _lget(query):
+            cc = conn()
+            get_with(cc, "/ledger-recent" + query)
+            rr = cc.getresponse(); bb = rr.read(); cc.close()
+            return rr.status, bb
+
+        st401, b401 = auth_probe(None, path="/ledger-recent")
+        st_ok, b_ok = _lget("")
+        d0 = json.loads(b_ok) if st_ok == 200 else {}
+        # the keyless probe above wrote ONE auth_reject row into the day ledger
+        # itself (that is the S-2 audit face working) — total counts it, seeds do not.
+        rec("LEDGERALL ③-1: /ledger-recent keyless -> 401 byte-exact; keyed -> 200; limit>500 clamped to 500",
+            st401 == 401 and b401 == AUTH_401_BYTES
+            and st_ok == 200 and d0.get("count") == 100 and d0.get("total") == 251 and d0.get("day") == _day,
+            "keyless=%r bytes_equal=%s (gate covers the new path by placement, no whitelist entry) keyed count=%s total=%s (250 seeds + the probe's own auth_reject row) day=%r"
+            % (st401, b401 == AUTH_401_BYTES, d0.get("count"), d0.get("total"), d0.get("day")))
+        st_cl, b_cl = _lget("?limit=9999")
+        d_cl = json.loads(b_cl)
+        rec("LEDGERALL ③-1b: limit=9999 clamped -> limit 500, all available rows returned",
+            st_cl == 200 and d_cl.get("limit") == 500 and d_cl.get("count") == 251 and d_cl.get("next_before") is None,
+            "limit=%s count=%s next_before=%s" % (d_cl.get("limit"), d_cl.get("count"), d_cl.get("next_before")))
+
+        # paging: pages 1..3 disjoint, complete, reverse-monotonic by i
+        # (rows without "i" = the probe's own audit rows: counted, not compared)
+        def _seed_ids(pg):
+            return [r["i"] for r in pg["rows"] if "i" in r]
+        _l0 = json.loads(_lget("?limit=100")[1])
+        _l1 = json.loads(_lget("?limit=100&before=%s" % _l0["next_before"])[1])
+        _l2 = json.loads(_lget("?limit=100&before=%s" % _l1["next_before"])[1])
+        ids = _seed_ids(_l0) + _seed_ids(_l1) + _seed_ids(_l2)
+        mono = all(ids[k] > ids[k + 1] for k in range(len(ids) - 1))
+        rec("LEDGERALL ③-2: paging via byte-offset cursor -> pages disjoint, none lost, reverse-monotonic",
+            len(ids) == 250 and sorted(ids) == list(range(250)) and mono and _l2["next_before"] is None,
+            "pages=%d/%d/%d seed_rows_total=%d overlap_or_gap=%s monotonic=%s last next_before=%s"
+            % (len(_l0["rows"]), len(_l1["rows"]), len(_l2["rows"]), len(ids),
+               len(ids) != len(set(ids)), mono, _l2["next_before"]))
+
+        # bounded-read face: a multi-MB day file must NOT be slurped whole.
+        # Behaviour proxy for 'no full-file read': one page returns in bounded
+        # time AND only bytes near the tail matter — a full slur of 4 MB+ per
+        # request would blow the budget on this box. (Static face lives in the
+        # JS/impl static lock: seek-based backward chunk reads, no readlines().)
+        with open(_led, "w", encoding="utf-8") as f:
+            for i in range(4000):
+                f.write(json.dumps({"ts": "2026-12-08 12:00:%02d" % (i % 60), "src": "big",
+                                    "i": i, "pad": "y" * 900}) + "\n")
+        _sz = os.path.getsize(_led)
+        _t0 = time.monotonic()
+        st_bg, b_bg = _lget("")
+        _dt_page = time.monotonic() - _t0
+        d_bg = json.loads(b_bg)
+        rec("LEDGERALL ③-3: bounded tail read on a multi-MB ledger -> page 1 fast, seek-based (never a full-file slurp)",
+            _sz > 3 * 1024 * 1024 and st_bg == 200 and d_bg["count"] == 100
+            and d_bg["rows"][0]["i"] == 3999 and _dt_page < 1.0,
+            "file=%d bytes page_time=%.3fs count=%s newest_i=%s total=%s"
+            % (_sz, _dt_page, d_bg["count"], d_bg["rows"][0]["i"], d_bg["total"]))
 
         # ---- P0-fix (rev17p): auth-path exception -> 401, never a drop ----
         # Black-box construction: an auth_key_files entry that is not a path makes

@@ -691,6 +691,22 @@ rev17o 上在岗后**任何带 key 请求一律断连**（`RemoteDisconnected`�
 
 契约面＝带 key 请求成功/错误路径字节零动（只改键册来源与 label 来源）；401 报文仍引擎 0.7.1 verbatim；`auth_key_files` 结构变化属配置面（旧 txt 值一律 fail-closed＝安全侧失能，不静默开洞）。回归读数（施工席当轮实跑）：proxy **68/68**、monitor 79/79、registry 6/6、daily_report 15/15、gateway_status 15/18（红集 {GS-2,GS-4,GS-5} 不变）；③-8 禁动机检 0；反锁 grep 0；编码守卫五件全 CRLF（CHANGELOG BOM 保持）。运维边界（如实登记）＝①换 rev17q 前必须先落 JSON 键册（旧 txt 读不到＝全拒）；②非 ASCII key 不能作合法凭据（键是 ASCII 不透明串，label 才承载人名）；③键册含敏感值，不得入仓（`data/` 建议 gitignore）。
 
+### 2.46 OPS-1208-LEDGERALL：WebUI「全部」读数源改网关台账＋分页（2026-12-08 · 维护票·微档 · rev bump rev17q→rev17r · 四套不恶化）
+
+WebUI「最近请求」「全部」此前＝引擎环形缓冲（12 条）空操作展开；按用户裁定改读网关自己的台账（当日 JSONL 全量）＋分页。
+
+| 文件 | 改动 | 为什么 |
+|---|---|---|
+| `gateway/collector_proxy.py` | ① `_ledger_page(out_dir, limit, before)`：当日 `requests-<day>.jsonl` 尾部**倒序有界分页**——seek 回溯 64 KiB 分块、行按字节偏移定位（游标＝页尾偏移，`next_before` 为空＝无更老页）；limit 缺省 100 钳 500；形制错 limit/before＝400；文件缺＝200 空页；坏行跳过不 500；total＝64 KiB 前向分块行计数（内存有界）。② `_ledger_recent_payload` 解析 query。③ do_GET 新增 `GET /ledger-recent` 本地应答，**放在鉴权闸之后**＝不在 `_AUTH_ALLOW` 白名单、default-deny 按位置覆盖（S-2 零例外）。④ `GATEWAY_VERSION` rev17q→rev17r | 台账日均数千行且只增＝整文件读入不可接受（③-3）；字节偏移游标＝分页数学上与时间戳无关（同秒乱序行也不重不丢）；端点放闸后＝新路径默认受闸＝安全面零新增代码 |
+| `monitor/monitor.js` | `renderRequests` 分两源一面：引擎视图 `slice(0, 12)` verbatim（默认视图零变化＝③-4）；`reqShowAll`＝台账模式（fetchLedgerPage/renderRequestsLedger/enter/exit）：字段映射进现 9 列（ts＋key 人名＋route 进时间列；prompt/cached/gen/decode_tok_s/gen_ms 对齐；无值列 –；fit 小徽章）；auth_reject/401＝「拒」红徽章标注不隐藏（S-4）；`req-more` 按钮＝下一页（文案「台账（第 N 页 · 共 M 条）」）＋滚动到底自动加载；`fetchMetrics` 删除 `?requests=all` 分支（不留双路） | 「全部」语义从「展开环形缓冲」改为「换读数源」＝用户裁定原文；列面不动＝表版式契约零变 |
+| `monitor/monitor.html` | 卡头按钮组新增 `#req-more`（隐藏态）包进 `.req-head-btns` | 下一页载体 |
+| `monitor/monitor.css` | `.req-head-btns{display:flex;gap}` 一条 | 按钮组排布 |
+| `tests/selftest_proxy.py` | 68→72：四枚 LEDGERALL 锁（③-1 免 key 401 字节对等＋带 key 200＋limit 钳 500／③-1b 钳制／③-2 三页不重叠不丢条倒序单调／③-3 3.8 MB 台账 0.008s 有界读取）；INTK-0081 static 版本针 rev17q 字面→`GATEWAY_VERSION = "rev17` family（两针构造性互斥＝沿 INTK-0080 先例·归因在册） | 判据主体·机械可验收；版本针互斥＝既有先例复用 |
+| `tests/selftest_monitor.py` | 79→80：静态锁一枚（引擎 slice(0,12) verbatim／`?requests=all` 不在场／`/ledger-recent?limit=` 取数在场／`&before=` 游标在场／`r.auth_reject || r.error === 401` 徽章在场）；node smoke 桩 IDS 四枚同步 `req-more`（keep-in-sync 注释义务） | 前端两源一面的机械钉；桩 IDS 失同步＝smoke 静默假绿 |
+| `CHANGELOG.md` / `MANIFEST.md` | 本节＋rev17r 节 | 同拍登记 |
+
+契约面＝`/metrics` 转发零动（引擎消费面不变）；新端点只读、不入白名单（default-deny 覆盖）；台账 JSONL 格式零变（total＝物理行数含审计行＝如实登记）。回归读数（施工席当轮实跑）：proxy **72/72**、monitor **80/80**、registry 6/6、daily_report 15/15、gateway_status 15/18（红集 {GS-2,GS-4,GS-5} 不变）。③-6 真机目检＝throwaway 19099 实例＋当日真台账副本 3,440 行＋假引擎 12 条：默认 12 条视图→「全部」DOM 100 行（含「机主」人名行、「拒」徽章行）→下一页 DOM 200 行→「只看最近」复原 12 条；证件 `.collab/evidence/20261208-ledgerall-{engine12,ledger100,paged200}.png`。已知边界＝①台账视图列映射按网关台账既有字段，预填充 t/s 与命中率两列台账侧无源＝恒显 –（如需＝另票补采集）；②total 含鉴权审计行（auth_reject）＝读数如实；③「全部」视图数据 6s 超时一次不重试（下拍按钮可再点）；④当日文件跨零点＝下一次翻页自然切新日文件（读数源按请求时刻取当日文件）。部署＝在岗 8080 换 rev17r 归主理（QA 闸后候窗）。
+
 ## 三、如实登记：代码分叉
 
 这套脚本与 5090 工具包里的 `skill-token-ledger/scripts/collector_proxy.py`（母本，260 行）**不是同一份文件**：
