@@ -730,17 +730,9 @@
     $("temp-bar").style.width = temp == null ? "0%" : `${Math.min(100, temp)}%`;
   }
 
-  // ================= Recent requests 表 + totals =================
-  // OPS-1208-LEDGERALL S-3: two data sources behind ONE table.
-  //   engine mode (default, UNCHANGED behaviour): /metrics requests ring (12);
-  //   ledger mode ("全部"): gateway GET /ledger-recent — the gateway's own
-  //   day ledger (full volume, keyed), paged 100/call via a byte-offset cursor.
-  let reqShowAll = false;              // false = engine view, true = ledger view
-  const LEDGER_PAGE = 100;
-  let ledgerRows = [], ledgerNext = null, ledgerTotal = 0, ledgerPages = 0;
-  let ledgerDay = "", ledgerLoading = false, ledgerErr = "";
+  // ================= Recent requests 表 + totals（/metrics，9 列照官方） =================
+  let reqShowAll = false;
   function renderRequests(m) {
-    if (reqShowAll) { renderRequestsLedger(); return; }   // S-3: data-source switch
     const requests = (m && m.requests) || [];
     const kept = m && m.requests_kept != null ? m.requests_kept : requests.length;
     const body = $("req-body");
@@ -750,7 +742,7 @@
       const badge = { stop: ["", "完成"], length: ["", "触顶"], cancel: ["st-badge--queued", "已停止"],
                       disconnect: ["st-badge--queued", "已断开"], error: ["st-badge--error", "错误"],
                       timeout: ["st-badge--queued", "超时"] };
-      body.innerHTML = requests.slice(0, 12).map((r) => {
+      body.innerHTML = requests.slice(0, reqShowAll ? requests.length : 12).map((r) => {
         const [cls, text] = badge[r.finish] || ["", r.finish || "\u2013"];
         const t = new Date(r.time * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
         const hit = r.hit_rate == null ? "\u2013" : `${(r.hit_rate * 100).toFixed(1)}%` +
@@ -766,12 +758,10 @@
     }
     const all = $("req-all");
     if (all) {
-      all.hidden = false;                                   // the ledger is always available
-      all.textContent = `全部（${kept}）`;
+      all.hidden = kept <= 12;
+      all.textContent = reqShowAll ? "只看最近" : `全部（${kept}）`;
     }
-    const more = $("req-more");
-    if (more) more.hidden = true;
-    $("req-wrap").classList.remove("all");
+    $("req-wrap").classList.toggle("all", reqShowAll);
     const t = m && m.totals;
     if (t && t.requests) {
       const sd = new Date(t.since * 1000);
@@ -782,94 +772,8 @@
       $("req-totals").textContent = `自 ${sinceStr}：${fmt(t.requests)} 个请求 · 读取输入 ${fmt(read)} tokens${pSpeed}（复用 ${fmt(t.reused)}）· 输出 ${fmt(t.output_tokens)} tokens${oSpeed}`;
     } else $("req-totals").textContent = "";
   }
-  // ledger view: rows already fetched; re-render only (fetch updates state, then calls this)
-  function renderRequestsLedger() {
-    const body = $("req-body");
-    if (ledgerErr) {
-      body.innerHTML = `<tr><td colspan="9" class="muted">台账读数失败：${esc(ledgerErr)}</td></tr>`;
-    } else if (!ledgerRows.length) {
-      body.innerHTML = '<tr><td colspan="9" class="muted">当日台账为空</td></tr>';
-    } else {
-      body.innerHTML = ledgerRows.map((r) => {
-        // row field mapping onto the existing 9 columns (missing values -> –);
-        // the person label (key) rides in the time cell so the table shape is
-        // untouched; S-4: auth_reject/401 rows are BADGED, never hidden.
-        const t = String(r.ts || "").slice(11);
-        const rej = r.auth_reject || r.error === 401;
-        const [cls, text] = rej ? ["st-badge--error", "拒"]
-                                 : (r.error ? ["st-badge--error", "错误"] : ["", "完成"]);
-        const who = esc(r.key || r.fp || "\u2013");
-        const route = r.route ? ` <span class="muted" title="${esc(r.route)}">${esc(r.route.replace(/^\/v1\//, ""))}</span>` : "";
-        const fit = r.fit ? ` <span class="muted" title="网关 fit 重放 ${r.fit.from}→${r.fit.to}">fit</span>` : "";
-        return `<tr><td>${esc(t)} <span class="muted">${who}</span>${route}</td>` +
-          `<td><span class="st-badge ${cls}">${esc(text)}</span>${fit}</td>` +
-          `<td class="num">${fmt(r.prompt)}</td><td class="num">${fmt(r.cached)}</td>` +
-          `<td class="num">${fmt(r.gen)}</td><td class="num">\u2013</td>` +
-          `<td class="num">${fmt(r.decode_tok_s, 1)}</td><td class="num">\u2013</td>` +
-          `<td class="num">${r.gen_ms == null ? "\u2013" : fmt(r.gen_ms / 1000, 1) + " s"}</td></tr>`;
-      }).join("");
-    }
-    const all = $("req-all");
-    if (all) { all.hidden = false; all.textContent = "只看最近"; }
-    const more = $("req-more");
-    if (more) {
-      more.hidden = ledgerNext == null;
-      more.textContent = `台账（第 ${ledgerPages + 1} 页 · 共 ${fmt(ledgerTotal)} 条）`;
-    }
-    $("req-wrap").classList.add("all");
-    $("req-totals").textContent = ledgerDay
-      ? `网关台账 ${ledgerDay}（第 ${ledgerPages} 页 · 已载 ${fmt(ledgerRows.length)} / 共 ${fmt(ledgerTotal)} 条）` : "";
-  }
-  async function fetchLedgerPage(before) {
-    if (ledgerLoading) return;
-    ledgerLoading = true;
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 6000);
-    try {
-      const headers = {};
-      if (apiKey) headers.Authorization = "Bearer " + apiKey;
-      const url = "/ledger-recent?limit=" + LEDGER_PAGE + (before == null ? "" : "&before=" + before);
-      const r = await fetch(url, { cache: "no-store", signal: controller.signal, headers });
-      if (r.status === 401 || r.status === 403) {
-        ledgerErr = "网关需要 API key 才能读台账"; metricsNeedKey = true; keyUi(true, "网关需要 API key（与引擎同一把）");
-        ledgerLoading = false; renderRequests(metCache); return;
-      }
-      if (!r.ok) throw new Error("HTTP " + r.status);
-      const d = await r.json();
-      ledgerDay = d.day || ledgerDay;
-      ledgerTotal = d.total || 0;
-      ledgerRows = ledgerRows.concat(d.rows || []);
-      ledgerNext = d.next_before == null ? null : d.next_before;
-      ledgerPages += 1;
-      ledgerErr = "";
-    } catch (e) {
-      ledgerErr = String(e && e.message || e);
-    } finally {
-      clearTimeout(timer);
-      ledgerLoading = false;
-    }
-    renderRequestsLedger();
-  }
-  function enterLedgerView() {
-    reqShowAll = true;
-    ledgerRows = []; ledgerNext = null; ledgerTotal = 0; ledgerPages = 0; ledgerErr = "";
-    renderRequestsLedger();
-    fetchLedgerPage(null);
-  }
-  function exitLedgerView() {
-    reqShowAll = false;
-    renderRequests(metCache);            // repaint the engine view without waiting a tick
-  }
   const reqAllBtn = $("req-all");
-  if (reqAllBtn) reqAllBtn.onclick = () => { reqShowAll ? exitLedgerView() : enterLedgerView(); };
-  const reqMoreBtn = $("req-more");
-  if (reqMoreBtn) reqMoreBtn.onclick = () => { if (reqShowAll && ledgerNext != null) fetchLedgerPage(ledgerNext); };
-  // S-3 scrolling face: hitting the bottom of the expanded table loads the next page
-  const reqWrapEl = $("req-wrap");
-  if (reqWrapEl && reqWrapEl.addEventListener) reqWrapEl.addEventListener("scroll", () => {
-    if (!reqShowAll || ledgerLoading || ledgerNext == null) return;
-    if (reqWrapEl.scrollTop + reqWrapEl.clientHeight >= reqWrapEl.scrollHeight - 40) fetchLedgerPage(ledgerNext);
-  });
+  if (reqAllBtn) reqAllBtn.onclick = () => { reqShowAll = !reqShowAll; };
 
   // ================= Conversation cache（/metrics） =================
   function renderConvCache(c) {
@@ -931,10 +835,7 @@
     try {
       const headers = {};
       if (apiKey) headers.Authorization = "Bearer " + apiKey;
-      // OPS-1208-LEDGERALL S-3: the "全部" button no longer asks the engine for
-      // a wider ring — the gateway ledger is that wider source. /metrics stays
-      // exactly as the default view always had it (zero change to the 12-row face).
-      const r = await fetch("/metrics",
+      const r = await fetch(reqShowAll ? "/metrics?requests=all" : "/metrics",
                             { cache: "no-store", signal: controller.signal, headers });
       if (r.status === 401 || r.status === 403) {
         metricsNeedKey = true;
