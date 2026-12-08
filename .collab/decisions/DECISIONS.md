@@ -50,3 +50,7 @@ DEC-HOST-20261207-TICKET-ONEREADER（用户裁定 2026-12-07 03:2x）＝⟦WorkB
 - 采信两枚归因：①③-1 读数 1＝DECISIONS.md（开端前登记笔，票面豁免表漏列＝票面 drift，非席位写入；分段核验席位写入面越界＝0）；②INTK-0080 static 版本针 family 化（rev17n 计数针与 rev17o bump 构造性互斥）＝既有锁断言面唯一改动，确认入册。
 - H-2 补 key 逐枚归因采信（harness 单点化吸收＋raw 面 6 处显式补）。
 - 换窗批次（归主理候用户窗）：重启在岗 8080 换 rev17o（鉴权闸即时生效＝无开关）＋真 NAS 冒烟＋局域网第二机免 key 实测 401（人类核验面）；与 rev17n 吸收票（flag 关态）并窗。
+
+## DEC-HOST-20261208-KEYS-AS-DATA（用户裁定 2026-12-08 11:0x）
+- 用户原话＝⟦团队成员名字只是 key 的配套附加字段，我认为之前的 txt 的秘钥本本身就不是正确的配置方式，而应该使用 json 或者 yaml 实现真正的数据入库⟧
+- 执行口径＝鉴权键环弃 txt 行式解析（S-1 strip/冒号右取规则废），改结构化 JSON 键册：本面 data/auth-keys.json（gitignore 件＝密钥不入仓，沿 config.json 先例），形制 {"keys":[{"key":"sk-…","label":"人名"}]}；label 即人名＝key_labels 指纹表的数据源归一（fp 仍由 key 派生算出，人名不再靠手填指纹表）。键文件缺失/JSON 坏＝维持 fail-closed。team-keys.txt/api-key.txt 降为迁移源＋引擎侧自用，网关不再直接解析。P0（compare_digest 非 ASCII）的根因面＝键册格式错误，本次一并根治；净化副本 data/auth-keys-20261208.txt 为临时件，JSON 落位后删除。
