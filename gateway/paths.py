@@ -19,6 +19,12 @@ import os
 
 PKG_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PATH_FIELDS = ("out_dir", "web_root", "collector_script", "log_dir", "active_log")
+# rev17s: list-of-paths keys. auth_key_files (rev17o default-deny gate) holds a
+# list of key-book paths; without expansion a relative entry resolves against
+# the PROCESS CWD (= gateway/), not the config file's directory, so the shipped
+# template value "data/auth-keys.json" reads as gateway/data/... and the ring
+# comes up unreadable -> fail-closed -> every non-whitelist path 401.
+LIST_PATH_FIELDS = ("auth_key_files",)
 
 
 def expand_path(value, config_dir=None):
@@ -61,6 +67,10 @@ def load_config(path):
     for key in PATH_FIELDS:
         if key in cfg and cfg[key] not in (None, ""):
             cfg[key] = expand_path(cfg[key], config_dir)
+    for key in LIST_PATH_FIELDS:
+        val = cfg.get(key)
+        if isinstance(val, list):
+            cfg[key] = [expand_path(x, config_dir) for x in val]
     cfg["config_path"] = config_path
     cfg["config_dir"] = config_dir
     return cfg

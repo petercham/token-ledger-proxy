@@ -1,4 +1,12 @@
 ﻿# 版本改动登记（CHANGELOG）
+## auth-key-files-path-resolution 修复 (2026-12-08 23:1x, rev17r 运行态)
+
+- **故障现象**：换窗到 rev17r 后，带正确 key 也 401（no-key 401 属预期，bearer 正确 key 仍 401 属故障）。
+- **根因（rev17o 引入）**：`gateway/paths.py` 的 `PATH_FIELDS` 只展开 `out_dir/web_root/collector_script/log_dir/active_log` 五键，**`auth_key_files` 未纳入**。配置写相对路径 `data/auth-keys.json` 时按**进程 CWD（＝gateway/）**解析成 `gateway/data/auth-keys.json`（不存在）→ 键册不可读 → 按 A-3 fail-closed 全拒 → 所有非白名单路径 401。文档承诺的「相对路径按 config 文件目录解析」对 auth_key_files 失效。
+- **修复**：`paths.py` 新增 `LIST_PATH_FIELDS = ("auth_key_files",)` 并在 `load_config` 内逐项 `expand_path`（list-of-paths 形态；不动 PATH_FIELDS 语义）。
+- **验证**：`load_config` 后 `auth_key_files -> ['D:////Strata-toolkit////token-ledger-proxy////data////auth-keys.json']`；`_key_ring` → `ok keys=4`。运行态四态探针：no-key 401／Bearer 200／x-api-key 200／错 key 401／/monitor 200／/gateway/status 200；真打 chat 200。
+- **运维教训登记**：换看门狗时使用 `taskkill /T` 导致子树连坐（反代＋引擎被一并终止），与「看门狗代码无 job object／子进程独立进程组」的静态结论不矛盾——`/T` 是 taskkill 侧显式递归，属操作选择错误。今后重启单件一律不带 `/T`，逐 PID 终止。
+
 ## bat-paths-local 追加：控制台标题规范随动 (2026-12-08)
 
 - 用户规范（2026-12-08 22:51 原话在册 DEC-HOST-20261208-CONSOLE-TITLE）：`title [端口] 中文名（关掉=<后果>）`；看门狗类无端口用 `[看门狗]`；bat＝GBK 无 BOM＋CRLF＋含中文头部 `chcp 936 >nul`。

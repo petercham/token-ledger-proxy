@@ -107,3 +107,8 @@ DEC-HOST-20261207-TICKET-ONEREADER（用户裁定 2026-12-07 03:2x）＝⟦WorkB
 - 原话（要点逐字）：「控制台标题规范……规范格式：`title [端口] 中文名（关掉=<后果说明>）`……看门狗这类无端口总控用 `[看门狗]`……另外两条配套的 bat 纪律（同批沉淀）：`chcp 936 >nul`（GBK 无 BOM，防中文乱码）、bat 本体 CRLF 行尾」。
 - 跨域参考表在册（网关仓两实样＋LLM 引擎面两 bat＋ComfyUI 分段五 bat＋update_nodes 例外无 title）。
 - 本仓执行口径：常驻服务窗（含 start 出的 /min 窗）一律规范窗名；两实样现跑核验合规；start.bat/run-ledger-watchdog.bat 窗名随动＋chcp 头补齐＝落链本笔。
+
+## DEC-HOST-20261208-AUTHKEY-PATH + 换载事故登记 (2026-12-08 23:1x)
+- 修复裁定（技术面自裁）：`auth_key_files` 纳入新 `LIST_PATH_FIELDS` 做逐项路径展开——与 paths.py 文档承诺「相对路径按 config 目录解析」对齐；不引入配置层开关（守 A-5 no-config-switch）。
+- **换载事故（主理人自登健康账）**：为换看门狗使用 `taskkill /PID … /T /F`，`/T` 递归终止整棵子树＝反代与 Basalt 引擎被一并杀掉（生产瞬时中断）。静态核查结论（看门狗无 job object、子进程 CREATE_NEW_PROCESS_GROUP 独立）本身正确，但执行侧用 `/T` 自破了该保证。**常设纪律：单件重启禁 `/T`，逐 PID 终止；杀父进程前必先核子树清单**。
+- 恢复事实：看门狗（23:10:23 新起）自动补岗反代与引擎，引擎 8787 health 200，反代 8080 恢复；随后代理件单独重启带上 paths.py 修复，鉴权四态探针全对。
