@@ -112,3 +112,11 @@ DEC-HOST-20261207-TICKET-ONEREADER（用户裁定 2026-12-07 03:2x）＝⟦WorkB
 - 修复裁定（技术面自裁）：`auth_key_files` 纳入新 `LIST_PATH_FIELDS` 做逐项路径展开——与 paths.py 文档承诺「相对路径按 config 目录解析」对齐；不引入配置层开关（守 A-5 no-config-switch）。
 - **换载事故（主理人自登健康账）**：为换看门狗使用 `taskkill /PID … /T /F`，`/T` 递归终止整棵子树＝反代与 Basalt 引擎被一并杀掉（生产瞬时中断）。静态核查结论（看门狗无 job object、子进程 CREATE_NEW_PROCESS_GROUP 独立）本身正确，但执行侧用 `/T` 自破了该保证。**常设纪律：单件重启禁 `/T`，逐 PID 终止；杀父进程前必先核子树清单**。
 - 恢复事实：看门狗（23:10:23 新起）自动补岗反代与引擎，引擎 8787 health 200，反代 8080 恢复；随后代理件单独重启带上 paths.py 修复，鉴权四态探针全对。
+
+## DEC-HOST-20261209-PROBE-IP-ALLOW（用户裁定 2026-12-09 06:1x-06:3x）
+- 背景（数据面）：监视页拒绝洪水＝42,564 条/6h，全部来自 192.168.31.230（MAC OUI 00:02:c9＝Mellanox，NAS 侧设备），轮询 /v1/status(25,512) /get_model_info(12,756) /metrics(2,148) /slots(2,147)＝约每秒 4 条，全部 keyless 401 入账；生产（带 key chat）无损。
+- 用户提议＋定性（原话逐字）：「应该可以给内网网关一个白名单吧」＋「用任何一枚 key 来放行这种网关探活，都不可取吧？」＝业务 key 喂探活否决（台账署名污染/key 扩散/吊销耦合），走条款变更＝来源 IP 维度免 key 放行。
+- 裁定（方案 A）：config 新键 `probe_allow_ips`（确切 IPv4 精确匹配，无 CIDR/通配）＋代码钉死只读状态闭集 `_PROBE_ALLOW_ROUTES = ("/v1/status","/get_model_info","/metrics","/slots")`；仅 do_GET 面调用＝任何 POST 面/其它路径/未列 IP 照旧 default-deny；helper fail-closed（键缺/读坏/异常＝不放行）；mtime 热读免重启；探活放行不落账（防轮询淹账，与既有透传 GET 零记账同理）。
+- 执行面：collector_proxy.py（闭集常量＋_probe_ip_ok＋do_GET 闸口三条件）；selftest 三锁（列内四径 200 透传／闭集外＋POST 面仍 401／热撤回落 401）＋静态锁两针（probeset/probegetonly verbatim）＝75/75 PASS；config.json.example 补键与释义。
+- 伴生修（switch_proxy.py ledger_recent）：安静窗判定原按文件 mtime＝拒绝洪水把窗口永久钉 BUSY（拒探活设备自己阻塞换窗死锁）。改＝尾段找最新**非拒绝**行按 ts 判窗；尾窗 8KiB→64KiB（洪水下实行被挤出）；全拒绝窗＝非在飞＝可换（保守面仍在：ESTABLISHED/UNKNOWN 照拦）。
+- 换窗状态：两树代码/配置已同步（运行树 config probe_allow_ips=["192.168.31.230"]）；在岗网关仍为旧代码＝洪水延续至换窗。BUSY＝本会话自身流量（决策者在用），换窗即时断当前对话数秒＝待决策者口令或安静窗执行。

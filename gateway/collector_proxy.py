@@ -725,6 +725,15 @@ _AUTH_ALLOW = ("/capabilities", "/v1/capabilities", "/gateway/status",
                "/ext.json", "/monitor", "/monitor.js", "/monitor.css",
                "/monitor-sprite.svg", "/ext.js", "/health")     # closed set, code-pinned (②-0-6); config-reload-proof by design
 
+# ---- DEC-HOST-20261209-PROBE-IP-ALLOW (host ruling 2026-12-09, plan A):
+# LAN probe sources on an IP allow-list may GET these read-only status routes
+# key-free. Routes stay a CODE-PINNED closed set (same discipline as
+# _AUTH_ALLOW); only the IP list lives in config ("probe_allow_ips").
+# GET-only by construction: the helper is called from do_GET alone, so every
+# POST face (chat/messages/unload, incl. POST /metrics) keeps default-deny.
+# Never broadens beyond metadata reads — chat endpoints still demand a key.
+_PROBE_ALLOW_ROUTES = ("/v1/status", "/get_model_info", "/metrics", "/slots")
+
 _KEY_RING_CACHE = None      # (files_tuple, mtimes_tuple, keys|None) — per-request mtime-guarded, no threads (precedent: _gate_params)
 _KEY_RING_STATE = None      # last stdout-reported ring state (status-change lines only, no key material)
 
@@ -798,6 +807,24 @@ def _key_ring(cfg):
             print("[gateway] auth: key files present but hold no key -> rejecting", flush=True)
         _KEY_RING_STATE = state
     return ring
+
+
+def _probe_ip_ok(cfg_path, ip):
+    """DEC-HOST-20261209-PROBE-IP-ALLOW: is `ip` on the config probe allow-list
+    ("probe_allow_ips": ["192.168.31.230", ...])? Exact IPv4 match on the
+    normalized client_ip() form — no CIDR, no wildcards (YAGNI; a LAN with
+    more probe devices lists them one by one). Hot-read per call (precedent:
+    _gate_params), so editing the list needs no restart. fail-closed by
+    construction: missing key / unreadable config / any error => False => the
+    normal key gate applies (a probe-list failure can NEVER widen access)."""
+    try:
+        c = load_config(cfg_path)
+        lst = c.get("probe_allow_ips")
+        if not isinstance(lst, list) or not ip:
+            return False
+        return any(isinstance(x, str) and x.strip() == ip for x in lst)
+    except Exception:
+        return False
 
 
 def _auth_ok(headers, cfg):
@@ -1590,7 +1617,17 @@ class Handler(BaseHTTPRequestHandler):
         # earlier; _AUTH_ALLOW double-covers them by design (code-pinned).
         cfg = self.cfg
         gpath = self.path.split("?", 1)[0]
-        if gpath not in _AUTH_ALLOW and not _auth_ok(self.headers, cfg):
+        # DEC-HOST-20261209-PROBE-IP-ALLOW (GET face ONLY): listed LAN probe
+        # sources may GET the code-pinned read-only status routes key-free.
+        # Placement keeps default-deny intact: anything else (any POST face,
+        # any other route, any unlisted IP) falls straight into the 401 below.
+        # No ledger row for a probe pass — pass-through GETs never account,
+        # and 4/s of probe rows would drown the usage ledger (same rationale
+        # as the existing zero-accounting on relayed GETs).
+        if (gpath not in _AUTH_ALLOW
+                and not (gpath in _PROBE_ALLOW_ROUTES
+                         and _probe_ip_ok(self.cfg_path, client_ip(self)))
+                and not _auth_ok(self.headers, cfg)):
             tag, fp = key_identity(self.headers, cfg)
             rec401 = {"ts": datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "src": "proxy",
                       "model": "", "key": tag, "fp": fp,

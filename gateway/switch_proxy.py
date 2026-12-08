@@ -191,13 +191,35 @@ def ledger_recent():
     try:
         with open(path, "rb") as f:
             f.seek(0, 2)
-            f.seek(max(0, f.tell() - 8192))
+            f.seek(max(0, f.tell() - 65536))   # wider tail: a refused probe writes ~4 rows/s and can push real rows out of an 8 KiB window
             tail = f.read().decode("utf-8", "replace").strip().splitlines()
-        if tail:
-            last_ts = json.loads(tail[-1]).get("ts")
+        # DEC-HOST-20261209-PROBE-IP-ALLOW companion: auth_reject rows are a
+        # REFUSAL, not a completed client request — and a refused probe device
+        # writes them every second, which pinned the quiet-window verdict at
+        # BUSY forever (the very device blocking the switch is the one that
+        # needs the switch). Skip them; the newest NON-reject row is what counts.
+        for line in reversed(tail):
+            try:
+                row = json.loads(line)
+            except ValueError:
+                continue
+            if not row.get("auth_reject"):
+                last_ts = row.get("ts")
+                break
     except Exception:
         pass
-    return age < QUIET_WINDOW_S, age, last_ts
+    if last_ts:
+        # The window test follows the newest NON-reject row, not the file mtime
+        # (reject floods keep mtime ~0). Unparseable ts = stay conservative
+        # with the mtime face.
+        try:
+            then = datetime.strptime(last_ts, "%Y-%m-%d %H:%M:%S")
+            recent = (datetime.now() - then).total_seconds() < QUIET_WINDOW_S
+        except ValueError:
+            recent = age < QUIET_WINDOW_S
+    else:
+        recent = False                    # window holds only refusals: no completed request around
+    return recent, age, last_ts
 
 
 def watchdog_on_duty():

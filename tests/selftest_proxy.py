@@ -2016,6 +2016,10 @@ def main():
             "body401": _asrc.count('_AUTH_401_BODY = b\'{"error": {"type": "authentication_error", '
                                    '"message": "missing or wrong API key"}}\''),
             "allowline": _asrc.count(_aline),
+            # DEC-HOST-20261209-PROBE-IP-ALLOW: the probe ROUTE set must stay a
+            # code-pinned closed set verbatim (only the IP list is configurable).
+            "probeset": _asrc.count('_PROBE_ALLOW_ROUTES = ("/v1/status", "/get_model_info", "/metrics", "/slots")'),
+            "probegetonly": _asrc.count("_probe_ip_ok(self.cfg_path, client_ip(self))"),
             # OPS-1208-LEDGERALL attribution (same precedent as INTK-0080's
             # family needle): this sub-needle pinned the version of ITS OWN
             # ticket (rev17q). OPS-1208-LEDGERALL bumps GATEWAY_VERSION to
@@ -2034,6 +2038,7 @@ def main():
         rec("INTK-0081 static: compare_digest present, no == on key path, _AUTH_401_BODY/_AUTH_ALLOW verbatim, GATEWAY_VERSION rev17 family, template auth_key_files list, no twin key formats",
             _aneedles["digest"] >= 1 and _aneedles["body401"] == 1
             and _aneedles["allowline"] == 1 and _aneedles["revfam"] == 1
+            and _aneedles["probeset"] == 1 and _aneedles["probegetonly"] == 1
             and _aneedles["rev17p"] == 0 and _aneedles["rev17o"] == 0
             and _aneedles["rev17n"] == 0
             and _aneedles["tpl_files"] == 1
@@ -2205,6 +2210,65 @@ def main():
             and not gt_new and seen1 == seen0,
             "GET /metrics=%r POST /unload=%r upstream GET hits during probe=%d upstream POST hits %d->%d (no forwarding happened on either face)"
             % (b_m[:15], b_u[:15], len(gt_new), seen0, seen1))
+
+        # ---- DEC-HOST-20261209-PROBE-IP-ALLOW (plan A): listed LAN probe IP
+        # may GET the code-pinned status routes key-free; everything else keeps
+        # default-deny. Harness client is 127.0.0.1 (the listed face). ----
+        def get_raw(path_):
+            s_ = socket.create_connection(("127.0.0.1", PX_PORT), timeout=10)
+            s_.sendall(("GET %s HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n" % path_).encode())
+            b_ = s_.makefile("rb").read()
+            s_.close()
+            return b_
+
+        def post_raw_nokey(path_):
+            s_ = socket.create_connection(("127.0.0.1", PX_PORT), timeout=10)
+            bj_ = json.dumps({"model": "m"}).encode()
+            s_.sendall(("POST %s HTTP/1.1\r\nHost: x\r\nContent-Type: application/json\r\n"
+                        "Content-Length: %d\r\nConnection: close\r\n\r\n" % (path_, len(bj_))).encode() + bj_)
+            b_ = s_.makefile("rb").read()
+            s_.close()
+            return b_
+
+        # (1) listed IP, keyless GET on the four closed-set routes -> 200 relay
+        cfg_p = json.load(open(cfg_path, encoding="utf-8"))
+        cfg_p["probe_allow_ips"] = ["127.0.0.1"]
+        with open(cfg_path, "w", encoding="utf-8") as f:
+            json.dump(cfg_p, f)
+        with GET_THRU_LOCK:
+            gt0 = len(GET_THRU_HITS)
+        codes_p = {}
+        for p_ in ("/v1/status", "/get_model_info", "/metrics", "/slots"):
+            bb = get_raw(p_)
+            codes_p[p_] = bb.split(b"\r\n", 1)[0]
+        with GET_THRU_LOCK:
+            gt_new = len(GET_THRU_HITS) - gt0
+            gt_paths = [urllib.parse.urlparse(h_).path for h_ in GET_THRU_HITS[gt0:]]
+        rec("PROBE-IP-ALLOW: listed IP keyless GET on all four closed-set routes -> 200 relay (hot config read, no restart)",
+            all(v.startswith(b"HTTP/1.1 200") for v in codes_p.values())
+            and all(p_ in gt_paths for p_ in ("/v1/status", "/get_model_info", "/metrics", "/slots")),
+            "codes=%s upstream GET hits=%d (4 routes relayed)" % (codes_p, gt_new))
+
+        # (2) closed set is closed: listed IP, keyless GET on a NON-listed route
+        # (/ledger-recent) stays 401; and the GET-only face: listed IP, keyless
+        # POST /metrics stays 401 (do_GET-only call site = POST face untouched).
+        b_lr = get_raw("/ledger-recent")
+        b_pm = post_raw_nokey("/metrics")
+        rec("PROBE-IP-ALLOW closed set + GET-only: listed IP keyless GET /ledger-recent 401, POST /metrics 401",
+            b_lr.startswith(b"HTTP/1.1 401") and b_lr.endswith(AUTH_401_BYTES)
+            and b_pm.startswith(b"HTTP/1.1 401") and b_pm.endswith(AUTH_401_BYTES),
+            "GET /ledger-recent=%r POST /metrics=%r (route set code-pinned; helper called from do_GET only)"
+            % (b_lr[:15], b_pm[:15]))
+
+        # (3) hot-remove: drop probe_allow_ips -> same probe falls back to 401
+        cfg_p = json.load(open(cfg_path, encoding="utf-8"))
+        del cfg_p["probe_allow_ips"]
+        with open(cfg_path, "w", encoding="utf-8") as f:
+            json.dump(cfg_p, f)
+        b_off = get_raw("/metrics")
+        rec("PROBE-IP-ALLOW hot-remove: key dropped from config -> probe GET back to 401 (fail-closed default)",
+            b_off.startswith(b"HTTP/1.1 401") and b_off.endswith(AUTH_401_BYTES),
+            "GET /metrics after removal=%r" % b_off[:15])
 
         # ---- A-3: both key files unreadable -> fail-closed, whitelist stays open ----
         os.remove(ak1)
