@@ -76,3 +76,10 @@ DEC-HOST-20261207-TICKET-ONEREADER（用户裁定 2026-12-07 03:2x）＝⟦WorkB
 - 根因＝部署态错配：monitor/** 为**在岗进程盘读资产**，工程席 commit 后落盘即被在岗 rev17q 网关 serve＝前端已调 /ledger-recent 而 rev17q 无该路由＝404。后端 py 代码 commit 不落进程＝安全；**盘读资产（monitor/**、键册、config）commit 即上线**——换窗批次纪律补条：前端资产与后端代码必须随重启同批生效，未换窗前先回滚资产。
 - 止损＝monitor 三件回滚 rev17q 版（commit 见本登记前笔），在岗实况复核＝serve 的 monitor.js 不再含 ledger-recent＝404 消失。
 - rev17r 换窗仍候 qa-5 判词。
+
+## OPS-1208-LEDGERALL 完工收口＋换窗登记（2026-12-08 19:5x）
+- QA 闸：qa-5 独立验收判词＝可放行（结论件 e855635），无阻塞项；换窗纪律＝py＋monitor 三件同窗生效。
+- 换窗执行（主理 19:5x 自行择时）：config 备份 archive/config-bak/config.json.bak-20261208-rev17r → monitor 三件恢复 47934d7 版 → kill PID 624 → 看门狗 ~8s 拉回（新 PID 62016）。
+- 在岗实测：capabilities version=rev17r；/ledger-recent keyless＝401 字节对等、带 key＝200（total=3645）；serve 的 monitor.js 已含 ledger-recent；selftest_monitor 80/80（QA 建议的换窗日收口复跑兑现）；8787 零扰。
+- P3 转工程席知悉（非阻塞）：①带 key POST /ledger-recent 透传上游（闸不分方法，同 rev17q 观察③）；②gate 心跳自测项计时敏感偶发＝建议宽容带。
+- 探针件（.scratch QA-ACCEPT-REV17Q/REV17R）已按收口口径清理。
