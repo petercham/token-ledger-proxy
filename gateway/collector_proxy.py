@@ -87,7 +87,7 @@ from paths import expand_path        # rev11a A-2: strata_config path flattening
 CANON_INT = ("prompt", "cached", "new_prompt", "gen")
 BODY_ACCUM_CAP = 32 * 1024 * 1024        # stop keeping the private copy past 32 MiB; relay is unaffected
 GATE_DEFAULTS = (0, 10.0, 600.0)         # (max_inflight, queue_beat_s, gate_wait_s); 0 = gate off
-GATEWAY_VERSION = "rev17o"            # self-reported in /capabilities; bump with each functional change
+GATEWAY_VERSION = "rev17p"            # self-reported in /capabilities; bump with each functional change
 # rev11a X-2: FOLLOW_DEFAULTS deleted — the follow default (False) is carried by
 # `c.get("gate_follow") is True` in _gate_params; the poll-seconds key's consumer
 # (the polling thread) is torn out by X-1, so the constant would be dead code.
@@ -686,12 +686,19 @@ def key_identity(headers, cfg):
     (or "none"); tag is the human label from key_labels, else fp itself.
     The ledger stores BOTH so a future label/fingerprint collision stays
     auditable and historical rows can still be split.
+
+    P0 (rev17p): also exception-safe — this runs on the 401 reject path, so a
+    raise here would drop the connection before the 401 body goes out (the same
+    failure class as the compare_digest TypeError). Degrade to ("none","none").
     """
-    raw = _raw_key(headers)
-    if not raw:
+    try:
+        raw = _raw_key(headers)
+        if not raw:
+            return ("none", "none")
+        fp = hashlib.sha256(raw.encode("utf-8", "surrogateescape")).hexdigest()[:8]
+        return ((cfg.get("key_labels") or {}).get(fp, fp), fp)
+    except Exception:               # deliberate total catch (P0: reject path must not drop the socket)
         return ("none", "none")
-    fp = hashlib.sha256(raw.encode()).hexdigest()[:8]
-    return ((cfg.get("key_labels") or {}).get(fp, fp), fp)
 
 
 def key_tag(headers, cfg):
@@ -744,6 +751,13 @@ def _key_ring(cfg):
                 line = line.strip()
                 if not line or line.startswith("#"):
                     continue
+                # P0 (rev17p): a non-ASCII line is a header/comment line, never a
+                # key. The real team-keys.txt line 1 is "Strata 团队密钥（4 把 …）
+                # 2026-11-04" — no colon, so S-1 used to keep the WHOLE line as a
+                # candidate key, which poisoned the ring and (pre-fix) made every
+                # compare_digest() raise. Skip such lines outright.
+                if not line.isascii():
+                    continue
                 token = line.split(":", 1)[1] if ":" in line else line
                 token = token.strip()
                 if token:
@@ -761,14 +775,32 @@ def _key_ring(cfg):
 
 
 def _auth_ok(headers, cfg):
+    """P0 (rev17p): fail-closed wrapper. An exception anywhere in the auth
+    decision must NEVER escape to the connection layer — an unhandled raise in
+    do_POST/do_GET drops the socket with no HTTP response, which reads as "the
+    gateway is dead" to the client (RemoteDisconnected), strictly worse than a
+    clean 401. Any error => reject."""
+    try:
+        return _auth_ok_decide(headers, cfg)
+    except Exception as exc:        # deliberate total catch (P0 contract: fail-closed)
+        print("[gateway] auth: decision error (%s) -> rejecting (fail-closed)" % type(exc).__name__, flush=True)
+        return False
+
+
+def _auth_ok_decide(headers, cfg):
     keys = _key_ring(cfg)
     if not keys:
         return False                    # fail-closed (A-3)
     raw = _raw_key(headers)
     if not raw:
         return False
+    # P0 (rev17p): compare on the BYTES face. compare_digest() raises
+    # TypeError when handed str with any non-ASCII character, and one such
+    # request-level exception used to kill the whole connection. Bytes carry
+    # no charset limit and stay constant-time, so the guarantee is unchanged.
+    raw_b = raw.encode("utf-8", "surrogateescape")
     # constant-time compare only (③-4: no == on the key path); ring size <10, O(n) fine (④③)
-    return any(hmac.compare_digest(raw, k) for k in keys)
+    return any(hmac.compare_digest(raw_b, k.encode("utf-8", "surrogateescape")) for k in keys)
 
 
 def usage_from_openai(obj):

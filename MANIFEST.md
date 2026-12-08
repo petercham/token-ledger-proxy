@@ -666,6 +666,18 @@ selftest：watchdog 31/0、proxy 45/45、monitor 57/57、daily_report 15/15（20
 
 契约面＝带 key 请求零变化（成功/错误路径字节零动＝闸只判无 key/错 key）；401 报文＝引擎 0.7.1 形态 verbatim（NAS 解析不改＝硬裁沿例）；无 key/错 key 由 200（洞）变 401＝本票目标（安全修复非契约漂移＝准入自查第 1 条）；台账新增仅 `auth_reject` 可选字段（NAS 不消费）；/health、/gateway/status、/capabilities、/monitor* 监控面白名单放行零断供。E 面纪律＝对 `C:\Work\LLM\Basalt\**` 只读零写。回归读数（施工席当轮实跑）：proxy 62/62、monitor 79/79、registry 6/6、daily_report 15/15、gateway_status 15/18（在岗红 {GS-2,GS-4,GS-5} 沿开端不恶化＝H-3 另案）。已知边界五枚在册票④（浏览器直访控制台 / 需 key＝敞口闭合的定义性代价／键文件缺＝fail-closed 全拒＝补文件热恢复／compare_digest O(键数) 键量 <10／keys-arg.py 口径按 intake 转述＝不符即回流／监控页走白名单零影响）。部署＝在岗 8080 换 rev17o 须主理候窗重启（无 flag＝部署即生效）；换脑后主理真 NAS 会话冒烟＋局域网第二机无 key 401 实测＝③-10 人类核验面。
 
+### 2.44 OPS-1208-GWKEYAUTH P0：鉴权闸非 ASCII 键崩溃修（2026-12-08 · 线上断服·P0 直修·rev bump rev17o→rev17p · 四套不恶化）
+
+rev17o 上在岗后**任何带 key 请求一律断连**（`RemoteDisconnected`，白名单径正常）。根因＝①真实 `team-keys.txt` 第 1 行 `Strata 团队密钥（4 把 …）2026-11-04` 无冒号→S-1「整行为候选 key」把中文表头收进键环；②`hmac.compare_digest` 吃 str 且任一侧含非 ASCII 即抛 `TypeError`，异常穿透到连接层＝socket 直关（客户端无响应，比 401 更糟）。盲区成因＝harness tmp 键文件为纯 ASCII 闭集，未镜像真实键文件形态＝62 锁未抓到。
+
+| 文件 | 改动 | 为什么 |
+|---|---|---|
+| `gateway/collector_proxy.py` | ① `_auth_ok` 拆两层：外层 fail-closed 总闸（`try/except Exception`→False）＋`_auth_ok_decide` 判定体；比对改**字节面** `raw.encode("utf-8","surrogateescape")` vs `k.encode("utf-8","surrogateescape")` 后 `hmac.compare_digest`。② `_key_ring` 解析补一条：`if not line.isascii(): continue`（表头/注释性中文行非 key）。③ `key_identity`（401 落账路径二次调用）加 try/except→("none","none")＋fp 编码同口径。④ `GATEWAY_VERSION` rev17o→rev17p | 三件缺一不可＝比对字节面消 TypeError 源；解析过滤把中文表头挡在键环外（S-1 规则补条）；fail-closed 总闸保证**任何**鉴权期异常都归 401 字节常量体，绝不穿透到连接层（连接关闭＝客户端无响应） |
+| `tests/selftest_proxy.py` | 62→65：新锁三枚＝P0-fix static（每条 `hmac.compare_digest` 调用点同行/邻行须有 `encode("utf-8"`）／P0-fix 非 ASCII 表头键环（夹具显式写一行中文表头镜像真实文件形态→合法 key 200、错 key 401 字节等）／P0-fix 鉴权异常→401 永不丢连接（黑盒：`auth_key_files` 置非路径对象使键环查询抛 TypeError，断言干净 401 字节体＋白名单 /health 200，探测 helper 显式把 `RemoteDisconnected` 记作 `DROPPED` 侧）；既有 static 锁版本针 rev17p 化（rev17o/rev17n 计数均 0） | 本次盲区的机械兑现：夹具未镜像真实键文件形态＝锁全绿的假象，必须用真实形态当夹具 |
+| `CHANGELOG.md` | rev17p 登记节（保持既有 BOM） | 同拍登记 |
+
+契约面＝带 key 请求成功/错误路径字节零动（本次只改比较的表示形式与解析过滤，不改任何响应体）；401 报文仍引擎 0.7.1 verbatim；`auth_key_files` 解析对纯 ASCII 键文件行为逐字不变。回归读数（施工席当轮实跑）：proxy **65/65**、monitor 79/79、registry 6/6、daily_report 15/15、gateway_status 15/18（红集 {GS-2,GS-4,GS-5} 不变＝零恶化）；③-8 禁动机检 0；编码守卫五件全 CRLF（CHANGELOG BOM 保持）。已知边界（如实登记）＝①非 ASCII 键**不能**用作合法 key（解析侧一律跳过＝真实键文件语义下键值必为 ASCII，若将来需要非 ASCII 键＝另票改规则）；②fail-closed 总闸会把编程错误也表现为 401，故错误类名进 stdout 一行（零键明文）供运维定位。部署＝在岗 8080 换 rev17p 须主理重启（无 flag）；恢复判据＝带 key 请求 200、错 key 401 字节等、无 key 非白名单 401。
+
 ## 三、如实登记：代码分叉
 
 这套脚本与 5090 工具包里的 `skill-token-ledger/scripts/collector_proxy.py`（母本，260 行）**不是同一份文件**：

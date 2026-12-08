@@ -155,6 +155,26 @@ def upstream_hits(case):
         return sum(1 for s in SEEN if ("case=%s" % case) in s["path"])
 
 
+def auth_probe(key, path="/v1/chat/completions?case=json"):
+    """POST with an EXPLICIT Authorization header (no helper default), returning
+    (status, body). status == "DROPPED" means the socket died before any HTTP
+    response — the exact rev17o P0 symptom (RemoteDisconnected), which must
+    never come back: an auth-path failure has to surface as a clean 401."""
+    try:
+        c = conn()
+        h = {"Content-Type": "application/json"}
+        if key is not None:
+            h["Authorization"] = "Bearer " + key
+        c.request("POST", path, body=json.dumps({"model": "m"}).encode(), headers=h)
+        r = c.getresponse()
+        b = r.read()
+        c.close()
+        return (r.status, b)
+    except (http.client.RemoteDisconnected, http.client.BadStatusLine,
+            ConnectionError, OSError) as e:
+        return ("DROPPED", repr(e)[:60].encode("utf-8", "replace"))
+
+
 class FakeUpstream(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
@@ -1975,17 +1995,32 @@ def main():
             "body401": _asrc.count('_AUTH_401_BODY = b\'{"error": {"type": "authentication_error", '
                                    '"message": "missing or wrong API key"}}\''),
             "allowline": _asrc.count(_aline),
+            "rev17p": _asrc.count('GATEWAY_VERSION = "rev17p"'),
             "rev17o": _asrc.count('GATEWAY_VERSION = "rev17o"'),
             "rev17n": _asrc.count("rev17n"),
             "tpl_files": _tpl2.count('"auth_key_files"'),
             "antieq": len(re.findall(r"raw *==|key *==|k *==", _asrc)),
         }
-        rec("INTK-0081 static: compare_digest present, no == on key path, _AUTH_401_BODY/_AUTH_ALLOW verbatim, GATEWAY_VERSION rev17o, template auth_key_files list",
+        rec("INTK-0081 static: compare_digest present, no == on key path, _AUTH_401_BODY/_AUTH_ALLOW verbatim, GATEWAY_VERSION rev17p, template auth_key_files list",
             _aneedles["digest"] >= 1 and _aneedles["body401"] == 1
-            and _aneedles["allowline"] == 1 and _aneedles["rev17o"] == 1
-            and _aneedles["rev17n"] == 0 and _aneedles["tpl_files"] == 1
+            and _aneedles["allowline"] == 1 and _aneedles["rev17p"] == 1
+            and _aneedles["rev17o"] == 0 and _aneedles["rev17n"] == 0
+            and _aneedles["tpl_files"] == 1
             and _aneedles["antieq"] == 0,
             "counts=%s" % _aneedles)
+
+        # P0-fix (rev17p) static: every compare_digest() call site must encode to
+        # utf-8 bytes on the same or an adjacent line. rev17o compared str-vs-str,
+        # which raises TypeError the moment the ring carries one non-ASCII char.
+        _alines = _asrc.splitlines()
+        _cmp_at = [i for i, L in enumerate(_alines) if "hmac.compare_digest(" in L]
+        _enc_adj = bool(_cmp_at) and all(
+            any('encode("utf-8"' in _alines[j]
+                for j in range(max(0, i - 1), min(len(_alines), i + 2)))
+            for i in _cmp_at)
+        rec("INTK-0081 P0-fix static: every compare_digest call site encodes to utf-8 bytes first (bytes-face compare)",
+            _enc_adj,
+            "compare_digest call lines=%s all encode-adjacent=%s" % (_cmp_at, _enc_adj))
 
         cfg_ka = dict(cfg_on)
         cfg_ka["max_inflight"] = 1
@@ -2167,6 +2202,51 @@ def main():
             r.status == 200 and fc1 == AUTH_401_BYTES and h_status == 200 and gs_status == 200,
             "both-files-missing: chat(marker key)=401 bytes_equal=%s whitelist /health=%s /gateway/status=%s; file restored (no restart): chat=%s"
             % (fc1 == AUTH_401_BYTES, h_status, gs_status, r.status))
+
+        # ---- P0-fix (rev17p): key file carrying a non-ASCII header line ----
+        # Blind spot that shipped rev17o: the closure file was pure ASCII while
+        # the REAL team-keys.txt line 1 is "Strata 团队密钥（4 把 …）2026-11-04"
+        # (no colon -> S-1 kept the whole line as a candidate key) -> one CJK
+        # member in the ring made every str-vs-str compare raise -> every keyed
+        # request dropped its connection. The fixture now mirrors that shape.
+        with open(ak1, "w", encoding="utf-8") as f:
+            f.write("Strata 团队密钥（4 把 team/nas）2026-11-04\n")   # mirrors the real header line shape, fake labels only
+            for label, k in AUTH_KEYS_CLOSURE:
+                f.write("%s: %s\n" % (label, k))
+        st_ok, b_ok = auth_probe(KEY)
+        st_bad, b_bad = auth_probe(KEY_WRONG)
+        rec("INTK-0081 P0-fix: key ring containing a non-ASCII header line -> valid key still 200, bogus key still 401 byte-exact",
+            st_ok == 200 and st_bad == 401 and b_bad == AUTH_401_BYTES,
+            "cjk-header key file: valid-key=%r (body %r) bogus-key=%r bytes_equal=%s (header line = mixed ASCII+CJK, no colon = real team-keys.txt shape)"
+            % (st_ok, b_ok[:24], st_bad, b_bad == AUTH_401_BYTES))
+
+        # ---- P0-fix (rev17p): auth-path exception -> 401, never a drop ----
+        # Black-box construction: an auth_key_files entry that is not a path makes
+        # the ring lookup raise (TypeError out of os.path.getmtime — the same class
+        # of raise that used to escape to the connection layer and read as "dead
+        # gateway" to the client).
+        cfg_poison = dict(cfg_ka)
+        cfg_poison["auth_key_files"] = [{"poison": "not-a-path"}]
+        with open(cfg_path, "w", encoding="utf-8") as f:
+            json.dump(cfg_poison, f)
+        proc.terminate()
+        try:
+            proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+        proc = subprocess.Popen([sys.executable, PROXY_SCRIPT, "--config", cfg_path],
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=child_env)
+        CHILD_PROCS.extend([proc])
+        if not wait_port(PX_PORT):
+            rec("INTK-0081 P0-fix: auth path exception -> 401 (fail-closed), never a dropped connection",
+                False, "port %d never opened after poison-cfg restart" % PX_PORT)
+        else:
+            st_p, b_p = auth_probe(KEY)
+            cc = conn(); cc.request("GET", "/health"); rl = cc.getresponse(); rl.read(); cc.close()
+            rec("INTK-0081 P0-fix: auth path exception -> 401 (fail-closed), never a dropped connection",
+                st_p == 401 and b_p == AUTH_401_BYTES and rl.status == 200,
+                "poison key-file cfg (ring lookup raises): auth probe=%r body_bytes_exact=%s (must never be 'DROPPED'), whitelist /health=%r"
+                % (st_p, b_p == AUTH_401_BYTES, rl.status))
 
         bad = [n for n, ok, _ in RESULTS if not ok]
         print("\n%d/%d PASS" % (len(RESULTS) - len(bad), len(RESULTS)))
