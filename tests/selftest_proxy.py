@@ -2016,6 +2016,7 @@ def main():
             "body401": _asrc.count('_AUTH_401_BODY = b\'{"error": {"type": "authentication_error", '
                                    '"message": "missing or wrong API key"}}\''),
             "allowline": _asrc.count(_aline),
+            "rev17q": _asrc.count('GATEWAY_VERSION = "rev17q"'),
             "rev17p": _asrc.count('GATEWAY_VERSION = "rev17p"'),
             "rev17o": _asrc.count('GATEWAY_VERSION = "rev17o"'),
             "rev17n": _asrc.count("rev17n"),
@@ -2024,10 +2025,11 @@ def main():
             "txtparse": _asrc.count('line.split(":", 1)[1]'),     # retired txt token rule must be GONE
             "keybook": _asrc.count("def _load_keybook("),
         }
-        rec("INTK-0081 static: compare_digest present, no == on key path, _AUTH_401_BODY/_AUTH_ALLOW verbatim, GATEWAY_VERSION rev17p, template auth_key_files list, no twin key formats",
+        rec("INTK-0081 static: compare_digest present, no == on key path, _AUTH_401_BODY/_AUTH_ALLOW verbatim, GATEWAY_VERSION rev17q, template auth_key_files list, no twin key formats",
             _aneedles["digest"] >= 1 and _aneedles["body401"] == 1
-            and _aneedles["allowline"] == 1 and _aneedles["rev17p"] == 1
-            and _aneedles["rev17o"] == 0 and _aneedles["rev17n"] == 0
+            and _aneedles["allowline"] == 1 and _aneedles["rev17q"] == 1
+            and _aneedles["rev17p"] == 0 and _aneedles["rev17o"] == 0
+            and _aneedles["rev17n"] == 0
             and _aneedles["tpl_files"] == 1
             and _aneedles["antieq"] == 0
             and _aneedles["txtparse"] == 0 and _aneedles["keybook"] == 1,
