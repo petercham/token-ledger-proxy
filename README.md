@@ -331,7 +331,7 @@ python reporting/html_report.py --config config.json --all
 7. **内存/磁盘/网卡卡显示"缺 psutil"、GPU 卡显示缺 nvidia-smi。**
    症状：部分硬件卡降级，页面带降级原因。
    根因：这两项是监控增强依赖，缺失时自动降级——记账、日报、反代主链完全不受影响（两类机器都验证过）。
-   对策：要补全就装进**服务实际使用的那个解释器环境**——systemd/自启件里写死哪个 python，`psutil` 就装哪个；装在别的 venv 里等于没装。
+   对策：要补全就装进**服务实际使用的那个解释器环境**——systemd/自启件里写死哪个 python，`psutil` 就装哪个；装在别的 venv 里等于没装。依赖真相源在仓根 `requirements.txt`（一条 `pip install -r requirements.txt` 装全，注意上面的"哪个环境"纪律）。
 
 8. **计划任务/启动夹拉起时报"找不到 python"，交互终端里明明能用。**
    症状：登录自启或计划任务执行失败，日志提示解释器不存在。

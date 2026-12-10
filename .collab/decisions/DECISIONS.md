@@ -127,3 +127,9 @@ DEC-HOST-20261207-TICKET-ONEREADER（用户裁定 2026-12-07 03:2x）＝⟦WorkB
 - 收紧判据（在册生效）：网关/看门狗**进程重启窗**＝仅两个合法触发：①决策者口令；②经证的安静窗＝台账请求速率持续≈0（建议观测 ≥3 分钟无新请求行）且闸 inflight=0 且 /metrics active=0 三条件同时成立。任一不满足＝不换窗、改动落盘候令。
 - 违例现场损失：换窗空窗期席位 eng-meter1 打 8080 ECONNREFUSED；kill 瞬间三路在途对话硬断。
 - 关联挂起：仓内 .venv 解释器迁移（DEC 方向 2026-12-10 用户「环境跟仓走」）——bat 三入口＋.venv 已建已 commit，属启动时读件＝零在岗效力，**下一次生效必须走本条合法窗触发**。
+
+## DEC-HOST-20261210-ENV-AND-SWITCH（用户裁定 2026-12-10，逐字）
+- 环境跟仓（原话）：「产品自己的虚拟环境当然应该跟着自己的仓走，不应该寄生在其他项目的环境里」——执行＝仓根 `.venv`＋`.gitignore` 排除＋三 bat PY 链缺省指 `%~dp0.venv\Scripts\python.exe`（env 变量与 PATH 降为回落级；与 DEC-20261207-NO-HARDCODED-PATHS 不冲突：`.venv` 是仓相对路径自定位，非机况写死）。
+- 依赖真相源（伴生裁定）：「这耦合的也太厉害了吧」指向的根缺陷＝依赖无声明（无 requirements.txt，bootstrap --check 查 psutil 但启动链不跑）。落 `requirements.txt`＝仓根白名单第九→十件（STRUCTURE 随动＋MANIFEST 登记）；内容只 psutil 一条（fail-soft 语义＋「装进服务实际使用的解释器」纪律写注释；GPU 走 nvidia-smi 非 pip 包不入册）。
+- 换窗权属（原话）：「**不要换窗，只把该做的都做完，我来觉得什么时候换窗**」——本条对本日全部挂起改动生效：就绪面（代码/配置/venv/文档）全落盘，进程重启时点＝仅决策者口令（本条即 PRODSEATS-NOAUTO 触发①的执行口径重申，不构成额外触发）。
+- 换窗验收硬项（在册）：新进程起来后必查 `GET /ext.json` 回 `ok:true`——本笔起因＝15:33 换窗把解释器换到无 psutil 环境，内存/磁盘/网卡卡静默消失无人知。已钉入 INSTALL 验收第 5 条＋运维段重启条。

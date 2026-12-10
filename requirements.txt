@@ -1,0 +1,15 @@
+# token-ledger-proxy 运行依赖声明（用户裁定 2026-12-10：环境跟仓走）
+#
+# 主链（反代记账 / 看门狗 / 换载闸 / 日报 / 网页报表）＝纯 Python 标准库，
+# 什么都不装也能跑——本文件不是主链的装机前提。
+#
+# 下面唯一一条＝监控增强依赖，缺失时自动降级（fail-soft，不炸进程）：
+#   缺 psutil → /ext.json 回 ok:false，监视页内存 / 磁盘 / 网卡卡消失，
+#               记账、日报、反代主链完全不受影响。
+#   GPU 卡另走 nvidia-smi（驱动自带命令行，不是 pip 包，装不进这里）。
+#
+# 安装纪律：必须装进【服务实际使用的那个解释器环境】——
+#   start-proxy.bat / start.bat / watchdog-console.bat 的 PY 行指向哪个 python，
+#   就在哪个环境里执行  pip install -r requirements.txt
+#   （仓内缺省 = 仓根 .venv；装在别的 venv 里等于没装）。
+psutil>=5.9

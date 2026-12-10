@@ -56,6 +56,7 @@
 
 1. **落位**：把整个 `token-ledger-proxy` 目录 clone / 拷贝到目标机任意位置（放哪都行）。
 2. **生成配置**：`python bootstrap.py --init`
+2b. **装监控增强依赖（建议但非必须）**：在**服务实际使用的解释器环境**里 `pip install -r requirements.txt`（仓根缺省环境＝`./.venv`；三个启动 bat 的 PY 链缺省指它）。不装＝内存/磁盘/网卡卡降级，记账不受影响；装在别的 venv 里等于没装。
 3. **改配置**：编辑 `config.json`，落实第三步拍板的 `listen` / `upstream` / `report_hour` / `report_minute` / `key_labels`；`out_dir` 默认 `@here/data`；`web_root` 已弃用（监控页自带在 `http://<主机>:<端口>/monitor`，本工具不再向任何外部页面注入脚本；旧配置留着不报错，可删）；`force_include_usage` 保持 `true`（流式强制带 usage，关掉＝流式请求全记成 0 token 且不报错）；`lock_port` / `watchdog_lock_port` 默认 43177 / 43176，一般不动但必须互不相同。路径支持 `@here` / `@pkg` / `~` / 相对 / 绝对；纯相对路径按配置文件所在目录解析。
 4. **只读自检**：`python bootstrap.py --check` —— 退出码 0 才能继续。
 5. **包体自测**：`python bootstrap.py --selftest` —— 退出码 0。
@@ -80,7 +81,7 @@
 2. `http://<本机IP>:<端口>/health` 返回 `{"ok":true}`。
 3. 用真实接入地址发一轮对话，`data/requests-今天.jsonl` 多一行，`key`（姓名）、`fp`（8 位码）、`prompt`、`gen` 正确。
 4. 发一个流式请求，**第一块数据立刻到达**（不是等生成完才一起出来）。
-5. `http://<本机IP>:<端口>/ext.json` 能看到全部显卡（每张带唯一身份码）；打开 `http://<本机IP>:<端口>/monitor` 能看到卡片，显卡波形按卡的唯一身份绑定。
+5. `http://<本机IP>:<端口>/ext.json` 能看到全部显卡（每张带唯一身份码）且 `ok:true`（`ok:false`＋`error:"psutil is missing..."`＝内存/磁盘/网卡卡缺失，见第四步 2b）；打开 `http://<本机IP>:<端口>/monitor` 能看到卡片，显卡波形按卡的唯一身份绑定。
 6. 日报与网页报表是两条独立命令：`python reporting/daily_report.py --config config.json --all` 出 `.md` 日报；`python reporting/html_report.py --config config.json --all` 出/刷新网页报表（不自动生成）。
 7. `python switch_proxy.py --check`：此刻若有人在跑任务，必须显示拒绝。
 8. **脱离会话自检**：装好自启件后关掉启动它的终端/结束启动会话，`/health` 仍 200、`/ext.json` 仍返回数据；任一不可用说明服务还挂在会话上，**不得交付**。
@@ -89,7 +90,7 @@
 
 - **看门狗**：每 5 秒巡检端口（`watchdog_interval_s`，改配置每轮重读热生效、不用重启），掉了立刻补岗；换版本时用 `switch_proxy.py` 的「立即补岗」标记让它不等下一轮。
 - **看门狗划界**：本包 `gateway/ledger_watchdog.py` 只守护本包记账反代（`listen` 端口）；Strata 官方引擎壳（`terminal/serve/server.py`）自带引擎进程看护，与本包看门狗无关，本包不碰不依赖。不得向用户暗示要跑官方那套看护来保活记账反代。
-- **换版本/重启**：只能 `python switch_proxy.py`——它只停旧进程、唤醒看门狗拉新进程，不会自己起服务。**有客户端会话时硬拒绝，`--force` 也不覆盖**；判忙窗口 5 分钟（长生成只在完成时记账，窗口短会误判空闲）。
+- **换版本/重启**：只能 `python switch_proxy.py`——它只停旧进程、唤醒看门狗拉新进程，不会自己起服务。**有客户端会话时硬拒绝，`--force` 也不覆盖**；判忙窗口 5 分钟（长生成只在完成时记账，窗口短会误判空闲）。**重启后验收必查 `GET /ext.json` 回 `ok:true`**——`ok:false`＝新进程的解释器缺运行依赖（多半是换了 python 没装 `requirements.txt`），硬件卡会缺一整排；import 是启动期一次性的，装完依赖还得再走一次重启窗。
 - **热生效项（直接改 config.json，不用重启）**：`key_labels`（下一笔生效）、`watchdog_interval_s`（每轮重读）、`listen`（改后用 `switch_proxy.py` 切换进程即跟随）。`lock_port`（默认 43177，反代进程防重复）与 `watchdog_lock_port`（默认 43176，看门狗防重复）必须不同。
 - 未配 `key_labels` 的指纹原样显示 8 位码（便于发现未登记的 key）；引擎关 key 校验且客户端不带 key 会记 `none`，无法归人。
 - 非流式长请求协议上就是「生成完一次性返回」，中间层无法改变；设备侧读超时建议调到 **≥600 秒**（实测最长单次生成 393 秒）。

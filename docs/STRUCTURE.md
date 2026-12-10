@@ -16,11 +16,11 @@ project_root: "."
 
 ## 二、delivery_paths（交付面清单）
 
-仓根白名单九件＋五区目录逐一：
+仓根白名单十件＋五区目录逐一：
 
 ```
 README.md  INSTALL.md  CHANGELOG.md  MANIFEST.md
-start.bat  start.sh  start-proxy.bat  bootstrap.py  .gitignore
+start.bat  start.sh  start-proxy.bat  bootstrap.py  requirements.txt  .gitignore
 gateway/  monitor/  reporting/  data-defs/  docs/
 ```
 
@@ -31,15 +31,17 @@ gateway/  monitor/  reporting/  data-defs/  docs/
 
 与 `.workbuddy/swb-anchor`（首行 `project_root: .`）对等；本文件上行 `project_root: "."`。
 
-## 四、仓根白名单条款（写死·九件）
+## 四、仓根白名单条款（写死·十件）
 
-仓根受版本管理的文件恰＝`CHANGELOG.md INSTALL.md MANIFEST.md README.md bootstrap.py start-proxy.bat start.sh start.bat .gitignore` 九件的排序集（`config.json.example`＝模板例外照旧不计入恰集；`config.json` 等 gitignore 域运行时件除外）。
+仓根受版本管理的文件恰＝`CHANGELOG.md INSTALL.md MANIFEST.md README.md bootstrap.py requirements.txt start-proxy.bat start.sh start.bat .gitignore` 十件的排序集（`config.json.example`＝模板例外照旧不计入恰集；`config.json` 等 gitignore 域运行时件除外）。
 
-**第 10 个受版本管理的仓根文件长出＝机检判红**。机检命令：
+`requirements.txt` 入白名单＝2026-12-10「环境跟仓走」裁定配套（用户原话在册 DEC-HOST-20261210-ENV-AND-SWITCH）：依赖真相源必须入仓，缺它＝每台对端机重复踩「venv 裸装缺 psutil」坑。
+
+**第 11 个受版本管理的仓根文件长出＝机检判红**。机检命令：
 
 ```bash
 git ls-files | grep -v / | grep -v '^config.json.example$' | sort
-# 期望恰九行（上述排序集）
+# 期望恰十行（上述排序集）
 ```
 
 start-proxy.bat 入白名单＝H-8 裁定①（人用系统入口级脚本，与 start.bat/start.sh 同级；proxy_launch 人机同入口）。
