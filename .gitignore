@@ -17,3 +17,6 @@ logs/
 
 # machine-local audit chain (hooks append per-box; two boxes diverge by design)
 .collab/ledger/
+
+# repo-local venv (user ruling 2026-12-10: env travels with the repo)
+.venv/

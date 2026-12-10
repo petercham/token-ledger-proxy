@@ -5,7 +5,8 @@ rem start-proxy.bat - human entry for the 8080 ledger proxy (rev17b).
 rem The watchdog relaunches the proxy through THIS script too, so one script
 rem defines one service everywhere (manual boot == watchdog boot).
 setlocal
-set "PY=%TOKEN_LEDGER_PYTHON%"
+set "PY=%~dp0.venv\Scripts\python.exe"
+if not exist "%PY%" set "PY=%TOKEN_LEDGER_PYTHON%"
 if not defined PY set "PY=python"
 cd /d "%~dp0"
 echo [start-proxy] proxy on 8080

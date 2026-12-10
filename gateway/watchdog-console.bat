@@ -3,7 +3,8 @@ chcp 936 >nul
 cls
 title [看门狗] Token Ledger 总控看护（关掉=停看护）
 cd /d "%~dp0"
-set "PY=%TOKEN_LEDGER_PYTHON%"
+set "PY=%~dp0..\.venv\Scripts\python.exe"
+if not exist "%PY%" set "PY=%TOKEN_LEDGER_PYTHON%"
 if not defined PY set "PY=python"
 rem 运行树才有 config.json；开发仓副本没有，误启会拉起一个无配置的看门狗
 if not exist "%~dp0..\config.json" (
