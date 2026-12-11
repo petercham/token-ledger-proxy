@@ -802,7 +802,8 @@
         const who = esc(r.key || r.fp || "\u2013");
         const route = r.route ? ` <span class="muted" title="${esc(r.route)}">${esc(r.route.replace(/^\/v1\//, ""))}</span>` : "";
         const method = r.method ? ` <span class="muted">${esc(r.method)}</span>` : "";
-        return `<tr><td>${esc(t)} <span class="muted">${who}</span>${route}${method}</td>` +
+        const ip = r.ip ? ` <span class="muted">${esc(r.ip)}</span>` : "";   // INTK-0008: source ip rides alongside
+        return `<tr><td>${esc(t)} <span class="muted">${who}</span>${route}${method}${ip}</td>` +
           `<td><span class="st-badge st-badge--error">拒</span></td>` +
           `<td class="num">\u2013</td><td class="num">\u2013</td><td class="num">\u2013</td>` +
           `<td class="num">\u2013</td><td class="num">\u2013</td><td class="num">\u2013</td><td class="num">\u2013</td></tr>`;

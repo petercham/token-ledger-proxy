@@ -414,6 +414,24 @@ def main():
            b'"/ledger-recent?limit=" + LEDGER_PAGE' in js[0],
            b'"&before=" + before' in js[0],
            b"const rej = r.auth_reject || r.error === 401;" in js[0]))
+    # INTK-0008（直修·决策者 2026-12-11 22:03「加上」）：拒绝查看面行上增来源 ip 展示。
+    # 静态锁＝renderRejects 内 ip muted 小字模板 verbatim＋行时间单元格内 ${ip} 插位在
+    # ${method} 后＋拒行行结构完整（colspan=9 空态面计数零变）；既有锁面零触。
+    _rej_ip_tpl = ('const ip = r.ip ? ` <span class="muted">${esc(r.ip)}</span>` : "";').encode("utf-8")
+    _rej_row_ip = ('<tr><td>${esc(t)} <span class="muted">${who}</span>${route}${method}${ip}</td>').encode("utf-8")
+    rec("reject rows carry the source ip as muted small text (INTK-0008): the ip template is "
+        "verbatim in renderRejects and interpolated after ${method} inside the time cell; "
+        "row structure stays intact (5 colspan=9 faces, one ip template only)",
+        js is not None
+        and _rej_ip_tpl in js[0]
+        and _rej_row_ip in js[0]
+        and js[0].count(b'colspan="9"') == 5
+        and js[0].count(b'const ip = r.ip') == 1,
+        "iptpl=%s rowip=%s colspan9=%s ipcount=%s" % (
+            js is not None and _rej_ip_tpl in js[0],
+            js is not None and _rej_row_ip in js[0],
+            js[0].count(b'colspan="9"') if js else "-",
+            js[0].count(b'const ip = r.ip') if js else "-"))
     # INTK-0079（用户 2026-12-07 戳破波形与显卡工作周期对不上；根修＝历史下沉后端）：
     # 静态锁＝js 数据源选择两分支在场＋旧「每 ext 拍无条件 push」唯一路径不在场；
     # py 面＝Sampler 缓冲/发布键 verbatim。行为锁（拷贝隔离＋三键发布）在第九段。
