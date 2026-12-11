@@ -464,6 +464,82 @@ def main():
         time.sleep(0.2)
         shutil.rmtree(bat_dir, ignore_errors=True)   # scratch fixture self-clean
 
+    print("=== proxy_launch empty-cwd direct proof (DEF-QA-20261211-CWDEMPTY) ===")
+    # read_proxy_launch returns {"cmd": [...], "cwd": ""} for a valid dict whose
+    # cwd key is missing or empty (:432-441). launch_ledger must still hand
+    # Popen cwd=HERE - the `or` semantics of DF-20261211-CONTITLE S-1, same
+    # shape as launch_guarded (:451) and launch_engine (:726). The pre-fix
+    # ternary passed "" straight to Popen -> WinError 123 on Windows.
+    write_cfg(proxy_launch={"cmd": ["cmd.exe", "/c", "abs-path-start.bat"]})
+    c, k = cap_launch(cfg)
+    rec("valid dict missing cwd -> popen cwd kw = HERE",
+        k.get("cwd") == wd.HERE, repr(k.get("cwd")))
+    write_cfg(proxy_launch={"cmd": ["cmd.exe", "/c", "abs-path-start.bat"],
+                            "cwd": ""})
+    c, k = cap_launch(cfg)
+    rec("valid dict cwd=\"\" -> popen cwd kw = HERE",
+        k.get("cwd") == wd.HERE, repr(k.get("cwd")))
+
+    print("=== proxy_launch abs-bat no-cwd-key real launch (DEF-QA-20261211-CWDEMPTY, nt) ===")
+    if os.name != "nt":
+        print("   SKIP: Popen(cwd=\"\") -> WinError 123 is the Windows-only failure arm")
+    else:
+        CPORT, CLOCKS = 19122, 43982
+        cdir = os.path.join(ROOT, ".scratch", "DEF-QA-CWDEMPTY", "selftest")
+        shutil.rmtree(cdir, ignore_errors=True)
+        os.makedirs(cdir)
+        clistener = os.path.join(cdir, "fake_listener.py")
+        cpid = os.path.join(cdir, "fake.pid")
+        cwdlog = os.path.join(cdir, "wd.log")
+        ccfg = os.path.join(cdir, "config.json")
+        with open(clistener, "w", encoding="utf-8") as f:
+            f.write(FAKE_SERVICE)
+        # QA ticket E-arm shape: valid dict + ABSOLUTE bat path + NO cwd key.
+        # Pre-OPS-1212 (3f67ee1) this shape launched fine (cwd=HERE); the
+        # ternary at :698 regressed it to WinError 123. Post-fix `or HERE`
+        # must make the same shape work again - real watchdog --cycles run.
+        bat_path = os.path.join(cdir, "rel-start.bat")
+        with open(bat_path, "wb") as f:
+            f.write("\r\n".join(["@echo off",
+                                 '"%s" "%s" %d "%s"' % (
+                                     sys.executable, clistener, CPORT, cpid),
+                                 ]).encode("gbk"))
+        with open(ccfg, "w", encoding="utf-8") as f:
+            json.dump({"listen": "127.0.0.1:%d" % CPORT,
+                       "watchdog_lock_port": CLOCKS,
+                       "watchdog_interval_s": 2,
+                       "watchdog_relaunch_cooldown_s": 1,
+                       "proxy_launch": {"cmd": ["cmd.exe", "/c", bat_path]}}, f)
+        cwd_ = subprocess.Popen([sys.executable, WD_SCRIPT, "--config", ccfg,
+                                 "--port", str(CPORT), "--lock-port", str(CLOCKS),
+                                 "--log", cwdlog, "--cycles", "2"],
+                                stdout=subprocess.DEVNULL,
+                                stderr=subprocess.DEVNULL, close_fds=True)
+        ok = False
+        for _ in range(50):
+            if port_up(CPORT):
+                ok = True
+                break
+            time.sleep(0.2)
+        rec("abs-bat no-cwd-key -> watchdog real launch port up (E-arm)", ok)
+        try:
+            cwd_.wait(timeout=10)
+        except Exception:
+            cwd_.kill()
+        try:
+            with open(cpid, encoding="utf-8") as f:
+                for pid in set(int(x) for x in f.read().split()):
+                    try:
+                        os.kill(pid, KILL_SIG)
+                    except OSError:
+                        pass
+        except OSError:
+            pass
+        time.sleep(0.3)
+        rec("E-arm throwaway port/lock free after cleanup",
+            not port_up(CPORT) and not port_up(CLOCKS))
+        shutil.rmtree(cdir, ignore_errors=True)   # scratch fixture self-clean
+
     print("--- watchdog log (for attribution) ---")
     for line in wdlog_text().strip().splitlines():
         print("   ", line)

@@ -695,7 +695,7 @@ def launch_ledger(args, log_fn):
         # via_script["cwd"] or HERE (same shape as launch_guarded): hardcoding
         # HERE resolved a relative bat in the proxy_launch key against gateway/
         # -> cmd rc=1 -> relaunch death loop.
-        "cwd": via_script["cwd"] if via_script else HERE,
+        "cwd": (via_script["cwd"] if via_script else HERE) or HERE,
         "stdin": subprocess.DEVNULL,
         "close_fds": True,
     }
