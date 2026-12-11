@@ -311,6 +311,159 @@ def main():
         "relaunches=%d" % wdlog_text().count("engine relaunch issued"))
     rec("ledger fake survived the whole engine-guard test", port_up(PORT))
 
+    print("=== proxy_launch route checks (OPS-1212-CONTITLE) ===")
+    # V-2 fallback-safety lock: absent/broken proxy_launch key must keep the
+    # direct launch route byte-identical (cmd list + popen cwd = HERE).
+    # V-3 real-machine lock (nt only): the watchdog relaunches the ledger
+    # through a RELATIVE-path .bat (production shape) with cwd from the key.
+    class _Args:
+        config = None
+        launch_cmd = None
+        log = None
+
+    class _FakeProc:
+        pid = 0
+
+    def cap_launch(cfg_path):
+        captured = []
+        real_sub = wd.subprocess
+
+        class _Shim:
+            DEVNULL = real_sub.DEVNULL
+            STDOUT = real_sub.STDOUT
+            Popen = staticmethod(lambda cmd, **kw: (
+                captured.append((list(cmd), dict(kw))) or _FakeProc()))
+        wd.subprocess = _Shim
+        a = _Args()
+        a.config = cfg_path
+        a.log = wdlog
+        try:
+            wd.launch_ledger(a, lambda m: None)
+        finally:
+            wd.subprocess = real_sub
+        return captured[0]
+
+    def direct_cmd_eq(cmd, kw):
+        return (cmd[0] == sys.executable
+                and os.path.normpath(cmd[1]) == os.path.normpath(
+                    os.path.join(wd.HERE, "collector_proxy.py"))
+                and cmd[2:] == ["--config", cfg]
+                and kw.get("cwd") == wd.HERE
+                and kw.get("stdin") is not None
+                and kw.get("close_fds") is True)
+
+    write_cfg()                                   # no proxy_launch key at all
+    c, k = cap_launch(cfg)
+    rec("no key -> direct cmd/cwd identical to pre-rev17c", direct_cmd_eq(c, k),
+        repr(c[:2]))
+    write_cfg(proxy_launch="not-a-dict")
+    rec("proxy_launch non-dict -> read_proxy_launch None",
+        wd.read_proxy_launch(cfg) is None)
+    write_cfg(proxy_launch={"cmd": "not-a-list"})
+    rec("proxy_launch cmd non-list -> None", wd.read_proxy_launch(cfg) is None)
+    write_cfg(proxy_launch={"cmd": []})
+    rec("proxy_launch empty cmd -> None", wd.read_proxy_launch(cfg) is None)
+    write_cfg(proxy_launch={"cmd": ["cmd.exe", "/c", "  "]})
+    rec("proxy_launch blank token -> None", wd.read_proxy_launch(cfg) is None)
+    c, k = cap_launch(cfg)
+    rec("broken key -> launch_ledger falls back to direct route",
+        direct_cmd_eq(c, k), repr(c[:2]))
+
+    print("=== proxy_launch real-bat integration (OPS-1212-CONTITLE, nt) ===")
+    if os.name != "nt":
+        print("   SKIP: bat-route real launch is a Windows-only shape")
+    else:
+        BPORT, BLOG = 19120, 43980
+        bat_dir = os.path.join(ROOT, ".scratch", "OPS-1212-CONTITLE", "selftest")
+        shutil.rmtree(bat_dir, ignore_errors=True)
+        os.makedirs(bat_dir)
+        blistener = os.path.join(bat_dir, "fake_listener.py")
+        bpid = os.path.join(bat_dir, "fake.pid")
+        btitle = os.path.join(bat_dir, "title.txt")
+        bwdlog = os.path.join(bat_dir, "wd.log")
+        bcfg = os.path.join(bat_dir, "config.json")
+        title_txt = "[19120] OPS-1212 bat repro (\u5173\u6389=\u505c\u670d\u52a1)"
+        listener_src = (
+            "import ctypes, os, socket, sys, time\n"
+            "port = int(sys.argv[1]); pidfile = sys.argv[2]; titlefile = sys.argv[3]\n"
+            "with open(pidfile, 'a', encoding='utf-8') as f:\n"
+            "    f.write(str(os.getpid()) + chr(10))\n"
+            "try:\n"
+            "    buf = ctypes.create_unicode_buffer(512)\n"
+            "    ctypes.windll.kernel32.GetConsoleTitleW(buf, 512)\n"
+            "    with open(titlefile, 'w', encoding='utf-8') as f:\n"
+            "        f.write(buf.value)\n"
+            "except Exception:\n"
+            "    pass\n"
+            "s = socket.socket()\n"
+            "s.bind(('127.0.0.1', port))\n"
+            "s.listen(8)\n"
+            "while True:\n"
+            "    time.sleep(1)\n")
+        with open(blistener, "w", encoding="utf-8") as f:
+            f.write(listener_src)
+        # bat body: GBK + CRLF, spec-format title line (production shape).
+        # cmd references the bat by a RELATIVE path: it only pops if
+        # launch_ledger consumes via_script["cwd"] (the OPS-1212 fix).
+        bat_lines = ["@echo off", "chcp 936 >nul",
+                     "title " + title_txt,
+                     '"%s" "%s" %d "%s" "%s"' % (
+                         sys.executable, blistener, BPORT, bpid, btitle)]
+        with open(os.path.join(bat_dir, "rel-start.bat"), "wb") as f:
+            f.write("\r\n".join(bat_lines).encode("gbk"))
+        with open(bcfg, "w", encoding="utf-8") as f:
+            json.dump({"listen": "127.0.0.1:%d" % BPORT,
+                       "watchdog_lock_port": BLOG,
+                       "watchdog_interval_s": 2,
+                       "watchdog_relaunch_cooldown_s": 1,
+                       "proxy_launch": {"cmd": ["cmd.exe", "/c", "rel-start.bat"],
+                                        "cwd": bat_dir}}, f)
+        bwd = subprocess.Popen([sys.executable, WD_SCRIPT, "--config", bcfg,
+                                "--port", str(BPORT), "--lock-port", str(BLOG),
+                                "--log", bwdlog, "--cycles", "2"],
+                               stdout=subprocess.DEVNULL,
+                               stderr=subprocess.DEVNULL, close_fds=True)
+        ok = False
+        for _ in range(50):
+            if port_up(BPORT):
+                ok = True
+                break
+            time.sleep(0.2)
+        rec("watchdog real-launched ledger via relative bat (port up)", ok)
+        got_title = ""
+        for _ in range(10):
+            try:
+                with open(btitle, encoding="utf-8") as f:
+                    got_title = f.read()
+                break
+            except OSError:
+                time.sleep(0.2)
+        rec("console title verbatim = spec format", got_title == title_txt,
+            repr(got_title))
+        try:
+            bwd.wait(timeout=10)
+        except Exception:
+            bwd.kill()
+        bwdlog_txt = ""
+        try:
+            with open(bwdlog, encoding="utf-8") as f:
+                bwdlog_txt = f.read()
+        except OSError:
+            pass
+        rec("bat-route relaunch logged with launch-script route",
+            "relaunch issued: pid=" in bwdlog_txt)
+        try:
+            with open(bpid, encoding="utf-8") as f:
+                for pid in set(int(x) for x in f.read().split()):
+                    try:
+                        os.kill(pid, KILL_SIG)
+                    except OSError:
+                        pass
+        except OSError:
+            pass
+        time.sleep(0.2)
+        shutil.rmtree(bat_dir, ignore_errors=True)   # scratch fixture self-clean
+
     print("--- watchdog log (for attribution) ---")
     for line in wdlog_text().strip().splitlines():
         print("   ", line)

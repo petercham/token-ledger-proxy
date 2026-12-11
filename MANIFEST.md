@@ -751,6 +751,16 @@ WebUI「最近请求」「全部」此前＝引擎环形缓冲（12 条）空操
 
 契约面＝NAS/引擎契约零触碰（`_AUTH_401_BODY` 字节对等扩至间接面探针＝快照 label/面判定均不授予不撤销闸权）；台账表列结构/分页机制/rejects 分账零触（indirect 署名走既有 key 列）。行为变化面＝新 config 键族（缺省全停用）＋归因可见面（仅间接接入面署名）。回归读数（施工席当轮实跑·对开工快照）：proxy 主套新锁族全绿（93 枚面；早期两枚并发计时锁 `client disconnect still records full usage`／`5 concurrent streams stay parallel` 本窗机器 flaky＝ANCHOR 1cc01e2 副本对照跑取证随回执具名）；monitor **78/80**（红集 {{gate_at 两枚}}＝§六 遗留）、gateway_status **15/18**（红集 {{GS-2,GS-4,GS-5}}＝§六 遗留）、registry 6/6、daily_report 15/15＝对开工快照零增长。已知边界＝①在岗启用＝主理机况工序（config.json 写五键＋token 人递注入＋换窗）；②UA 打标（PD-3）＝A 侧转发腿增量动作经主理呈对侧拍＝打标未就位前全部流量归 direct＝现势对等＝无顺序依赖；③LAN 无 TLS＝源 IP/UA 可伪造＝归因面固有敞口在册（闸权不受其影响＝最坏＝署名挪进对端册＝本面册不被污染）；④快照册 `_usage` 行收件面同样不解析不消费（供给侧语义自决）。部署＝在岗 8080 换 rev17u 归主理候口令；供给侧真网联调＝本票＋OPS-1211-SWITCH-WINDOW Runbook 两件齐后呈窗口令。
 
+### 2.50 OPS-1212-CONTITLE：看门狗 bat 拉起路由真跑化＝launch_ledger 消费 proxy_launch["cwd"]（2026-12-11 · 直修·不出票（DF-20261211-CONTITLE）· 看门狗行为面 · GATEWAY_VERSION 零 bump · 五套对开工快照零增长）
+
+| 文件 | 改动 | 为什么 |
+|---|---|---|
+| `gateway/ledger_watchdog.py` | `launch_ledger` popen cwd：硬编码 `HERE` → `via_script["cwd"] if via_script else HERE`（launch_guarded 同形制先例）＋函数头 `via_script = None` 初始化 | 键内相对路径 bat 此前按 gateway/ 解析＝cmd rc=1 快退＝relaunch 死循环＝bat 路由自 rev17c 起纸面功能；缺省直起路由字节对等零变（回退安全面五态锁） |
+| `tests/selftest_watchdog.py` | 35→**44**＝回退安全锁 6 rec（无键/非 dict/非 list/空 cmd/空 token→直起对等）＋真机实拉起机锁 3 rec（nt 分支：throwaway 19120/锁 43980 配相对路径 bat 生产形制→真 bat 实拉起端口起监听＋GetConsoleTitleW 标题回读逐字断言＋relaunch 日志在场；夹具自清＋POSIX skip 行） | 本缺陷根＝该腿从未真机验证＝验收锁禁再纸面 |
+
+行为变化面＝看门狗重启路由（proxy_launch 键在场时从纸面转真跑）；对外契约面零触碰；bat 本体零改（GBK+CRLF+title 行合规在案）。生产在岗验证＝换窗后主理机况工序（V-4）。CHANGELOG/MANIFEST 两笔＝主理代记（工程席读面被敏感值闸拦＝裁决③改派）。
+
+
 ## 三、如实登记：代码分叉
 
 这套脚本与 5090 工具包里的 `skill-token-ledger/scripts/collector_proxy.py`（母本，260 行）**不是同一份文件**：

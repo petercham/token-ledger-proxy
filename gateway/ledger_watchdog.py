@@ -670,6 +670,7 @@ def launch_ledger(args, log_fn):
     fake service on a temporary port. sys.executable is the interpreter running
     this watchdog, which is correct on every OS and survives Python upgrades.
     """
+    via_script = None
     if args.launch_cmd:
         cmd = split_cmd(args.launch_cmd)
     else:
@@ -691,7 +692,10 @@ def launch_ledger(args, log_fn):
     # leaves our process group; std stays on the child log file there.
     # The parameter is POSIX-only, so it is never passed on Windows.
     popen_kwargs = {
-        "cwd": HERE,
+        # via_script["cwd"] or HERE (same shape as launch_guarded): hardcoding
+        # HERE resolved a relative bat in the proxy_launch key against gateway/
+        # -> cmd rc=1 -> relaunch death loop.
+        "cwd": via_script["cwd"] if via_script else HERE,
         "stdin": subprocess.DEVNULL,
         "close_fds": True,
     }
