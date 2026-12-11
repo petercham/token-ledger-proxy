@@ -163,3 +163,10 @@ DEC-HOST-20261207-TICKET-ONEREADER（用户裁定 2026-12-07 03:2x）＝⟦WorkB
 - 禁用面＝taskkill／switch_proxy 换窗执行／kill／重启看门狗／任何"顺手验证"式重启冲动；改完件＝呈指针＋重启工序清单（如 runbook 步序），等口令执行或不执行。
 - 与 DEC-HOST-20261210-PRODSEATS-NOAUTO 关系＝本条为其**分工化收紧**：1210 条＝重启窗需口令或经证安静窗；本条＝连"申请窗＋自己跑"也不再尝试，重启动作本体移交决策者。代理侧验收含"在岗面重启后读数"类项＝列为候令工序，不由代理触发。
 - 关联＝OPS-1212 网关侧同步生产树＋proxy_launch 落键后的"重启吃标题"步＝归决策者执行；换窗 runbook 各重启步同口径。
+
+## DEC-HOST-20261211-PRODSYNC-NOCLONE（用户口径 2026-12-11 19:20，逐字）
+「venv 现在应该是字包含了吧？根本不需要 worktree 了吧？」
+- 背景＝主理上一轮呈两案：a) 生产树改真 git 克隆（停服务窗口期＋机器面回填）b) 保留现树＋同步前整树对拍。决策者口径＝否 a 取 b。
+- 裁定语义（常设工序）＝生产树 `D:/Strata-toolkit/token-ledger-proxy` 不做 git 克隆/worktree 化；对账基线改由**同步前整树机检对拍**承担＝`git ls-files`（剔除 .collab/）逐字节 diff 生产树，diff 非空即补齐再重启，对拍读数随登记（本次实证＝23 枚滞后由该脚本揪出）。
+- venv 面确认：`.venv` 沿 gitignore＝不随 git 分发，"venv 跟仓走"（bc9f970）语义＝每棵树就地建一份；生产树 `.venv` 已就地建（3.13.14＋psutil，requirements.txt 在册）＝bat 解释器链第一优先级 `%~dp0.venv` 就地解析成立。新机器部署＝克隆＋就地建 venv 两步，均入 INSTALL 口径。
+- 换窗 runbook 增步＝同步段前插「整树对拍」硬步（机检为证，不以人记得为准）。
