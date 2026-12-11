@@ -15,6 +15,8 @@
 1. 择窗确认：`D:/Strata/.venv/Scripts/python.exe gateway/switch_proxy.py --check`（生产树根）→ 空闲窗口令到＝开工。
 2. 同步生产树代码＝dev 树→生产树文件级拷贝（本仓非生产 git 仓；拷贝面＝gateway/ tests/ monitor/ reporting/ data-defs/ CHANGELOG.md MANIFEST.md config.json.example；**不碰**生产 config.json / data/ / logs/）。
 3. fp 册换算落盘：生产 `data/auth-keys.json` 重写为 fp 册（顶层映射 `{"31acd3ee":"陈翯","9eb6250d":"华成炀","b21d2552":"张春生",…,"_usage":"fp8=sha256(裸key)[:8]；--fp 腿重算；NAS 快照同形"}`）；第四枚按皮总裁值入/退。
+3a. 标题规范落键（OPS-1212-CONTITLE rev2 增补·机况面不入 git）：生产 config.json 落 `proxy_launch={"cmd":["cmd.exe","/c","start-proxy.bat"],"cwd":"."}`（前提＝第 2 步已同步 bce2090 修后 watchdog＝launch_ledger 消费 cwd；bat 路由经 throwaway 真机锁＋qa 判词绿后方可落生产＝12-11 盲加键事故纪律）。验收增项：网关窗标题肉眼/回读＝`[8080] Token Ledger 反代网关（关掉=断服务）`。
+   - 引擎窗（同批实投·已落键）：`engine_launch` 已改经 `D:/Strata-toolkit/basalt/start-basalt.bat`（GBK 无 BOM＋CRLF＋chcp 936＋`title [8787] Basalt 引擎（关掉=断引擎）`；备份 config.json.bak-20261211-enginetitle）。引擎在跑则热读零效力，**下次引擎重启**（看门狗补岗或换窗）即带规范标题；验收增项＝引擎窗标题读数。
 3b. 接收腿五键落生产 config.json（KEYPULL rev2 增补·机况面不入 git）：`key_snapshot_url`＝`http://192.168.31.230:8080/admin/keys/snapshot`／`key_snapshot_token`＝人递载体 `D:\compute-pool-gateway\.scratch\DRILL\subtoken-strata-42.txt`（md5 锚 33ba633e）填入＝**明文只落生产 config（不入 git 不入日志）**／`key_snapshot_file`＝缺省（data/key-snapshot.json）／`key_snapshot_ttl_seconds`＝缺省 3600／`key_snapshot_source_ips`＝`["192.168.31.230"]`（A 侧 UA 打标未就位前 UA 判据不开＝全 direct 现势对等，列入 IP 无副作用）。
 4. 换窗重启：`switch_proxy.py`（停旧→看门狗拉新）。
 5. 验收（票④-4 在岗面＋INSTALL 重启后件）：
