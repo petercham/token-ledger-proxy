@@ -87,7 +87,7 @@ from paths import expand_path        # rev11a A-2: strata_config path flattening
 CANON_INT = ("prompt", "cached", "new_prompt", "gen")
 BODY_ACCUM_CAP = 32 * 1024 * 1024        # stop keeping the private copy past 32 MiB; relay is unaffected
 GATE_DEFAULTS = (0, 10.0, 600.0)         # (max_inflight, queue_beat_s, gate_wait_s); 0 = gate off
-GATEWAY_VERSION = "rev17r"            # self-reported in /capabilities; bump with each functional change
+GATEWAY_VERSION = "rev17s"            # self-reported in /capabilities; bump with each functional change
 # rev11a X-2: FOLLOW_DEFAULTS deleted — the follow default (False) is carried by
 # `c.get("gate_follow") is True` in _gate_params; the poll-seconds key's consumer
 # (the polling thread) is torn out by X-1, so the constant would be dead code.
@@ -856,7 +856,41 @@ def _auth_ok_decide(headers, cfg):
     return any(hmac.compare_digest(raw_b, k.encode("utf-8", "surrogateescape")) for k in ring["keys"])
 
 
-def _ledger_page(out_dir, limit_raw, before_raw):
+def _line_holds_reject(line):
+    """INTK-0001: does one raw ledger line carry an auth-reject audit row?
+    Read-side truth = the `auth_reject: true` marker, so pre-split legacy rows
+    already living in a requests-*.jsonl are filtered out of the usage view the
+    same day the split ships (no back-fill, no file rewrite). One JSON parse per
+    line, never a whole-file load."""
+    if not line.strip():
+        return False
+    if b'"auth_reject"' not in line:
+        return False                      # fast path: no marker bytes = no parse
+    try:
+        obj = json.loads(line.decode("utf-8", "replace"))
+    except ValueError:
+        return False
+    return isinstance(obj, dict) and obj.get("auth_reject") is True
+
+
+def _reject_auth_count(reject_path):
+    """Number of auth_reject rows in today's rejects file (0 when absent). That
+    file only ever holds reject audit rows, so every well-formed line counts."""
+    n = 0
+    try:
+        with open(reject_path, "rb") as f:
+            while True:
+                line = f.readline()
+                if not line:
+                    break
+                if _line_holds_reject(line):
+                    n += 1
+    except OSError:
+        return 0
+    return n
+
+
+def _ledger_page(out_dir, limit_raw, before_raw, reject_raw=None):
     """OPS-1208-LEDGERALL S-1: one bounded page of TODAY's ledger, newest first.
 
     GET /ledger-recent?limit=N&before=<byte-offset cursor>. limit defaults to 100,
@@ -865,9 +899,17 @@ def _ledger_page(out_dir, limit_raw, before_raw):
     chunks via seek() — the day file is never loaded into memory whole (it already
     runs to thousands of lines and only grows; ③-3). Rows are identified by byte
     position, so pages never overlap and never drop a row regardless of timestamps.
+    INTK-0001 (ledger split): auth_reject rows never appear in `rows` and are
+    excluded from `total` — including legacy reject rows still sitting in the
+    requests day file from before the split. `reject_raw` (present only on the
+    /ledger-recent face) additionally reports `reject_auth` = today's full audit
+    truth = auth_reject rows of rejects-<day>.jsonl + legacy reject rows of the
+    requests day file. Byte-cursor and paging semantics unchanged.
     Returns (status, payload)."""
     day = datetime.now().strftime("%Y-%m-%d")
     path = os.path.join(out_dir, f"requests-{day}.jsonl")
+    reject_path = os.path.join(out_dir, f"rejects-{day}.jsonl")
+    want_rej = reject_raw is not None
     try:
         limit = int(limit_raw) if limit_raw not in (None, "") else 100
     except (TypeError, ValueError):
@@ -884,7 +926,8 @@ def _ledger_page(out_dir, limit_raw, before_raw):
         fsize = os.path.getsize(path)
     except OSError:
         return 200, {"ok": True, "day": day, "limit": limit, "count": 0,
-                     "total": 0, "rows": [], "next_before": None}
+                     "total": 0, "rows": [], "next_before": None,
+                     **({"auth_rejects": _reject_auth_count(reject_path)} if want_rej else {})}
     end = fsize if cursor is None else min(fsize, cursor)
     CHUNK = 65536
     rows, next_before = [], None
@@ -910,9 +953,17 @@ def _ledger_page(out_dir, limit_raw, before_raw):
                     if not line.strip():
                         continue
                     try:
-                        rows.append(json.loads(line.decode("utf-8", "replace")))
+                        row = json.loads(line.decode("utf-8", "replace"))
                     except ValueError:
                         continue            # malformed row: skipped, never a 500
+                    # INTK-0001: reject audit rows never surface in the usage
+                    # view — including legacy ones still in this file. The byte
+                    # cursor still advances page-wise over accepted rows, so a
+                    # skipped reject is simply re-skipped on the next page
+                    # (disjoint / none-lost semantics unchanged).
+                    if isinstance(row, dict) and row.get("auth_reject") is True:
+                        continue
+                    rows.append(row)
                     next_before = offs[i]   # next page = rows starting BEFORE this offset
                     if len(rows) >= limit:
                         break
@@ -925,7 +976,138 @@ def _ledger_page(out_dir, limit_raw, before_raw):
     except OSError:
         pass
     # total = physical line count of the day file (forward 64 KiB scan: bounded
-    # memory, the file itself never lands in RAM whole).
+    # memory, the file itself never lands in RAM whole). INTK-0001: reject audit
+    # rows are excluded (the ledger view counts usage rows only); legacy reject
+    # rows still living in this file are filtered by the marker bytes.
+    total = 0
+    try:
+        with open(path, "rb") as f:
+            carry = b""
+            while True:
+                chunk = f.read(CHUNK)
+                if not chunk:
+                    break
+                data = carry + chunk
+                parts = data.split(b"\n")
+                carry = parts.pop()          # trailing fragment: continues next chunk
+                for ln in parts:
+                    if _line_holds_reject(ln):
+                        continue
+                    total += 1
+            if carry.strip():
+                if not _line_holds_reject(carry):
+                    total += 1               # final line without a trailing \n
+    except OSError:
+        total = 0
+    payload = {"ok": True, "day": day, "limit": limit, "count": len(rows),
+               "total": total, "rows": rows, "next_before": next_before}
+    if want_rej:
+        # INTK-0001 counting face: today's FULL auth-reject truth = rejects-file
+        # rows + legacy reject rows still in the requests day file (forward
+        # bounded scan, same discipline as total above).
+        legacy = 0
+        try:
+            with open(path, "rb") as f:
+                carry = b""
+                while True:
+                    chunk = f.read(CHUNK)
+                    if not chunk:
+                        break
+                    data = carry + chunk
+                    parts = data.split(b"\n")
+                    carry = parts.pop()
+                    for ln in parts:
+                        if _line_holds_reject(ln):
+                            legacy += 1
+                if carry.strip() and _line_holds_reject(carry):
+                    legacy += 1
+        except OSError:
+            legacy = 0
+        payload["auth_rejects"] = _reject_auth_count(reject_path) + legacy
+    return 200, payload
+
+
+def _query_params(handler):
+    q = {}
+    qs = handler.path.split("?", 1)[1] if "?" in handler.path else ""
+    for kv in qs.split("&"):
+        if "=" in kv:
+            k, v = kv.split("=", 1)
+            q[k] = v
+    return q
+
+
+def _ledger_recent_payload(handler):
+    q = _query_params(handler)
+    # reject_raw presence = the /ledger-recent face reports the auth_rejects count
+    return _ledger_page(handler.recorder.dir, q.get("limit"), q.get("before"), reject_raw="")
+
+
+def _ledger_rejects_page(out_dir, limit_raw, before_raw):
+    """INTK-0001: read-only face for the auth-reject audit stream
+    (GET /ledger-rejects). Same bounded byte-cursor paging as _ledger_page,
+    against rejects-<day>.jsonl. Legacy reject rows that predate the split may
+    still sit in the requests day file; they are NOT re-served here (the count
+    face folds them into auth_rejects on /ledger-recent; viewing face covers
+    today's audit rows written since the split). Not in _AUTH_ALLOW and not in
+    _PROBE_ALLOW_ROUTES: the do_GET default-deny gate covers it by placement
+    (LEDGERALL S-2 precedent)."""
+    day = datetime.now().strftime("%Y-%m-%d")
+    path = os.path.join(out_dir, f"rejects-{day}.jsonl")
+    try:
+        limit = int(limit_raw) if limit_raw not in (None, "") else 100
+    except (TypeError, ValueError):
+        return 400, {"ok": False, "error": "limit must be an integer"}
+    limit = max(1, min(limit, 500))
+    if before_raw in (None, ""):
+        cursor = None
+    else:
+        try:
+            cursor = max(0, int(before_raw))
+        except (TypeError, ValueError):
+            return 400, {"ok": False, "error": "before must be an integer byte offset"}
+    try:
+        fsize = os.path.getsize(path)
+    except OSError:
+        return 200, {"ok": True, "day": day, "limit": limit, "count": 0,
+                     "total": 0, "rows": [], "next_before": None}
+    end = fsize if cursor is None else min(fsize, cursor)
+    CHUNK = 65536
+    rows, next_before = [], None
+    try:
+        with open(path, "rb") as f:
+            lo = end
+            buf = b""
+            while lo > 0 and len(rows) < limit:
+                start = max(0, lo - CHUNK)
+                f.seek(start)
+                buf = f.read(lo - start) + buf
+                lo = start
+                parts = buf.split(b"\n")
+                offs, acc = [], lo
+                for p in parts:
+                    offs.append(acc)
+                    acc += len(p) + 1
+                first = 1 if lo > 0 else 0
+                for i in range(len(parts) - 1, first - 1, -1):
+                    line = parts[i]
+                    if not line.strip():
+                        continue
+                    try:
+                        rows.append(json.loads(line.decode("utf-8", "replace")))
+                    except ValueError:
+                        continue
+                    next_before = offs[i]
+                    if len(rows) >= limit:
+                        break
+                buf = parts[0] if lo > 0 else b""
+                if lo == 0 and len(rows) < limit:
+                    next_before = None
+                    break
+            if lo == 0 and len(rows) < limit:
+                next_before = None
+    except OSError:
+        pass
     total = 0
     try:
         with open(path, "rb") as f:
@@ -938,16 +1120,6 @@ def _ledger_page(out_dir, limit_raw, before_raw):
         total = 0
     return 200, {"ok": True, "day": day, "limit": limit, "count": len(rows),
                  "total": total, "rows": rows, "next_before": next_before}
-
-
-def _ledger_recent_payload(handler):
-    q = {}
-    qs = handler.path.split("?", 1)[1] if "?" in handler.path else ""
-    for kv in qs.split("&"):
-        if "=" in kv:
-            k, v = kv.split("=", 1)
-            q[k] = v
-    return _ledger_page(handler.recorder.dir, q.get("limit"), q.get("before"))
 
 
 def usage_from_openai(obj):
@@ -1094,6 +1266,7 @@ class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     recorder = None
     gate_rec = None          # rev12: dedicated gate-interception event log (lazy file)
+    reject_rec = None        # INTK-0001: dedicated auth-reject audit log (lazy file)
     cfg = None
     gate = None
     cfg_path = None
@@ -1343,10 +1516,14 @@ class Handler(BaseHTTPRequestHandler):
                     model = parsed.get("model", "")
             except (ValueError, TypeError):
                 pass
+            # INTK-0001: reject audit rows keep their full obligation (exactly
+            # one row per rejection) but land in rejects-<day>.jsonl instead of
+            # the usage ledger, and carry `method` so the two faces stay
+            # distinguishable. Second Recorder instance = gate-events precedent.
             rec401 = {"ts": datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "src": "proxy",
-                      "model": model, "key": tag, "fp": fp,
+                      "model": model, "key": tag, "fp": fp, "method": "POST",
                       "ip": client_ip(self), "error": 401, "auth_reject": True, "route": path}
-            self.recorder.write(rec401)
+            self.reject_rec.write(rec401)
             print("[gateway] auth reject: 401 from %s route=%s fp=%s" % (rec401["ip"], path, fp), flush=True)  # counter/status line, no key material
             self._send_fixed(401, {"Content-Type": "application/json"}, _AUTH_401_BODY)
             return
@@ -1629,10 +1806,11 @@ class Handler(BaseHTTPRequestHandler):
                          and _probe_ip_ok(self.cfg_path, client_ip(self)))
                 and not _auth_ok(self.headers, cfg)):
             tag, fp = key_identity(self.headers, cfg)
+            # INTK-0001: same split as the POST face — rejects-<day>.jsonl, method GET.
             rec401 = {"ts": datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "src": "proxy",
-                      "model": "", "key": tag, "fp": fp,
+                      "model": "", "key": tag, "fp": fp, "method": "GET",
                       "ip": client_ip(self), "error": 401, "auth_reject": True, "route": gpath}
-            self.recorder.write(rec401)
+            self.reject_rec.write(rec401)
             print("[gateway] auth reject: 401 from %s route=%s fp=%s" % (rec401["ip"], gpath, fp), flush=True)  # counter/status line, no key material
             self._send_fixed(401, {"Content-Type": "application/json"}, _AUTH_401_BODY)
             return
@@ -1642,6 +1820,15 @@ class Handler(BaseHTTPRequestHandler):
         # not add an exception; this placement IS the guarantee).
         if gpath == "/ledger-recent":
             status, payload = _ledger_recent_payload(self)
+            body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+            self._send_fixed(status, {"Cache-Control": "no-store"}, body)
+            return
+        # INTK-0001: read-only rejects view. Same placement discipline as
+        # /ledger-recent — NOT in _AUTH_ALLOW / _PROBE_ALLOW_ROUTES, so the
+        # default-deny gate above covers it (keyless 401 byte-exact by placement).
+        if gpath == "/ledger-rejects":
+            q = _query_params(self)
+            status, payload = _ledger_rejects_page(self.recorder.dir, q.get("limit"), q.get("before"))
             body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
             self._send_fixed(status, {"Cache-Control": "no-store"}, body)
             return
@@ -1769,6 +1956,9 @@ def main():
     # construction (first write does) — gate-off means zero writes, hence zero
     # files, zero new bytes on disk (缺省零回归红线).
     Handler.gate_rec = Recorder(out, "gate-events")
+    # INTK-0001: auth-reject audit stream split out of the usage ledger
+    # (same zero-mechanism precedent as gate_rec above: no file until first write).
+    Handler.reject_rec = Recorder(out, "rejects")
 
     class _Server(ThreadingHTTPServer):
         # Default backlog is 5; at 11:18 the engine alone had 5 in-flight

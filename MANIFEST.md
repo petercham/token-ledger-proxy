@@ -708,6 +708,21 @@ WebUI「最近请求」「全部」此前＝引擎环形缓冲（12 条）空操
 
 契约面＝`/metrics` 转发零动（引擎消费面不变）；新端点只读、不入白名单（default-deny 覆盖）；台账 JSONL 格式零变（total＝物理行数含审计行＝如实登记）。回归读数（施工席当轮实跑）：proxy **72/72**、monitor **80/80**、registry 6/6、daily_report 15/15、gateway_status 15/18（红集 {GS-2,GS-4,GS-5} 不变）。③-6 真机目检＝throwaway 19099 实例＋当日真台账副本 3,440 行＋假引擎 12 条：默认 12 条视图→「全部」DOM 100 行（含「机主」人名行、「拒」徽章行）→下一页 DOM 200 行→「只看最近」复原 12 条；证件 `.collab/evidence/20261208-ledgerall-{engine12,ledger100,paged200}.png`。已知边界＝①台账视图列映射按网关台账既有字段，预填充 t/s 与命中率两列台账侧无源＝恒显 –（如需＝另票补采集）；②total 含鉴权审计行（auth_reject）＝读数如实；③「全部」视图数据 6s 超时一次不重试（下拍按钮可再点）；④当日文件跨零点＝下一次翻页自然切新日文件（读数源按请求时刻取当日文件）。部署＝在岗 8080 换 rev17r 归主理（QA 闸后候窗）。
 
+### 2.47 INTK-0001 直修：鉴权拒绝分账＋计数分离（2026-12-10 · 直修·不出票·不走签字链（DF-INTK-20261210-LEDGERSPLIT）· py＋js＋html · rev bump rev17r→rev17s · 五套对开工快照不恶化）
+
+用户戳破台账「全部」视图混入 `none /favicon.ico` 鉴权拒行（模型列 none＋token 全 –）＝拒行与用量行同本 `requests-<day>.jsonl` 污染用量台账。决策者裁定选项①「分账＋计数分离」：审计义务不减，只改落盘去处与展示面。
+
+| 文件 | 改动 | 为什么 |
+|---|---|---|
+| `gateway/collector_proxy.py` | ① 写面＝两处 rec401（POST 顶闸＋GET 兜底闸）改经 `Handler.reject_rec = Recorder(out, "rejects")` 落 `rejects-<day>.jsonl`（沿 gate-events 第二 Recorder 先例＝零新机制），字段集新增 `method`（GET/POST 可分辨），既有字段零删减，stdout `auth reject` 计数行保留。② 读面＝`_ledger_page` rows 跳过 `auth_reject: true` 行（含当日 switch 前写入 requests 文件的存量拒行＝读取侧按行 marker 过滤，不回填不改写历史）；total 由物理 `\n` 计数改按行过滤计数（64 KiB 前向分块＝内存有界纪律不变）；字节游标/分页语义零变化。③ 计数面＝`/ledger-recent` 响应新增 `auth_rejects`＝rejects 文件行数＋requests 日文件存量拒行数（今日全量真值）。④ 查看面＝新只读端点 `GET /ledger-rejects`（同款有界游标分页读 rejects 日文件；不入 `_AUTH_ALLOW`/`_PROBE_ALLOW_ROUTES`＝default-deny 按分流位置覆盖＝免 key 401 字节对等沿 LEDGERALL S-2 形制）。⑤ `GATEWAY_VERSION` rev17r→rev17s | 分账＝污染本体①②③三处各自对症；存量旧日行为不回填＝历史文件不回改的既有登记边界；新端点闸后放置＝安全面零新增代码先例复用 |
+| `monitor/monitor.js` | 台账视图顶部计数按钮（`#req-rej`＝「今日鉴权拒绝 N 条」，N 取 `/ledger-recent` 的 `auth_rejects`）；拒绝查看面复用现表壳（`fetchRejectsPage`/`renderRejects`/`enterRejectView`＋`req-rej` 切换＋下一页/滚动加载双态）；行面＝ts＋key/fp＋route＋**method** 进时间列＋「拒」红徽章；默认引擎视图与既有分页零动 | 计数与查看＝裁定面；表列结构与分页机制＝不可动项钉死 |
+| `monitor/monitor.html` | 卡头按钮组新增 `#req-rej`（隐藏态，复用 st-btn 类＝css diff＝0） | 计数/切换载体 |
+| `tests/selftest_proxy.py` | 75→78：三枚新锁（V2 审计不少账锁＝GET＋POST 各一拒→rejects 恰两行含 method GET/POST＋requests 零增长／V3＋V4 读面锁＝存量拒行滤出 rows/total＋auth_rejects 求和对账／V4 查看锁＝/ledger-rejects 带 key 200 免 key 401 字节对等）；既有同步＝LEDGERALL ③-1 total 251→250＋③-1b count 251→250（分账后 probe 拒行不再入 requests 日文件＝直修单 V2 钉死读数同步）；INTK-0081 A wrong-key 锁读数源改 rejects 文件（`find_rej_row`＝断言面零改） | 判据主体·机械可验收；审计不少账＝S-2 设计内义务的分账后兑现形制 |
+| `tests/selftest_monitor.py` | 既有锁面零触碰（徽章行断言天然绿＝拒行退出台账视图）；node smoke 桩 IDS 四组同步 `req-rej`（keep-in-sync 注释义务） | 桩 IDS 失同步＝smoke 静默假绿（2.46 同款登记） |
+| `CHANGELOG.md` / `MANIFEST.md` | 本节 | 同拍登记 |
+
+契约面＝NAS/引擎契约零触碰；`/ledger-recent` 与 `/ledger-rejects`＝内部监控面扩展（沿 OPS-1208-LEDGERALL 票头口径），消费方 monitor.js 同变更集自同步。回归读数（施工席当轮实跑·对开工快照）：proxy **78/78**、registry 6/6、daily_report 15/15、monitor **78/80**（红集 {gate_at 两枚}＝§六 遗留项登记）、gateway_status **15/18**（红集 {GS-2,GS-4,GS-5}＝§六 遗留项登记）＝对开工快照零增长。V6 真机取证＝throwaway 19099 实例（非在岗 8080）＋Edge headless：台账视图截图 DOM 40 行零拒徽章＋按钮「今日鉴权拒绝 10 条」＝rejects 文件 8 行＋存量 2 行对账成立；拒绝查看面截图＝行内 GET/POST 可辨（`/favicon.ico GET`、`chat/completions POST`）；证件 `.collab/evidence/20261210-ledgersplit-{ledger,rejects}-1400.png`＋`20261210-ledgersplit-readings.json`。已知边界＝①历史日文件不回改不回填（存量拒行只经读取侧过滤＋计数计入）；②拒绝查看面只服务当日 rejects 文件；③daily_report 失败计数依数据源自动生效（分账后新日报告天然不含拒行＝要纳入另票）；④当日文件跨零点＝下拍翻页自然切新日。部署＝在岗 8080 换 rev17s 归主理候窗。
+
 ## 三、如实登记：代码分叉
 
 这套脚本与 5090 工具包里的 `skill-token-ledger/scripts/collector_proxy.py`（母本，260 行）**不是同一份文件**：

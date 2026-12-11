@@ -697,6 +697,35 @@ def gate_events(tmp):
     return rows
 
 
+def reject_rows(tmp, min_rows=0):
+    """INTK-0001: today's rejects ledger — the auth-reject audit stream split
+    out of requests-*.jsonl (rejects-<day>.jsonl). Same brief-poll contract as
+    ledger(): the response can reach the client a few ms before the handler
+    thread finishes writing the row."""
+    p = os.path.join(tmp, "rejects-%s.jsonl" % time.strftime("%Y-%m-%d"))
+    deadline = time.monotonic() + 2.0
+    while True:
+        rows = []
+        if os.path.isfile(p):
+            with open(p, encoding="utf-8") as f:
+                rows = [json.loads(x) for x in f if x.strip()]
+        if len(rows) >= min_rows or time.monotonic() >= deadline:
+            return rows
+        time.sleep(0.05)
+
+
+def find_rej_row(tmp, fp, timeout=3.0):
+    """Poll the rejects day file for the auth-reject row written under key
+    fingerprint fp (INTK-0001: reject rows no longer land in the usage ledger,
+    so the pre-split find_row face cannot see them)."""
+    end = time.monotonic() + timeout
+    while True:
+        row = next((x for x in reject_rows(tmp) if x.get("fp") == fp), None)
+        if row is not None or time.monotonic() >= end:
+            return row
+        time.sleep(0.1)
+
+
 # rev12 gate-events closed field set (G-A/G-D share) + separation keys (红线六)
 GEV_FIELDS = {"ts", "event", "seq", "route", "model", "key", "fp", "limit",
               "stream", "waited_ms", "heartbeats", "forced", "inflight_at_decision"}
@@ -2125,11 +2154,13 @@ def main():
             "old-key 200 before rotation=%s; after rewrite-without-restart: new-key=%s old-key=%s (mtime-guarded per-request read)"
             % (rot_old_ok, r2.status, r3.status))
 
-        # ---- wrong key: 401 byte-exact + ledger auth_reject row ----
+        # ---- wrong key: 401 byte-exact + auth_reject row (INTK-0001: the row
+        #      now lands in the rejects day file; read-source switched, the
+        #      assertion surface itself is unchanged) ----
         c = post("/v1/chat/completions?case=json", {"model": "m"},
                  {"Authorization": "Bearer %s" % KEY_WRONG})
         r = c.getresponse(); wb = r.read(); c.close()
-        wrow = find_row(tmp, KEY_WRONG_FP, timeout=3.0)
+        wrow = find_rej_row(tmp, KEY_WRONG_FP, timeout=3.0)
         rec("INTK-0081 A: wrong key -> 401 byte-exact engine shape on /v1/chat/completions + ledger auth_reject row",
             r.status == 401 and wb == AUTH_401_BYTES
             and wrow is not None and wrow.get("error") == 401
@@ -2356,6 +2387,15 @@ def main():
                 f.write(json.dumps({"ts": "2026-12-08 %02d:%02d:%02d" % (10 + i // 3600, (i // 60) % 60, i % 60),
                                     "src": "seed", "i": i, "key": "seed-%d" % i,
                                     "pad": "x" * 120}) + "\n")
+            # INTK-0001 V3 construction: two LEGACY reject rows already sitting
+            # in the requests day file (pre-split shape). The read side must
+            # filter them out of rows/total the same day — no back-fill, no
+            # rewrite — and fold them into the auth_rejects count.
+            for li in range(2):
+                f.write(json.dumps({"ts": "2026-12-08 09:00:0%d" % li, "src": "proxy",
+                                    "model": "", "key": "legacy-%d" % li, "fp": "dead%04x" % li,
+                                    "ip": "127.0.0.1", "error": 401, "auth_reject": True,
+                                    "route": "/v1/legacy%d" % li}) + "\n")
 
         def _lget(query):
             cc = conn()
@@ -2366,18 +2406,75 @@ def main():
         st401, b401 = auth_probe(None, path="/ledger-recent")
         st_ok, b_ok = _lget("")
         d0 = json.loads(b_ok) if st_ok == 200 else {}
-        # the keyless probe above wrote ONE auth_reject row into the day ledger
-        # itself (that is the S-2 audit face working) — total counts it, seeds do not.
+        # INTK-0001: the keyless probe's auth_reject row now lands in the
+        # rejects day file (S-2 audit face unchanged, only its destination);
+        # total counts the 250 seeds only — the two legacy reject rows above
+        # are filtered out of rows/total and reported via auth_rejects instead.
+        _rej_now = len(reject_rows(tmp, 1))     # >=1: the probe's own row (POST face)
         rec("LEDGERALL ③-1: /ledger-recent keyless -> 401 byte-exact; keyed -> 200; limit>500 clamped to 500",
             st401 == 401 and b401 == AUTH_401_BYTES
-            and st_ok == 200 and d0.get("count") == 100 and d0.get("total") == 251 and d0.get("day") == _day,
-            "keyless=%r bytes_equal=%s (gate covers the new path by placement, no whitelist entry) keyed count=%s total=%s (250 seeds + the probe's own auth_reject row) day=%r"
-            % (st401, b401 == AUTH_401_BYTES, d0.get("count"), d0.get("total"), d0.get("day")))
+            and st_ok == 200 and d0.get("count") == 100 and d0.get("total") == 250 and d0.get("day") == _day,
+            "keyless=%r bytes_equal=%s (gate covers the new path by placement, no whitelist entry) keyed count=%s total=%s (250 seeds; probe reject row lives in rejects file; 2 legacy reject rows filtered by the read side) day=%r auth_rejects=%s"
+            % (st401, b401 == AUTH_401_BYTES, d0.get("count"), d0.get("total"), d0.get("day"), d0.get("auth_rejects")))
+        # INTK-0001 V3+V4 read-side lock: no reject row in rows; auth_rejects =
+        # rejects-file rows + the 2 legacy rows above.
+        rec("INTK-0001 V3/V4: legacy reject rows filtered from rows/total; auth_rejects = rejects-file rows + legacy rows",
+            st_ok == 200
+            and not any(r.get("auth_reject") is True for r in d0.get("rows", []))
+            and d0.get("auth_rejects") == _rej_now + 2,
+            "rows_reject=%s auth_rejects=%s expected=%s (rejects_file=%s + legacy=2)"
+            % (any(r.get("auth_reject") is True for r in d0.get("rows", [])),
+               d0.get("auth_rejects"), _rej_now + 2, _rej_now))
         st_cl, b_cl = _lget("?limit=9999")
         d_cl = json.loads(b_cl)
         rec("LEDGERALL ③-1b: limit=9999 clamped -> limit 500, all available rows returned",
-            st_cl == 200 and d_cl.get("limit") == 500 and d_cl.get("count") == 251 and d_cl.get("next_before") is None,
-            "limit=%s count=%s next_before=%s" % (d_cl.get("limit"), d_cl.get("count"), d_cl.get("next_before")))
+            st_cl == 200 and d_cl.get("limit") == 500 and d_cl.get("count") == 250 and d_cl.get("next_before") is None,
+            "limit=%s count=%s next_before=%s (250 usage rows; legacy rejects excluded from the view)"
+            % (d_cl.get("limit"), d_cl.get("count"), d_cl.get("next_before")))
+
+        # ---- INTK-0001 V2 audit-lock: the 401 audit obligation is UNREDUCED —
+        # one GET-face rejection + one POST-face rejection append exactly one
+        # row each to the rejects day file (method distinguishes the faces),
+        # while the requests day file grows by zero. ----
+        _req_n0 = len(ledger(tmp))
+        _rej_n0 = len(reject_rows(tmp))
+        cc = conn()
+        cc.request("GET", "/favicon.ico")            # keyless, not local, not whitelisted -> GET face
+        rg = cc.getresponse(); gb = rg.read(); cc.close()
+        st_w2, b_w2 = auth_probe("test-key-wrong-10")  # POST face, wrong key
+        _grow = len(ledger(tmp)) - _req_n0
+        _nrow = reject_rows(tmp, _rej_n0 + 2)[_rej_n0:]
+        rec("INTK-0001 V2: GET rejection + POST rejection -> exactly 2 reject rows carrying method GET/POST; requests day file zero growth",
+            rg.status == 401 and gb == AUTH_401_BYTES and st_w2 == 401 and b_w2 == AUTH_401_BYTES
+            and _grow == 0 and len(_nrow) == 2
+            and sorted(r.get("method") for r in _nrow) == ["GET", "POST"]
+            and all(r.get("auth_reject") is True and r.get("error") == 401 for r in _nrow),
+            "get=%r post=%r requests_growth=%d new_reject_rows=%d methods=%s (audit row count unchanged, destination split)"
+            % (rg.status, st_w2, _grow, len(_nrow), sorted(r.get("method") for r in _nrow)))
+
+        # ---- INTK-0001 V4 viewing face: GET /ledger-rejects. default-deny by
+        # PLACEMENT (not in _AUTH_ALLOW, not in _PROBE_ALLOW_ROUTES): keyless ->
+        # 401 byte-exact; keyed -> 200, rows come from the rejects day file and
+        # carry method/route/ts/key/fp/ip. ----
+        cc = conn()
+        cc.request("GET", "/ledger-rejects")         # keyless probe (its own reject row is part of the truth below)
+        rj0 = cc.getresponse(); rj0b = rj0.read(); cc.close()
+        _rej_all = reject_rows(tmp, _rej_n0 + 3)     # favicon GET + wrong-key POST + this probe's GET
+        cc = conn()
+        get_with(cc, "/ledger-rejects?limit=10")
+        rrj = cc.getresponse(); brj = rrj.read(); cc.close()
+        st_rj = rrj.status
+        d_rj = json.loads(brj) if st_rj == 200 else {}
+        rec("INTK-0001 V4: /ledger-rejects keyed -> 200 from rejects file with method GET/POST; keyless -> 401 byte-exact (placement covers it, no whitelist entry)",
+            rj0.status == 401 and rj0b == AUTH_401_BYTES
+            and st_rj == 200 and d_rj.get("total") == len(_rej_all)
+            and d_rj.get("count") == min(10, len(_rej_all))
+            and all(r.get("auth_reject") is True for r in d_rj.get("rows", []))
+            and any(r.get("method") == "GET" for r in _rej_all)
+            and any(r.get("method") == "POST" for r in _rej_all),
+            "keyless=%r bytes_equal=%s keyed count=%s total=%s (rejects file=%d) methods=%s"
+            % (rj0.status, rj0b == AUTH_401_BYTES, d_rj.get("count"), d_rj.get("total"),
+               len(_rej_all), sorted({r.get("method") for r in _rej_all})))
 
         # paging: pages 1..3 disjoint, complete, reverse-monotonic by i
         # (rows without "i" = the probe's own audit rows: counted, not compared)

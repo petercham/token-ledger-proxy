@@ -701,6 +701,8 @@
   const LEDGER_PAGE = 100;
   let ledgerRows = [], ledgerNext = null, ledgerTotal = 0, ledgerPages = 0;
   let ledgerDay = "", ledgerLoading = false, ledgerErr = "";
+  let ledgerRejCount = null;           // INTK-0001: today's auth-reject count (null = not loaded)
+  let rejView = false, rejRows = [], rejNext = null, rejTotal = 0, rejPages = 0, rejDay = "";   // INTK-0001: /ledger-rejects view
   function renderRequests(m) {
     if (reqShowAll) { renderRequestsLedger(); return; }   // S-3: data-source switch
     const requests = (m && m.requests) || [];
@@ -771,6 +773,7 @@
           `<td class="num">${r.gen_ms == null ? "\u2013" : fmt(r.gen_ms / 1000, 1) + " s"}</td></tr>`;
       }).join("");
     }
+    if (rejView) { renderRejects(); return; }        // INTK-0001: rejects face shares this table
     const all = $("req-all");
     if (all) { all.hidden = false; all.textContent = "只看最近"; }
     const more = $("req-more");
@@ -781,6 +784,76 @@
     $("req-wrap").classList.add("all");
     $("req-totals").textContent = ledgerDay
       ? `网关台账 ${ledgerDay}（第 ${ledgerPages} 页 · 已载 ${fmt(ledgerRows.length)} / 共 ${fmt(ledgerTotal)} 条）` : "";
+    const rejBtn = $("req-rej");                     // INTK-0001: counting face (top of the ledger view)
+    if (rejBtn) { rejBtn.hidden = false; rejBtn.textContent = `今日鉴权拒绝 ${ledgerRejCount == null ? "\u2013" : fmt(ledgerRejCount)} 条`; }
+  }
+  // INTK-0001: the auth-reject viewing face — same table shell, rows from the
+  // read-only /ledger-rejects endpoint; method (GET/POST) rides in the time
+  // cell next to route so the two reject faces stay distinguishable.
+  function renderRejects() {
+    const body = $("req-body");
+    if (ledgerErr) {
+      body.innerHTML = `<tr><td colspan="9" class="muted">拒绝记录读数失败：${esc(ledgerErr)}</td></tr>`;
+    } else if (!rejRows.length) {
+      body.innerHTML = '<tr><td colspan="9" class="muted">当日无鉴权拒绝记录</td></tr>';
+    } else {
+      body.innerHTML = rejRows.map((r) => {
+        const t = String(r.ts || "").slice(11);
+        const who = esc(r.key || r.fp || "\u2013");
+        const route = r.route ? ` <span class="muted" title="${esc(r.route)}">${esc(r.route.replace(/^\/v1\//, ""))}</span>` : "";
+        const method = r.method ? ` <span class="muted">${esc(r.method)}</span>` : "";
+        return `<tr><td>${esc(t)} <span class="muted">${who}</span>${route}${method}</td>` +
+          `<td><span class="st-badge st-badge--error">拒</span></td>` +
+          `<td class="num">\u2013</td><td class="num">\u2013</td><td class="num">\u2013</td>` +
+          `<td class="num">\u2013</td><td class="num">\u2013</td><td class="num">\u2013</td><td class="num">\u2013</td></tr>`;
+      }).join("");
+    }
+    const all = $("req-all");
+    if (all) { all.hidden = false; all.textContent = "只看最近"; }
+    const more = $("req-more");
+    if (more) {
+      more.hidden = rejNext == null;
+      more.textContent = `拒绝记录（第 ${rejPages + 1} 页 · 共 ${fmt(rejTotal)} 条）`;
+    }
+    const rejBtn = $("req-rej");
+    if (rejBtn) { rejBtn.hidden = false; rejBtn.textContent = "返回台账"; }
+    $("req-wrap").classList.add("all");
+    $("req-totals").textContent = `鉴权拒绝台账 ${rejDay || ledgerDay}（第 ${rejPages} 页 · 已载 ${fmt(rejRows.length)} / 共 ${fmt(rejTotal)} 条）`;
+  }
+  async function fetchRejectsPage(before) {
+    if (ledgerLoading) return;
+    ledgerLoading = true;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 6000);
+    try {
+      const headers = {};
+      if (apiKey) headers.Authorization = "Bearer " + apiKey;
+      const url = "/ledger-rejects?limit=" + LEDGER_PAGE + (before == null ? "" : "&before=" + before);
+      const r = await fetch(url, { cache: "no-store", signal: controller.signal, headers });
+      if (r.status === 401 || r.status === 403) {
+        ledgerErr = "网关需要 API key 才能读拒绝记录"; metricsNeedKey = true; keyUi(true, "网关需要 API key（与引擎同一把）");
+        ledgerLoading = false; renderRequests(metCache); return;
+      }
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const d = await r.json();
+      rejDay = d.day || rejDay;
+      rejTotal = d.total || 0;
+      rejRows = rejRows.concat(d.rows || []);
+      rejNext = d.next_before == null ? null : d.next_before;
+      rejPages += 1;
+      ledgerErr = "";
+    } catch (e) {
+      ledgerErr = String(e && e.message || e);
+    } finally {
+      ledgerLoading = false;
+    }
+    renderRequestsLedger();
+  }
+  function enterRejectView() {
+    rejView = true;
+    rejRows = []; rejNext = null; rejTotal = 0; rejPages = 0; rejDay = ""; ledgerErr = "";
+    renderRequestsLedger();
+    fetchRejectsPage(null);
   }
   async function fetchLedgerPage(before) {
     if (ledgerLoading) return;
@@ -803,6 +876,7 @@
       ledgerRows = ledgerRows.concat(d.rows || []);
       ledgerNext = d.next_before == null ? null : d.next_before;
       ledgerPages += 1;
+      if (typeof d.auth_rejects === "number") ledgerRejCount = d.auth_rejects;   // INTK-0001: counting face
       ledgerErr = "";
     } catch (e) {
       ledgerErr = String(e && e.message || e);
@@ -814,23 +888,45 @@
   }
   function enterLedgerView() {
     reqShowAll = true;
+    rejView = false;                                   // INTK-0001: ledger face, not the rejects face
     ledgerRows = []; ledgerNext = null; ledgerTotal = 0; ledgerPages = 0; ledgerErr = "";
     renderRequestsLedger();
     fetchLedgerPage(null);
   }
   function exitLedgerView() {
     reqShowAll = false;
+    rejView = false;
+    const rejBtn = $("req-rej");
+    if (rejBtn) rejBtn.hidden = true;                  // INTK-0001: counter rides the ledger view only
     renderRequests(metCache);            // repaint the engine view without waiting a tick
   }
   const reqAllBtn = $("req-all");
   if (reqAllBtn) reqAllBtn.onclick = () => { reqShowAll ? exitLedgerView() : enterLedgerView(); };
   const reqMoreBtn = $("req-more");
-  if (reqMoreBtn) reqMoreBtn.onclick = () => { if (reqShowAll && ledgerNext != null) fetchLedgerPage(ledgerNext); };
+  if (reqMoreBtn) reqMoreBtn.onclick = () => {
+    if (!reqShowAll) return;
+    if (rejView) { if (rejNext != null) fetchRejectsPage(rejNext); return; }   // INTK-0001
+    if (ledgerNext != null) fetchLedgerPage(ledgerNext);
+  };
+  const reqRejBtn = $("req-rej");                       // INTK-0001: toggle ledger <-> rejects face
+  if (reqRejBtn) reqRejBtn.onclick = () => {
+    if (!reqShowAll) return;
+    if (rejView) {
+      rejView = false;
+      ledgerRows = []; ledgerNext = null; ledgerTotal = 0; ledgerPages = 0; ledgerErr = "";
+      renderRequestsLedger();
+      fetchLedgerPage(null);
+    } else enterRejectView();
+  };
   // S-3 scrolling face: hitting the bottom of the expanded table loads the next page
   const reqWrapEl = $("req-wrap");
   if (reqWrapEl && reqWrapEl.addEventListener) reqWrapEl.addEventListener("scroll", () => {
-    if (!reqShowAll || ledgerLoading || ledgerNext == null) return;
-    if (reqWrapEl.scrollTop + reqWrapEl.clientHeight >= reqWrapEl.scrollHeight - 40) fetchLedgerPage(ledgerNext);
+    if (!reqShowAll || ledgerLoading) return;
+    if (reqWrapEl.scrollTop + reqWrapEl.clientHeight >= reqWrapEl.scrollHeight - 40) {
+      // INTK-0001: bottom-scroll paging serves whichever face is on screen
+      if (rejView) { if (rejNext != null) fetchRejectsPage(rejNext); }
+      else if (ledgerNext != null) fetchLedgerPage(ledgerNext);
+    }
   });
 
   // ================= Conversation cache（/metrics） =================
