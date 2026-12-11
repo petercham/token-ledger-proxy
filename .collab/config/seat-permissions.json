@@ -1,0 +1,219 @@
+{
+ "derived_from": "表2-1",
+ "source": "架构 v2.9 表2-1 写盘权限总表（v2.9 版六席位行逐行转录）",
+ "table_notes": {
+  "路径锚定": "本表各行裸路径一律读作项目根字面（两级锚换代：项目根＝含 docs/STRUCTURE.md 之探针锚目录，write-guard/lease-issuer 同款解析）；交付面路径（delivery_paths 桶）不受『不可写』列约束，其写入经当票租约 path_globs 授权（表2-2）。",
+  "判据真源双层双址": "包级 tests/＝当期施工与验收测试实体——工程师按表2-2 三段式经租约写入（delivery_paths 内 tests/ 桶）；跨发布验收判据真源域另设、经 C1 变更；二者各有职守、互不替代。",
+  "枚举款六类": "顶层枚举以各项目 docs/STRUCTURE.md 为真源（B1-C）；`.collab/` 固定结构桶名闭集真源＝skills/sop/references/collab-fixed-structure.md（B1-D·十七桶）。"
+ },
+ "seats": [
+  {
+   "seat_id": "host",
+   "seat": "主理人",
+   "write_globs": [
+    ".collab/ledger/",
+    ".collab/signatures/",
+    ".collab/dlq/",
+    ".collab/commitments/",
+    ".collab/human/intake/",
+    ".collab/human/reviews/",
+    ".collab/tickets/{id}/仅生命周期字段",
+    ".collab/release-record/",
+    ".collab/manifest/",
+    "docs/转正代写",
+    ".archive/退役定稿落位",
+    ".collab/config/",
+    ".collab/inbox/engineer/",
+    ".collab/archive/",
+    ".collab/decisions/",
+    ".collab/adr/",
+    "docs/adr/"
+   ],
+   "writable": "账本、登记、状态迁移、配置、派发存档、呈报",
+   "explicitly_not_writable": [
+    "一切业务产出"
+   ],
+   "deny_globs": [
+    "agents/**",
+    "skills/**",
+    "config/**",
+    "hooks/**",
+    "tests/**",
+    "avatars/**",
+    "docs/*（除转正代写通道与docs/adr/）",
+    "sources/**"
+   ],
+   "deny_globs_note": "交付面路径换代补丁：旧交付树字面（交付搬家后永空转）换代＝delivery_paths 六目录行（真源＝本项目 docs/STRUCTURE.md delivery_paths，与 engineer 行同源对账，不复写名录）。",
+   "carrier": "全经脚本，LLM 仅誊录与路由"
+  },
+  {
+   "seat_id": "product",
+   "seat": "产品",
+   "write_globs": [
+    ".collab/drafts/",
+    ".collab/product/"
+   ],
+   "writable": "PRD、解析件（只引 intake 禁复制改写）、范围意见",
+   "explicitly_not_writable": [
+    "docs/",
+    ".archive/",
+    "代码域",
+    "他人 drafts",
+    ".collab/未授权子域"
+   ],
+   "deny_globs": [
+    "docs/**",
+    ".archive/**",
+    "agents/**",
+    "skills/**",
+    "config/**",
+    "hooks/**",
+    "tests/**",
+    "avatars/**",
+    ".collab/adr/**",
+    ".collab/audits/**",
+    "sources/**"
+   ],
+   "deny_globs_note": "交付面路径换代补丁：旧交付树字面换代＝delivery_paths 六目录行（真源＝本项目 docs/STRUCTURE.md·与 engineer 行同源对账）。",
+   "carrier": "租约段＋B5"
+  },
+  {
+   "seat_id": "architect",
+   "seat": "架构",
+   "write_globs": [
+    ".collab/drafts/",
+    ".collab/architect/",
+    ".collab/tickets/票面文档（起草与按修票权修订）",
+    "开发票四字段",
+    "tests/共写（增删改走 C1）",
+    "租约段签注与灰度判据（票内）",
+    "docs/STRUCTURE.md",
+    "docs/ARCHITECTURE.md",
+    "docs/REPO-GOVERNANCE.md"
+   ],
+   "writable": "设计、ADR、开发票、边界约束",
+   "explicitly_not_writable": [
+    "docs/",
+    ".archive/",
+    "代码域",
+    ".collab/未授权子域",
+    "audits/"
+   ],
+   "deny_globs": [
+    "docs/PRODUCT.md",
+    ".archive/**",
+    "agents/**",
+    "skills/**",
+    "config/**",
+    "hooks/**",
+    "avatars/**",
+    ".collab/audits/**",
+    "sources/**"
+   ],
+   "deny_globs_note": "docs deny 开口＝PM 注记③显式枚举三件套（裁定三§二点九根名录闭集）；闭集扩员＝deny 枚举同批随动（注册/配置面同批清零纪律）；三件套外 docs 子面（含 docs/adr/）不入 deny，其防护＝签发面写域子集校验＋写侧『路径∉当席租约』双兜底——起草探针 Q-b/Q-c/R-i 实证无 fail-open 窗口（QA N-1 处置，A1-J4 在位断言）。交付面路径换代补丁：旧交付树字面换代＝delivery_paths 六目录行（真源＝本项目 docs/STRUCTURE.md·与 engineer 行同源对账）。SWB-B16-e K6 勘正段（沿 engineer 行 deny 向精化款枚举让出＋本注记对表先例形制）＝本席 tests／共写枚举让出：write_globs 在册「tests／共写（增删改走 C1）」行与 deny_globs「tests／**」行同面并存＝过渡态(III)『租约在册仍 deny』冲突面（BG-16 rev-1 勘正③ X3／X4 实测在册），本席 deny 枚内 tests／** 字面让出并以本注记对表＝写侧判定层（decide 判序 deny 先判存续不变）『租约在册 path_globs 命中→allow』机械面兑现；让出后非租约在册写入的防护＝写侧『路径∉当席租约』deny 双兜底存续＝不扩面；残留归口具名＝本席 write_globs 承载行为 CJK 描述行＝真签发路（lease-issuer 子集校验三判据）不可达态归 write_globs 机械枚化专项票（K6 呈签知会①在册）＝本勘正只消解写侧判定层、不消解签发面残留。",
+   "carrier": "租约段＋B5"
+  },
+  {
+   "seat_id": "qa",
+   "seat": "QA",
+   "write_globs": [
+    ".collab/audits/",
+    ".collab/tickets/缺陷票（修票权）",
+    "tests/共写",
+    ".collab/drafts/"
+   ],
+   "writable": "审计结论、集成验收结论、缺陷票与定级",
+   "explicitly_not_writable": [
+    "代码域",
+    "docs/",
+    ".archive/",
+    ".collab/未授权子域",
+    "prd/design drafts"
+   ],
+   "deny_globs": [
+    "agents/**",
+    "skills/**",
+    "config/**",
+    "hooks/**",
+    "avatars/**",
+    "docs/**",
+    ".archive/**",
+    ".collab/adr/**",
+    "sources/**"
+   ],
+   "deny_globs_note": "交付面路径换代补丁：旧交付树字面换代＝delivery_paths 六目录行（真源＝本项目 docs/STRUCTURE.md·与 engineer 行同源对账）。SWB-B16-e K6 勘正段（沿 engineer 行 deny 向精化款枚举让出＋本注记对表先例形制）＝本席 tests／共写枚举让出：write_globs 在册「tests／共写」行与 deny_globs「tests／**」行同面并存＝过渡态(III)『租约在册仍 deny』冲突面（BG-16 rev-1 勘正③ X3／X4 实测在册），本席 deny 枚内 tests／** 字面让出并以本注记对表＝写侧判定层（decide 判序 deny 先判存续不变）『租约在册 path_globs 命中→allow』机械面兑现；让出后非租约在册写入的防护＝写侧『路径∉当席租约』deny 双兜底存续＝不扩面；残留归口具名＝本席 write_globs 承载行为 CJK 描述行＝真签发路（lease-issuer 子集校验三判据）不可达态归 write_globs 机械枚化专项票（K6 呈签知会①在册）＝本勘正只消解写侧判定层、不消解签发面残留。",
+   "carrier": "租约段＋B5"
+  },
+  {
+   "seat_id": "engineer",
+   "seat": "工程师",
+   "write_globs": [
+    ".collab/inbox/engineer/",
+    ".collab/returns/engineer/",
+    ".collab/drafts/",
+    "agents/**",
+    "skills/**",
+    "config/**",
+    "hooks/**",
+    "tests/**",
+    "avatars/**",
+    "gateway/",
+    "monitor/",
+    "reporting/",
+    "data-defs/",
+    "CHANGELOG.md",
+    "MANIFEST.md",
+    ".collab/evidence/"
+   ],
+   "write_globs_note": "项目根∪交付（编译、部署）路径可写面＝参数化承载：每项目 docs 约定 md（见 project_domain_md 键）声明，门禁/租约机件读 md 取项目根与交付路径后以具体前缀行注入当票租约——D1 名录尾账闭合批：六枚举行＝本项目 docs/STRUCTURE.md delivery_paths 同源填充（机检对账＝逐行相等断言，不复写名录）；描述行（v1 前值）与『限定当票租约路径集』入本注记（行为零变化款：两者在两层校验恒不命中）。 | 项目级同源填充（host 代注 2026-12-10 INTK-0001）：delivery_paths 行沿 docs/STRUCTURE.md §二逐行注入（docs/ 让位 engineer 行 explicitly_not_writable）＋CHANGELOG/MANIFEST 仓根白名单件＋.collab/evidence/ 取证面沿成例。",
+   "project_domain_md": "docs/STRUCTURE.md",
+   "writable": "代码、回流件、预发部署票起草",
+   "explicitly_not_writable": [
+    "docs/",
+    ".archive/",
+    ".collab/其余",
+    "仓根 tests/（跨发布验收判据真源·架构/QA 共写域）",
+    "他票票体"
+   ],
+   "deny_globs": [
+    "docs/**",
+    ".collab/board/**",
+    ".collab/decisions/**",
+    ".collab/design/**",
+    ".collab/dispatch/**",
+    ".collab/evidence/**",
+    ".collab/process/**",
+    ".collab/audits/**",
+    ".collab/receipts/**（B-i 迁件目标单点除外·通道口径见 deny_globs_note SWB-SCRATCHCFG 段）",
+    ".collab/research/**",
+    ".collab/refs/**",
+    ".collab/ledger/**",
+    ".collab/signatures/**",
+    ".collab/dlq/**",
+    ".collab/commitments/**",
+    ".collab/human/**",
+    ".collab/release-record/**",
+    ".collab/manifest/**",
+    ".collab/config/**",
+    ".collab/archive/**",
+    ".collab/tickets/**",
+    "sources/**"
+   ],
+   "deny_globs_note": "deny 向精化款（先决真源＝skills/sop/references/collab-fixed-structure.md 十七桶闭集·grep 引用不复写名录）：`.collab/**` 基线 deny 换代＝显式枚举减授权——本席写域授权子域（`.collab/returns/engineer/`、`.collab/inbox/engineer/`、`.collab/drafts/`）对应父桶（returns/inbox/drafts）从 deny 枚举让出并以本注记对表，过渡态(III)『租约在册仍 deny』冲突面自此消除（销态读数＝`.collab/returns/engineer/` 下样例签发 exit 0＋写侧 allow，入回执）；让出父桶的非授权子域防护＝签发面写域子集校验＋写侧『路径∉当席租约』双兜底（纵深减层已在册）；其余非授权桶——含十七桶闭集内 board/decisions/design/dispatch/evidence/process/audits/receipts/research/refs＋host 租约面桶（ledger/signatures/dlq/commitments/human/release-record/manifest/config/archive/tickets）——维持 deny 不让；design 桶＝史实锚入库面，host 无写权外溢＝deny 维持格。`.archive/`、仓根 `tests/` 出 deny 列系裁定一唯二排除落实（2026-11-03 裁定落实批）；其防护由租约签发面承载——不在 engineer write_globs 域即不可签发，写侧『路径∉当席租约』deny 兜底（起草探针 P-c 实测）；仓根 `tests/` 真源域双层双址条款随票包再锚重释（两级锚换代后 tests/** 入本席 delivery_paths 写域）。SWB-SCRATCHCFG 随动段＝已裁(e) B-i 通道口径成文：B-i 型存量迁件经 git rename 通道执行（write-guard 消费面＝Write/Edit PreToolUse 写钩子，rename 不在其消费链＝迁件动作不被拦）；迁后件之后续写入保护维持桶级 deny 不变（案卷 append-only 语义承接）；租约签发兑现＝状态机面——leases.jsonl 只经 lease-issuer 生产（架构签注＋写域子集校验），禁手写补录。",
+   "carrier": "租约＋B5 deny"
+  },
+  {
+   "seat_id": "human",
+   "seat": "人类",
+   "write_globs": [
+    ".collab/human/deliberations/",
+    "签名经主理人落 .collab/human/reviews/"
+   ],
+   "writable": "裁量记录、密码学签名",
+   "explicitly_not_writable": [],
+   "deny_globs": [],
+   "carrier": "平台外签名工具"
+  }
+ ],
+ "same_origin_declaration": "本文件与 T03 dispatch-spec、T05 ticket-authors 及 config/ticket-types.json 同一票类清单派生（§3 席位-票-租约同源配置）；同源校验断言在 T03 验收。"
+}
