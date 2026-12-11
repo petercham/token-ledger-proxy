@@ -34,7 +34,7 @@
 | `selftest_proxy.py` | 回归自测（假上游 + 临时端口），用例数见 2.4 节 | 本机自测副本 + 补丁 |
 | `selftest_watchdog.py` | 临时端口回归用例，用例数按当次实际输出报出 | 本机自测副本，未改 |
 | `selftest_monitor.py` | 监控页回归用例（18 列解析 / UUID 身份 / PCIe 链路与零告警纪律 / lead 单线 PCIe 卡 / disks-net innerHTML / mx-sw 10×3 / disk rev6 与 net rev6b 卡形态 / CPU 图例与配色 / 小字基线骨架 / node 冒烟 / 路由与融合页静态资产断言），用例数按当次实际输出报出 | 本包新写（2026-11-16，三稿扩充 + 四稿扩充 + 五稿对齐 + 六稿卡重构/图例/骨架对齐，见 2.9 / 2.10 / 2.11 节） |
-| `selftest_daily_report.py` | 日报闸统计节回归用例（fixture 驱动：A/B/C1/C2 四态 + 跨日标注 + 回填口径 + 幂等 + `--day` force + 隐私 scan + 节位 + 既有四节序不变），用例数按当次实际输出报出 | 本包新写（2026-11-19 rev13，见 2.24 节） |
+| `monitor.js` renderRejects 来源 IP 展示锁（INTK-0008 直修·2026-12-11）| 静态锁一枚＝js 全文针含拒绝行 ip muted 渲染串＋行结构针（colspan=9 恒五∧`const ip = r.ip` 计数 1∧四处 IDS 闭集零触）；渲染级取证＝QA node DOM smoke 实渲染读数在册（判词 QA-ACCEPT-20261211-REJIP） | 本包追加（直修随锁·纯断言） || `selftest_daily_report.py` | 日报闸统计节回归用例（fixture 驱动：A/B/C1/C2 四态 + 跨日标注 + 回填口径 + 幂等 + `--day` force + 隐私 scan + 节位 + 既有四节序不变），用例数按当次实际输出报出 | 本包新写（2026-11-19 rev13，见 2.24 节） |
 | `start.bat` | Windows 启动（GBK + CRLF） | 本包新写 |
 | `start.sh` | Linux / macOS 启动（LF） | 本包新写 |
 | `service-examples/*` | 登录自启 / systemd / launchd 示例 | 本包新写 |
