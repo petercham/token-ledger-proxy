@@ -147,3 +147,12 @@ DEC-HOST-20261207-TICKET-ONEREADER（用户裁定 2026-12-07 03:2x）＝⟦WorkB
 
 〔主理人蒸馏〕执行链＝直修双轨档（架构席判定三条件 PASS·直修单 DF-INTK-20261210-LEDGERSPLIT）→ 租约 INTK-0001（hash fcd30ef9）→ 施工两笔 b39241e/aebc849（rev17s）→ QA 独立验收 PASS（红0黄6·QA-ACCEPT-20261211-LEDGERSPLIT）→ 收口登记笔 1d1f1e6。
 遗留随案（不入本单判红）：monitor gate_at×2＋GS-2/4/5 既存红灯＝断言侧过时（代码侧真源·架构席 §六 归属定性）；GS 三枚另挂 GWABSORB H-3 旧案＝归主理排程另案。
+
+## DEC-HOST-20261211-KEY-SYMMETRY（用户裁定 2026-12-11 11:2x，逐字）
+「现在的目的是 LLM 反代网关和 ComfyUI 分段网关，两款终端侧的网关都把 key 模块做成可复用的模块（不提取出来），来确保契约面、结构都一致，做到"绝对对称"。这样 NAS 侧算力池网关接入和3端架构的后期维护更简单」
+- 裁定语义：①两终端网关各自仓内建可复用 key 模块（不跨仓共享文件、不互写——沿 EXT-2026-12-11 rev-2「契约级对齐非代码共享」口径）；②契约面＋结构＝绝对对称（同名模块、同函数族、同册形制、同 fail-closed 语义、同归因形制）；③目的面＝NAS 算力池网关作第三消费者接入＋三端后期维护简化。
+- 对拍现势（主理只读现读 11:2x）：门面 gateway/keyauth.py 158 行（fp8→label 册＋"_usage" 载体行＋guard 元组装载器＋fp_of/fp_tool_leg；策略面 middleware/拒行留门面本体）；本面 key 族内嵌 gateway/collector_proxy.py（key_identity :684／_load_keybook :741／_key_ring :774／_auth_ok :830／_auth_ok_decide :843／--fp :1934；裸 key JSON 册）。已知不对称三枚＝册形制（fp 册 vs 裸 key 册）／encode 防线（本面 surrogateescape vs 门面裸 encode）／判定总 catch（本面有 vs 门面未见）。
+- 统一锚＝NAS 快照 payload 形制（fp8→label 平铺＋"_usage"）恰与门面册同形；本面迁移方向（裸 key 册→fp 册＝闸语义改 sha256(raw key)∈册内 fp 集，裸 key 不落盘＝安全面向上）；迁移与兼容策略归架构票裁。
+- 本面既有纵深不得丢（对称时随迁）＝OPS-1208 P0 两律：surrogateescape 字节面比对＋鉴权路径总 catch fail-closed（rev17p 血案教训在册）。
+- 通道＝维护票（走施工票载体）；门面面对称差额（两枚律细节）＝本面出知会交接件经用户转递，本面零写门面仓。
+- 关联件＝EXT-2026-12-11-keydist-proxy-receiver-v1（rev-2 口径）／对面仓 TK-KEYDIST-20261211-design（契约真源）／OPS-1208-GWKEYAUTH＋P0 追补。
