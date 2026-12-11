@@ -1,0 +1,217 @@
+# -*- coding: utf-8 -*-
+r"""keyauth.py — 本仓 key 族独立模块（OPS-1211-KEYSYM · DEC-HOST-20261211-KEY-SYMMETRY）.
+
+搬家真源＝gateway/collector_proxy.py（ANCHOR 0561495／blob 1de1db2e7160986805b92dd8177f0ac43c71da8a／
+2011 行）key 族段（现读 :670-716／:737-808／:830-856）＋main 段 --fp 腿（:1933-1934）
+＝搬家行为零变制：函数体逐字节等值，差异白名单＝具名闭集＝改名七对
+（_raw_key→raw_key／_load_keybook→load_keybook／_key_ring→key_ring／_auth_ok→auth_ok／
+_auth_ok_decide→auth_ok_decide／_KEY_RING_CACHE→KEYS_CACHE／_KEY_RING_STATE→KEYS_STATE；
+key_identity／key_tag 同名＝表内同名对）＋体内调用随动；三律文本 verbatim 随迁＝
+fp 律 sha256(raw 字节)[:8]（含 surrogateescape 字节面 encode）、鉴权路径总 catch
+fail-closed（auth_ok 包装＋key_identity 降级腿）、default-deny 语义——任何「门面没有
+所以本面可以不搬」的推理＝违例（票 ③ 硬约束：对称方向＝向上对齐，非向下拉平）。
+
+册形制迁移（票 ② 枝甲＝一步切 fp 册，统一方向由裁定件裁死）：
+load_keybook 读 fp8→label 平铺册 {"<fp8>": "<label>", ..., "_usage": "..."}＝裸 key
+不落盘（锚＝NAS 快照 payload 形制，恰与门面册同形）；键环＝{fp: label}；
+auth_ok_decide 改「一次 sha256(raw 字节)[:8] ＋ 查集」判同＝恒时逐枚比对退场
+（④-3 反锁要求该符号在两件终态计数成对归零＝本 docstring 只以「恒时逐枚比对」指代）。
+时序语义变更登记（票 ② 写死口径）：判定耗时不再与环内键数线性相关（现态＝O(n) 恒时
+逐枚比对）；进入查集的输入是先经定长 sha256 摘要的字节面＝比对目标不再携带可变长
+key 明文面，无「比对提前退出泄漏公共前缀」通道；登录尝试本身被 401 拒行面全量审计；
+本面环规模 <10（OPS-1208-GWKEYAUTH ④③ 现册）＝时序面不劣于现态。
+
+策略面不入本件（对位闭集＝门面 keyauth 件头口径）：401 报文字节常量、免 key 白名单、
+探活 IP 助手、拒行读面助手与台账分页、do_GET/do_POST 两处闸口接线——具名点名闭集
+见 OPS-1211-KEYSYM 票 ①，全部留 collector_proxy.py 本体。
+（本 docstring 刻意不复写策略面符号名＝④-3 不在场反锁的 grep 面对象。）
+零变哨＝tests/selftest_proxy.py rec "keyauth module: law-verbatim + policy-face-absent"
+（票 ④-3）；行为锁＝同套 rec "keyauth four-state auth probe"（票 ④-4）。
+机况面差异（票 ① 具名登记，不入零变白名单违例）：本面册路径来自 config
+`auth_key_files`（key_ring(cfg) 参数化），与门面 keys_path() 自定位不同形制。
+"""
+import hashlib
+import json
+import os
+import sys
+
+
+def raw_key(headers):
+    """ONE raw-key extraction point, shared by the ledger fingerprint and the
+    auth gate (OPS-1208-GWKEYAUTH A-2: two extraction paths = two identities
+    waiting to diverge). Authorization or x-api-key, `bearer ` prefix stripped
+    case-insensitively (RFC 7235 auth-scheme)."""
+    raw = headers.get("Authorization") or headers.get("x-api-key") or ""
+    raw = raw.strip()
+    # RFC 7235 auth-scheme is case-insensitive: "bearer"/"BEARER" must not
+    # turn one person's key into a second, unlabelled identity.
+    if raw[:7].lower() == "bearer ":
+        raw = raw[7:].strip()
+    return raw
+
+
+def key_identity(headers, cfg):
+    """Return (tag, fp): fp is the 8-hex SHA-256 prefix of the raw API key
+    (or "none"); tag is the human label from key_labels, else fp itself.
+    The ledger stores BOTH so a future label/fingerprint collision stays
+    auditable and historical rows can still be split.
+
+    P0 (rev17p): also exception-safe — this runs on the 401 reject path, so a
+    raise here would drop the connection before the 401 body goes out (the same
+    failure class as the compare_digest TypeError). Degrade to ("none","none").
+    """
+    try:
+        raw = raw_key(headers)
+        if not raw:
+            return ("none", "none")
+        fp = hashlib.sha256(raw.encode("utf-8", "surrogateescape")).hexdigest()[:8]
+        # Label priority (DEC-HOST-20261208-KEYS-AS-DATA): the key book's own
+        # label travels with the key — a member's name is part of the credential
+        # record, not a side table. The config `key_labels` fingerprint map stays
+        # as a compatibility overlay; no label anywhere -> the fp itself.
+        tag = None
+        ring = key_ring(cfg)
+        if ring:
+            tag = ring.get(fp)
+        if not tag:
+            tag = (cfg.get("key_labels") or {}).get(fp, fp)
+        return (tag, fp)
+    except Exception:               # deliberate total catch (P0: reject path must not drop the socket)
+        return ("none", "none")
+
+
+def key_tag(headers, cfg):
+    """Backward-compatible wrapper: just the display tag."""
+    return key_identity(headers, cfg)[0]
+
+
+KEYS_CACHE = None       # (files_tuple, mtimes_tuple, {fp: label}|None) — per-request mtime-guarded, no threads (precedent: _gate_params)
+KEYS_STATE = None       # last stdout-reported ring state (status-change lines only, no key material)
+
+
+def load_keybook(path):
+    """One structured key book in the fingerprint form (OPS-1211-KEYSYM ② 枝甲,
+    direction裁自 DEC-HOST-20261211-KEY-SYMMETRY; carrier precedent = the facade
+    keys_shape_ok semantics): JSON of the shape
+    {"<fp8>": "<label>", ..., "_usage": "usage note"} — a flat mapping of the
+    8-hex lowercase-sha256 fingerprint of each key to its label. Raw keys never
+    land on disk; the book itself carries no credential, only its fingerprint.
+    Shape face: top level must be a mapping; a book that is unreadable or not a
+    mapping returns None = contributes nothing (per-book fail-closed, KEYS-AS-DATA).
+    Row face (the KEYS-AS-DATA dirty-row discipline stays): an entry whose key is
+    not an 8-char lowercase-hex fingerprint, or whose label is not a non-empty
+    string, is a data error — skipped, never raised. A raw-key-shaped row is by
+    construction never a fingerprint, so it can never enter the gate face.
+    The "_usage" carrier row is a note line and never enters the gate face
+    (underscore-prefixed carrier precedent, same as the facade ledger)."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            doc = json.load(f)
+    except (OSError, ValueError):
+        return None
+    if not isinstance(doc, dict):
+        return None
+    face = {}
+    for fp, label in doc.items():
+        if fp == "_usage":
+            continue                      # carrier note: never enters the gate face
+        if (not isinstance(fp, str) or len(fp) != 8
+                or any(c not in "0123456789abcdef" for c in fp)):
+            continue                      # dirty row (raw-key shape / malformed fp): skipped, never raised
+        if not isinstance(label, str) or not label.strip():
+            continue                      # a fingerprint without a non-empty label is not a credential record
+        face[fp] = label.strip()
+    return face
+
+
+def key_ring(cfg):
+    """Union of the configured key books, hot-read on mtime change (no restart).
+    Each entry of auth_key_files is a fingerprint key book (see load_keybook).
+    No readable book -> None; books present but holding no usable fingerprint
+    stay empty — auth_ok treats both as reject (A-3 fail-closed: a key-side
+    failure must never degrade back into open access). Returns {fp: label} or None."""
+    global KEYS_CACHE, KEYS_STATE
+    files = tuple(cfg.get("auth_key_files") or ())
+    mtimes = []
+    for p in files:
+        try:
+            mtimes.append((os.path.getmtime(p), os.path.getsize(p)))
+        except OSError:
+            mtimes.append(None)
+    mt = tuple(mtimes)
+    if KEYS_CACHE is not None and KEYS_CACHE[0] == files and KEYS_CACHE[1] == mt:
+        ring = KEYS_CACHE[2]
+    else:
+        ring, alive = {}, False
+        for p in files:
+            book = load_keybook(p)
+            if book is None:
+                continue                  # unreadable / not a key book: contributes nothing
+            alive = True
+            ring.update(book)             # a later book wins on the same fingerprint (labels are free text)
+        ring = ring if alive else None
+        KEYS_CACHE = (files, mt, ring)
+    state = "none" if ring is None else ("empty" if not ring else "ok")
+    if state != KEYS_STATE:       # ops visibility: transitions only, no key material
+        if state == "none":
+            print("[gateway] auth: no key file readable -> all non-whitelist paths rejected", flush=True)
+        elif state == "empty":
+            print("[gateway] auth: key files present but hold no key -> rejecting", flush=True)
+        KEYS_STATE = state
+    return ring
+
+
+def auth_ok(headers, cfg):
+    """P0 (rev17p): fail-closed wrapper. An exception anywhere in the auth
+    decision must NEVER escape to the connection layer — an unhandled raise in
+    do_POST/do_GET drops the socket with no HTTP response, which reads as "the
+    gateway is dead" to the client (RemoteDisconnected), strictly worse than a
+    clean 401. Any error => reject."""
+    try:
+        return auth_ok_decide(headers, cfg)
+    except Exception as exc:        # deliberate total catch (P0 contract: fail-closed)
+        print("[gateway] auth: decision error (%s) -> rejecting (fail-closed)" % type(exc).__name__, flush=True)
+        return False
+
+
+def auth_ok_decide(headers, cfg):
+    ring = key_ring(cfg)
+    if not ring:
+        return False                    # fail-closed (A-3)
+    raw = raw_key(headers)
+    if not raw:
+        return False
+    # fp 律 (verbatim, rev17p byte face): the credential is hashed through
+    # utf-8/surrogateescape BEFORE anything is consulted — non-ASCII header
+    # values must never raise their way into the connection layer, and the
+    # digest stays lossless for lone surrogates. Decision face (OPS-1211-KEYSYM
+    # ② 枝甲, registered semantic change): one sha256 + set membership replaces
+    # the old O(n) constant-time compare_digest loop. The compared input is a
+    # FIXED-LENGTH digest = no variable-length key plaintext on the comparison
+    # face and no early-exit common-prefix channel; the timing no longer grows
+    # with the ring size; every rejection is fully audited on the 401 row face.
+    fp = hashlib.sha256(raw.encode("utf-8", "surrogateescape")).hexdigest()[:8]
+    return fp in ring
+
+
+def fp_of(raw_key_str):
+    """8-hex 指纹律单源面值位（sha256(raw 字节) hexdigest[:8] 小写十六进制）＝
+    与门面 keyauth.fp_of 同款族名（票 ①：main 段 --fp 腿搬家＝fp_of＋fp_tool_leg）。
+    工具腿 encode 面沿两侧同款现状＝裸 encode（票 ③：argv 面非 ASCII 触发
+    UnicodeEncodeError＝工具腿非闸面，崩溃可见非静默＝不列为本票必修）；
+    闸面律（surrogateescape 字节面）见 key_identity／auth_ok_decide。"""
+    return hashlib.sha256(raw_key_str.encode()).hexdigest()[:8]
+
+
+def fp_tool_leg(argv):
+    """--fp 工具腿（collector_proxy main 段 :1933-1934 语义搬家＝票 ①）：打印
+    key 的 8-hex 指纹以填 fp 册；raw key 只在进程参数面停留＝零日志零册写
+    （the facade fp_tool_leg precedent, 同名函数族）。未命中 --fp＝零动作。"""
+    if "--fp" in argv:
+        print(fp_of(argv[argv.index("--fp") + 1]))
+
+
+if __name__ == "__main__":
+    # 直接运行入口＝票 ② 迁移工序 ①（python gateway/keyauth.py --fp <裸key>）；
+    # 本模块无其它副作用＝import 面零打印零落盘。
+    fp_tool_leg(sys.argv)

@@ -53,8 +53,6 @@ upstream and never create ledger rows.
 """
 import collections
 import gzip
-import hashlib
-import hmac
 import json
 import os
 import re
@@ -84,10 +82,26 @@ from paths import expand_path        # rev11a A-2: strata_config path flattening
                                      # paths.py is already a hard runtime
                                      # dependency (load_config below).
 
+# OPS-1211-KEYSYM (DEC-HOST-20261211-KEY-SYMMETRY): the key family lives in
+# gateway/keyauth.py -- in-repo, same-named module as the facade repo's =
+# structure symmetric (no cross-repo file sharing). import 随动腿＝别名绑定段
+# (facade alias-binding precedent, facade_gateway.py :2292-2303 form)＝调用点零改名。
+# The policy face (401 byte body / whitelist closed sets / probe-IP helper /
+# reject read-side helpers / both gate wirings) stays in THIS file = ticket ①.
+import keyauth as _keyauth
+
+_raw_key = _keyauth.raw_key                       # 别名绑定零改名（改名七对随动）
+key_identity = _keyauth.key_identity
+key_tag = _keyauth.key_tag
+_load_keybook = _keyauth.load_keybook
+_key_ring = _keyauth.key_ring
+_auth_ok = _keyauth.auth_ok
+_auth_ok_decide = _keyauth.auth_ok_decide
+
 CANON_INT = ("prompt", "cached", "new_prompt", "gen")
 BODY_ACCUM_CAP = 32 * 1024 * 1024        # stop keeping the private copy past 32 MiB; relay is unaffected
 GATE_DEFAULTS = (0, 10.0, 600.0)         # (max_inflight, queue_beat_s, gate_wait_s); 0 = gate off
-GATEWAY_VERSION = "rev17s"            # self-reported in /capabilities; bump with each functional change
+GATEWAY_VERSION = "rev17t"            # self-reported in /capabilities; bump with each functional change
 # rev11a X-2: FOLLOW_DEFAULTS deleted — the follow default (False) is carried by
 # `c.get("gate_follow") is True` in _gate_params; the poll-seconds key's consumer
 # (the polling thread) is torn out by X-1, so the constant would be dead code.
@@ -667,55 +681,6 @@ def _gateway_status_payload(handler):
     }
 
 
-def _raw_key(headers):
-    """ONE raw-key extraction point, shared by the ledger fingerprint and the
-    auth gate (OPS-1208-GWKEYAUTH A-2: two extraction paths = two identities
-    waiting to diverge). Authorization or x-api-key, `bearer ` prefix stripped
-    case-insensitively (RFC 7235 auth-scheme)."""
-    raw = headers.get("Authorization") or headers.get("x-api-key") or ""
-    raw = raw.strip()
-    # RFC 7235 auth-scheme is case-insensitive: "bearer"/"BEARER" must not
-    # turn one person's key into a second, unlabelled identity.
-    if raw[:7].lower() == "bearer ":
-        raw = raw[7:].strip()
-    return raw
-
-
-def key_identity(headers, cfg):
-    """Return (tag, fp): fp is the 8-hex SHA-256 prefix of the raw API key
-    (or "none"); tag is the human label from key_labels, else fp itself.
-    The ledger stores BOTH so a future label/fingerprint collision stays
-    auditable and historical rows can still be split.
-
-    P0 (rev17p): also exception-safe — this runs on the 401 reject path, so a
-    raise here would drop the connection before the 401 body goes out (the same
-    failure class as the compare_digest TypeError). Degrade to ("none","none").
-    """
-    try:
-        raw = _raw_key(headers)
-        if not raw:
-            return ("none", "none")
-        fp = hashlib.sha256(raw.encode("utf-8", "surrogateescape")).hexdigest()[:8]
-        # Label priority (DEC-HOST-20261208-KEYS-AS-DATA): the key book's own
-        # label travels with the key — a member's name is part of the credential
-        # record, not a side table. The config `key_labels` fingerprint map stays
-        # as a compatibility overlay; no label anywhere -> the fp itself.
-        tag = None
-        ring = _key_ring(cfg)
-        if ring:
-            tag = ring["labels"].get(fp)
-        if not tag:
-            tag = (cfg.get("key_labels") or {}).get(fp, fp)
-        return (tag, fp)
-    except Exception:               # deliberate total catch (P0: reject path must not drop the socket)
-        return ("none", "none")
-
-
-def key_tag(headers, cfg):
-    """Backward-compatible wrapper: just the display tag."""
-    return key_identity(headers, cfg)[0]
-
-
 # ---- OPS-1208-GWKEYAUTH (INTK-0081): gateway-side key gate, default-deny.
 # Engine key patch retired -> the gateway (listen 0.0.0.0) was the only place
 # left able to authenticate; H-1 ruling = whitelist closed set passes, every
@@ -734,81 +699,6 @@ _AUTH_ALLOW = ("/capabilities", "/v1/capabilities", "/gateway/status",
 # Never broadens beyond metadata reads — chat endpoints still demand a key.
 _PROBE_ALLOW_ROUTES = ("/v1/status", "/get_model_info", "/metrics", "/slots")
 
-_KEY_RING_CACHE = None      # (files_tuple, mtimes_tuple, keys|None) — per-request mtime-guarded, no threads (precedent: _gate_params)
-_KEY_RING_STATE = None      # last stdout-reported ring state (status-change lines only, no key material)
-
-
-def _load_keybook(path):
-    """One structured key book (DEC-HOST-20261208-KEYS-AS-DATA): JSON of the shape
-    {"keys": [{"key": "sk-...", "label": "人名"}, ...]}. The line-oriented text
-    format is retired on purpose — no dual-format branch: a txt file cannot carry
-    "key + person" as data (no schema; header/comment/value live in one undifferentiated
-    line space, so dirty rows are unavoidable). Returns (keys, labels) or None when the
-    file is unreadable or not in this shape — a book we cannot trust contributes
-    nothing (fail-closed). A key must be a non-empty ASCII str (a key is an opaque
-    ASCII token); label is optional free text in any language and never affects auth."""
-    try:
-        with open(path, encoding="utf-8") as f:
-            doc = json.load(f)
-    except (OSError, ValueError):
-        return None
-    if not isinstance(doc, dict) or not isinstance(doc.get("keys"), list):
-        return None
-    keys, labels = set(), {}
-    for ent in doc["keys"]:
-        if not isinstance(ent, dict):
-            continue                      # dirty row: skipped, never raised
-        k = ent.get("key")
-        if not isinstance(k, str):
-            continue
-        k = k.strip()
-        if not k or not k.isascii():
-            continue                      # empty / non-ASCII key = dirty row, not a credential
-        keys.add(k)
-        lab = ent.get("label")
-        if isinstance(lab, str) and lab.strip():
-            labels[hashlib.sha256(k.encode("utf-8", "surrogateescape")).hexdigest()[:8]] = lab.strip()
-    return (keys, labels)
-
-
-def _key_ring(cfg):
-    """Union of the configured key books, hot-read on mtime change (no restart).
-    Each entry of auth_key_files is a JSON key book (see _load_keybook). No readable
-    book -> None; books present but holding no key stay empty — _auth_ok treats both
-    as reject (A-3 fail-closed: a key-side failure must never degrade back into open
-    access). Returns {"keys": set, "labels": {fp: label}} or None."""
-    global _KEY_RING_CACHE, _KEY_RING_STATE
-    files = tuple(cfg.get("auth_key_files") or ())
-    mtimes = []
-    for p in files:
-        try:
-            mtimes.append((os.path.getmtime(p), os.path.getsize(p)))
-        except OSError:
-            mtimes.append(None)
-    mt = tuple(mtimes)
-    if _KEY_RING_CACHE is not None and _KEY_RING_CACHE[0] == files and _KEY_RING_CACHE[1] == mt:
-        ring = _KEY_RING_CACHE[2]
-    else:
-        keys, labels, alive = set(), {}, False
-        for p in files:
-            book = _load_keybook(p)
-            if book is None:
-                continue                  # unreadable / not a key book: contributes nothing
-            alive = True
-            keys |= book[0]
-            labels.update(book[1])
-        ring = {"keys": keys, "labels": labels} if alive else None
-        _KEY_RING_CACHE = (files, mt, ring)
-    state = "none" if ring is None else ("empty" if not ring["keys"] else "ok")
-    if state != _KEY_RING_STATE:      # ops visibility: transitions only, no key material
-        if state == "none":
-            print("[gateway] auth: no key file readable -> all non-whitelist paths rejected", flush=True)
-        elif state == "empty":
-            print("[gateway] auth: key files present but hold no key -> rejecting", flush=True)
-        _KEY_RING_STATE = state
-    return ring
-
-
 def _probe_ip_ok(cfg_path, ip):
     """DEC-HOST-20261209-PROBE-IP-ALLOW: is `ip` on the config probe allow-list
     ("probe_allow_ips": ["192.168.31.230", ...])? Exact IPv4 match on the
@@ -825,35 +715,6 @@ def _probe_ip_ok(cfg_path, ip):
         return any(isinstance(x, str) and x.strip() == ip for x in lst)
     except Exception:
         return False
-
-
-def _auth_ok(headers, cfg):
-    """P0 (rev17p): fail-closed wrapper. An exception anywhere in the auth
-    decision must NEVER escape to the connection layer — an unhandled raise in
-    do_POST/do_GET drops the socket with no HTTP response, which reads as "the
-    gateway is dead" to the client (RemoteDisconnected), strictly worse than a
-    clean 401. Any error => reject."""
-    try:
-        return _auth_ok_decide(headers, cfg)
-    except Exception as exc:        # deliberate total catch (P0 contract: fail-closed)
-        print("[gateway] auth: decision error (%s) -> rejecting (fail-closed)" % type(exc).__name__, flush=True)
-        return False
-
-
-def _auth_ok_decide(headers, cfg):
-    ring = _key_ring(cfg)
-    if not ring or not ring["keys"]:
-        return False                    # fail-closed (A-3)
-    raw = _raw_key(headers)
-    if not raw:
-        return False
-    # P0 (rev17p): compare on the BYTES face. compare_digest() raises
-    # TypeError when handed str with any non-ASCII character, and one such
-    # request-level exception used to kill the whole connection. Bytes carry
-    # no charset limit and stay constant-time, so the guarantee is unchanged.
-    raw_b = raw.encode("utf-8", "surrogateescape")
-    # constant-time compare only (③-4: no == on the key path); ring size <10, O(n) fine (④③)
-    return any(hmac.compare_digest(raw_b, k.encode("utf-8", "surrogateescape")) for k in ring["keys"])
 
 
 def _line_holds_reject(line):
@@ -1930,8 +1791,8 @@ def _report_scheduler_loop(cfg, out_dir):
 
 
 def main():
-    if "--fp" in sys.argv:                      # print the 8-hex label for a key (fills key_labels)
-        print(hashlib.sha256(sys.argv[sys.argv.index("--fp") + 1].encode()).hexdigest()[:8])
+    if "--fp" in sys.argv:                      # print the 8-hex fp for a key (fills the fp key book)
+        _keyauth.fp_tool_leg(sys.argv)          # OPS-1211-KEYSYM: tool leg moved to keyauth (fp_of/fp_tool_leg)
         return
     if "--config" not in sys.argv:
         sys.exit("usage: collector_proxy.py --config <out_dir>/config.json")

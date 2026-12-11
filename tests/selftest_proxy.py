@@ -119,9 +119,13 @@ KEY_A1_FP = hashlib.sha256(KEY_A1.encode()).hexdigest()[:8]
 # suite already authenticates with, so the 53 existing locks keep their exact
 # assertion faces and the gate is not the thing under test there. Fake keys
 # below are test material only (④: no real key ever enters this file).
-# DEC-HOST-20261208-KEYS-AS-DATA: auth_key_files now points at structured JSON
-# key books ({"keys": [{"key": ..., "label": ...}]}); the line-oriented txt
-# format is retired, so the fixture is JSON too.
+# DEC-HOST-20261208-KEYS-AS-DATA: auth_key_files points at structured JSON key
+# books; the line-oriented txt format is retired, so the fixture is JSON too.
+# OPS-1211-KEYSYM ② 枝甲: the book form is now the fingerprint book
+# {"<fp8>": "<label>", ..., "_usage": note} — raw keys never land on disk
+# (same form as the facade ledger / NAS snapshot payload). Fixture face adapts;
+# every downstream assertion face stays identical (per-item attribution in the
+# ticket receipt).
 AUTH_KEYS_FILE1 = "auth-keys-1.json"
 AUTH_KEYS_FILE2 = "auth-keys-2.json"
 AUTH_KEYS_CLOSURE = [
@@ -144,21 +148,26 @@ AUTH_ROT_NEW = "test-key-rotated-new-7"
 AUTH_401_BYTES = b'{"error": {"type": "authentication_error", "message": "missing or wrong API key"}}'
 
 
-def write_keybook(path, entries):
-    """Write a structured key book (DEC-HOST-20261208-KEYS-AS-DATA). `entries`
-    items are (label, key) pairs or raw dicts passed through verbatim (the
-    dirty-row lock feeds malformed entries on purpose)."""
-    keys = []
+def fp_of_key(k):
+    """Fixture-side fingerprint (same law the gateway applies: sha256 bytes [:8])."""
+    return hashlib.sha256(k.encode()).hexdigest()[:8]
+
+
+def write_keybook(path, entries, raw_rows=None):
+    """Write a fingerprint key book (OPS-1211-KEYSYM ② 枝甲 form, carrier =
+    facade/NAS payload shape): flat mapping {"<fp8>": "<label>", ..., "_usage":
+    note}. `entries` items are (label, key) pairs, hashed to their fp row here
+    (the fixture keeps carrying human keys — the wire face always sees raw keys,
+    the disk face never does). `raw_rows` merges verbatim dict rows (the
+    dirty-row lock feeds malformed fingerprints / raw-key-shaped rows on purpose)."""
+    face = {"_usage": "fp key book: 8-hex sha256(key) -> label; raw keys never land on disk"}
     for ent in entries:
-        if isinstance(ent, dict):
-            keys.append(ent)
-        elif isinstance(ent, str):
-            keys.append(ent)          # raw dirty row (a bare string instead of an object)
-        else:
-            lab, k = ent
-            keys.append({"key": k, "label": lab})
+        lab, k = ent
+        face[fp_of_key(k)] = lab
+    if raw_rows:
+        face.update(raw_rows)
     with open(path, "w", encoding="utf-8") as f:
-        json.dump({"schema": "gateway-keybook/v1", "keys": keys}, f, ensure_ascii=False, indent=1)
+        json.dump(face, f, ensure_ascii=False, indent=1)
 
 
 def get_with(c, path, auth=None):
@@ -2041,6 +2050,11 @@ def main():
             _tpl2 = _f.read()
         _aline = '_AUTH_ALLOW = ("/capabilities", "/v1/capabilities", "/gateway/status",'
         _aneedles = {
+            # OPS-1211-KEYSYM ② 枝甲 final state: compare_digest retired from
+            # BOTH faces (decision = one sha256 + set membership, ticket ②
+            # timing wording on record). The byte-face law needle (surrogateescape)
+            # now lives in gateway/keyauth.py, pinned by the keyauth static lock
+            # below. Attribution: this sub-needle moved 1 -> 0 with the move.
             "digest": _asrc.count("hmac.compare_digest"),
             "body401": _asrc.count('_AUTH_401_BODY = b\'{"error": {"type": "authentication_error", '
                                    '"message": "missing or wrong API key"}}\''),
@@ -2062,10 +2076,12 @@ def main():
             "tpl_files": _tpl2.count('"auth_key_files"'),
             "antieq": len(re.findall(r"raw *==|key *==|k *==", _asrc)),
             "txtparse": _asrc.count('line.split(":", 1)[1]'),     # retired txt token rule must be GONE
-            "keybook": _asrc.count("def _load_keybook("),
+            # OPS-1211-KEYSYM: the definition moved to gateway/keyauth.py; this
+            # face now pins the alias-binding leg (调用点零改名, facade precedent).
+            "keybook": _asrc.count("_load_keybook = _keyauth.load_keybook"),
         }
-        rec("INTK-0081 static: compare_digest present, no == on key path, _AUTH_401_BODY/_AUTH_ALLOW verbatim, GATEWAY_VERSION rev17 family, template auth_key_files list, no twin key formats",
-            _aneedles["digest"] >= 1 and _aneedles["body401"] == 1
+        rec("INTK-0081 static: compare_digest retired both faces (KEYSYM 枝甲), no == on key path, _AUTH_401_BODY/_AUTH_ALLOW verbatim, GATEWAY_VERSION rev17 family, template auth_key_files list, no twin key formats, keybook alias leg bound",
+            _aneedles["digest"] == 0 and _aneedles["body401"] == 1
             and _aneedles["allowline"] == 1 and _aneedles["revfam"] == 1
             and _aneedles["probeset"] == 1 and _aneedles["probegetonly"] == 1
             and _aneedles["rev17p"] == 0 and _aneedles["rev17o"] == 0
@@ -2078,9 +2094,14 @@ def main():
         # P0-fix (rev17p) static: every compare_digest() call site must encode to
         # utf-8 bytes on the same or an adjacent line. rev17o compared str-vs-str,
         # which raises TypeError the moment the ring carries one non-ASCII char.
+        # OPS-1211-KEYSYM ② 枝甲 attribution (fixture-side adaptation, assertion
+        # semantics unchanged): the decision face holds zero compare_digest call
+        # sites now (pinned = 0 by the INTK-0081 static lock above), so this
+        # discipline reads vacuously true; the byte-face law (surrogateescape) is
+        # pinned needle-by-needle in gateway/keyauth.py by the ④-3 law-verbatim lock.
         _alines = _asrc.splitlines()
         _cmp_at = [i for i, L in enumerate(_alines) if "hmac.compare_digest(" in L]
-        _enc_adj = bool(_cmp_at) and all(
+        _enc_adj = all(
             any('encode("utf-8"' in _alines[j]
                 for j in range(max(0, i - 1), min(len(_alines), i + 2)))
             for i in _cmp_at)
@@ -2348,32 +2369,130 @@ def main():
 
         # per-book fail-closed: a wrong-shape book contributes nothing, others keep serving
         with open(ak2, "w", encoding="utf-8") as f:
-            f.write('{"keys": "not-a-list"}')          # right file, wrong shape
+            f.write('{"keys": "not-a-list"}')          # mapping holding ONLY a dirty row: empty gate face
         good_beside_bad = auth_probe(KEY)[0]
         with open(ak1, "w", encoding="utf-8") as f:
             f.write("Selftest User: %s\n" % KEY)       # retired line format: unreadable by design
         closed_st, closed_b = auth_probe(KEY)
         rec("INTK-0081 KEYS-AS-DATA: wrong-shape book contributes nothing; retired txt shape = unreadable (fail-closed)",
             good_beside_bad == 200 and closed_st == 401 and closed_b == AUTH_401_BYTES,
-            "wrong-shape book beside a good one: valid key still %r; both books unusable (one wrong shape, one retired txt): valid key -> %r bytes_equal=%s"
+            "wrong-shape book beside a good one: valid key still %r; both books unusable (one empty face, one retired txt): valid key -> %r bytes_equal=%s"
             % (good_beside_bad, closed_st, closed_b == AUTH_401_BYTES))
         os.remove(ak2)
 
         # dirty rows are data errors, never crashes: skip and keep the rest usable
-        write_keybook(ak1, [
-            {"key": "", "label": "empty key row"},
-            {"key": "密钥中文", "label": "non-ASCII key"},
-            "just-a-string",
-            {"label": "no key field"},
-            {"key": KEY, "label": "柯会码"},
-        ])
+        # (OPS-1211-KEYSYM ② 枝甲 fixture face: dirty = anything that is not an
+        # 8-lowercase-hex fingerprint row with a non-empty label; a raw-key-shaped
+        # row can NEVER be an fp, so it never enters the gate face by construction)
+        write_keybook(ak1, [("柯会码", KEY)], raw_rows={
+            KEY: "raw-key-shaped row: never an fp, skipped by construction",
+            "ABCD1234": "uppercase hex is not the fp face",
+            "short": "not 8 chars",
+            "deadbeef": "",                           # valid fp, empty label = not a credential record
+            "密钥中文": "non-hex fp face",
+        })
         st_d = auth_probe(KEY)[0]
         st_na, b_na = auth_probe("密钥中文")
-        rec("INTK-0081 KEYS-AS-DATA: dirty entries (empty key / non-ASCII key / non-dict / missing key) skipped, remaining keys usable",
+        rec("INTK-0081 KEYS-AS-DATA: dirty rows (raw-key shape / uppercase / short / empty label / non-hex) skipped, remaining fp rows usable",
             st_d == 200 and st_na == 401 and b_na == AUTH_401_BYTES,
-            "dirty-row book: good key=%r, non-ASCII key -> %r bytes_equal=%s (skipped as data, never a dropped connection)"
+            "dirty-row book: good fp row=%r, unlisted key -> %r bytes_equal=%s (skipped as data, never a dropped connection)"
             % (st_d, st_na, b_na == AUTH_401_BYTES))
         write_keybook(ak1, AUTH_KEYS_CLOSURE)          # restore the closure for the locks below
+
+        # ================================================================
+        # OPS-1211-KEYSYM ④-4: keyauth four-state auth probe (行为锁).
+        # The throwaway fp books (ak1/ak2 under tmp, H-2 precedent) are already
+        # injected via cfg auth_key_files; the live child runs the gate-ON cfg.
+        # Four states: no key -> 401 byte-exact / Bearer -> 200 relay /
+        # x-api-key -> 200 relay / wrong key -> 401 byte-exact. Plus the dirty
+        # negative lock: a book whose ONLY row is raw-key-shaped contributes an
+        # empty face = fail-closed (the raw key never enters the ring).
+        # ================================================================
+        st4_nk, b4_nk = auth_probe(None)
+        st4_bk, b4_bk = auth_probe(KEY)
+        c4 = post("/v1/chat/completions?case=echo", {"model": "m"}, {"x-api-key": KEY})
+        r4 = c4.getresponse(); echo4 = json.loads(r4.read()); c4.close()
+        st4_wk, b4_wk = auth_probe(KEY_WRONG)
+        with open(ak1, "w", encoding="utf-8") as f:     # dirty book: raw-key-shaped row only
+            json.dump({"_usage": "dirty negative", KEY: "raw key never lands"}, f, ensure_ascii=False)
+        time.sleep(0.05)
+        st4_dn, b4_dn = auth_probe(KEY)
+        write_keybook(ak1, AUTH_KEYS_CLOSURE)           # restore the closure for the locks below
+        rec("keyauth four-state auth probe",
+            st4_nk == 401 and b4_nk == AUTH_401_BYTES
+            and st4_bk == 200 and st4_wk == 401 and b4_wk == AUTH_401_BYTES
+            and r4.status == 200 and echo4["headers"].get("x-api-key") == KEY
+            and st4_dn == 401 and b4_dn == AUTH_401_BYTES,
+            "fp-book face: no-key=%r bytes=%s bearer=%r x-api-key=%r(relay echo ok=%s) wrong-key=%r bytes=%s; dirty raw-key-row-only book -> %r bytes=%s (empty face = fail-closed, raw key never in the ring)"
+            % (st4_nk, b4_nk == AUTH_401_BYTES, st4_bk, r4.status,
+               echo4["headers"].get("x-api-key") == KEY, st4_wk, b4_wk == AUTH_401_BYTES,
+               st4_dn, b4_dn == AUTH_401_BYTES))
+
+        # ================================================================
+        # OPS-1211-KEYSYM ④-3: keyauth module static lock (律 verbatim 针
+        # ＋策略面不在场反锁＋别名腿在场＋fp 册形制面). The compare_digest
+        # retirement pair (② 枝甲 final state) is registered below: (keyauth=0,
+        # collector_proxy=0).
+        # ================================================================
+        with open(os.path.join(HERE, "gateway", "keyauth.py"), encoding="utf-8") as _f:
+            _ksrc = _f.read()
+
+        def _fn_span(src, name):
+            """source span of a module-level def (函数级缩进段判据＝施工席选形，
+            具名登记：从 def 行到下一个模块级 def/文件尾)."""
+            a = src.index("def %s(" % name)
+            b = src.find("\ndef ", a + 1)
+            return src[a:] if b < 0 else src[a:b]
+
+        _kabsent = {n: _ksrc.count(n) for n in (
+            "_AUTH_401_BODY", "_AUTH_ALLOW", "_PROBE_ALLOW_ROUTES",
+            "def _probe_ip_ok", "def _line_holds_reject", "_reject_auth_count")}
+        _ok_span = _fn_span(_ksrc, "auth_ok")
+        _id_span = _fn_span(_ksrc, "key_identity")
+        _kneed = {
+            # 律 verbatim 针（② 枝甲终态形制，逐针计数）
+            "fplaw_surrogate": _ksrc.count('sha256(raw.encode("utf-8", "surrogateescape")).hexdigest()[:8]'),   # key_identity + auth_ok_decide = 2
+            "decide_fp_ring": _ksrc.count("fp = hashlib.sha256(raw.encode(\"utf-8\", \"surrogateescape\")).hexdigest()[:8]"),
+            "decide_membership": _ksrc.count("return fp in ring"),
+            "usage_carrier": _ksrc.count('if fp == "_usage":'),
+            "no_keysarray_form": _ksrc.count('doc.get("keys")'),   # retired raw-key book face = GONE
+            # 总 catch 两枚（函数级缩进段判据）
+            "ok_totalcatch": int("except Exception as exc:" in _ok_span),
+            "ok_rejectleg": int("return False" in _ok_span),
+            "id_totalcatch": int("except Exception:" in _id_span),
+            "id_degradeleg": int('return ("none", "none")' in _id_span),
+            # 别名腿（④-3：grep -c 'keyauth\.' >= 6）
+            "aliasleg": len([1 for L in _asrc.splitlines() if "keyauth." in L]),
+            # 策略面不在场反锁（各 0）
+            "policy_absent": sum(_kabsent.values()),
+            # compare_digest 退场成对（② 枝甲终态＝两件零调用；keyauth 侧仅存
+            # P0 历史 docstring 提及（verbatim 随迁），调用计数两件成对归零＝
+            # 回执具名登记值 (keyauth calls=0, proxy calls=0, keyauth doc mentions=2)
+            "cd_pair": _ksrc.count("compare_digest(") + _asrc.count("compare_digest("),
+            # 版本锁（④-8 主理已裁 bump）
+            "rev17s": _asrc.count('"rev17s"'),
+            "rev17t": _asrc.count('"rev17t"'),
+        }
+        rec("keyauth module: law-verbatim + policy-face-absent",
+            _kneed["fplaw_surrogate"] == 2 and _kneed["decide_fp_ring"] == 2
+            and _kneed["decide_membership"] == 1 and _kneed["usage_carrier"] == 1
+            and _kneed["no_keysarray_form"] == 0
+            and _kneed["ok_totalcatch"] == 1 and _kneed["ok_rejectleg"] == 1
+            and _kneed["id_totalcatch"] == 1 and _kneed["id_degradeleg"] == 1
+            and _kneed["aliasleg"] >= 6 and _kneed["policy_absent"] == 0
+            and _kneed["cd_pair"] == 0            and all(_kabsent[n] == 0 for n in _kabsent)
+            and _kneed["rev17s"] == 0 and _kneed["rev17t"] == 1,
+            "needles=%s policy_absent_detail=%s" % (_kneed, _kabsent))
+
+        # ④-7 编码守卫（python 断言式）：三件 noBOM＋全 CRLF；CHANGELOG BOM＋CRLF 既有态保持
+        _enc_chk = {}
+        for _p, _want_bom in (("gateway/keyauth.py", False), ("gateway/collector_proxy.py", False),
+                              ("tests/selftest_proxy.py", False), ("CHANGELOG.md", True)):
+            _b = open(os.path.join(HERE, _p), "rb").read()
+            _enc_chk[_p] = (_b.startswith(b"\xef\xbb\xbf") == _want_bom) \
+                and b"\r\n" in _b and _b.replace(b"\r\n", b"").count(b"\n") == 0
+        rec("KEYSYM encoding guard: keyauth/proxy/selftest noBOM+CRLF, CHANGELOG BOM+CRLF kept",
+            all(_enc_chk.values()), "per-file=%s" % _enc_chk)
 
         # ================================================================
         # OPS-1208-LEDGERALL (INTK-0082) ③-1/③-2/③-3: GET /ledger-recent.

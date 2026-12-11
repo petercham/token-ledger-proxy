@@ -723,6 +723,20 @@ WebUI「最近请求」「全部」此前＝引擎环形缓冲（12 条）空操
 
 契约面＝NAS/引擎契约零触碰；`/ledger-recent` 与 `/ledger-rejects`＝内部监控面扩展（沿 OPS-1208-LEDGERALL 票头口径），消费方 monitor.js 同变更集自同步。回归读数（施工席当轮实跑·对开工快照）：proxy **78/78**、registry 6/6、daily_report 15/15、monitor **78/80**（红集 {gate_at 两枚}＝§六 遗留项登记）、gateway_status **15/18**（红集 {GS-2,GS-4,GS-5}＝§六 遗留项登记）＝对开工快照零增长。V6 真机取证＝throwaway 19099 实例（非在岗 8080）＋Edge headless：台账视图截图 DOM 40 行零拒徽章＋按钮「今日鉴权拒绝 10 条」＝rejects 文件 8 行＋存量 2 行对账成立；拒绝查看面截图＝行内 GET/POST 可辨（`/favicon.ico GET`、`chat/completions POST`）；证件 `.collab/evidence/20261210-ledgersplit-{ledger,rejects}-1400.png`＋`20261210-ledgersplit-readings.json`。已知边界＝①历史日文件不回改不回填（存量拒行只经读取侧过滤＋计数计入）；②拒绝查看面只服务当日 rejects 文件；③daily_report 失败计数依数据源自动生效（分账后新日报告天然不含拒行＝要纳入另票）；④当日文件跨零点＝下拍翻页自然切新日。部署＝在岗 8080 换 rev17s 归主理候窗。
 
+### 2.48 OPS-1211-KEYSYM：本仓 key 族提取 gateway/keyauth.py＋册形制一步切 fp 册（2026-12-11 · 维护票·微档·DEC-HOST-20261211-KEY-SYMMETRY · rev bump rev17s→rev17t · 五套对开工快照不恶化）
+
+裁定件裁死统一方向（两终端网关＝各自仓内同名 key 模块、同函数族、同册形制、同 fail-closed、同归因；NAS 算力池网关＝第三消费者）。本面＝裸 key JSON 册＋key 族内嵌 collector_proxy；本票＝本面侧对称补齐第一张。
+
+| 文件 | 改动 | 为什么 |
+|---|---|---|
+| `gateway/keyauth.py`（新建） | key 族搬家件＝raw_key／key_identity／key_tag／load_keybook（fp 册版）／key_ring（键环改 {{fp: label}}）／auth_ok／auth_ok_decide（sha256(raw 字节)[:8] ∈ 环键集）／KEYS_CACHE＋KEYS_STATE／fp_of＋fp_tool_leg＋`__main__` 直跑入口（迁移工序 ① `python gateway/keyauth.py --fp <裸key>`）。件头＝真源出处（collector_proxy.py＋ANCHOR 0561495／blob 1de1db2e）＋搬家零变制＋改名七对白名单＋策略面不点名闭集＋零变哨指向。三律 verbatim 随迁＝surrogateescape 字节面 encode（两针）、auth_ok 总 catch＋return False、key_identity 总 catch＋("none","none") 降级腿。时序语义变更登记在册（恒时逐枚比对退场→定长摘要查集＝不劣于现态，票 ② 写死口径）。docstring 刻意不复写策略面符号名＝④-3 grep 反锁面自洽 | 结构对称＝同名模块同函数族（裁定件②）；本面两律只随迁不简化＝对称方向向上对齐（票 ③ 硬约束）；裸 key 不落盘＝安全面向上（锚＝NAS 快照 payload 形制） |
+| `gateway/collector_proxy.py` | ① 删三段 key 族（原 :670-716／:737-808／:830-856）；② paths import 块后插 `import keyauth as _keyauth`＋别名绑定七行（facade :2292-2303 先例＝调用点零改名，do_GET/do_POST 闸口与台账接线零触）；③ main `--fp` 腿两行改调 `_keyauth.fp_tool_leg(sys.argv)`；④ 死 import 清理（hmac 随族迁出、hashlib 本体零使用者＝py_compile＋全套回归直证）；⑤ `GATEWAY_VERSION` rev17s→rev17t | 别名腿＝搬家零改调用点先例复用；策略面（401 字节体／白名单／探活白名单／拒行读面助手／台账分页／两处闸口接线）留本体＝与门面口径对称 |
+| `tests/selftest_proxy.py` | 78→**81** 只增不减：三枚新锁（`keyauth four-state auth probe`＝fp 册四态行为锁＋脏册负锁／`keyauth module: law-verbatim + policy-face-absent`＝律 verbatim 针＋策略面六符号反锁＋别名腿 ≥6＋compare_digest 调用两件成对 0＋版本锁 rev17s=0／rev17t=1／`KEYSYM encoding guard`＝四件编码守卫）。夹具面适配逐枚归因（断言逻辑零改）＝write_keybook 改 fp 册写入器＋fp_of_key 夹具律；wrong-shape 锁构造随动（顶层映射只含脏行＝环面空＝同 fail-closed 语义）；dirty-row 锁构造随动（五型脏行＝裸 key 行/大写 hex/短串/空 label/非 hex）；INTK-0081 静态锁 digest 针 1→0＋keybook 针钉别名行；P0-fix 静态锁空集真空真（字节面律改由 keyauth 逐针锁钉）＝逐枚在册回执 | 主套只增不减（④-2）；夹具＝测试面非断言面（H-2 先例）；形制迁移的锁面随动逐枚归因＝审计链完整 |
+| `config.json.example` | `auth_key_files` comment 释义随动＝fp 册形制说明（行键＝--fp 算出的 8 位指纹、行值＝人名、"_usage" 载体行不进闸面、脏行跳过语义、旧行式 txt 与裸 key JSON 双退役＝不留双格式、册未换 default-deny 只错关）（候裁一枚＝主理放行判入租约） | 新册落地后旧释义过时＝example 与真源同拍 |
+| `CHANGELOG.md` / `MANIFEST.md` | 本节＋同笔 | 同笔登记 |
+
+契约面＝NAS/引擎契约零触碰（_AUTH_401_BODY 字节对等／三形态对话路径行为零变＝DEC-HOST-20261208-NAS-CONTRACT-FROZEN）；`auth_key_files` 键居 config.json（不入 git＝机况数据迁移非仓内契约漂移）。行为变化面＝册形制＋闸判定改哈希查集（时序变更登记见上＝同 key 同进同出不变）。回归读数（施工席当轮实跑·对开工快照）：proxy **81/81**、registry 6/6、daily_report 15/15、monitor **78/80**（红集 {{gate_at 两枚}}＝§六 遗留登记）、gateway_status **15/18**（红集 {{GS-2,GS-4,GS-5}}＝§六 遗留登记）＝对开工快照零增长。四态探针（throwaway 端口·非在岗）＝无 key 401 字节对等／Bearer 200／x-api-key 200 echo 直证／错 key 401 字节对等／脏裸 key 册 fail-closed。已知边界＝①在岗运行树 data/auth-keys.json 换算＋换窗重启＋在岗探针复跑＝主理换窗口令窗（册未换＝default-deny 兜住）；②门面侧两律差额（surrogateescape／总 catch）＝知会件 EXT-20261211-KEYSYM-FACADE-NOTICE 转递，落点归其面；③台账 fp 列与历史行零重算（fp 律不变＝三端可互算互认）；④工具腿 encode 面沿两侧同款现状＝裸 encode（票 ③ 登记非必修）。部署＝在岗 8080 换 rev17t＋fp 册换算同窗归主理候口令。
+
 ## 三、如实登记：代码分叉
 
 这套脚本与 5090 工具包里的 `skill-token-ledger/scripts/collector_proxy.py`（母本，260 行）**不是同一份文件**：
