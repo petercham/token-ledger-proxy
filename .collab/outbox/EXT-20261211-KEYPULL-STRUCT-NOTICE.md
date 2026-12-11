@@ -61,3 +61,7 @@
 - 回流挂钩：本件若被本仓票链消费＝票链侧引用本件号＋盘 blob 成对；本件不反向写他票票体。
 
 （rev 段预留：后续修订在件尾续 rev 段，段间互不回改。）
+
+---
+
+rev-1（2026-12-11，主理）— 落位随动＋短式成对补注。①本件自 drafts 桶迁 outbox 桶（外部工单出件落位改判：出件＝outbox，收件＝inbox，沿远程链已成惯例的 outbox 三件先例）；正文不回改，迁后盘 blob 以 git 链现势为准。②正文所引短式 commit 之四十位全式成对补注：34207c1＝34207c192fc9077fe35756efb36605798f15b299（面单＝gateway／keyauth.py＋gateway／collector_proxy.py＋config.json.example＋tests／selftest_proxy.py 四枚）；1cc01e2＝1cc01e2d5d9e1858d44bcd4548657b1192700f51（KEYSYM BUILD 面单）。

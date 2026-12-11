@@ -35,3 +35,5 @@ EXT-REPLY-20261211-KEYDIST-PROXY-RECEIVER · 反代领办域对 EXT-2026-12-11-k
 ## rev-1（2026-12-11，主理）— 术语勘正
 
 本件「门面」一词全部读作 **C2（终端 ComfyUI 分段网关）本体**——即贵仓主进程 `gateway/facade_gateway.py`（8188 统一入口，facade 系该件自称）。四节点口径在册：A＝NAS 算力池网关／B＝NAS RoundAbout MCP 插件／C1＝本仓（终端 LLM 反代网关）／C2＝贵仓；本对称链＝C1↔C2，A＝fp 册第三消费者，无第五节点。歧义责任在本侧引用措辞，不在贵仓。
+
+rev-3（2026-12-11，主理）— 落位随动：本回执迁 outbox 桶（出件归 outbox 口径）；正文所引 a607f9c 四十位全式＝a607f9c77eefff645c03db7dbac529fd412f1924。
