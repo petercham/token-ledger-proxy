@@ -761,6 +761,16 @@ WebUI「最近请求」「全部」此前＝引擎环形缓冲（12 条）空操
 行为变化面＝看门狗重启路由（proxy_launch 键在场时从纸面转真跑）；对外契约面零触碰；bat 本体零改（GBK+CRLF+title 行合规在案）。生产在岗验证＝换窗后主理机况工序（V-4）。CHANGELOG/MANIFEST 两笔＝主理代记（工程席读面被敏感值闸拦＝裁决③改派）。
 
 
+### 2.51 DEF-QA-20261211-CWDEMPTY（P2）：launch_ledger popen cwd 空串态落 HERE（2026-12-11 · QA 伴生缺陷票·守卫 or 修· GATEWAY_VERSION 零 bump · 五套对开工快照零增长）
+
+| 文件 | 改动 | 为什么 |
+|---|---|---|
+| `gateway/ledger_watchdog.py` | :698 `"cwd": via_script["cwd"] if via_script else HERE` → `(via_script["cwd"] if via_script else HERE) or HERE` | QA 对照臂实证＝合法 dict 缺 cwd 键／cwd="" 态 read_proxy_launch 返回 cwd=""→Popen(cwd="") 抛 WinError 123＝绝对 bat 无 cwd 键修前可用修后败北回归；守卫 or＝None→HERE 字节对等（缺省直起路由零变）∧""→HERE（缺陷修）；票面字面 `via_script["cwd"] or HERE` 不可实施（None 态 TypeError＝与 §四 字节对等边界互斥）＝偏差呈报→QA 小验收裁定在册 |
+| `tests/selftest_watchdog.py` | 44→**48**＝cap_launch shim 直证锁两枚（缺 cwd 键／cwd="" →popen cwd kw＝HERE）＋真机回归锁（nt 分支 throwaway 19122/锁 43982 绝对 bat 无 cwd 键→--cycles 实跑 port_up True＋端口/锁 free 断言＋夹具自清＋POSIX skip 行） | 禁再纸面＝回归 E 臂形制真机坐实；直证锁钉 or 语义三态 |
+
+读数＝watchdog 48/48／proxy 93/93 不恶化／四邻沿册零增长；commit b9493a0；登记笔＝主理代记（裁决③成例）。
+
+
 ## 三、如实登记：代码分叉
 
 这套脚本与 5090 工具包里的 `skill-token-ledger/scripts/collector_proxy.py`（母本，260 行）**不是同一份文件**：
