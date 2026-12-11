@@ -186,3 +186,10 @@ DEC-HOST-20261207-TICKET-ONEREADER（用户裁定 2026-12-07 03:2x）＝⟦WorkB
 ## DEC-HOST-20261211-PUSH-RETRY-DISCIPLINE (22:50) · 外网推送重试纪律（口径誊录）
 - 决策者原话（22:34）「git 不稳定很正常，一时推不上去，就告诉我，过会儿我会让你重新试。隔一阵再试一下就好了啊」＋（22:50）「git 就是因为外网，连接非常不稳定，隔一段时间试一下，千万不能提交风暴，会被屏蔽的」。
 - 〔主理人蒸馏〕推送失败处置纪律＝①失败即刻如实报告＋落盘候令，不自行连发重试（提交风暴有被 GitHub 限流/屏蔽风险）；②重试仅由决策者口令触发（或明显隔阵后顺手带一次），每次口令至多推一次，失败即停并登记读数；③失败归因先探针对拍（代理面/直连面/对照域名）再定性，禁止盲目换招连环试。本轮实态旁证＝19:37 后通道死约一小时（502→schannel 掐渐变），按纪律候令至 22:48 一次即通（dd2aac8..fab92e1）。
+## DEC-HOST-20261211-TERMS-FACADE（2026-12-11 用户口径在册）
+
+用户原话逐字 ⟦门面知会件是什么？谁是门面？我们的架构里，只有 A=NAS 算力池网关，B=NAS RoundAbout MCP 插件，C1=终端 LLM 反代网关（就是你这个项目），C2=终端 ComfyUI 分段网关⟧
+
+- 四节点架构口径入册＝A（NAS 算力池网关）／B（NAS RoundAbout MCP 插件）／C1（本仓＝终端 LLM 反代网关）／C2（comfy-split-gateway 仓＝终端 ComfyUI 分段网关）。**无第五节点**；此前各件所称「门面」一律＝C2 仓内主进程 gateway/facade_gateway.py（8188 统一入口，facade 系该件自称），不是独立架构节点、与 A/B 无关。
+- 本链对位重申＝KEYSYM 对称链＝C1↔C2 互对拍；A＝fp 册第三消费者（R-2 供给侧）；B 与本链无关。
+- 处置＝EXT-20261211-KEYSYM-FACADE-NOTICE.md 与 EXT-REPLY-20261211-KEYDIST-PROXY-RECEIVER.md 各挂 rev 勘正段（append-only，正文不回改）；后续成文禁用裸词「门面」指代节点，须写 C2（facade_gateway.py）。
