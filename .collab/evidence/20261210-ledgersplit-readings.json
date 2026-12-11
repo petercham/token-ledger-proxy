@@ -1,0 +1,54 @@
+{
+ "intk": "INTK-0001",
+ "date": "2026-12-11",
+ "instance": "throwaway 19099 (not production 8080)",
+ "gateway_version_expected": "rev17s",
+ "capabilities_version": "rev17s",
+ "rejects_file_rows": 3,
+ "rejects_file_methods": [
+  "GET",
+  "GET",
+  "POST"
+ ],
+ "requests_file_rows": 42,
+ "requests_file_legacy_rejects": 2,
+ "ledger_total": 40,
+ "ledger_count": 40,
+ "ledger_auth_rejects": 5,
+ "ledger_rows_with_auth_reject": 0,
+ "rejects_endpoint_status": 200,
+ "rejects_endpoint_total": 3,
+ "rejects_endpoint_methods": [
+  "GET",
+  "GET",
+  "POST"
+ ],
+ "rejects_endpoint_keyless_status": 401,
+ "ledger_view_dom": {
+  "rows": 40,
+  "reject_badges": 0,
+  "rej_btn_text": "今日鉴权拒绝 10 条",
+  "rej_btn_hidden": false,
+  "totals_line": "网关台账 2026-12-11（第 1 页 · 已载 40 / 共 40 条）",
+  "none_rows": 0
+ },
+ "counter_reconciliation": {
+  "displayed_N": 10,
+  "rejects_file_rows": 8,
+  "legacy_rows": 2,
+  "reconciles": true
+ },
+ "rejects_view_dom": {
+  "rows": 8,
+  "totals_line": "鉴权拒绝台账 2026-12-11（第 1 页 · 已载 8 / 共 8 条）",
+  "rej_btn_text": "返回台账",
+  "method_GET_rows": 7,
+  "method_POST_rows": 1,
+  "first_row_text": "09:34:09 none /favicon.ico GET拒–––––––"
+ },
+ "screenshots": [
+  ".collab\\evidence\\20261210-ledgersplit-ledger-1400.png",
+  ".collab\\evidence\\20261210-ledgersplit-rejects-1400.png"
+ ],
+ "requests_file_zero_growth": true
+}
