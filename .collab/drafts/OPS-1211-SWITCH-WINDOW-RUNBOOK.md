@@ -12,9 +12,9 @@
 
 ## 换窗工序闭集（同窗成组·禁拆前置——票②在册：新码在岗而旧册未换＝fail-closed 全拒＝只错关不错放）
 
-1. 择窗确认：`D:/Strata/.venv/Scripts/python.exe gateway/switch_proxy.py --check`（生产树根）→ 空闲窗口令到＝开工。
-2. 同步生产树代码＝dev 树→生产树文件级拷贝（本仓非生产 git 仓；拷贝面＝gateway/ tests/ monitor/ reporting/ data-defs/ CHANGELOG.md MANIFEST.md config.json.example；**不碰**生产 config.json / data/ / logs/）。
-2a. 整树机检对拍硬步（DEC-HOST-20261211-PRODSYNC-NOCLONE·克隆否案改此）＝dev 树 `git ls-files`（剔除 .collab/）逐字节 diff 生产树，diff 非空即补齐复跑至零差，对拍读数随登记（不以人记得为准；12-11 实证＝只同步改动面致 23 枚滞后含 keyauth.py 整缺）。生产 `.venv` 已就地建（3.13.14＋psutil）＝bat 解释器链第一档在位，对拍不含 .venv（gitignore 机器面）。
+1. 择窗确认：`gateway/switch_proxy.py --check`（**仓根** `D:/Projects/token-ledger-proxy`，解释器＝仓 `.venv\Scripts\python.exe`）→ 空闲窗口令到＝开工。
+2. ~~同步生产树代码＝dev 树→生产树文件级拷贝~~ **作废（DEC-HOST-20261211-SINGLE-TREE 19:25）**＝双树制取消，运行面＝项目仓本身（`D:/Projects/token-ledger-proxy`＝git 真源＋就地 .venv＋迁入的机器面 config/data/logs），无同步步。
+2a. ~~整树机检对拍硬步~~ **随上作废**（对拍制随双树制一起废；漂移结构性消失）。
 3. fp 册换算落盘：生产 `data/auth-keys.json` 重写为 fp 册（顶层映射 `{"31acd3ee":"陈翯","9eb6250d":"华成炀","b21d2552":"张春生",…,"_usage":"fp8=sha256(裸key)[:8]；--fp 腿重算；NAS 快照同形"}`）；第四枚按皮总裁值入/退。
 3a. 标题规范落键（OPS-1212-CONTITLE rev2 增补·机况面不入 git）：**已实落**（12-11 19:0x，备份 config.json.bak-20261211-proxylaunch）＝生产 config.json 现值 `proxy_launch={"cmd":["cmd.exe","/c","D:\\Strata-toolkit\\token-ledger-proxy\\start-proxy.bat"],"cwd":"D:/Strata-toolkit/token-ledger-proxy"}`（绝对 bat 路径形制；前提＝修后 watchdog（含 CWDEMPTY 守卫 or）已同步生产树＝launch_ledger 消费 cwd＋b9493a0；bat 路由经 throwaway 真机锁＋qa 判词绿后方可落生产＝12-11 盲加键事故纪律）。**12-11 晚新增事故纪律**＝看门狗必须经正常启动链（启动目录 VBS／bat）拉起，禁经代理会话链拉起＝代理链进程带沙箱，其经 bat 补岗的子控制台进程被沙箱掐灭＝8080 补岗死循环（与 cwd 缺陷非同一病·当轮日志实证 19:0x-19:1x）。验收增项：网关窗标题肉眼/回读＝`[8080] Token Ledger 反代网关（关掉=断服务）`。
    - 引擎窗（同批实投·已落键）：`engine_launch` 已改经 `D:/Strata-toolkit/basalt/start-basalt.bat`（GBK 无 BOM＋CRLF＋chcp 936＋`title [8787] Basalt 引擎（关掉=断引擎）`；备份 config.json.bak-20261211-enginetitle）。引擎在跑则热读零效力，**下次引擎重启**（看门狗补岗或换窗）即带规范标题；验收增项＝引擎窗标题读数。

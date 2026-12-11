@@ -165,8 +165,14 @@ DEC-HOST-20261207-TICKET-ONEREADER（用户裁定 2026-12-07 03:2x）＝⟦WorkB
 - 关联＝OPS-1212 网关侧同步生产树＋proxy_launch 落键后的"重启吃标题"步＝归决策者执行；换窗 runbook 各重启步同口径。
 
 ## DEC-HOST-20261211-PRODSYNC-NOCLONE（用户口径 2026-12-11 19:20，逐字）
-「venv 现在应该是字包含了吧？根本不需要 worktree 了吧？」
-- 背景＝主理上一轮呈两案：a) 生产树改真 git 克隆（停服务窗口期＋机器面回填）b) 保留现树＋同步前整树对拍。决策者口径＝否 a 取 b。
+「venv 现在应该是字包含了吧？根本不需要 worktree 了吧？」- 背景＝主理上一轮呈两案：a) 生产树改真 git 克隆（停服务窗口期＋机器面回填）b) 保留现树＋同步前整树对拍。决策者口径＝否 a 取 b。
 - 裁定语义（常设工序）＝生产树 `D:/Strata-toolkit/token-ledger-proxy` 不做 git 克隆/worktree 化；对账基线改由**同步前整树机检对拍**承担＝`git ls-files`（剔除 .collab/）逐字节 diff 生产树，diff 非空即补齐再重启，对拍读数随登记（本次实证＝23 枚滞后由该脚本揪出）。
 - venv 面确认：`.venv` 沿 gitignore＝不随 git 分发，"venv 跟仓走"（bc9f970）语义＝每棵树就地建一份；生产树 `.venv` 已就地建（3.13.14＋psutil，requirements.txt 在册）＝bat 解释器链第一优先级 `%~dp0.venv` 就地解析成立。新机器部署＝克隆＋就地建 venv 两步，均入 INSTALL 口径。
 - 换窗 runbook 增步＝同步段前插「整树对拍」硬步（机检为证，不以人记得为准）。
+
+## DEC-HOST-20261211-SINGLE-TREE（用户裁定 2026-12-11 19:25，逐字）
+「我不是说了 venv 自包含到项目仓么？为什么还要用生产树」
+- 裁定语义（推翻上一轮主理理解＋PRODSYNC-NOCLONE 的「保留生产树＋对拍」方案）＝**取消双树制：运行面＝项目仓 `D:/Projects/token-ledger-proxy` 本身**（git 真源＋就地 `.venv` 自包含环境＋gitignore 机器面 config/data/logs），`D:/Strata-toolkit/token-ledger-proxy` 副本树退役＝同步工序（拷贝/对拍）整体作废，23 枚滞后这类漂移结构性消失。PRODSYNC-NOCLONE 的 2a 对拍步随本条作废（runbook 已随撤）。
+- 实迁读数（19:2x 当轮）：仓 `.venv` 已建（3.13.14＋psutil）；`config.json` 自生产树迁入并重指 `proxy_launch`＝仓根相对形制 `{cmd:[cmd.exe,/c,start-proxy.bat],cwd:"."}`（engine_launch 不动＝引擎本体在 `D:/Strata-toolkit/basalt`，属外部依赖非本仓副本）；`data/` 全量迁入 80 枚（48M 台账含 auth-keys.json）；`logs/` 迁入；用户环境变量 `TOKEN_LEDGER_PYTHON` 改指仓 `.venv`（旧值 `D:\Strata\.venv\Scripts\python.exe` 在册备份）；启动目录＝新 VBS 转执桩指仓 `service-examples\Token ledger watchdog.vbs`，旧 lnk 改名 `*.disabled-20261211` 废止。
+- 边界＝8787 引擎（在岗 PID 45704，basalt 树）零惊动；生产树暂留原地未删（只读候观察窗，退役删除候皮总口令＋观察期）。
+- 候皮总一拍＝双击启动目录 `Token ledger watchdog`（新桩）＝仓树看门狗上岗→按仓 config 补岗网关（bat 腿经仓 `.venv` 解释器链）＝标题 `[8080] Token Ledger 反代网关（关掉=断服务）`；重启权沿 DEC-HOST-20261211-SVC-RESTART-DIVISION 归决策者。
