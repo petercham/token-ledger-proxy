@@ -71,3 +71,5 @@
 用户四节点架构口径在册：A＝NAS 算力池网关／B＝NAS RoundAbout MCP 插件／C1＝终端 LLM 反代网关（本仓）／C2＝终端 ComfyUI 分段网关（领办域 comfy-split-gateway 仓）。本件及关联件全部叙述中「门面」一词勘正口径＝**C2 仓内主进程 `gateway/facade_gateway.py`（8188 统一入口，辖分段实例 20003-D／20004-T／20006-V）＝C2 自身**，非第五节点、非 A／B 任何一侧；该词沿自该件自称（facade），本侧引用造成歧义责任在本侧成文。字段二领办域／字段四 R-2／R-3 所指涉对象按本勘正统一读作「C2（门面进程 facade_gateway.py）」。四节点对位重申：本件对称链＝C1↔C2 互对拍，A＝fp 册第三消费者，B 与本链无关。
 
 rev-2（2026-12-11，主理）— 落位随动：本知会件迁 outbox 桶（出件归 outbox 口径），正文不回改。
+
+rev-3（2026-12-12，主理收线拍）— 状态面收口＋随动账更正登记。①C2 领办面回执件＝EXT-REPLY-20261211-KEYSYM-C2-ACK（其仓 outbox 原件；本仓归档＝.collab/inbox／ 同名件，盘 blob 现算见收线登记笔）＝R-2／R-3 两枚敞口对钉属实坐实（其仓现跑 keyauth.py blob f9f610110f81aebaef9befd0d16feb9906071ea9／158 行与我件字段五同值）。②其面处置＝TK-KEYSYM-20261211-P0TWOLAW 补装票全链闭环＋换码窗 23:49 新码在产＝本件「已消费」态由领办面回注成立（2026-12-11）；本侧领办面收口引用＝置「已闭合」（双侧账平：C2 两律在岗＝OPS-1208 纵深随迁项对称达成）。③随动账更正枚收讫：其仓 gateway／facade_gateway.py 现名＝gateway／comfy_gateway.py（C2RENAME 迁移票 rename 链连续，auth_key_middleware 起行仍 :2341＝本件行号引用零漂移，仅文件名字面换代）；现势钉值＝comfy_gateway.py blob d756933cf00f6933cf094c115e2fb5bebc225815（rev-1 随动枚）／keyauth.py blob 49bd57ae56292d458f3a4dca1c41ab80db3de2af；历史 facade 名引用零回改、以本枚登记换代。

@@ -65,3 +65,5 @@
 ---
 
 rev-1（2026-12-11，主理）— 落位随动＋短式成对补注。①本件自 drafts 桶迁 outbox 桶（外部工单出件落位改判：出件＝outbox，收件＝inbox，沿远程链已成惯例的 outbox 三件先例）；正文不回改，迁后盘 blob 以 git 链现势为准。②正文所引短式 commit 之四十位全式成对补注：34207c1＝34207c192fc9077fe35756efb36605798f15b299（面单＝gateway／keyauth.py＋gateway／collector_proxy.py＋config.json.example＋tests／selftest_proxy.py 四枚）；1cc01e2＝1cc01e2d5d9e1858d44bcd4548657b1192700f51（KEYSYM BUILD 面单）。
+
+rev-2（2026-12-12，主理收线拍）— 知会收讫登记：C2 回执件（EXT-REPLY-20261211-KEYSYM-C2-ACK §三）确认六条形制收讫入档；其面接收腿＝KEYDIST-1 契约票在册＋仓内腿已投产；快照对挂与否＝其后续票自定（本件 R-2 备案口径成立，无动作面）。NAS 供给侧首下发＝双侧同候（其任务板 #204 真机腿 6/7 与本侧链同闸）。
