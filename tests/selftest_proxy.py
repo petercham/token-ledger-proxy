@@ -735,6 +735,132 @@ def find_rej_row(tmp, fp, timeout=3.0):
         time.sleep(0.1)
 
 
+# ---- OPS-1211-KEYPULL: snapshot supply fixture (测面夹具, H-2 precedent:
+# fixture face is NOT an assertion face). A throwaway local ThreadingHTTPServer
+# playing the NAS supply side: serves the full snapshot payload on GET
+# /snapshot, records every X-Subscribe-Token header it received, and switches
+# behaviour by KD_STATE["mode"]. All values are fakes (票 ④: no real key or
+# token material in this file). ----
+KDS_PORT = 18791
+KD_TOKEN = "kd-sentinel-token-4c1d"          # fake subscription token (purity sentinel for ③-3f)
+KD_KEY = "sk-keydist-pool-marker"           # in BOTH books: gate closure + snapshot (label differs)
+KD_KEY2 = "sk-keydist-gateless-marker"      # snapshot-only key: snapshot label must NOT grant gate
+KD_LABEL_LOCAL = "本地册署名"                 # the direct-face book label for KD_KEY
+KD_LABEL_SNAP = "快照署名"                    # the indirect-face snapshot label for KD_KEY
+KD_LABEL_NOSNAPGATE = "池内未闸"              # snapshot label for the gate-less KD_KEY2
+KD_NOSNAP = "sk-keydist-not-in-any-book"    # in neither book: indirect face without a snapshot row -> NASGW
+KD_STATE = {"mode": "good", "hits": 0, "tokens": [], "payload": None, "delay": 0.0}
+KD_LOCK = threading.Lock()
+
+
+def kd_payload():
+    """Snapshot payload face (供给侧在册形制): flat fp8->label + the "_usage"
+    carrier row + deliberately dirty rows (uppercase hex / short / empty label
+    / non-hex / raw-key-shaped). Pull side: dirty rows skipped, carrier kept."""
+    return {"_usage": "nas key snapshot: fp8 -> label (fixture)",
+            fp_of_key(KD_KEY): KD_LABEL_SNAP,
+            fp_of_key(KD_KEY2): KD_LABEL_NOSNAPGATE,
+            "ABCD1234": "uppercase hex = dirty",
+            "short": "not 8 chars = dirty",
+            "deadbeef": "",
+            "密钥中文": "non-hex = dirty",
+            KD_KEY2: "raw-key-shaped row: never an fp"}
+
+
+class KeyDistUpstream(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
+    def log_message(self, *a):
+        pass
+
+    def _fixed(self, status, data):
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_GET(self):
+        with KD_LOCK:
+            KD_STATE["hits"] += 1
+            KD_STATE["tokens"].append(self.headers.get("X-Subscribe-Token"))
+            mode = KD_STATE["mode"]
+            payload = KD_STATE["payload"]
+            delay = KD_STATE["delay"]
+        if delay:
+            time.sleep(delay)        # slow answer: the pull side times out first (nobody waits here)
+        if mode == "401":
+            self._fixed(401, b'{"error": "bad subscription token"}')
+        elif mode == "json_bad":
+            self._fixed(200, b"this-is-not-json")
+        elif mode == "notmap":
+            self._fixed(200, json.dumps([1, 2]).encode())
+        else:
+            self._fixed(200, json.dumps(payload if payload is not None else {}).encode())
+
+
+def kd_hits():
+    with KD_LOCK:
+        return KD_STATE["hits"]
+
+
+def kd_tokens():
+    with KD_LOCK:
+        return list(KD_STATE["tokens"])
+
+
+def kd_set(mode, payload=None, delay=0.0):
+    with KD_LOCK:
+        KD_STATE["mode"] = mode
+        if payload is not None or mode != "good":
+            KD_STATE["payload"] = payload if payload is not None else kd_payload()
+        KD_STATE["delay"] = delay
+
+def _kd_env():
+    """Env for pull-leg children: HTTP_PROXY stripped exactly like the proxy
+    child env (a bash-session HTTP_PROXY answers 127.0.0.1 urllib calls with a
+    fake 502; production never has one)."""
+    e = os.environ.copy()
+    for k in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "http_proxy", "https_proxy", "all_proxy"):
+        e.pop(k, None)
+    e["NO_PROXY"] = "127.0.0.1,localhost"
+    return e
+
+
+def _restart_child(proc, cfg_path):
+    """OPS-1211-KEYPULL harness face: terminate + respawn the proxy child on
+    the same throwaway port under the CURRENT cfg_path contents (the cfg_*
+    restart discipline reused, stage-local to this ticket). Returns the new
+    proc, or None if the port never reopened (caller reports that red, same
+    shape as the stage restarts). extend-form keeps the OPS-1206
+    append-needle surface frozen."""
+    proc.terminate()
+    try:
+        proc.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+    np = subprocess.Popen([sys.executable, PROXY_SCRIPT, "--config", cfg_path],
+                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=_kd_env())
+    CHILD_PROCS.extend([np])
+    return np if wait_port(PX_PORT) else None
+
+
+def _kd_pull_cap(cfg):
+    """One real _keydist_snapshot_fetch run in a throwaway child with its
+    stdout captured as BYTES (3a/3f need the REAL status lines: DEVNULL would
+    hide them, and in-process stdout capture fights flush=True ordering).
+    Returns (landed, decoded_text, raw_bytes)."""
+    _src = ("import sys, json, os\n"
+            "sys.path.insert(0, os.path.join(r'%s', 'gateway'))\n"
+            "import collector_proxy as cp\n"
+            "ok = cp._keydist_snapshot_fetch(json.loads(sys.argv[1]))\n"
+            "print('KDRESULT', ok, flush=True)\n" % HERE)
+    cp = subprocess.run([sys.executable, "-c", _src, json.dumps(cfg)],
+                        capture_output=True, timeout=60, env=_kd_env())
+    raw = cp.stdout + cp.stderr
+    return ("KDRESULT True" in raw.decode("utf-8", "replace")), raw.decode("utf-8", "replace"), raw
+
+
 # rev12 gate-events closed field set (G-A/G-D share) + separation keys (红线六)
 GEV_FIELDS = {"ts", "event", "seq", "route", "model", "key", "fp", "limit",
               "stream", "waited_ms", "heartbeats", "forced", "inflight_at_decision"}
@@ -2469,9 +2595,11 @@ def main():
             # P0 历史 docstring 提及（verbatim 随迁），调用计数两件成对归零＝
             # 回执具名登记值 (keyauth calls=0, proxy calls=0, keyauth doc mentions=2)
             "cd_pair": _ksrc.count("compare_digest(") + _asrc.count("compare_digest("),
-            # 版本锁（④-8 主理已裁 bump）
+            # 版本锁（④-8 主理已裁 bump）——OPS-1211-KEYPULL attribution
+            # (同 INTK-0080/0081 family-needle 先例＝KEYSYM 自票字面版本针随
+            # bump 改钉): rev17t -> rev17u（KEYPULL 主理已裁 bump＝PD-2）。
             "rev17s": _asrc.count('"rev17s"'),
-            "rev17t": _asrc.count('"rev17t"'),
+            "rev17u": _asrc.count('"rev17u"'),
         }
         rec("keyauth module: law-verbatim + policy-face-absent",
             _kneed["fplaw_surrogate"] == 2 and _kneed["decide_fp_ring"] == 2
@@ -2481,7 +2609,7 @@ def main():
             and _kneed["id_totalcatch"] == 1 and _kneed["id_degradeleg"] == 1
             and _kneed["aliasleg"] >= 6 and _kneed["policy_absent"] == 0
             and _kneed["cd_pair"] == 0            and all(_kabsent[n] == 0 for n in _kabsent)
-            and _kneed["rev17s"] == 0 and _kneed["rev17t"] == 1,
+            and _kneed["rev17s"] == 0 and _kneed["rev17u"] == 1,
             "needles=%s policy_absent_detail=%s" % (_kneed, _kabsent))
 
         # ④-7 编码守卫（python 断言式）：三件 noBOM＋全 CRLF；CHANGELOG BOM＋CRLF 既有态保持
@@ -2657,6 +2785,375 @@ def main():
                 st_p == 401 and b_p == AUTH_401_BYTES and rl.status == 200,
                 "poison key-file cfg (ring lookup raises): auth probe=%r body_bytes_exact=%s (must never be 'DROPPED'), whitelist /health=%r"
                 % (st_p, b_p == AUTH_401_BYTES, rl.status))
+
+        # ================================================================
+        # OPS-1211-KEYPULL ③: NAS key-snapshot receive leg = face-isolated
+        # attribution + ring isolation (ruling PD-20261211: self-held key =
+        # direct access, NAS gateway = indirect access, the two name-books
+        # never mix). Fixture = throwaway local ThreadingHTTPServer (H-2
+        # precedent: fixture face, not assertion face). All values fake (④).
+        # ================================================================
+        import ast as _ast_mod
+        sys.path.insert(0, os.path.join(HERE, "gateway"))
+        import keyauth as _kauth_mod          # in-process read/attribution face (the child re-imports it for the HTTP legs)
+
+        KD_FP = fp_of_key(KD_KEY)        # in BOTH books: local closure label vs snapshot label differ
+        KD2_FP = fp_of_key(KD_KEY2)      # snapshot-only key: its label must NEVER grant the gate
+        KDN_FP = fp_of_key(KD_NOSNAP)    # in no book at all: indirect face without a snapshot row -> NASGW
+
+        cfg_ks = dict(cfg_ka)
+        cfg_ks["key_snapshot_url"] = "http://127.0.0.1:%d/snapshot" % KDS_PORT
+        cfg_ks["key_snapshot_token"] = KD_TOKEN
+        cfg_ks["key_snapshot_file"] = "data/key-snapshot.json"   # default form (config-dir expanded by main())
+        cfg_ks["key_snapshot_pull_interval_s"] = 1
+        cfg_ks["key_snapshot_source_ips"] = []                   # this stage: indirect face OFF
+        snapA = os.path.join(tmp, "data", "key-snapshot.json")
+
+        # ---- ③-3a pull leg, six states (real _keydist_snapshot_fetch in a
+        # throwaway child, stdout captured as BYTES; tmpA = throwaway out
+        # dir; auth_key_files empty = the pull dest is never a gate book) ----
+        tmpA = tempfile.mkdtemp(prefix="keydist-selftest-")
+        cfgA = {"out_dir": tmpA, "lock_port": 43997, "listen": "127.0.0.1:18099",
+                "upstream": "http://127.0.0.1:%d" % UP_PORT,
+                "auth_key_files": [],
+                "key_snapshot_url": "http://127.0.0.1:%d/snapshot" % KDS_PORT,
+                "key_snapshot_file": snapA, "key_snapshot_token": KD_TOKEN,
+                "key_snapshot_pull_interval_s": 3600,
+                "key_snapshot_source_ips": ["127.0.0.1"]}
+
+        kds = ThreadingHTTPServer(("127.0.0.1", KDS_PORT), KeyDistUpstream)
+        kds.daemon_threads = True     # the timeout-state handler sleeps; never let it hold the interpreter open
+        threading.Thread(target=kds.serve_forever, daemon=True).start()
+
+        kd_set("good", kd_payload())
+        _hits0 = kd_hits()
+        ok_g, txt_g, raw_g = _kd_pull_cap(cfgA)
+        snap_bytes0 = open(snapA, "rb").read() if os.path.isfile(snapA) else b""
+        snap_doc0 = json.loads(snap_bytes0.decode("utf-8")) if snap_bytes0 else {}
+        tok_seen = kd_tokens()[-1] if kd_tokens() else None
+        rec("keydist snapshot pull: face-isolated attribution + ring isolation — 3a GOOD: lands atomically, X-Subscribe-Token delivered, dirty rows skipped, _usage carrier kept verbatim",
+            ok_g and tok_seen == KD_TOKEN and kd_hits() == _hits0 + 1
+            and snap_doc0.get(KD_FP) == KD_LABEL_SNAP and snap_doc0.get(KD2_FP) == KD_LABEL_NOSNAPGATE
+            and snap_doc0.get("_usage") == kd_payload()["_usage"]
+            and "ABCD1234" not in snap_doc0 and "short" not in snap_doc0
+            and "deadbeef" not in snap_doc0 and KD_KEY2 not in snap_doc0,
+            "ok=%s token_header_seen=%s hits=%d->%d rows=%s (5 dirty rows filtered; carrier kept un-parsed)"
+            % (ok_g, tok_seen == KD_TOKEN, _hits0, kd_hits(), sorted(snap_doc0)))
+
+        _cap_all = [raw_g]
+        _f_detail = {}
+        _f_ok = True
+        for _m in ("http401", "timeout", "jsonbad", "notmap", "dirtyonly"):
+            if _m == "timeout":
+                kd_set("good", kd_payload(), delay=12.0)      # the pull side times out at 10s first
+            elif _m == "dirtyonly":
+                _p2 = kd_payload()
+                _p2[""] = "empty fp row"                       # extra dirty rows ONLY (valid rows identical)
+                _p2["bad"] = "short fp"
+                kd_set("good", _p2)
+            elif _m == "http401":
+                kd_set("401", kd_payload())
+            elif _m == "jsonbad":
+                kd_set("json_bad", kd_payload())
+            else:
+                kd_set("notmap", kd_payload())
+            ok_x, txt_x, raw_x = _kd_pull_cap(cfgA)
+            _cap_all.append(raw_x)
+            if _m == "timeout":
+                kd_set("good", kd_payload())
+            _expect = (_m == "dirtyonly")     # dirty rows are SKIPPED = a good pull; every other state must refuse
+            _unchanged = (os.path.isfile(snapA) and open(snapA, "rb").read() == snap_bytes0)
+            _clean = (KD_TOKEN.encode() not in raw_x) and ("X-Subscribe-Token" not in txt_x)
+            _f_detail[_m] = (ok_x == _expect, _unchanged, _clean)
+            _f_ok = _f_ok and (ok_x == _expect) and _unchanged and _clean
+        rec("keydist snapshot pull: face-isolated attribution + ring isolation — 3a five states (401 / timeout / non-JSON / top-level-not-map / extra dirty rows): snapshot bytes unchanged vs the good pull (dirty rows only rewrite the identical filtered face), no raise escaped, status lines zero token bytes",
+            _f_ok,
+            "per-state (pull-result-as-expected, snapshot-bytes-unchanged, token-clean)=%s" % _f_detail)
+
+        # ---- ③-3f purity: sentinel absent from every captured pull output +
+        # every ledger/log/snapshot file this run produced (the throwaway
+        # config.json is the token's legitimate carrier = excluded carrier) ----
+        _blob = b"".join(_cap_all)
+        _disk_hits = 0
+        for _root in (tmp, tmpA):
+            for _dp, _dn, _fns in os.walk(_root):
+                for _fn in _fns:
+                    if _fn == "config.json":
+                        continue                  # declared carrier face, not an output face
+                    try:
+                        _disk_hits += open(os.path.join(_dp, _fn), "rb").read().count(KD_TOKEN.encode())
+                    except OSError:
+                        pass
+        rec("keydist snapshot pull: face-isolated attribution + ring isolation — 3f token purity: sentinel value zero-hit in all captured pull outputs AND all ledger/log/snapshot files produced",
+            _blob.count(KD_TOKEN.encode()) == 0 and _disk_hits == 0,
+            "captured_outputs=%d corpus_bytes=%d corpus_sentinel=0 disk_sentinel=%d" % (len(_cap_all), len(_blob), _disk_hits))
+
+        # ---- ③-4: auth chain AST zero-diff vs ANCHOR (git READ only, zero
+        # writes): default-deny / fail-closed / ring compare semantics pinned
+        # mechanically, not by intent ----
+        _cur_ksrc = open(os.path.join(HERE, "gateway", "keyauth.py"), encoding="utf-8").read()
+        _anc = subprocess.run(["git", "-C", HERE, "show", "1cc01e2:gateway/keyauth.py"],
+                              capture_output=True, timeout=30)
+        _anc_ksrc = _anc.stdout.decode("utf-8", "replace") if _anc.returncode == 0 else ""
+
+        def _ast_fn(txt, name):
+            try:
+                tree = _ast_mod.parse(txt)
+            except SyntaxError:
+                return None
+            for node in tree.body:
+                if isinstance(node, _ast_mod.FunctionDef) and node.name == name:
+                    return _ast_mod.dump(node)
+            return None
+
+        _ast_cmp = {}
+        for _fn in ("auth_ok", "auth_ok_decide", "key_ring"):
+            _a, _b = _ast_fn(_cur_ksrc, _fn), _ast_fn(_anc_ksrc, _fn)
+            _ast_cmp[_fn] = (_a is not None and _a == _b)
+        rec("keydist snapshot pull: face-isolated attribution + ring isolation — ③-4 auth chain AST zero-diff vs ANCHOR 1cc01e2 (auth_ok / auth_ok_decide / key_ring)",
+            _anc.returncode == 0 and all(_ast_cmp.values()),
+            "anchor_fetch_rc=%s per-function ast.dump-equal=%s" % (_anc.returncode, _ast_cmp))
+
+        # ---- ③-3b' call face (keyauth direct): face_of conjunction + the
+        # direct chain NEVER sees the snapshot layer ----
+        _fo = {
+            "on": _kauth_mod.face_of("NASGateway/1.0", "127.0.0.1", cfgA),
+            "ip_out": _kauth_mod.face_of("NASGateway/1.0", "10.0.0.9", cfgA),
+            "ua_out": _kauth_mod.face_of("StrataEngine/2.0", "127.0.0.1", cfgA),
+            "ua_none": _kauth_mod.face_of(None, "127.0.0.1", cfgA),
+            "ip_none": _kauth_mod.face_of("NASGateway/1.0", None, cfgA),
+            "keyabsent": _kauth_mod.face_of("NASGateway/1.0", "127.0.0.1", {}),
+        }
+        _id1 = _kauth_mod.key_identity({"Authorization": "Bearer " + KD_KEY}, cfgA)                 # ip=None -> direct
+        _id2 = _kauth_mod.key_identity({"Authorization": "Bearer " + KD_KEY,
+                                        "User-Agent": "NASGateway/1.0"}, cfgA, "10.0.0.9")           # ip not listed -> direct
+        _id3 = _kauth_mod.key_identity({"Authorization": "Bearer " + KD_KEY2}, cfgA)                 # direct, nowhere -> fp
+        _id4 = _kauth_mod.key_identity({"Authorization": "Bearer " + KD_KEY,
+                                        "User-Agent": "NASGateway/1.0"}, cfgA, "127.0.0.1")          # indirect -> snapshot label
+        _id5 = _kauth_mod.key_identity({"Authorization": "Bearer " + KD_NOSNAP,
+                                        "User-Agent": "NASGateway/x"}, cfgA, "127.0.0.1")            # indirect, not in snapshot -> NASGW
+        rec("keydist snapshot pull: face-isolated attribution + ring isolation — 3b' call face: face_of conjunction + direct chain zero snapshot presence + indirect snapshot-only + NASGW fallback (no fp mixing)",
+            _fo["on"] == "indirect" and _fo["ip_out"] == _fo["ua_out"] == _fo["ua_none"] == _fo["ip_none"] == _fo["keyabsent"] == "direct"
+            and _id1[0] != KD_LABEL_SNAP and _id2[0] != KD_LABEL_SNAP
+            and _id3[0] == KD2_FP
+            and _id4 == (KD_LABEL_SNAP, KD_FP) and _id5 == ("NASGW", KDN_FP),
+            "face_of=%s id(no-ip)=%r id(ip-out)=%r id(direct-nowhere)=%r id(indirect)=%r id(indirect-nosnap)=%r"
+            % (_fo, _id1[0], _id2[0], _id3[0], _id4, _id5))
+
+        # ---- ③-3d path single-purpose negative lock: snapshot path == a
+        # gate book -> the READ face refuses (None), the PULL face refuses
+        # (file bytes untouched, one-shot status line), the indirect label
+        # never leaks from the gate book. The ring functions stay byte-frozen
+        # (③-4 above); this is the wiring-level seal, not a ring change. ----
+        cfgD = dict(cfgA)
+        cfgD["auth_key_files"] = [snapA]
+        _sd1 = _kauth_mod.snapshot_labels(cfgD)
+        _idD = _kauth_mod.key_identity({"Authorization": "Bearer " + KD_KEY,
+                                        "User-Agent": "NASGateway/1.0"}, cfgD, "127.0.0.1")
+        okD, txtD, rawD = _kd_pull_cap(cfgD)
+        _unchD = (os.path.isfile(snapA) and open(snapA, "rb").read() == snap_bytes0)
+        _ring_dump = _ast_fn(_cur_ksrc, "key_ring") or ""
+        _ring_no_snap = ("snapshot" not in _ring_dump)
+        rec("keydist snapshot pull: face-isolated attribution + ring isolation — 3d path single-purpose lock: snapshot path listed in auth_key_files -> read refused + pull refused (bytes untouched) + indirect never leaks gate-book labels + ring function holds zero snapshot references",
+            _sd1 is None and (not okD) and _unchD and "one path, one purpose" in txtD
+            and _idD[0] == "NASGW" and _ring_no_snap,
+            "read_refused=%s pull_refused=%s bytes_unchanged=%s status_line_present=%s indirect=%r ring_fn_snapshot_refs=%s"
+            % (_sd1 is None, not okD, _unchD, "one path, one purpose" in txtD, _idD[0], not _ring_no_snap))
+        _kauth_mod.SNAP_CACHE = None      # module-cache hygiene for the child stages below
+        _kauth_mod.SNAP_STATE = None
+
+        # ================= child stages (full HTTP legs) =================
+        # The snapshot dest is tmp/data/key-snapshot.json (default form). The
+        # gate closure gains KD_KEY under the LOCAL label KD_LABEL_LOCAL
+        # (两本同在 case: local book label vs snapshot label differ).
+        write_keybook(ak1, list(AUTH_KEYS_CLOSURE) + [(KD_LABEL_LOCAL, KD_KEY)])
+
+        with open(cfg_path, "w", encoding="utf-8") as f:
+            json.dump(cfg_ks, f)
+        kd_set("good", kd_payload())
+        _hits_c = kd_hits()
+        np_ks = _restart_child(proc, cfg_path)
+        if np_ks is None:
+            rec("keydist snapshot pull: face-isolated attribution + ring isolation — 3c gate face with the live leg (indirect OFF) + startup first-pull landed",
+                False, "port %d never reopened after keydist-cfg restart" % PX_PORT)
+        else:
+            proc = np_ks
+            _t_land = time.monotonic() + 6.0
+            while time.monotonic() < _t_land and not os.path.isfile(snapA):
+                time.sleep(0.1)
+            _landed = os.path.isfile(snapA)
+            # ③-3c expanded probes: gate rights vs face judgement decoupled.
+            st1, b1 = auth_probe(None, path="/metrics")                       # keyless
+            st2, b2 = auth_probe(KD_KEY2, path="/metrics")                    # snapshot-only key: label grants NO gate
+            cc = conn()
+            cc.request("GET", "/favicon.ico", headers={"Authorization": "Bearer " + KD_KEY2,
+                                                       "User-Agent": "NASGateway/1.0"})
+            r3 = cc.getresponse(); b3 = r3.read(); cc.close()                 # indirect OFF here: direct face -> fp tag, still byte-exact
+            st4, b4 = auth_probe(KD_KEY, path="/metrics")                     # closure key: passes
+            # indirect face OFF (source_ips=[]): UA-prefixed valid key runs the DIRECT chain ->
+            # local book label, snapshot zero presence on this face (④ IP-not-listed lock, full HTTP).
+            c5 = post("/v1/chat/completions?case=json", {"model": "m"},
+                      {"Authorization": "Bearer " + KD_KEY, "User-Agent": "NASGateway/1.0"})
+            r5 = c5.getresponse(); r5.read(); c5.close()
+            _t5 = time.monotonic() + 3.0
+            _rows5 = []
+            while time.monotonic() < _t5:
+                _rows5 = [r for r in ledger(tmp) if r.get("fp") == KD_FP]
+                if _rows5:
+                    break
+                time.sleep(0.1)
+            rec("keydist snapshot pull: face-isolated attribution + ring isolation — 3c gate byte-exact with the live leg (keyless / snapshot-label key / snapshot-listed probe / closure key) + first-pull landed + IP-not-listed full-HTTP -> direct chain label",
+                st1 == 401 and b1 == AUTH_401_BYTES
+                and st2 == 401 and b2 == AUTH_401_BYTES
+                and r3.status == 401 and b3 == AUTH_401_BYTES
+                and st4 == 200 and _landed and kd_hits() > _hits_c
+                and r5.status == 200 and _rows5 and _rows5[-1].get("key") == KD_LABEL_LOCAL,
+                "keyless=%r snapshotkey=%r bytes=%s listed-probe=%r bytes=%s closure=%r first_pull=hit+ direct tag=%r want=%r (snapshot label %r never on this face)"
+                % (st1, st2, b2 == AUTH_401_BYTES, r3.status, b3 == AUTH_401_BYTES, st4,
+                   (_rows5[-1].get("key") if _rows5 else None), KD_LABEL_LOCAL, KD_LABEL_SNAP))
+
+        # ---- indirect face ON: full-HTTP indirect legs (3b'-W wiring lock).
+        # Handler.cfg binds at startup, so the IP-list change rides a restart. ----
+        cfg_ks["key_snapshot_source_ips"] = ["127.0.0.1"]
+        with open(cfg_path, "w", encoding="utf-8") as f:
+            json.dump(cfg_ks, f)
+        kd_set("good", kd_payload())
+        np_ks2 = _restart_child(proc, cfg_path)
+        if np_ks2 is None:
+            rec("keydist snapshot pull: face-isolated attribution + ring isolation — 3b'-W indirect ON full-HTTP: reject/ledger tags carry snapshot label / NASGW, direct same-child stays local label",
+                False, "port %d never reopened after indirect-ON restart" % PX_PORT)
+        else:
+            proc = np_ks2
+            time.sleep(1.5)   # one interval=1s pull round: the snapshot layer is provably live for this stage
+            _rowsK0 = [r for r in ledger(tmp) if r.get("fp") == KD_FP]
+            # (1) indirect + 两本同在 (local book + snapshot, labels differ) -> SNAPSHOT label (local layer zero intervention)
+            cA = post("/v1/chat/completions?case=json", {"model": "m"},
+                      {"Authorization": "Bearer " + KD_KEY, "User-Agent": "NASGateway/1.0"})
+            rA = cA.getresponse(); rA.read(); cA.close()
+            # (2) direct (UA unprefixed) SAME child SAME key -> local label (snapshot on disk, zero presence on direct)
+            cB = post("/v1/chat/completions?case=json", {"model": "m"},
+                      {"Authorization": "Bearer " + KD_KEY})
+            rB = cB.getresponse(); rB.read(); cB.close()
+            _tW = time.monotonic() + 3.0
+            _rowsW = []
+            while time.monotonic() < _tW:
+                _rowsW = [r for r in ledger(tmp) if r.get("fp") == KD_FP][len(_rowsK0):]
+                if len(_rowsW) >= 2:
+                    break
+                time.sleep(0.1)
+            # (3) indirect + fp NOT in snapshot -> NASGW (reject row, 401 byte-exact)
+            cc = conn()
+            cc.request("GET", "/favicon.ico", headers={"Authorization": "Bearer " + KD_NOSNAP,
+                                                       "User-Agent": "NASGateway/1.0"})
+            rC = cc.getresponse(); bC = rC.read(); cc.close()
+            rowC = find_rej_row(tmp, KDN_FP, timeout=3.0)
+            # (4) direct + snapshot-only key, unprefixed UA -> reject tag = fp (direct zero snapshot presence, full HTTP)
+            _rowsD0Pre = len([r for r in reject_rows(tmp) if r.get("fp") == KD2_FP])
+            cc = conn()
+            cc.request("GET", "/favicon.ico", headers={"Authorization": "Bearer " + KD_KEY2})
+            rD = cc.getresponse(); bD = rD.read(); cc.close()
+            _rowsD1 = [r for r in reject_rows(tmp) if r.get("fp") == KD2_FP]
+            _freshD = _rowsD1[-1] if len(_rowsD1) > _rowsD0Pre else None
+            _rowsD0Pre = len([r for r in reject_rows(tmp) if r.get("fp") == KD2_FP])
+            rec("keydist snapshot pull: face-isolated attribution + ring isolation — 3b'-W/3b' indirect ON full-HTTP: two-books fp -> snapshot label; same child unprefixed UA -> local label; indirect not-in-snapshot -> NASGW reject (401 byte-exact); direct snapshot-only key -> fp reject (401 byte-exact)",
+                rA.status == 200 and rB.status == 200 and len(_rowsW) >= 2
+                and _rowsW[0].get("key") == KD_LABEL_SNAP and _rowsW[-1].get("key") == KD_LABEL_LOCAL
+                and rC.status == 401 and bC == AUTH_401_BYTES and (rowC or {}).get("key") == "NASGW"
+                and rD.status == 401 and bD == AUTH_401_BYTES
+                and _freshD and _freshD.get("key") == KD2_FP,
+                "indirect-tag=%r direct-tag=%r (order: indirect fired first); NASGW reject key=%r bytes=%s; direct snapshot-key fresh reject key=%r bytes=%s"
+                % (((_rowsW[0] if _rowsW else {}).get("key")), ((_rowsW[-1] if _rowsW else {}).get("key")),
+                   (rowC or {}).get("key"), bC == AUTH_401_BYTES,
+                   (_freshD or {}).get("key"), bD == AUTH_401_BYTES))
+
+        # ---- ③-3e stopped state: the pristine default (url empty AND
+        # source_ips empty) -> the pull thread NEVER starts (supplier hits
+        # zero growth), the face machinery itself is inert, and the overlay
+        # file is removed = every UA/IP-carrying input runs the present chain
+        # (tag = fp for an unlisted key) = byte-identical present behaviour.
+        # Terminate the interval-pull child BEFORE removing the file (no
+        # re-land race). ----
+        cfg_ks3 = dict(cfg_ks)
+        cfg_ks3["key_snapshot_url"] = ""
+        cfg_ks3["key_snapshot_token"] = ""
+        cfg_ks3["key_snapshot_source_ips"] = []   # pristine default: face machinery itself inert
+        with open(cfg_path, "w", encoding="utf-8") as f:
+            json.dump(cfg_ks3, f)
+        _hits_e = kd_hits()
+        np_ks3 = _restart_child(proc, cfg_path)     # terminates the puller first
+        try:
+            os.remove(snapA)
+        except OSError:
+            pass
+        if np_ks3 is None:
+            rec("keydist snapshot pull: face-isolated attribution + ring isolation — 3e leg OFF (url empty default): pull never hits supplier; overlay absent -> tag = fp (present behaviour)",
+                False, "port %d never reopened after leg-OFF restart" % PX_PORT)
+        else:
+            proc = np_ks3
+            time.sleep(1.5)                         # interval would have been 1s: a live thread WOULD have hit
+            _rejK0 = len([r for r in reject_rows(tmp) if r.get("fp") == KDN_FP])
+            cc = conn()
+            cc.request("GET", "/favicon.ico", headers={"Authorization": "Bearer " + KD_NOSNAP,
+                                                       "User-Agent": "NASGateway/1.0"})
+            rE = cc.getresponse(); bE = rE.read(); cc.close()
+            _ekeys = [r.get("key") for r in reject_rows(tmp) if r.get("fp") == KDN_FP]
+            rec("keydist snapshot pull: face-isolated attribution + ring isolation — 3e leg OFF (url empty default): pull never hits supplier; overlay absent -> tag = fp (present behaviour)",
+                kd_hits() == _hits_e and rE.status == 401 and bE == AUTH_401_BYTES
+                and len(_ekeys) > _rejK0 and _ekeys[-1] == KDN_FP,
+                "supplier hits %d->%d (thread absent); fresh indirect reject tag=%r want=%r (no NASGW row after the OFF point = face overlay fully absent = byte-identical to the pre-ticket face)"
+                % (_hits_e, kd_hits(), (_ekeys[-1] if _ekeys else None), KDN_FP))
+
+        # ---- static locks: ③-1 wiring present / leg shape pinned / snapshot
+        # read-face stays in keyauth / zero NEW hardcoded IPv4 (anchor delta) /
+        # ③-7 encoding / ③-8 version ----
+        _wsrc = open(os.path.abspath(PROXY_SCRIPT), encoding="utf-8").read()
+        _anc_proxy = subprocess.run(["git", "-C", HERE, "show", "1cc01e2:gateway/collector_proxy.py"],
+                                    capture_output=True, timeout=30)
+        _anc_psrc = _anc_proxy.stdout.decode("utf-8", "replace") if _anc_proxy.returncode == 0 else ""
+        _ip_re = r"\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b"
+        _kneedl = {
+            "callsites": _wsrc.count("key_identity(self.headers, cfg, client_ip(self))"),
+            "old_sites": _wsrc.count("key_identity(self.headers, cfg)"),
+            "thread": _wsrc.count('name="keydist-snapshot-pull"'),
+            "statuslines": _wsrc.count('print("[gateway] keydist:'),
+            "atomic": _wsrc.count("os.replace(tmp_path, dest)"),
+            "hdr": _wsrc.count('req.add_header("X-Subscribe-Token", token)'),
+            "read_face_absent": _wsrc.count("snapshot_labels"),           # the READ face lives in keyauth only
+            "face_of_proxy": _wsrc.count("face_of("),                     # the proxy body never calls/re-implements it
+            "ip_delta": len(re.findall(_ip_re, _wsrc)) - len(re.findall(_ip_re, _anc_psrc)),
+            "ip_delta_keyauth": len(re.findall(_ip_re, _cur_ksrc)) - len(re.findall(_ip_re, _anc_ksrc)),
+        }
+        rec("keydist snapshot pull: face-isolated attribution + ring isolation — static: three call sites carry client_ip (zero old sites left), leg pinned (thread name / status lines / atomic write / token header), snapshot read face + face_of live in keyauth only, zero new hardcoded IPv4 vs ANCHOR",
+            _kneedl["callsites"] == 3 and _kneedl["old_sites"] == 0
+            and _kneedl["thread"] == 1 and _kneedl["statuslines"] >= 3
+            and _kneedl["atomic"] == 1 and _kneedl["hdr"] == 1
+            and _kneedl["read_face_absent"] == 0 and _kneedl["face_of_proxy"] == 0
+            and _kneedl["ip_delta"] == 0 and _kneedl["ip_delta_keyauth"] == 0
+            and _anc_proxy.returncode == 0,
+            "counts=%s (new IPv4 literals: proxy=%d keyauth=%d; anchor rc=%d/%d)"
+            % (_kneedl, _kneedl["ip_delta"], _kneedl["ip_delta_keyauth"], _anc.returncode, _anc_proxy.returncode))
+
+        _enc2 = {}
+        for _p, _wb in (("gateway/keyauth.py", False), ("gateway/collector_proxy.py", False),
+                        ("tests/selftest_proxy.py", False), ("CHANGELOG.md", True),
+                        ("MANIFEST.md", False), ("config.json.example", False)):
+            _b = open(os.path.join(HERE, _p), "rb").read()
+            _enc2[_p] = (_b.startswith(b"\xef\xbb\xbf") == _wb) \
+                and b"\r\n" in _b and _b.replace(b"\r\n", b"").count(b"\n") == 0
+        rec("keydist ③-7: encoding guard six faces — keyauth/proxy/selftest/MANIFEST/example noBOM+CRLF, CHANGELOG BOM+CRLF kept",
+            all(_enc2.values()), "per-file=%s" % _enc2)
+
+        _vneed = {"rev17t": _wsrc.count('"rev17t"'), "rev17u": _wsrc.count('"rev17u"'),
+                  "fam": _wsrc.count('GATEWAY_VERSION = "rev17')}
+        rec("keydist ③-8: GATEWAY_VERSION rev17u pinned (PD-2 ruled bump): rev17t=0 / rev17u=1 / family=1",
+            _vneed["rev17t"] == 0 and _vneed["rev17u"] == 1 and _vneed["fam"] == 1,
+            "counts=%s" % _vneed)
+
+        try:
+            kds.shutdown()
+        except Exception:
+            pass
+        shutil.rmtree(tmpA, ignore_errors=True)
 
         bad = [n for n, ok, _ in RESULTS if not ok]
         print("\n%d/%d PASS" % (len(RESULTS) - len(bad), len(RESULTS)))

@@ -101,7 +101,7 @@ _auth_ok_decide = _keyauth.auth_ok_decide
 CANON_INT = ("prompt", "cached", "new_prompt", "gen")
 BODY_ACCUM_CAP = 32 * 1024 * 1024        # stop keeping the private copy past 32 MiB; relay is unaffected
 GATE_DEFAULTS = (0, 10.0, 600.0)         # (max_inflight, queue_beat_s, gate_wait_s); 0 = gate off
-GATEWAY_VERSION = "rev17t"            # self-reported in /capabilities; bump with each functional change
+GATEWAY_VERSION = "rev17u"            # self-reported in /capabilities; bump with each functional change
 # rev11a X-2: FOLLOW_DEFAULTS deleted — the follow default (False) is carried by
 # `c.get("gate_follow") is True` in _gate_params; the poll-seconds key's consumer
 # (the polling thread) is torn out by X-1, so the constant would be dead code.
@@ -1369,7 +1369,7 @@ class Handler(BaseHTTPRequestHandler):
         # single gate covers every POST branch (A-1). Short-circuit happens
         # before gate acquire and before urlopen: no slot, no upstream traffic.
         if path not in _AUTH_ALLOW and not _auth_ok(self.headers, cfg):
-            tag, fp = key_identity(self.headers, cfg)
+            tag, fp = key_identity(self.headers, cfg, client_ip(self))   # OPS-1211-KEYPULL: ip = attribution input only (face_of), never gate
             model = ""
             try:
                 parsed = json.loads(body)
@@ -1426,7 +1426,7 @@ class Handler(BaseHTTPRequestHandler):
         # content is untouched, in-flight requests are never reclaimed.
         limit, beat_s, wait_s = _gate_params(self.cfg_path)
         gate_on = limit > 0
-        tag, fp = key_identity(self.headers, cfg)   # rev12: hoisted — the gate-event
+        tag, fp = key_identity(self.headers, cfg, client_ip(self))   # rev12: hoisted — the gate-event
         #  lines reuse it (same values as the ledger row); key_identity was already
         #  computed once per chat request below, hoisting costs zero extra per request.
         gate_headers_sent = False          # 闸已替客户端发过响应头？
@@ -1666,7 +1666,7 @@ class Handler(BaseHTTPRequestHandler):
                 and not (gpath in _PROBE_ALLOW_ROUTES
                          and _probe_ip_ok(self.cfg_path, client_ip(self)))
                 and not _auth_ok(self.headers, cfg)):
-            tag, fp = key_identity(self.headers, cfg)
+            tag, fp = key_identity(self.headers, cfg, client_ip(self))   # OPS-1211-KEYPULL: ip = attribution input only (face_of), never gate
             # INTK-0001: same split as the POST face — rejects-<day>.jsonl, method GET.
             rec401 = {"ts": datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "src": "proxy",
                       "model": "", "key": tag, "fp": fp, "method": "GET",
@@ -1790,6 +1790,113 @@ def _report_scheduler_loop(cfg, out_dir):
         time.sleep(20)
 
 
+# ---- OPS-1211-KEYPULL: NAS key-snapshot PULL leg (network + scheduling
+# face = policy face by construction, so it lives in THIS file and never in
+# keyauth = the OPS-1211-KEYSYM "policy face does not enter keyauth" symmetry).
+# The leg feeds ONLY the label-attribution overlay (the keyauth snapshot-label
+# read face, reached via key_identity's indirect side); the auth ring (key_ring
+# / auth_ok / auth_ok_decide) never reads the snapshot = ③-4 AST zero-diff backlock.
+KEYDIST_STATE = None        # one-shot stdout reporting for the shadowed-path refusal
+
+def _keydist_dest_shadowed(cfg):
+    """Is the snapshot destination ALSO listed in auth_key_files? Path face =
+    both sides already config-dir-expanded (auth_key_files by paths.load_config,
+    key_snapshot_file by main() at startup), so normcase/normpath only folds
+    separators/case (Windows deployment) — no re-resolution here."""
+    dest = cfg.get("key_snapshot_file") or ""
+    if not dest:
+        return False
+    d = os.path.normcase(os.path.normpath(dest))
+    for p in (cfg.get("auth_key_files") or ()):
+        if isinstance(p, str) and p and os.path.normcase(os.path.normpath(p)) == d:
+            return True
+    return False
+
+
+def _keydist_snapshot_fetch(cfg):
+    """One pull: GET key_snapshot_url carrying X-Subscribe-Token, timeout 10s
+    (urlreq precedent :66). Success = top-level mapping filtered by the
+    load_keybook row discipline (dirty rows skipped; the "_usage" carrier row
+    kept verbatim on disk = S-4, never parsed or consumed by either reader)
+    written ATOMICALLY (same-dir tmp + os.replace). Failure closed set =
+    non-200 / HTTPError / OSError·timeout / JSON parse / top-level not a
+    mapping: the old snapshot file stays byte-untouched, one stdout status
+    line carrying ONLY the failure type name or the status code — never the
+    token, never the URL body. Returns True iff a fresh snapshot landed."""
+    url = cfg.get("key_snapshot_url") or ""
+    dest = cfg.get("key_snapshot_file") or ""
+    if not url or not dest:
+        return False
+    if _keydist_dest_shadowed(cfg):
+        global KEYDIST_STATE
+        if KEYDIST_STATE != "shadowed":
+            print("[gateway] keydist: snapshot path also listed in auth_key_files "
+                  "-> pull refused (one path, one purpose)", flush=True)
+            KEYDIST_STATE = "shadowed"
+        return False
+    token = cfg.get("key_snapshot_token") or ""
+    try:
+        req = urlreq.Request(url, method="GET")
+        req.add_header("X-Subscribe-Token", token)
+        with urlreq.urlopen(req, timeout=10) as resp:
+            if getattr(resp, "status", 200) != 200:
+                print("[gateway] keydist: pull failed http %s -> old snapshot kept"
+                      % resp.status, flush=True)
+                return False
+            payload = resp.read()
+        doc = json.loads(payload.decode("utf-8"))
+        if not isinstance(doc, dict):
+            print("[gateway] keydist: pull failed top-level-not-mapping -> old snapshot kept", flush=True)
+            return False
+        face = {}
+        for fp, label in doc.items():
+            if fp == "_usage":
+                face[fp] = label                      # carrier row kept verbatim (S-4)
+                continue
+            if (not isinstance(fp, str) or len(fp) != 8
+                    or any(c not in "0123456789abcdef" for c in fp)):
+                continue                              # dirty row: skipped, never written
+            if not isinstance(label, str) or not label.strip():
+                continue
+            face[fp] = label
+        parent = os.path.dirname(dest)
+        if parent:
+            os.makedirs(parent, exist_ok=True)
+        tmp_path = dest + ".tmp"
+        with open(tmp_path, "w", encoding="utf-8") as f:
+            json.dump(face, f, ensure_ascii=False, indent=1)
+        os.replace(tmp_path, dest)
+        return True
+    except urlerr.HTTPError as exc:
+        print("[gateway] keydist: pull failed http %s -> old snapshot kept" % exc.code, flush=True)
+    except Exception as exc:
+        print("[gateway] keydist: pull failed %s -> old snapshot kept" % type(exc).__name__, flush=True)
+    return False
+
+
+def _keydist_snapshot_loop(cfg):
+    """Daemon-thread body (precedent: _report_scheduler_loop): startup first
+    pull, then one pull every key_snapshot_pull_interval_s (>0; default 3600).
+    main() never starts this thread while key_snapshot_url is empty (the
+    default) = the whole leg is off = present behaviour. Total catch wraps
+    every round (P0 register: nothing here may kill the process or touch the
+    auth face); a supplier that is unreachable simply keeps the local books
+    in charge."""
+    interval = cfg.get("key_snapshot_pull_interval_s", 3600)
+    try:
+        interval = int(interval)
+    except (TypeError, ValueError):
+        interval = 3600
+    if interval <= 0:
+        interval = 3600
+    while True:
+        try:
+            _keydist_snapshot_fetch(cfg)
+        except Exception as exc:      # deliberate total catch (P0: threads never kill the ledger)
+            print("[gateway] keydist: pull loop error (%s) -> next round" % type(exc).__name__, flush=True)
+        time.sleep(interval)
+
+
 def main():
     if "--fp" in sys.argv:                      # print the 8-hex fp for a key (fills the fp key book)
         _keyauth.fp_tool_leg(sys.argv)          # OPS-1211-KEYSYM: tool leg moved to keyauth (fp_of/fp_tool_leg)
@@ -1809,6 +1916,20 @@ def main():
     # rsplit, not partition: an IPv6 listen host like "::" or "2408::1" contains colons
     host, _, port = listen.rpartition(":")
     host = host or "0.0.0.0"
+    # OPS-1211-KEYPULL: the snapshot path is a runtime-tree path (default
+    # data/key-snapshot.json, never in git); expand it against the config dir
+    # ONCE at startup — paths.py LIST_PATH_FIELDS is not extended (it is a
+    # gate-book field; the snapshot path must not inherit gate-book wiring).
+    if cfg.get("key_snapshot_file"):
+        cfg["key_snapshot_file"] = expand_path(cfg["key_snapshot_file"], cfg.get("config_dir"))
+    # key_snapshot_url empty (the default) = the leg NEVER starts = the label
+    # overlay stays absent = behaviour byte-identical to the pre-ticket face.
+    if cfg.get("key_snapshot_url"):
+        puller = threading.Thread(target=_keydist_snapshot_loop, args=(cfg,),
+                                  name="keydist-snapshot-pull", daemon=True)
+        puller.start()
+        print("[proxy] keydist snapshot pull leg on (interval %ss)"
+              % cfg.get("key_snapshot_pull_interval_s", 3600), flush=True)
     Handler.cfg = cfg
     Handler.gate = Gate()
     Handler.cfg_path = sys.argv[sys.argv.index("--config") + 1]

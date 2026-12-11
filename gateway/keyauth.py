@@ -50,7 +50,7 @@ def raw_key(headers):
     return raw
 
 
-def key_identity(headers, cfg):
+def key_identity(headers, cfg, ip=None):
     """Return (tag, fp): fp is the 8-hex SHA-256 prefix of the raw API key
     (or "none"); tag is the human label from key_labels, else fp itself.
     The ledger stores BOTH so a future label/fingerprint collision stays
@@ -59,12 +59,28 @@ def key_identity(headers, cfg):
     P0 (rev17p): also exception-safe — this runs on the 401 reject path, so a
     raise here would drop the connection before the 401 body goes out (the same
     failure class as the compare_digest TypeError). Degrade to ("none","none").
+
+    OPS-1211-KEYPULL v2 (access-face isolation, ruling PD-20261211): `ip` is
+    the connection source address, an ATTRIBUTION input only — it feeds
+    face_of, never a gate decision. Default None = face input absent = always
+    direct = the present behaviour byte-for-byte. indirect (NAS-pool side)
+    takes its label from the supplier snapshot book only, and falls back to
+    the "NASGW" face label (never to the local key_labels or the fp, so the
+    two name-books cannot bleed into each other). direct keeps the present
+    chain verbatim below; the snapshot layer has zero presence there.
     """
     try:
         raw = raw_key(headers)
         if not raw:
             return ("none", "none")
         fp = hashlib.sha256(raw.encode("utf-8", "surrogateescape")).hexdigest()[:8]
+        if face_of(headers.get("User-Agent"), ip, cfg) == "indirect":
+            # indirect face (NASGateway-forwarded traffic): the supplier
+            # snapshot is the ONLY label source; an undistributed pool key
+            # takes the NASGW face label instead of falling back to the fp
+            # (fallback-to-fp would mix one name-book into the other's face).
+            snap = snapshot_labels(cfg)
+            return ((snap or {}).get(fp) or "NASGW", fp)
         # Label priority (DEC-HOST-20261208-KEYS-AS-DATA): the key book's own
         # label travels with the key — a member's name is part of the credential
         # record, not a side table. The config `key_labels` fingerprint map stays
@@ -83,6 +99,84 @@ def key_identity(headers, cfg):
 def key_tag(headers, cfg):
     """Backward-compatible wrapper: just the display tag."""
     return key_identity(headers, cfg)[0]
+
+
+def face_of(ua, ip, cfg):
+    """OPS-1211-KEYPULL v2: which ACCESS FACE did this request arrive on?
+    indirect = the User-Agent starts with "NASGateway/" AND the connection IP
+    is on key_snapshot_source_ips (exact IPv4 list, precedent = the
+    probe_allow_ips shape: no CIDR, no wildcards, code-pinned zero hardcoded
+    addresses). The conjunction is the anti-spoof posture: the NAS box's own
+    direct clients share its source IP, so IP alone would mislabel them as
+    indirect = exactly the confusion the ruling forbids. Default list [] =
+    the indirect face stays off = every request is direct = present
+    behaviour. ATTRIBUTION ONLY — this never feeds a gate decision; the auth
+    functions do not read it and it grants/revokes nothing (401 face lock
+    covers the indirect probes). Any malformed input -> direct (safe side).
+    """
+    try:
+        if not ip or not isinstance(ua, str) or not ua.startswith("NASGateway/"):
+            return "direct"
+        lst = cfg.get("key_snapshot_source_ips")
+        if not isinstance(lst, list):
+            return "direct"
+        if not any(isinstance(x, str) and x.strip() == ip for x in lst):
+            return "direct"
+        return "indirect"
+    except Exception:               # attribution must never raise into the request path
+        return "direct"
+
+
+SNAP_CACHE = None     # (path, mtime, size, {fp: label}|None) — mtime+size guarded, KEYS_CACHE precedent
+SNAP_STATE = None     # last stdout-reported snapshot state (transitions only, no key material)
+
+
+def snapshot_labels(cfg):
+    """The NAS snapshot book, READ side only (zero network — the pull leg
+    lives in collector_proxy.py = policy/network face symmetry, OPS-1211-
+    KEYSYM). Same row discipline as load_keybook via the very same function:
+    "_usage" carrier skipped, dirty rows skipped, unreadable / top-level not
+    a mapping = None = the snapshot layer is simply absent.
+
+    Path single-purpose negative lock (OPS-1211-KEYPULL S-3): if
+    key_snapshot_file is ALSO listed in auth_key_files, refuse to read it
+    (None) with a one-shot status line. The snapshot payload shape is
+    identical to an fp gate book, so an operator mis-wiring one path into
+    both keys would silently feed supplier fingerprints into the gate ring —
+    this lock seals that wiring mechanically. The gate ring functions
+    themselves are untouched (AST zero-diff lock). Path face: main()
+    normalises key_snapshot_file against the config dir at startup, so the
+    comparison here is expanded-vs-expanded (both absolute); the
+    normcase/normpath pair only folds separators/case (Windows deployment),
+    it does NOT re-resolve @here/relative forms."""
+    global SNAP_CACHE, SNAP_STATE
+    try:
+        path = cfg.get("key_snapshot_file") or ""
+        if not path:
+            return None
+        gated = set()
+        for p in (cfg.get("auth_key_files") or ()):
+            if isinstance(p, str) and p:
+                gated.add(os.path.normcase(os.path.normpath(p)))
+        if os.path.normcase(os.path.normpath(path)) in gated:
+            if SNAP_STATE != "shadowed":
+                print("[gateway] keydist: snapshot path also listed in auth_key_files "
+                      "-> snapshot layer refused (one path, one purpose)", flush=True)
+                SNAP_STATE = "shadowed"
+            return None
+        mt = (os.path.getmtime(path), os.path.getsize(path))
+        if SNAP_CACHE is not None and SNAP_CACHE[0] == path and SNAP_CACHE[1] == mt:
+            return SNAP_CACHE[2]
+        labels = load_keybook(path)
+        SNAP_CACHE = (path, mt, labels)
+        state = "none" if labels is None else ("empty" if not labels else "ok")
+        if state != SNAP_STATE:   # ops visibility: transitions only, no key material
+            if state == "none":
+                print("[gateway] keydist: snapshot book unreadable -> label overlay absent", flush=True)
+            SNAP_STATE = state
+        return labels
+    except Exception:             # total catch: attribution degrades, request path never breaks
+        return None
 
 
 KEYS_CACHE = None       # (files_tuple, mtimes_tuple, {fp: label}|None) — per-request mtime-guarded, no threads (precedent: _gate_params)
