@@ -1,6 +1,6 @@
 # OPS-1211 换窗联调 Runbook（主理操作面·候皮总口令）
 
-登记 2026-12-11 14:2x · 对齐读数与工序闭集。真源＝票 `.collab/tickets/drafts/OPS-1211-KEYSYM.md` ②-迁移工序＋④验收锁；本件只装配操作序，不复写票体。
+登记 2026-12-11 14:2x · rev2 增补 2026-12-11 15:58（KEYPULL 接收腿完工后）· 对齐读数与工序闭集。真源＝票 `.collab/tickets/drafts/OPS-1211-KEYSYM.md` ②-迁移工序＋④验收锁＋票 `OPS-1211-KEYPULL.md` ⑤-3（本票换窗与 KEYSYM 同窗/分窗归主理排程＝本 runbook 裁同窗）；本件只装配操作序，不复写票体。
 
 ## 对齐现势（当轮实跑）
 
@@ -15,12 +15,14 @@
 1. 择窗确认：`D:/Strata/.venv/Scripts/python.exe gateway/switch_proxy.py --check`（生产树根）→ 空闲窗口令到＝开工。
 2. 同步生产树代码＝dev 树→生产树文件级拷贝（本仓非生产 git 仓；拷贝面＝gateway/ tests/ monitor/ reporting/ data-defs/ CHANGELOG.md MANIFEST.md config.json.example；**不碰**生产 config.json / data/ / logs/）。
 3. fp 册换算落盘：生产 `data/auth-keys.json` 重写为 fp 册（顶层映射 `{"31acd3ee":"陈翯","9eb6250d":"华成炀","b21d2552":"张春生",…,"_usage":"fp8=sha256(裸key)[:8]；--fp 腿重算；NAS 快照同形"}`）；第四枚按皮总裁值入/退。
+3b. 接收腿五键落生产 config.json（KEYPULL rev2 增补·机况面不入 git）：`key_snapshot_url`＝`http://192.168.31.230:8080/admin/keys/snapshot`／`key_snapshot_token`＝人递载体 `D:\compute-pool-gateway\.scratch\DRILL\subtoken-strata-42.txt`（md5 锚 33ba633e）填入＝**明文只落生产 config（不入 git 不入日志）**／`key_snapshot_file`＝缺省（data/key-snapshot.json）／`key_snapshot_ttl_seconds`＝缺省 3600／`key_snapshot_source_ips`＝`["192.168.31.230"]`（A 侧 UA 打标未就位前 UA 判据不开＝全 direct 现势对等，列入 IP 无副作用）。
 4. 换窗重启：`switch_proxy.py`（停旧→看门狗拉新）。
 5. 验收（票④-4 在岗面＋INSTALL 重启后件）：
    - 四态探针：无 key＝401 字节对等／`Authorization: Bearer`＝200／`x-api-key`＝200／错 key＝401；
    - `GET /ext.json`＝`ok:true`（缺 psutil 即解释器面回退，INSTALL 验收第 5 条）；
-   - 台账页版本＝rev17t；带 key 会话一笔入账 key/fp 正确；
-   - 拒行去处＝`rejects-2026-12-11.jsonl`（分账首见）。
+   - 台账页版本＝rev17u；带 key 会话一笔入账 key/fp 正确；
+   - 拒行去处＝`rejects-2026-12-11.jsonl`（分账首见）；
+   - 接收腿首拉活证＝`data/key-snapshot.json` 落盘含五枚 fp＋`_usage` 行＋stdout 状态行一枚零 token（KEYPULL rev2 增补）。
 6. 回滚＝键册换回裸 key 备份（换册前 `cp auth-keys.json auth-keys.json.bak-<date>`）＋switch 重跑旧树（生产树拷贝前另存旧树备份目录）。
 
 ## 候裁一项（皮总）
@@ -29,5 +31,6 @@
 
 ## 遗留挂钩（不入本窗）
 
-- NAS 接收腿（R-2）＝供给侧未建成＝面外真依赖，就绪即开票（INTK-IN-20261211-KEYDIST 在册）。
+- ~~NAS 接收腿（R-2）候建~~＝已完工入本窗（OPS-1211-KEYPULL rev17u·QA PASS；A 侧 UA 打标＝PD-3 过渡态全 direct 沿册）。
 - monitor gate_at×2／GS-2/4/5 断言旧案＝另票排程（架构席 §六 归属定性在册）。
+- 两笔本地 commit（34207c1/0ef9e23）未推远程＝网络出口抽风候窗重试（不入换窗前置＝生产树走文件拷贝面）。
