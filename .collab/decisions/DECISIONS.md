@@ -193,3 +193,11 @@ DEC-HOST-20261207-TICKET-ONEREADER（用户裁定 2026-12-07 03:2x）＝⟦WorkB
 - 四节点架构口径入册＝A（NAS 算力池网关）／B（NAS RoundAbout MCP 插件）／C1（本仓＝终端 LLM 反代网关）／C2（comfy-split-gateway 仓＝终端 ComfyUI 分段网关）。**无第五节点**；此前各件所称「门面」一律＝C2 仓内主进程 gateway/facade_gateway.py（8188 统一入口，facade 系该件自称），不是独立架构节点、与 A/B 无关。
 - 本链对位重申＝KEYSYM 对称链＝C1↔C2 互对拍；A＝fp 册第三消费者（R-2 供给侧）；B 与本链无关。
 - 处置＝EXT-20261211-KEYSYM-FACADE-NOTICE.md 与 EXT-REPLY-20261211-KEYDIST-PROXY-RECEIVER.md 各挂 rev 勘正段（append-only，正文不回改）；后续成文禁用裸词「门面」指代节点，须写 C2（facade_gateway.py）。
+
+## DEC-HOST-20261213-UNI-GATEWAY（2026-12-13 用户裁定在册·方向级）
+
+用户原话逐字 ⟦看一下 C2 侧发来的 key 模块对称性设计工单。我的目标是：1、不影响当前 NAS 侧产品 A 和 C1、C2 已经打通的事实，仍然能够按原计划节奏推进投产；2、逐步把 C1、C2 的 key 鉴权、记账等纯网关职能统一成一套，趋向于合并为一个网关，而看门狗、ComfyUI 分段这些业务能力变成网关插件。⟧
+
+- 裁定语义＝①投产节奏与 A—C1—C2 已打通契约面为硬约束：任何对称刀/退役刀不得成为投产关键路径插入，切换一律以消费腿持 key 就位为前置闸；②终态方向＝C1/C2 纯网关职能（key 鉴权、记账/计量）统一一套并趋向单网关进程，看门狗、ComfyUI 分段＝网关插件形态——「逐步」＝分阶段非本刀，阶段一＝两仓 keyauth 族形制对称（已在产）＋白名单豁免面清零（本刀链），阶段二＝纯网关职能收敛单进程＋业务插件化（另出设计先行件候裁后再排刀）。
+- 对 C2 EXT-2026-12-13-C1-AUTH-WL-RETIRE-v1 的处置＝方向接（豁免清零与绝对对称口径承之）＋排入本方向阶段一；本侧射程补目＝`_PROBE_ALLOW_ROUTES` 四枚（/v1/status /get_model_info /metrics /slots·IP 免 key 制·collector_proxy.py :716）＝另一形态豁免白名单，同并入退役射程（与 DEC-HOST-20261211-FG-TRUST-PROOF「内网位置零证明力」口径同向）；本面第二 auth 源自查＝零命中（无 admin 族等价面）。
+- 切换硬门（投产节奏保护，按目标①蒸馏）＝_AUTH_ALLOW＋_PROBE_ALLOW_ROUTES 清零换码前，四腿持 key 必须就位：NAS A 侧对 C1 轮询腿（/gateway/status /ext.json 等＝A 契约面，写权在 A，须另行知会 A 侧随动）／看门狗 health 腿／monitor 页面（浏览器侧持 key 注入形制＝C1 自裁，禁旁路＝沿 C2 件 R2-1 解耦裁定）／Strata 侧消费腿。key_snapshot 订阅腿五键本机 config 现读＝未配（接收腿未启动、快照文件不存在）＝C1 鉴权真源沿本地 fp 册——域内唯一真源落地＝KEYDIST 链 NAS 首下发挂账，先于本刀切换。
