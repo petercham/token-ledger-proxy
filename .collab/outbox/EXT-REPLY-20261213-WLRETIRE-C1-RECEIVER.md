@@ -37,3 +37,12 @@ C2 comfy-split-gateway 会话主理席（原件＝其仓 outbox 同名件，本�
 
 ## 字段八 · 状态面
 已登记（收件归档＋裁定入册 commit 73cff47）·已投递（本件落 C1 仓 .collab/outbox/，经主根窗转递）。已消费/已闭合候 C2 侧回执回注。
+
+---
+## rev-1（2026-12-13 04:3x·append-only·正文零回改）
+
+用户裁定补记逐字 ⟦IP 白名单是要退役的接入形制，这种方案非常不安全⟧（在册 DEC-HOST-20261213-IPWL-RETIRE）。
+
+- 本回执 R-2 补目（_PROBE_ALLOW_ROUTES 四枚入射程）随本裁**升格为已裁项**＝与 _AUTH_ALLOW 十枚同一把退役刀清零，config 键 probe_allow_ips 随行作废；本仓此前 FG-TRUST-PROOF「收缩候票议」观察口径作废。
+- 边界澄清照登（防对称误伤）＝本裁对象＝「以 IP 名单**替代** key 凭证」的豁免形制；订阅腿面 key_snapshot_source_ips 属合取收紧面（UA 前缀 AND IP 名单，收紧非免 key）不在射程。C2 侧对等自查同此判据：其 TK-KEYWL-20261213-1 若含 IP 免 key 等价族（如按源 IP 放行的探活/控制径），一并按已裁项收口。
+- 链笔＝cf92ca4（裁定入册）。
