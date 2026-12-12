@@ -2597,9 +2597,11 @@ def main():
             "cd_pair": _ksrc.count("compare_digest(") + _asrc.count("compare_digest("),
             # 版本锁（④-8 主理已裁 bump）——OPS-1211-KEYPULL attribution
             # (同 INTK-0080/0081 family-needle 先例＝KEYSYM 自票字面版本针随
-            # bump 改钉): rev17t -> rev17u（KEYPULL 主理已裁 bump＝PD-2）。
+            # bump 改钉): rev17t -> rev17u（KEYPULL 主理已裁 bump＝PD-2）；
+            # TK-METEREXIT-SYM-20261212-1 随修注①＝随 bump 再改钉 rev17u ->
+            # rev17v（同先例白纸 :2599-2600＝版本针随 bump 改钉）。
             "rev17s": _asrc.count('"rev17s"'),
-            "rev17u": _asrc.count('"rev17u"'),
+            "rev17v": _asrc.count('"rev17v"'),
         }
         rec("keyauth module: law-verbatim + policy-face-absent",
             _kneed["fplaw_surrogate"] == 2 and _kneed["decide_fp_ring"] == 2
@@ -2609,7 +2611,7 @@ def main():
             and _kneed["id_totalcatch"] == 1 and _kneed["id_degradeleg"] == 1
             and _kneed["aliasleg"] >= 6 and _kneed["policy_absent"] == 0
             and _kneed["cd_pair"] == 0            and all(_kabsent[n] == 0 for n in _kabsent)
-            and _kneed["rev17s"] == 0 and _kneed["rev17u"] == 1,
+            and _kneed["rev17s"] == 0 and _kneed["rev17v"] == 1,
             "needles=%s policy_absent_detail=%s" % (_kneed, _kabsent))
 
         # ④-7 编码守卫（python 断言式）：三件 noBOM＋全 CRLF；CHANGELOG BOM＋CRLF 既有态保持
@@ -3143,10 +3145,10 @@ def main():
         rec("keydist ③-7: encoding guard six faces — keyauth/proxy/selftest/MANIFEST/example noBOM+CRLF, CHANGELOG BOM+CRLF kept",
             all(_enc2.values()), "per-file=%s" % _enc2)
 
-        _vneed = {"rev17t": _wsrc.count('"rev17t"'), "rev17u": _wsrc.count('"rev17u"'),
+        _vneed = {"rev17t": _wsrc.count('"rev17t"'), "rev17v": _wsrc.count('"rev17v"'),
                   "fam": _wsrc.count('GATEWAY_VERSION = "rev17')}
-        rec("keydist ③-8: GATEWAY_VERSION rev17u pinned (PD-2 ruled bump): rev17t=0 / rev17u=1 / family=1",
-            _vneed["rev17t"] == 0 and _vneed["rev17u"] == 1 and _vneed["fam"] == 1,
+        rec("keydist ③-8: GATEWAY_VERSION rev17v pinned (PD-2 ruled bump; TK-METEREXIT-SYM 随修注① needle follows the bump): rev17t=0 / rev17v=1 / family=1",
+            _vneed["rev17t"] == 0 and _vneed["rev17v"] == 1 and _vneed["fam"] == 1,
             "counts=%s" % _vneed)
 
         try:

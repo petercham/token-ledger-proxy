@@ -101,7 +101,7 @@ _auth_ok_decide = _keyauth.auth_ok_decide
 CANON_INT = ("prompt", "cached", "new_prompt", "gen")
 BODY_ACCUM_CAP = 32 * 1024 * 1024        # stop keeping the private copy past 32 MiB; relay is unaffected
 GATE_DEFAULTS = (0, 10.0, 600.0)         # (max_inflight, queue_beat_s, gate_wait_s); 0 = gate off
-GATEWAY_VERSION = "rev17u"            # self-reported in /capabilities; bump with each functional change
+GATEWAY_VERSION = "rev17v"            # self-reported in /capabilities; bump with each functional change
 # rev11a X-2: FOLLOW_DEFAULTS deleted — the follow default (False) is carried by
 # `c.get("gate_follow") is True` in _gate_params; the poll-seconds key's consumer
 # (the polling thread) is torn out by X-1, so the constant would be dead code.
@@ -633,6 +633,22 @@ def _capabilities_payload(handler):
     }
 
 
+def _gateway_identity(cfg):
+    """TK-METEREXIT-SYM-20261212-1 (裁定② symmetry = C2 METERPUSH identity pair):
+    the single-source identity pair (machine_id, listen port), extracted
+    VERBATIM from _gateway_status_payload (:646/:647-651 semantics unchanged,
+    behaviour byte-identical) so the metering exit reuses the SAME derivation
+    leg = zero new env, zero new identity config key. The GS-3/GS-2 faces of
+    selftest_gateway_status keep pinning the observable behaviour."""
+    machine_id = (cfg.get("machine_id") or "").strip() or socket.gethostname()
+    # listen port: rpartition like main() (:1102) - IPv6 hosts contain colons
+    try:
+        vport = int(str(cfg.get("listen", "")).rpartition(":")[2])
+    except ValueError:
+        vport = None
+    return machine_id, vport
+
+
 def _gateway_status_payload(handler):
     """OPS-1123-GWSTATUS: GET /gateway/status - unified-status/v0 envelope for
     the NAS compute pool. Read-only; every reading is gate-local, config-
@@ -981,6 +997,191 @@ def _ledger_rejects_page(out_dir, limit_raw, before_raw):
         total = 0
     return 200, {"ok": True, "day": day, "limit": limit, "count": len(rows),
                  "total": total, "rows": rows, "next_before": next_before}
+
+
+# ---- TK-METEREXIT-SYM-20261212-1: metering exit (GET /ledger-metering). ----
+# Read-only forward-replay face over the EXISTING rolling files (α2 = the two
+# streams are the two existing Recorder books, one stream per face, never
+# merged, never a new book). The cursor is a pure byte offset inside one
+# rolling file (α1 = zero date semantics in the cursor); `file` is a resource
+# key orthogonal to the cursor. Viewing faces /ledger-recent /ledger-rejects
+# (reverse cursors) stay untouched = the two families each keep their post.
+METER_STREAMS = {"requests": "requests", "rejects": "rejects"}   # closed set (α2)
+METER_MAX_ROWS_DEFAULT = 2000        # C2面值沿册 (开放项④落定)
+METER_MAX_BYTES_DEFAULT = 1048576    # 1 MiB per response (首行豁免见读段)
+_METER_DAY_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def _meter_exit_settings(cfg_path):
+    """TK-METEREXIT-SYM: hot-read config face for the metering exit = gate
+    ("meter_exit_enabled", 缺省 false/缺席 = 关) + the two caps
+    ("meter_exit_max_rows"/"meter_exit_max_bytes", 缺省 = C2 面值). Same
+    hot-read/no-restart precedent as _probe_ip_ok (:702) and _gate_params.
+    fail-closed by construction: unreadable config or any error -> gate
+    closed + default caps. Called ONLY when gpath == "/ledger-metering"
+    (零其余路径成本, 票④代价账声明)."""
+    try:
+        c = load_config(cfg_path)
+        en = c.get("meter_exit_enabled")
+        enabled = en is True or (isinstance(en, str)
+                                 and en.strip().lower() in ("1", "true"))
+        try:
+            rows = int(c.get("meter_exit_max_rows", METER_MAX_ROWS_DEFAULT))
+        except (TypeError, ValueError):
+            rows = METER_MAX_ROWS_DEFAULT
+        try:
+            nbytes = int(c.get("meter_exit_max_bytes", METER_MAX_BYTES_DEFAULT))
+        except (TypeError, ValueError):
+            nbytes = METER_MAX_BYTES_DEFAULT
+        return enabled, max(1, rows), max(1, nbytes)
+    except Exception:
+        return False, METER_MAX_ROWS_DEFAULT, METER_MAX_BYTES_DEFAULT
+
+
+def _meter_day_files(out_dir, prefix):
+    """Day keys of the existing rolling files for one stream, sorted (ISO
+    day keys sort chronologically). Only strict YYYY-MM-DD keys count; the
+    regex face doubles as the path-safety guard for the `file` parameter."""
+    days = []
+    try:
+        for name in os.listdir(out_dir):
+            if name.startswith(prefix + "-") and name.endswith(".jsonl"):
+                day = name[len(prefix) + 1:-len(".jsonl")]
+                if _METER_DAY_RE.match(day):
+                    days.append(day)
+    except OSError:
+        return []
+    return sorted(days)
+
+
+def _metering_exit_payload(handler, stream_raw, file_raw, since_raw,
+                           max_rows, max_bytes):
+    """One bounded forward-replay page of one stream (cursor 六格沿 C2 姊妹票 G4):
+    default since=0 全量 / 续拉不重不漏 / 非数值 (or negative) 400 shape_error /
+    越界 (since > size 或 file 册不存在) reset:true 从该 stream 最早在册册 0 重放
+    (never 4xx = fail-safe) / 非行首入参对齐下一行首 / max_rows+max_bytes 双封顶
+    首行豁免, 触顶 cursor_next 截断续拉. rows = 册内 JSON 对象原样数组 (零增/零删/
+    零改名, 畸形行跳过不 500 沿 :819 语义); 只返回完整行 = append 中途半行不可见.
+    读段持对应 Recorder 锁一次 (requests→recorder.lock / rejects→reject_rec.lock,
+    各册各锁本体零改). Returns (status, payload); envelope = 九键闭集
+    {machine_id, listen_port, file, cursor_from, cursor_next, reset,
+    head_ts, tail_ts, rows} — 身份两键 = _gateway_identity 既有派生单源."""
+    stream = stream_raw if stream_raw not in (None, "") else "requests"
+    if stream not in METER_STREAMS:
+        return 400, {"ok": False,
+                     "error": "shape_error: stream must be one of requests, rejects"}
+    if since_raw in (None, ""):
+        since = 0
+    else:
+        try:
+            since = int(since_raw)
+        except (TypeError, ValueError):
+            return 400, {"ok": False,
+                         "error": "shape_error: since must be an integer byte offset"}
+        if since < 0:
+            return 400, {"ok": False,
+                         "error": "shape_error: since must be an integer byte offset"}
+    if file_raw not in (None, "") and not _METER_DAY_RE.match(file_raw):
+        return 400, {"ok": False,
+                     "error": "shape_error: file must be a YYYY-MM-DD day key"}
+    prefix = METER_STREAMS[stream]
+    rec = handler.reject_rec if stream == "rejects" else handler.recorder
+    days = _meter_day_files(rec.dir, prefix)
+
+    def _path(day):
+        return os.path.join(rec.dir, f"{prefix}-{day}.jsonl")
+
+    def _read(day, off):
+        """Bounded forward page under the Recorder lock. Returns (aligned,
+        rows, cursor_next, head_ts, tail_ts). cursor_next = None iff the
+        batch holds no row (册此刻读空 = A 换册观察信号); else = byte offset
+        right after the last CONSUMED row (截断位即续拉位)."""
+        with open(_path(day), "rb") as f:
+            aligned = off
+            if aligned > 0:
+                f.seek(aligned - 1)
+                if f.read(1) != b"\n":
+                    pos = aligned
+                    while True:                      # 对齐下一行首 (行可大于单块)
+                        chunk = f.read(65536)
+                        if not chunk:
+                            return pos, [], None, None, None
+                        i = chunk.find(b"\n")
+                        if i >= 0:
+                            aligned = pos + i + 1
+                            break
+                        pos += len(chunk)
+            f.seek(aligned)
+            body = b""
+            while True:                              # 只为封顶页读块 (bounded)
+                chunk = f.read(65536)
+                if not chunk:
+                    break
+                body += chunk
+                if len(body) >= max_bytes and body.count(b"\n") >= max_rows:
+                    break
+            complete = body[:body.rfind(b"\n") + 1]  # 撕裂尾半行不可见
+            rows, head_ts, tail_ts = [], None, None
+            consumed, byte_used, stop_at = aligned, 0, None
+            for ln in complete.split(b"\n")[:-1]:
+                end = consumed + len(ln) + 1
+                if rows and byte_used + len(ln) + 1 > max_bytes:
+                    break                            # 触顶截断 (首行豁免以上 `rows and`)
+                if not ln.strip():
+                    consumed = end
+                    continue
+                try:
+                    row = json.loads(ln.decode("utf-8", "replace"))
+                except ValueError:
+                    consumed = end
+                    continue                           # 畸形行: 跳过, 不 500
+                rows.append(row)
+                byte_used += len(ln) + 1
+                ts = row.get("ts") if isinstance(row, dict) else None
+                if head_ts is None:
+                    head_ts = ts
+                tail_ts = ts
+                consumed = end
+                if len(rows) >= max_rows or byte_used >= max_bytes:
+                    stop_at = end
+                    break
+            return aligned, rows, (stop_at if stop_at is not None else consumed) if rows else None, head_ts, tail_ts
+
+    reset = False
+    day = file_raw if file_raw not in (None, "") else (days[0] if days else None)
+    if day is not None and not os.path.isfile(_path(day)):
+        reset, day, since = True, (days[0] if days else None), 0   # file 册不存在 = 越界格
+    fsize = 0
+    if day is not None:
+        try:
+            fsize = os.path.getsize(_path(day))
+        except OSError:
+            fsize = -1
+        if fsize < 0:
+            reset, day, since = True, (days[0] if days else None), 0
+        elif since > fsize:
+            reset, day, since = True, (days[0] if days else None), 0   # since>size = 越界格
+            try:
+                fsize = os.path.getsize(_path(day)) if day is not None else 0
+            except OSError:
+                fsize = 0
+    if day is None:                                  # 该 stream 无在册册
+        machine_id, vport = _gateway_identity(handler.cfg)
+        return 200, {"machine_id": machine_id, "listen_port": vport,
+                     "file": None, "cursor_from": since, "cursor_next": None,
+                     "reset": True, "head_ts": None, "tail_ts": None, "rows": []}
+    with rec.lock:                                   # 读段持对应 Recorder 锁一次
+        aligned, rows, cursor_next, head_ts, tail_ts = _read(day, since)
+    file_out = day
+    if not rows and since >= fsize and day in days:
+        i = days.index(day)                          # 本册读空 = 观察换册信号
+        if i + 1 < len(days):                        # (空 rows＋file 观察值前进；末册保持现册)
+            file_out = days[i + 1]
+    machine_id, vport = _gateway_identity(handler.cfg)
+    return 200, {"machine_id": machine_id, "listen_port": vport,
+                 "file": file_out, "cursor_from": aligned, "cursor_next": cursor_next,
+                 "reset": reset, "head_ts": head_ts, "tail_ts": tail_ts,
+                 "rows": rows}
 
 
 def usage_from_openai(obj):
@@ -1693,6 +1894,27 @@ class Handler(BaseHTTPRequestHandler):
             body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
             self._send_fixed(status, {"Cache-Control": "no-store"}, body)
             return
+        # TK-METEREXIT-SYM-20261212-1: metering exit. Same placement discipline
+        # as the two faces above — NOT in _AUTH_ALLOW / _PROBE_ALLOW_ROUTES, so
+        # the default-deny gate above covers it with zero new auth code. The
+        # config gate ("meter_exit_enabled", 缺省关) is hot-read ONLY on this
+        # gpath (其余路径零成本); gate closed = NO local answer, the request
+        # falls through to the pass-through leg and the upstream 404s = route
+        # absent 语义 (与 401 分立两格, C2 先例 C1 等价态).
+        if gpath == "/ledger-metering":
+            m_enabled, m_rows, m_bytes = _meter_exit_settings(self.cfg_path)
+            if m_enabled:
+                q = _query_params(self)
+                try:
+                    status, payload = _metering_exit_payload(
+                        self, q.get("stream"), q.get("file"), q.get("since"),
+                        m_rows, m_bytes)
+                except Exception as exc:      # fail-open (票 §一-7): 读面异常不拖服务
+                    print("[gateway] metering exit read failed: %s" % type(exc).__name__, flush=True)
+                    status, payload = 500, {"ok": False, "error": "metering_exit_failed"}
+                body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+                self._send_fixed(status, {"Cache-Control": "no-store"}, body)
+                return
         req = urlreq.Request(cfg["upstream"].rstrip("/") + self.path, method="GET",
                              headers=self._forward_headers())
         # forward the browser's credentials so engine-served pages (/metrics, #monitor) keep working
