@@ -51,6 +51,7 @@ the old script-injection watcher is removed. /ext.js is kept only as a retired
 shim for pages that still carry the old line. Local routes never reach the
 upstream and never create ledger rows.
 """
+import base64
 import collections
 import gzip
 import json
@@ -731,6 +732,42 @@ def _probe_ip_ok(cfg_path, ip):
         return any(isinstance(x, str) and x.strip() == ip for x in lst)
     except Exception:
         return False
+
+
+def _basic_key_view(headers):
+    """OPS-1213-WLRETIRE S-2 (beat one = compatibility leg, harmless while the
+    whitelists are still on file): HTTP Basic is a header-READ rewrite, never
+    a second auth source. `Authorization: Basic <b64>` decodes to `user:pass`;
+    the credential is the password field (the browser native credentials
+    dialog puts the key there), falling back to the user field when the
+    password is empty. A decodable Basic header yields a headers VIEW =
+    original headers minus every Authorization row, plus `x-api-key: <key>`.
+    That view feeds the ONE existing decision chain (keyauth.auth_ok /
+    key_identity): same key, same fp, same ring — 改取头不改身份 (C2 R2-3⑤
+    face). Anything NOT a decodable Basic header (absent header, other auth
+    scheme, invalid base64, non-UTF-8 payload, both fields empty) returns the
+    ORIGINAL headers = honest fallback: the request runs the existing
+    decision byte-unchanged. Policy face lives in THIS file, not in
+    gateway/keyauth.py (OPS-1211-KEYSYM ① face split: keyauth never learns
+    about Basic = zero second source)."""
+    raw = (headers.get("Authorization") or "").strip()
+    if raw[:6].lower() != "basic ":           # RFC 7235 auth-scheme is case-insensitive
+        return headers
+    try:
+        decoded = base64.b64decode(raw[6:].strip(), validate=True).decode("utf-8")
+    except Exception:
+        return headers                        # invalid b64 / non-UTF-8: honest fallback
+    user, _sep, pw = decoded.partition(":")   # the colon separator is mandatory in the grammar;
+                                              # a payload without one decodes to user-only = the user-field leg
+    key = pw if pw else user                  # key = password, else user (browser dialog fills password)
+    if not key:
+        return headers                        # both fields empty: honest fallback
+    view = {}
+    for k, v in headers.items():              # copy every other header through (User-Agent stays for face_of)
+        if k.lower() != "authorization":
+            view[k] = v
+    view["x-api-key"] = key                   # lowercase exact key = the raw_key() lookup face
+    return view
 
 
 def _line_holds_reject(line):
@@ -1569,8 +1606,12 @@ class Handler(BaseHTTPRequestHandler):
         # routing split — _pass_post has exactly one call site below, so this
         # single gate covers every POST branch (A-1). Short-circuit happens
         # before gate acquire and before urlopen: no slot, no upstream traffic.
-        if path not in _AUTH_ALLOW and not _auth_ok(self.headers, cfg):
-            tag, fp = key_identity(self.headers, cfg, client_ip(self))   # OPS-1211-KEYPULL: ip = attribution input only (face_of), never gate
+        # OPS-1213-WLRETIRE S-2 (beat one): Basic-view rewrite BEFORE the gate —
+        # a header READ leg feeding the same single decision (_auth_ok /
+        # key_identity below); the exemption conjuncts stay exactly as-is.
+        authv = _basic_key_view(self.headers)
+        if path not in _AUTH_ALLOW and not _auth_ok(authv, cfg):
+            tag, fp = key_identity(authv, cfg, client_ip(self))   # OPS-1211-KEYPULL: ip = attribution input only (face_of), never gate
             model = ""
             try:
                 parsed = json.loads(body)
@@ -1587,7 +1628,8 @@ class Handler(BaseHTTPRequestHandler):
                       "ip": client_ip(self), "error": 401, "auth_reject": True, "route": path}
             self.reject_rec.write(rec401)
             print("[gateway] auth reject: 401 from %s route=%s fp=%s" % (rec401["ip"], path, fp), flush=True)  # counter/status line, no key material
-            self._send_fixed(401, {"Content-Type": "application/json"}, _AUTH_401_BODY)
+            self._send_fixed(401, {"Content-Type": "application/json"}, _AUTH_401_BODY,
+                             extra={"WWW-Authenticate": 'Basic realm="gateway"'})   # OPS-1213-WLRETIRE S-2: 浏览器原生凭据窗提示（两面恒加＝零路径判别；body 字节零动＝NAS 契约红线）
             return
         if path not in ("/v1/chat/completions", "/v1/messages"):
             return self._pass_post(body)
@@ -1627,9 +1669,12 @@ class Handler(BaseHTTPRequestHandler):
         # content is untouched, in-flight requests are never reclaimed.
         limit, beat_s, wait_s = _gate_params(self.cfg_path)
         gate_on = limit > 0
-        tag, fp = key_identity(self.headers, cfg, client_ip(self))   # rev12: hoisted — the gate-event
+        tag, fp = key_identity(authv, cfg, client_ip(self))   # rev12: hoisted — the gate-event
         #  lines reuse it (same values as the ledger row); key_identity was already
         #  computed once per chat request below, hoisting costs zero extra per request.
+        #  OPS-1213-WLRETIRE S-2: the view keeps the ledger identity of a Basic-authed
+        #  chat request = the real key's fp (改取头不改身份); non-Basic requests run
+        #  self.headers byte-unchanged (fallback view = same object).
         gate_headers_sent = False          # 闸已替客户端发过响应头？
         responded = False                  # once headers are out, no second response is allowed
         truncated = False
@@ -1863,18 +1908,23 @@ class Handler(BaseHTTPRequestHandler):
         # No ledger row for a probe pass — pass-through GETs never account,
         # and 4/s of probe rows would drown the usage ledger (same rationale
         # as the existing zero-accounting on relayed GETs).
+        # OPS-1213-WLRETIRE S-2 (beat one): Basic-view rewrite BEFORE the gate —
+        # the exemption conjuncts below stay exactly as-is (whitelist retirement
+        # is beat three); the view only feeds the same single decision chain.
+        authv = _basic_key_view(self.headers)
         if (gpath not in _AUTH_ALLOW
                 and not (gpath in _PROBE_ALLOW_ROUTES
                          and _probe_ip_ok(self.cfg_path, client_ip(self)))
-                and not _auth_ok(self.headers, cfg)):
-            tag, fp = key_identity(self.headers, cfg, client_ip(self))   # OPS-1211-KEYPULL: ip = attribution input only (face_of), never gate
+                and not _auth_ok(authv, cfg)):
+            tag, fp = key_identity(authv, cfg, client_ip(self))   # OPS-1211-KEYPULL: ip = attribution input only (face_of), never gate
             # INTK-0001: same split as the POST face — rejects-<day>.jsonl, method GET.
             rec401 = {"ts": datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "src": "proxy",
                       "model": "", "key": tag, "fp": fp, "method": "GET",
                       "ip": client_ip(self), "error": 401, "auth_reject": True, "route": gpath}
             self.reject_rec.write(rec401)
             print("[gateway] auth reject: 401 from %s route=%s fp=%s" % (rec401["ip"], gpath, fp), flush=True)  # counter/status line, no key material
-            self._send_fixed(401, {"Content-Type": "application/json"}, _AUTH_401_BODY)
+            self._send_fixed(401, {"Content-Type": "application/json"}, _AUTH_401_BODY,
+                             extra={"WWW-Authenticate": 'Basic realm="gateway"'})   # OPS-1213-WLRETIRE S-2: 两面恒加（零路径判别）；body 字节零动
             return
         # OPS-1208-LEDGERALL S-1/S-2: local read-only ledger page. Placed AFTER
         # the auth gate on purpose — the path is NOT in _AUTH_ALLOW, so the

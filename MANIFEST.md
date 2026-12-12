@@ -771,6 +771,17 @@ WebUI「最近请求」「全部」此前＝引擎环形缓冲（12 条）空操
 读数＝watchdog 48/48／proxy 93/93 不恶化／四邻沿册零增长；commit b9493a0；登记笔＝主理代记（裁决③成例）。
 
 
+### 2.52 OPS-1213-WLRETIRE 拍一：前置兼容件＝Basic 取头改写腿＋401 凭据窗提示头＋switch_proxy /health 持 key 腿（2026-12-13 · 维护票·normal 档·GATEWAY_VERSION 零 bump rev17v 不动·白名单四词号零触）
+
+| 文件 | 改动 | 为什么 |
+|---|---|---|
+| `gateway/collector_proxy.py` | 策略面新函数 `_basic_key_view(headers)`（Basic→base64→user:pass 拆→key 取 pass 空取 user→`x-api-key` 视图；解码失败/非 UTF-8/双空＝诚实回落原 headers）；POST 顶闸/GET 兜底闸/chat hoist 三处取头入参改喂视图（闸结构与白名单合取项零动）；GET/POST 两处 401 补 `WWW-Authenticate: Basic realm="gateway"` 头（两面恒加＝零路径判别；`_AUTH_401_BODY` 字节零动） | 浏览器原生凭据窗＝monitor 侧持 key 唯一零改码枝（同源自动重放＝monitor.js/ext.js 零触）；decode 面居本体不入 keyauth＝零第二 auth 源（C2 R2-1 解耦＋R2-3⑤ 改取头不改身份） |
+| `gateway/switch_proxy.py` | `health()` 补 `Authorization: Bearer <key>`，key 载体＝环境变量 `TOKEN_LEDGER_GATEWAY_KEY`（H-1 主理裁候选①）；无该环境变量＝不带 key 照发＝腿诚实走既有错误面语义（禁静默当 PASS） | 换窗安静判据走 /health＝白名单退役后该腿必持 key；裸 key 只落环境变量＝不入 config/任何可同步文件＝泄漏面最小；看门狗探活＝裸 TCP＝天然零触（watchdog 两件 diff＝0） |
+| `tests/selftest_proxy.py` | 新 rec `WLRETIRE basic face: prompt header + decode leg + no second source`（白名单在场态可判子集＝401 头两脸＋Basic 进闸/错 key 401/解码失败回落/user 腿＋静态反锁 decode 面单源与 keyauth 零 Basic 字样）；KEYPULL 静态 callsites 针随形改钉（family-needle 先例归因）；93→**94** 只增不减 | 票 rec 锁定名在册；「GET /monitor 无 key＝401」属拍三态判据本次不落＝归因登记 |
+
+清零刀（S-1＝白名单四件套）零字面落盘＝受 S-5 时序硬门（E-①A 回执＋E-②订阅腿首下发候）；本笔＝盘上「白名单在场＋兼容腿就位」中间态＝任何自动重拉无害。真机两场景取证属换码窗后工序；在岗 8080/8787 零触。INSTALL.md `TOKEN_LEDGER_GATEWAY_KEY` 释义行＝租约外候主理补。
+
+
 ## 三、如实登记：代码分叉
 
 这套脚本与 5090 工具包里的 `skill-token-ledger/scripts/collector_proxy.py`（母本，260 行）**不是同一份文件**：

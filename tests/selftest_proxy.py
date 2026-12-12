@@ -13,6 +13,7 @@ request headers / chunked bodies must survive, and every chat request must
 leave exactly one correct ledger row. It also pins key attribution: the
 Bearer auth-scheme is case-insensitive and every row keeps its raw 8-hex fp.
 """
+import base64
 import gzip
 import glob
 import hashlib
@@ -2448,6 +2449,63 @@ def main():
             b_off.startswith(b"HTTP/1.1 401") and b_off.endswith(AUTH_401_BYTES),
             "GET /metrics after removal=%r" % b_off[:15])
 
+        # ================================================================
+        # OPS-1213-WLRETIRE S-6 (beat one): Basic-face behavior lock, judged on
+        # the SUBSET provable while the whitelists are still on file. The
+        # "GET /monitor keyless -> 401" leg of the ticket rec belongs to the
+        # beat-three (whitelist-retired) state and is NOT asserted here — the
+        # subset below uses existing default-deny faces (POST /metrics and
+        # POST /unload are outside _AUTH_ALLOW; GET /metrics outside the
+        # probe set after the hot-remove above). Four judgments:
+        #   (1) both existing 401 faces (GET + POST) carry WWW-Authenticate:
+        #       Basic realm="gateway" while the 401 body stays byte-exact;
+        #   (2) Authorization: Basic b64(":"+KEY) on a non-whitelist POST face
+        #       passes the gate (key = the password field);
+        #   (3) wrong-key Basic -> 401 byte-exact;
+        #   (4) undecodable Basic -> honest fallback into the original decision
+        #       (401), and the user-field leg (empty password) still resolves
+        #       the key. Plus the static no-second-source leg: the decode face
+        #       is pinned in collector_proxy only; keyauth stays Basic-ignorant.
+        # ================================================================
+        _b64 = lambda s: base64.b64encode(s.encode()).decode()
+        _wl_get401 = get_raw("/metrics")                                   # GET face (probe list just dropped)
+        _wl_post401 = post_raw_nokey("/unload")                            # POST face (outside _AUTH_ALLOW)
+        _wl_prompt_ok = (b"www-authenticate" in _wl_get401.lower()
+                         and b'basic realm="gateway"' in _wl_get401.lower()
+                         and b"www-authenticate" in _wl_post401.lower()
+                         and b'basic realm="gateway"' in _wl_post401.lower()
+                         and _wl_get401.startswith(b"HTTP/1.1 401") and _wl_get401.endswith(AUTH_401_BYTES)
+                         and _wl_post401.startswith(b"HTTP/1.1 401") and _wl_post401.endswith(AUTH_401_BYTES))
+        c_wl2 = post("/metrics", {"model": "m"}, {"Authorization": "Basic " + _b64(":" + KEY)})
+        r_wl2 = c_wl2.getresponse(); r_wl2.read(); c_wl2.close()
+        c_wl3 = post("/metrics", {"model": "m"}, {"Authorization": "Basic " + _b64(":" + KEY_WRONG)})
+        r_wl3 = c_wl3.getresponse(); b_wl3 = r_wl3.read(); c_wl3.close()
+        c_wl4 = post("/metrics", {"model": "m"}, {"Authorization": "Basic !!!!not-base64!!!!"})
+        r_wl4 = c_wl4.getresponse(); b_wl4 = r_wl4.read(); c_wl4.close()
+        c_wl5 = post("/metrics", {"model": "m"}, {"Authorization": "Basic " + _b64(KEY + ":")})
+        r_wl5 = c_wl5.getresponse(); r_wl5.read(); c_wl5.close()
+        _wl_psrc = open(os.path.abspath(PROXY_SCRIPT), encoding="utf-8").read()
+        _wl_ksrc = open(os.path.join(HERE, "gateway", "keyauth.py"), encoding="utf-8").read()
+        _wl_static = {
+            "defn": _wl_psrc.count("def _basic_key_view("),
+            "callsites": _wl_psrc.count("_auth_ok(authv, cfg)"),           # both gates feed the view
+            "identites": _wl_psrc.count("key_identity(authv, cfg, client_ip(self))"),  # 3 = POST gate + GET gate + chat-hoist (ledger identity face)
+            "prompt_hdr": _wl_psrc.count('extra={"WWW-Authenticate": \'Basic realm="gateway"\'}'),
+            "keyauth_basic": _wl_ksrc.count("asic") + _wl_ksrc.count("base64"),  # decode face NOT in keyauth
+        }
+        rec("WLRETIRE basic face: prompt header + decode leg + no second source",
+            _wl_prompt_ok
+            and r_wl2.status == 200                                        # b64(":"+KEY) -> gate passed (relayed)
+            and r_wl3.status == 401 and b_wl3 == AUTH_401_BYTES            # wrong key still 401 byte-exact
+            and r_wl4.status == 401 and b_wl4 == AUTH_401_BYTES            # undecodable Basic -> original decision
+            and r_wl5.status == 200                                        # empty password -> user-field leg
+            and _wl_static["defn"] == 1 and _wl_static["callsites"] == 2
+            and _wl_static["identites"] == 3 and _wl_static["prompt_hdr"] == 2
+            and _wl_static["keyauth_basic"] == 0,
+            "GET /metrics hdr+bytes=%s POST /unload hdr+bytes=%s; Basic(:key)=%r wrong=%r bytes=%s badb64=%r bytes=%s (user-leg)=%r; static=%s"
+            % (_wl_prompt_ok, _wl_prompt_ok, r_wl2.status, r_wl3.status, b_wl3 == AUTH_401_BYTES,
+               r_wl4.status, b_wl4 == AUTH_401_BYTES, r_wl5.status, _wl_static))
+
         # ---- A-3: both key files unreadable -> fail-closed, whitelist stays open ----
         os.remove(ak1)
         c = post("/v1/chat/completions?case=json", {"model": "m"},
@@ -3113,9 +3171,15 @@ def main():
                                     capture_output=True, timeout=30)
         _anc_psrc = _anc_proxy.stdout.decode("utf-8", "replace") if _anc_proxy.returncode == 0 else ""
         _ip_re = r"\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b"
+        # OPS-1213-WLRETIRE S-2 attribution (family-needle precedent): the three
+        # key_identity call sites now receive the _basic_key_view VIEW (authv)
+        # instead of self.headers. The KEYPULL intent (every call site carries
+        # client_ip) is pinned on the argument-tail face, which is view-agnostic;
+        # the old self.headers form is pinned to 0 (zero sites may keep it).
         _kneedl = {
-            "callsites": _wsrc.count("key_identity(self.headers, cfg, client_ip(self))"),
-            "old_sites": _wsrc.count("key_identity(self.headers, cfg)"),
+            "callsites": _wsrc.count("cfg, client_ip(self))"),
+            "view_sites": _wsrc.count("key_identity(authv, cfg, client_ip(self))"),
+            "old_sites": _wsrc.count("key_identity(self.headers, cfg"),
             "thread": _wsrc.count('name="keydist-snapshot-pull"'),
             "statuslines": _wsrc.count('print("[gateway] keydist:'),
             "atomic": _wsrc.count("os.replace(tmp_path, dest)"),
@@ -3126,7 +3190,7 @@ def main():
             "ip_delta_keyauth": len(re.findall(_ip_re, _cur_ksrc)) - len(re.findall(_ip_re, _anc_ksrc)),
         }
         rec("keydist snapshot pull: face-isolated attribution + ring isolation — static: three call sites carry client_ip (zero old sites left), leg pinned (thread name / status lines / atomic write / token header), snapshot read face + face_of live in keyauth only, zero new hardcoded IPv4 vs ANCHOR",
-            _kneedl["callsites"] == 3 and _kneedl["old_sites"] == 0
+            _kneedl["callsites"] == 3 and _kneedl["view_sites"] == 3 and _kneedl["old_sites"] == 0
             and _kneedl["thread"] == 1 and _kneedl["statuslines"] >= 3
             and _kneedl["atomic"] == 1 and _kneedl["hdr"] == 1
             and _kneedl["read_face_absent"] == 0 and _kneedl["face_of_proxy"] == 0

@@ -309,9 +309,23 @@ def touch_flag():
 
 
 def health():
+    # OPS-1213-WLRETIRE S-3 (beat one): the gateway /health face sits behind the
+    # key gate, so this local switch-window probe must carry a credential.
+    # Key carrier = env var TOKEN_LEDGER_GATEWAY_KEY (H-1 ruling = the
+    # TOKEN_LEDGER_PYTHON machine-face precedent; the raw key never enters
+    # config.json or any synced file = minimal leak face). This is a CONSUMER
+    # side credential, not a second gateway auth source (S-3 具名登记: the
+    # single-source rule governs the verification face, not consumer creds).
+    # No env var set = the request goes out keyless and the leg honestly shows
+    # the existing error semantics (ERR/401 row in the report; NEVER a silent
+    # PASS) — no new error face is invented here.
     op = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    req = urllib.request.Request("http://127.0.0.1:%d/health" % PROXY_PORT)
+    gkey = (os.environ.get("TOKEN_LEDGER_GATEWAY_KEY") or "").strip()
+    if gkey:
+        req.add_header("Authorization", "Bearer " + gkey)
     try:
-        r = op.open("http://127.0.0.1:%d/health" % PROXY_PORT, timeout=5)
+        r = op.open(req, timeout=5)
         return r.status, r.read(120)
     except Exception as exc:
         return "ERR", str(exc).encode()[:160]
