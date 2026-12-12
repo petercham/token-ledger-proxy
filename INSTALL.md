@@ -71,6 +71,8 @@
 
    VBS 按自身所在目录找 `ledger_watchdog.py`，所以**不能把 VBS 复制进启动夹**（目录会变成启动夹、主程序找不到且不报错）；快捷方式不改变脚本真实路径。Windows 的 Python 若不在 PATH，设用户环境变量 `TOKEN_LEDGER_PYTHON` 指向 `python.exe` 全路径。
 
+   若网关启用了 key 闸（OPS-1208/1213 系），`switch_proxy.py` 的 /health 在岗判据腿需出示裸 key：设用户环境变量 `TOKEN_LEDGER_GATEWAY_KEY` 指向该机的域内 key（消费者侧凭证载体＝不进 config、不进 git；未设＝该腿诚实落错误面语义，禁静默判在岗）。
+
    启动逻辑只有一条：**先起看门狗，由看门狗把服务拉起来**；绝不在启动脚本里直接 `python gateway/collector_proxy.py`。
 7. **验收**：按下面「验收判据清单」逐条走一遍，其中在岗确认用 `python switch_proxy.py --check`（只读）。
 8. **旧链迁移纪律（从读日志旧链切过来时）**：**并排跑，不要一刀切**——旧链不动，本工具先用临时端口起来跑几天；确认按人统计、日报、监控页都对后，需要历史连续就把旧 `requests-*.jsonl` 拷进新 `out_dir`（核心字段两边一致，混着出报表，无需转换）；选无人跑长任务的窗口，先跑 `python switch_proxy.py --check` 通过后再把团队接入地址切到新端口；旧链先留着随时切回，稳定后再停。回滚 = 接入地址指回引擎端口 + 停看门狗和服务，账本不丢。
