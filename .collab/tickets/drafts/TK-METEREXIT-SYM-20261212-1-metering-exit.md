@@ -105,3 +105,13 @@ tests/selftest_meter_exit.py      ← 新守卫册（§三 G1–G6 免真机判�
 - 判词归签字席；排产候主理；修码归工程席；AMEND 体例沿册。
 
 （票体完）
+
+## 附·随修注①（出票席修票笔·2026-12-13·真源＝QA 票前独立复核回执 `.collab/returns/qa/TK-METEREXIT-SYM1-prereview-receipt.md`（入链 d267acf→cbfe613→da80f90·sha256[:16]＝`c7eb9e1d85c76e1a`·总判＝放行＋黄随修·红零枚黄三条））
+
+就地具名修形制（沿 C2 姊妹票 SENDGUARD/KEYSYM 修票惯例＝引用面值精度面就地勘正＋本节登记账；既成段语义不回改）。修票笔＝Y1 写集扩容（主理裁定案 a 落定形）＋Y3 登记级补记；零触契约语义与判据骨架（G1–G6 不变）。沿签 `1054e91547be881a` 不重签。
+
+- **①〔黄Y1·§二 写集闭集扩容＝三枚 exact（主理裁定案 a＝声明 bump＋写集扩容）〕**＝QA 直证碰撞坐实＝仓内功能改动每笔 bump 纪律白纸＝`GATEWAY_VERSION = "rev17u"  # self-reported in /capabilities; bump with each functional change`（collector_proxy.py **:104**）；本票＝功能改动＝**bump rev17u→rev17v 声明入本票**；bump 后 `tests/selftest_proxy.py` 版本针必红——受影响针面**两枚**现读点名：其一＝KEYPULL keyauth 族版本锁段（**:2600-2612**＝`_kneed["rev17s"]==0 and _kneed["rev17u"]==1` 断言行 :2612，针读源 `_asrc`＝collector_proxy.py 全文）；其二＝keydist ③-8 版本锁段（**:3146-3149**＝`_vneed["rev17t"]==0 and _vneed["rev17u"]==1 and _vneed["fam"]==1`，针读源 `_wsrc`＝同文件 :3109）——两面对 collector_proxy.py 的 `"rev17u"` 计数同拍归零＝不收口必红。定形写死＝**§二 写面闭集增第三枚 exact＝`tests/selftest_proxy.py`（改动面＝仅上述两枚版本针改钉段：`rev17u`→`rev17v` 计数针随动＋注释随动沿「同 INTK-0080/0081 family-needle 先例＝版本针随 bump 改钉」既有白纸 :2599-2600）**；施工时 bump（:104 一枚改钉）＋两面对钉**同笔落**＝三处一体不可拆。§二 原闭集块效力随本注续写不覆写：现势三枚＝`gateway/collector_proxy.py`＋`tests/selftest_meter_exit.py`＋`tests/selftest_proxy.py`（仅版本针改钉段）。§五 租约呈报 exact 三枚随动（path_globs 不变）。
+- **②〔黄Y2·用户终裁仓盘独立登记笔补登（登记面·主理令归出票席代执）〕**＝用户裁定两笔＋定裁此前仅在册＝主理转述白纸＋设计 §6.1/票头引用面，**仓盘 `.collab/decisions/` 桶独立登记笔缺位**＝本修票轮补登＝新建 `.collab/decisions/D-20261213-meterexit-sym-ruling.md`（单独 commit＝登记件本体另笔在册可追）。效力点名＝开放项六枚按强倾向落定＝候裁面空（票 §六 已按此落）。
+- **③〔黄Y3·§四 租约现读真源补记〕**＝§四「在途租约现读自查」行现读真源补＝「leases.jsonl 尾枚」之外**＋项目面 `.collab/config/seat-permissions.json` 现读**（注入制换代在册＝leases.jsonl 尾停 OPS-1208-GWKEYAUTH 2026-12-08＝租约实例化真源已迁注入面＝`instantiated_from .scratch/seat-permissions-proj-*.json` 尾行白纸在册）＝两面皆现读＝起施工笔兜底条款随动＝**起施工笔现读 leases.jsonl 尾＋seat-permissions.json 现势为准**。登记级零判据输入。
+
+（随修注①完·逐条对位 QA 黄Y1/Y2/Y3·红零枚无需红修·契约语义与 G1-G6 判据零动·countersign `1054e91547be881a` 不重签）
