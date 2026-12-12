@@ -3,7 +3,7 @@
 - 复核对象＝`.collab/tickets/drafts/TK-METEREXIT-SYM-20261212-1-metering-exit.md`（出票席报 sha 待现算对钉）
 - 体例先例＝C2 姊妹仓 `.collab/returns/qa/TK-METERPUSH1-prereview-receipt.md`
 - 纪律＝全程只读＋只写本回执；不改票面/设计/代码；真机零触；跑码只读一律仓内现行 python
-- 状态：**进行中**（骨架锚笔）
+- 状态：**收线**（总判＝放行＋黄随修·红零枚黄三枚）
 
 ## 一、钉值对账（哈希与链上锚·本席当轮独立现算）
 
@@ -39,20 +39,53 @@
 - keyauth.py 锚随读：`key_ring` def :221 ✓（设计 §一-3 :221-255 ✓）／`auth_ok` def :258＋总 catch 归因行 :267（票 §一-7 归因形制出处）✓／`auth_ok_decide` def :271＋`sha256(raw)[:8]` 查环 :287-288 ✓。
 - **判定：锚点逐枚命中＝零漂移**（含勘正一枚复核属实）。
 
-## 4. 写面闭集完备性（零触枚举覆盖性＋两枚 exact 够刀性）
-（待做）
+## 四、写面闭集完备性＋两枚 exact 够刀性
 
-## 5. 判据机械可判性（G1–G6＋真机轻腿两枚）
-（待做）
+- 独立复核「代码面只需 `collector_proxy.py` 一枚」成立：本仓**无独立路由注册表文件**——全部 GET 路由＝do_GET 内联 if 链（:1601/:1617/:1682/:1690 现读），新局部径＝该文件内插一段；config 门/体量读值＝`load_config` 热读腿已在件（:123-127→paths.py 零触）；游标/replay 读函数＝模块级 def 与 `_ledger_page` 同处（:754 同文件）；envelope 装配＝do_GET 段内。`keyauth.py` 零路由零涉（KEYSYM 策略面留本体白纸 :85-91 在码）＝**两枚 exact 对代码面够用** ✓；估 ≤80 行与设计 §五-4 预算一致。
+- 零触枚举覆盖性独立扫面：出口刀可能触面＝Recorder 写段/行字段/三闭集/两既有读面/Gate/转发/monitor/paths/keyauth/keydist 腿/`_query_params`(:891 共用读参腿，零改需要)/`client_ip`/`_send_fixed`——票面具名＋「其余零触」兜底语义涵盖；`data/**` 观测域不请写租约＝沿 gitignore 律 ✓。
+- 〔黄 Y1〕**写面闭集与 GATEWAY_VERSION 换码纪律碰撞未处置**：仓内纪律＝常数自注白纸 "bump with each functional change"（:104）＋CHANGELOG 惯例＝凡功能性面必 rev bump（连 INTK-0001 直修都 rev17r→s；KEYPULL 微档 rev17t→u）。本票＝新增功能面→按惯例应 bump rev17u→rev17v；但 bump 后 `tests/selftest_proxy.py` KEYPULL 版本针锁（现读 :2600-2612＝`rev17u` 计数须＝1／`rev17s`＝0）**必红**＝须同窗改钉该针＝`tests/selftest_proxy.py` 施工第三枚＝在票 §二 闭集之外（§二 白纸「tests/ 其余各册零触」）；若相反选择零 bump＝违常数白纸＋CHANGELOG 惯例且 `/capabilities` 自报版本与实际功能漂移。先例＝KEYPULL 回执自证「自票字面针与 bump 构造性互斥＝随 bump 改钉归因在册」＝该随动腿历来在写集内解决＝本票漏列。两案随修（任一即可）：a) 票面声明 bump rev17u→rev17v＋`tests/selftest_proxy.py` 版本针随动改钉一枚扩容入写集；b) 票面声明零 bump＋归因登记（沿直修族「GATEWAY_VERSION 零 bump」先例）。不触契约语义与 G 判据成立性＝黄非红。
+- 〔黄 Y3·登记级〕§四 在途租约结论对 `leases.jsonl` 字面真（见 §八）；但本仓租约面 **2026-12-11 起已换代**＝KEYPULL 收口笔 `0ef9e23` 白纸「project seat-permissions injection」＝现行在岗面＝`.collab/config/seat-permissions.json`（项目面注入制），且 CHANGELOG INTK-0008（2026-12-11）所登 lease hash `95beeb42` 未入 `leases.jsonl`（尾仍停 2026-12-08＝现读坐实）。＝「起施工笔现读 leases 尾为准」兜底条款的字面真源已换代＝勘正建议＝票 §四 兜底行补「＋项目面 seat-permissions 现读」一句。不阻断（票自带现读兜底＋本仓现无第二在途同文件族＝两面现读均零冲突）。
 
-## 6. 候裁面空核验
-（待做）
+## 五、判据机械可判性（G1–G6 逐判＋真机轻腿口径）
 
-## 7. 鉴权接线（既有 key 闸覆盖 GET 面对咬）
-（待做）
+- **G1 config 门两格分立——可判 ✓**：夹具 upstream（selftest_proxy 假上游先例在册）两态＝门缺省带 key GET→非局部应答＝夹具上游回 404 直证「route absent 语义」格；门开→G2+ 路由在位；「门闭带 key＝非 401」与 G3「开门无 key＝401」两格输入面分立（闸先于局部面＝门闭无 key 亦 401＝票 §一-2 白纸只断「带 key 亦 404」＝与实码语义自洽勿并）。
+- **G2 出口行＝册行字节等值格——可判 ✓**：夹具册多行含畸形行/撕裂尾→`rows` 逐元素 json.loads 等值＋出口层零增删改名键静态钉＋畸形行跳过不 500（沿 :819 先例）。措辞注（登记级·沿 C2 回执同名先例）＝「字节等值」标签下判据本体＝loads 等值＋键集静态钉（envelope 经 json.dumps 重序列化＝行文本字节恒等不作断言＝实现「原样」由零增删改名断言约束）＝不碍可判性。
+- **G3 key 闸按位置覆盖直证格——可判 ✓**：401 `_AUTH_401_BODY` 字节对等断言（常量现读 :688 可抄）＋两闭集不扩静态钉＋接线位静态钉（局部径在闸之后＝源码序直读＝:1682/:1690 同族先例 harness 在册）＋401 落 rejects 审计行断言（method GET＋route＝:1671-1674 现读形制）。
+- **G4 游标六格断言族——可判 ✓**：①缺省全量＋`cursor_next`＝末行行末（夹具可算）；②中段两拍拼接行集守恒；③非数值 400 具名面值（票面具名定形新字面在册＝`shape_error: since must be an integer byte offset`）；④since＞size 或 file 不存在→`reset:true`＋最早在册册 0 重放不 4xx（夹具任意构造）；⑤非行首对齐下一行首；⑥双封顶（config 旋钮 `meter_exit_max_rows`/`meter_exit_max_bytes` 存在＝夹具注小值）＋首行豁免格（单行超 MAX_BYTES 仍发一行＝夹具单行巨行可构造）＋触顶截断续拉循环守恒。六格全夹具面机械可判＝无低频格依赖真机。
+- **G5 双流分立与册零写格——可判 ✓**：闭集外值 400／rows 单流纯净／跨日续拉（夹具两册 D1→D2 观察换册拼接守恒）／出口前后两册 `(mtime_ns,size,全字节)` 恒等断言／读路持对应锁静态钉（AST/源码核）。观察注（登记级）＝「最后一册读空→file 观察值」终格票面未字面钉死（沿设计 §6.3「空 rows 信号续换」推读＝无下一册＝观察值保持现册最自然）；夹具断言按「保持现册」钉即可＝若要字面定死可随修补半句＝不影响判据成立性。
+- **G6 身份与 envelope 闭集格——可判 ✓**：九键键名逐枚断言；machine_id/listen_port＝同拍 `_gateway_status_payload` 读值等值（夹具 config 注 machine_id/listen 两键即可对钉＝派生单源现读 :646/:649-651 成立）；head_ts/tail_ts＝本批首末行 ts＋「观察不入判定」＝rows 与 ts 观察值无关性断言（夹具注异常 ts 行仍全量返回即可判）。
+- **真机轻腿两枚口径清晰 ✓**＝换码窗 curl 三态（开门带 key 200 九键＋身份两键对钉／无 key 401／门闭带 key 上游 404）＋两既有读面探针重放绿＋data/ 两册行数只增（基线随窗现读）＝交付账不阻塞收口＝沿 C2 姊妹票 §三形制。灰度判据声明字段＋证伪条件（含「复议只及参数字面不及 α1/α2/定裁本体」边界）在册 ✓。
 
-## 8. 在途租约与冲突（leases.jsonl 尾枚现读）
-（待做）
+## 六、候裁面空核验
 
-## 9. 总结判＋红黄清单
-（待做）
+- 票 §六 白纸「候裁面＝空」＋落定登记六枚（①甲案收口／③' 三参数／④ 2000/1048576／⑤EXT 素材／⑥端点名／⑦九键）＝与设计 §6.6 开放项现数 6（①③'④⑤⑥⑦）逐枚对表闭合 ✓。
+- 票体全文扫残留：无「候裁」「呈参」「另票再裁（契约要素级）」字样残条；「不挂候裁面」点名清单（α1/α2/甲乙/新凭证/行字段注入）与设计注α效力段一致 ✓；gate-events 不入＝设计 §3.3 原判（无汇聚诉求在册）非候裁 ✓。**判定＝候裁面真空 ✓**。
+
+## 七、鉴权接线对咬（关键判项）
+
+- 现码实态＝do_GET **默认拒闸护整个 GET 面**（:1652-1677＝H-1 default-deny 白纸「everything that fell through to the pass-through surface needs a key」＋无 /v1/ 前缀测试）——**非只护 POST**：闸覆盖 GET 成立 ✓。POST 面另有一枚 :1371（两闸分立各护各方法）。
+- 票 §一-1 接线位「do_GET 局部面、默认拒闸之后（同 :1682/:1690 两径先例纪律）」＝与现码路由实态逐字节对咬 ✓：两既有 ledger 径正居闸后（:1682/:1690）＝「this placement IS the guarantee」（:1681）滚用合法。
+- 两白名单闭集（`_AUTH_ALLOW` :689-691／`_PROBE_ALLOW_ROUTES` :700）不含新径＝闸必拦；`/ledger-metering` 亦不受探活 IP 例外（helper 只在 GET 面按 `_PROBE_ALLOW_ROUTES` 成员合取＝新径不入闭集＝例外不扩）✓。
+- 门闭态接线自洽＝无 key→闸先拦 401；带 key→落透传腿 :1696 吃上游 404＝票「404 字节来源＝upstream」白纸与码对咬 ✓。零新鉴权代码主张成立 ✓。**判绿**。
+
+## 八、在途租约与冲突（leases.jsonl 尾枚现读）
+
+- 尾枚现读＝**OPS-1208-GWKEYAUTH**（ts 2026-12-08T02:22:24Z，path_globs `gateway/collector_proxy.py`＋`tests/**`＋config.template.json＋CHANGELOG＋MANIFEST）＝票 §四 所述尾枚 ts/文件族逐字段吻合 ✓；`leases.jsonl` 全档 7 行、KEYSYM/KEYPULL/METEREXIT 计数＝0/0/0 ✓＝「账本尾无更新租约行＝无在途同文件族冲突」对 leases.jsonl 面**字面真** ✓。
+- 租约面换代观察＝见 §四黄 Y3（2026-12-11 起项目面 `seat-permissions.json` 注入制＝现读该面＝engineer 行无在途当票注入＝两面现读均零冲突＝结论不变、勘正建议随修）。
+- 票 §五 租约呈报形制＝seat=engineer＋path_globs 目录级两枚＋exact 两枚＋「账本零手写候 lease-issuer.py 实例化」＝沿册 ✓。
+
+## 九、总判与红黄清单
+
+**总判＝放行＋黄随修（红零枚·黄三枚）**。票面契约与用户两勘正＋定裁零冲突；钉值四枚哈希＋链上三笔＋行号锚全量零漂移；G1–G6 全机械可判＋真机轻腿口径清晰；候裁面真空；鉴权接线对咬成立；租约呈报沿册。黄清单：
+
+- **〔Y1〕GATEWAY_VERSION bump 与写集闭集碰撞未处置**（票 §二/§五）＝功能面按仓内纪律必 bump→KEYPULL 版本针锁（tests/selftest_proxy.py :2600-2612）必红→随动改钉第三枚在闭集外；随修两案任一（声明 bump＋写集扩容一枚／声明零 bump＋归因登记）。＝三枚中唯一触闭集完备性者，建议转正前随修落定形。
+- **〔Y2〕仓盘无「按此定型开票走全链！」终裁独立登记笔**＝DECISIONS.md/ledger.jsonl 现读零枚 METEREXIT 笔；α1/α2 逐字在设计 §6.1 在册、终裁仅票/回执「主理转述」引用＝登记面完备性补笔归主理（票面引用自洽＝不阻断）。
+- **〔Y3〕§四 租约现读真源换代补记**＝兜底行补「＋项目面 .collab/config/seat-permissions.json 现读」（2026-12-11 起注入制换代在册）。
+
+落笔归出票席随修（Y1 票面二案择一；Y3 一行补记），Y2 归主理登记面；均不阻转正流转。转正后租约实例化＋换码窗排期归主理。
+
+## 十、纪律申明
+
+本席写面＝本回执一枚（骨架笔 d267acf＋节1-3笔 cbfe613＋本收线笔）；票稿/设计/现码/tests/租约真账/`data/**` 零改；真机零触（文件现读＋哈希现算＋git 对象只读＋`wc -l`/行数只读；反代端口未触、端点未 GET/POST、无重启）；跑码只读＝仓内惯例 `python`（沿 KEYPULL 起草笔同款口径）；claim 登记表零引用＝投递前对账槽行不适用＝如实申报（全部出处＝仓内现读行枚＋链上笔 hash 现算＋C2 先例件只读对照）。判词归签字席；本回执＝票前复核意见，非验收判词。
+
+（完·QA 票前独立复核回执·qa-metersym1）
