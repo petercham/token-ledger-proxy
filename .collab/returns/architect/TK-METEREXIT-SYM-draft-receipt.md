@@ -33,3 +33,21 @@
 写域＝.collab/designs/＋.collab/returns/architect/ 两枚（designs/、returns/architect/ 目录不存在时按任务单授权建目录）；gateway/**、tests/**、data/**、账本、租约零触；真机零触；key/token 零明文入件；claim 登记表零引用＝投递前对账槽行不适用（如实申报）。
 
 （回执完）
+
+---
+
+## 回执 append 一笔（注α 续笔＝2026-12-12·勘正裁定落账轮）
+
+- 续笔席位＝arch-metersym1｜续笔基线＝HEAD `fbf6e7d`（出件回执笔当轮现拉）｜代码真源零换码（collector_proxy.py blob `3296b7be…`／1993 行）
+
+**做了什么**：用户两笔勘正裁定以设计件 §六 修订注α append 落账（正文零回改）。α1＝复合 `<day>:<offset>` 推荐作废存档、游标重议为**每册纯字节 offset＋册名＝资源标识**（游标只管续读零日期语义；原甲/乙/丙对比表重做入 6.3，旧乙虚拟全局 offset／旧丙 ts 游标两枝维持否决）。α2＝双流＝既有两册（requests :771／rejects :772/:917＋Recorder 挂载 main :1943/:1950）各自出流、`stream` 参数闭集 {requests, rejects}、各册各游标、不合并禁新造统一流，升格为契约要素（原开放项②消解）。
+
+**「粒度做到位」现读证成新增锚点**：requests 行构造＝:1467-1472（ts 秒级/src/model/key/fp/ip/fwd）＋:1545-1552（prompt/cached/gen/engine_tps/engine_gen_ms/model 覆写）＋:1583-1591（body_truncated/gen_ms/queue_wait_ms/new_prompt/decode_tok_s/CANON_INT setdefault；CANON_INT 面值 :101）＋失败族 :1496/:1553/:1555/:1573/:1576；rejects 行＝:1384-1386（POST 面）/:1671-1674（GET 面）＝{ts 秒级,src,model,key,fp,ip,method,error:401,auth_reject,route}；实册样本直读对键吻合（观测域 data/requests-2026-12-13.jsonl）。结论＝行内 ts＋维度字段闭集齐备＝A 侧按字段筛选零需游标带日期＝用户裁定在 C1 行面当场成立。
+
+**重议后游标推荐一句话**：游标＝每册纯字节 offset 单数值（缺省 0 全量／六格语义全沿／越界 reset 从该 stream 最早在册册重放），册名走请求参数＝资源标识与游标正交，envelope 增一枚 `file` 本批册名观察键（九键＝与 C2 字面差一枚登记为按日分册适配差）。
+
+**开放项现数＝6**（①消费方向-建议收口／③' 册名参数载体形制／④体量键名面值／⑤回拨敞口去重键 (machine_id,file,offset)／⑥端点终名／⑦envelope 九键 vs 八键）。
+
+**纪律自证**：写域＝设计件 append＋本回执 append 两枚；`gateway/**`、`tests/**`、`data/**`、账本、租约零触；真机零触；key/token 零明文入件；claim 登记表零引用＝投递前对账槽行不适用（如实申报延续）。
+
+（append 一笔完）
