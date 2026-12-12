@@ -201,3 +201,11 @@ DEC-HOST-20261207-TICKET-ONEREADER（用户裁定 2026-12-07 03:2x）＝⟦WorkB
 - 裁定语义＝①投产节奏与 A—C1—C2 已打通契约面为硬约束：任何对称刀/退役刀不得成为投产关键路径插入，切换一律以消费腿持 key 就位为前置闸；②终态方向＝C1/C2 纯网关职能（key 鉴权、记账/计量）统一一套并趋向单网关进程，看门狗、ComfyUI 分段＝网关插件形态——「逐步」＝分阶段非本刀，阶段一＝两仓 keyauth 族形制对称（已在产）＋白名单豁免面清零（本刀链），阶段二＝纯网关职能收敛单进程＋业务插件化（另出设计先行件候裁后再排刀）。
 - 对 C2 EXT-2026-12-13-C1-AUTH-WL-RETIRE-v1 的处置＝方向接（豁免清零与绝对对称口径承之）＋排入本方向阶段一；本侧射程补目＝`_PROBE_ALLOW_ROUTES` 四枚（/v1/status /get_model_info /metrics /slots·IP 免 key 制·collector_proxy.py :716）＝另一形态豁免白名单，同并入退役射程（与 DEC-HOST-20261211-FG-TRUST-PROOF「内网位置零证明力」口径同向）；本面第二 auth 源自查＝零命中（无 admin 族等价面）。
 - 切换硬门（投产节奏保护，按目标①蒸馏）＝_AUTH_ALLOW＋_PROBE_ALLOW_ROUTES 清零换码前，四腿持 key 必须就位：NAS A 侧对 C1 轮询腿（/gateway/status /ext.json 等＝A 契约面，写权在 A，须另行知会 A 侧随动）／看门狗 health 腿／monitor 页面（浏览器侧持 key 注入形制＝C1 自裁，禁旁路＝沿 C2 件 R2-1 解耦裁定）／Strata 侧消费腿。key_snapshot 订阅腿五键本机 config 现读＝未配（接收腿未启动、快照文件不存在）＝C1 鉴权真源沿本地 fp 册——域内唯一真源落地＝KEYDIST 链 NAS 首下发挂账，先于本刀切换。
+
+## DEC-HOST-20261213-IPWL-RETIRE（2026-12-13 用户裁定在册·接入门禁级）
+
+用户原话逐字 ⟦IP 白名单是要退役的接入形制，这种方案非常不安全⟧
+
+- 裁定语义＝IP 白名单类免 key 接入形制定性为**必退役项**（非观察项），本仓在册两处全入退役射程：①`_PROBE_ALLOW_ROUTES` 四枚（/v1/status /get_model_info /metrics /slots·GET 免 key·IP 名单制·collector_proxy.py :716）＋config 键 `probe_allow_ips`（在岗一枚 .230）＝与 `_AUTH_ALLOW` 十枚同一把退役刀清零（DEC-HOST-20261213-UNI-GATEWAY 阶段一口径坐实）；②`key_snapshot_source_ips`（订阅腿面判定 IP 白名单）性质复核＝该面为**合取式**（UA 前缀 AND IP∈白名单＝收紧面非免 key 面），不在本裁射程＝本裁对象＝「以 IP 名单**替代** key 凭证」的豁免形制。
+- DEC-HOST-20261211-FG-TRUST-PROOF「内网位置属性零证明力＋probe 族收缩候后续票议」随本裁升格＝收缩方向已裁＝随退役刀执行；在岗 .230 免 key 腿的持 key 随动（NAS 探针消费腿）＝A 面契约腿，随动知会归同一 A 面知会件挂账。
+- 对称面＝C2 回执 R-2 已照登其对等自查建议；两终端终态各＝零 IP 豁免面＋零路径豁免面＋key 唯一真源。
