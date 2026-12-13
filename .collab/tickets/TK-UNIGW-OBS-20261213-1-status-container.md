@@ -1,13 +1,13 @@
 # TK-UNIGW-OBS-20261213-1 开发票（开发·内核票二）：状态观察容器＝插入段装载＋render_hint 内核 UI 组件枚举真源白纸（切缝①④入验收格）
 
-- Status: **草稿（drafting）**——转正候 QA 票前复核＋主理；不落代码＝票面先行。
+- Status: **正式**（QA 票前复核黄0放行→四候裁主理直裁 DEC-HOST-20261213-KERNEL4-ADJ→黄四枚随修注落票→主理转正 2026-12-13·沿先例）；不落代码＝票面先行。
 - 票型＝开发（九类取一·施工票通道）
 - 起草席位＝architect（修票权＝架构）
 - 开端读数：ANCHOR＝`480a131`（起笔当轮现读；施工笔起笔另现读覆写）
 - 前置票＝`TK-UNIGW-REG-20261213-1`（申报源＝backend_plugins 键＋load_declarations 有效集＝本票消费对象；REG 未施工前本票可审可转正不可开工）
 - 编号自查＝tickets 桶＋tickets/drafts＋ledger＋全 `.collab/` grep "TK-UNIGW-OBS" 当轮现读零命中＝票号可用
 - countersign 呈报值＝族体 `sha256("TK-UNIGW-OBS-20261213")[:16]`＝**`edb3ac14ec692f12`**；含顺位后缀现算 `sha256("TK-UNIGW-OBS-20261213-1")[:16]`＝`cbcf42197fef4842`
-- 候裁点＝一枚单列见 §六（组件枚举值名集缺省候选·主理缺省裁）
+- 候裁点＝一枚＝**终裁在册**见 §六（裁甲＝开放组件名集落定·主理裁定随黄线放行落笔）
 - 候处置完成条件＝无此类登记
 - 止痛归因声明＝不适用
 - 回执收口并笔＝候裁落定后随回执尾段
@@ -49,7 +49,7 @@ tests/selftest_observability_container.py ← S-5 新建：机检守卫册
 
 **S-1 观察容器内核件**（纯 stdlib；禁 import `collector_proxy`/`keyauth`/`ledger_watchdog`；消费 REG 产物＝`from plugin_registry import load_declarations` 允许〔同内核族，非插件代码〕）：
 
-1. `COMPONENTS` 枚举真源（码面＝唯一真源，S-4 注记只指不搬）缺省候选（候裁①）：`metric-card`（opts 旗标子集＝`sparkline`/`speed`/`split-value`＝前端工厂既有 opts :118-142 现读取证）＋`multi-sparkline`（:171-178 现制）；壳内 `*-card` 族（state/ctx/req/cc）＝内核自有业务卡**不开放**＝白纸注明不列值。
+1. `COMPONENTS` 枚举真源（码面＝唯一真源，S-4 注记只指不搬）＝**终裁甲在册**（候裁①已裁）：`metric-card`（opts 旗标子集＝`sparkline`/`speed`/`split-value`＝前端工厂既有 opts :118-142 现读取证）＋`multi-sparkline`（:171-178 现制）；壳内 `*-card` 族（state/ctx/req/cc）＝内核自有业务卡**不开放**＝白纸沿票面注明不列值。
 2. `assemble_sections(cfg_path)`＝读 REG 有效集 → 汇集各插件 `observability` 段 → 校验：`render_hint ∈ COMPONENTS`（**UI 组件枚举＝内核自身词汇面＝合法闭集形状查；与 K-6「禁查引擎词表」两立不互侵**——引擎/域语义词表零入本件）；`section_id` 跨插件去重（撞名＝后到 drop 一行归因）；段内业务字段透传不解释（容器只持指针与展示元数据＝切缝④）。
 3. **切缝①负锁**＝装配器数据源＝申报段内存读数（source＝"内存实时读数"沿契约 §一 注释）；码面零出现账本文件路径/记账读函数引用；`/ledger-metering` 字样零出现（S-5 T4 机检钉）。
 4. 段装载 fail-soft＝申报读不到/坏＝空段＋一行归因＝观察缺失不阻塞任何面（last-good 沿 F-4 族）。
@@ -101,10 +101,14 @@ tests/selftest_observability_container.py ← S-5 新建：机检守卫册
 - 架构席本票笔写域＝`.collab/tickets/` 票面一枚＝零越界。
 - claim 登记表零引用＝投递前对账槽行不适用＝如实申报。
 
-## 六、候裁面（一枚·起草席不自行拍）
+## 六、终裁在册（原候裁一枚·主理已裁·随黄线放行落笔）
 
-1. **render_hint 开放组件名集**＝缺省候选甲＝`{metric-card（opts: sparkline/speed/split-value）, multi-sparkline}`（＝monitor.js 现码面工厂＋opts 取证枚举）；乙＝扩含 `state-card` 族开放位（前端工厂无现成通用形制＝需新骨架腿，倾向不采）；丙＝主理另定名。主理缺省裁。
+1. **render_hint 开放组件名集**＝**终裁＝甲**：开放组件名集＝`{metric-card（opts: sparkline/speed/split-value）, multi-sparkline}`（＝monitor.js 现码面工厂＋opts 取证枚举）；`state-card` 族**不开放**＝白纸沿票面；乙＝扩含 `state-card` 族开放位／丙＝主理另定名＝驳回登记。S-1 码面枚举按甲落值＝现面正文已按甲书写＝零迁移。
 
 **不挂候裁面（点名勿呈）**＝切缝①④（既入册禁重议）／观察在内·只读不控边界（MONITOR-ZONE 已裁）／unified-status/v0 零触碰（A 契约册）／Q4 身份键并轨（归 C2 面刀三）。
+
+**随修注（QA 票前复核黄线随修·append 段·正文不回改·本注为效力载体）**
+
+- 随修注①（原票面 :91 票间关系行）＝「两票写集零交集」改「两票写集**仅条件交集**＝ENVFACT 乙枝 S-5（现乙枝已裁＝该交集转正为**实交集**）＝串行序 OBS 先行不变；撞面登记以 ENVFACT 票 §④ 为准」。正文 :91 不回改。
 
 （票体完）

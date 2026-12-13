@@ -398,3 +398,7 @@ DEC-HOST-20261207-TICKET-ONEREADER（用户裁定 2026-12-07 03:2x）＝⟦WorkB
   - SUBLEG①＝**甲** 五键按照登终裁零迁移；②＝**甲** 换轨另立薄票＋用户口令窗不入本票。
 - 黄四枚随修注（落票尾 append·正文不回改）＝REG G7 格拆 ast 判格删 grep 字面／OBS:91 交集表述改条件交集（乙枝裁后＝实交集·串行序 OBS 先行）／SUBLEG :17→:14-17＋:113、:67→:39 两枚改锚＋C2 HEAD 进位 0f0e704 blob 未漂注一行／ENVFACT 登记级两条（E2 引文改字面＋collector_proxy blob 补钉）。
 - 效力＝四票随修落票后转正（转正笔随架构席回执同回合）；开工闸＝REG 先行（OBS 双前置＝REG 完工回执＋排刀闸）；ENVFACT 在 OBS 后；SUBLEG 独立可并行候排。
+
+## DEC-HOST-20261213-KERNEL4-FORMAL（2026-12-13 内核四票转正笔）
+
+架构席续接落笔完工（终裁文本四票 23 处＋黄四枚随修注 append 落尾·正文不回改·Status 候转正）。主理转正＝四票 Status drafting→**正式**（沿 WATCH 先例形制：QA 票前复核黄0放行→候裁主理直裁→随修注落票→转正）。随修注形制认可＝REG G7/OBS:91/SUBLEG:17/:67 四枚均「正文不回改＋本注为效力载体」＝与 WATCH 票随修注①同制；ENVFACT 登记级两条按「顺改」措辞内联落行＝合规（任务单措辞即允许）。放行登记：REG 先行开工（OBS 双前置＝REG 完工回执＋排刀闸点名；ENVFACT 串行 OBS 后；SUBLEG 独立候排）。

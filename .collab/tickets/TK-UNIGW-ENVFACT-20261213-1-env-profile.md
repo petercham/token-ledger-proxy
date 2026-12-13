@@ -1,13 +1,13 @@
 # TK-UNIGW-ENVFACT-20261213-1 开发票（开发·内核票三）：环境事实档案＝OS 读数原语入内核＋档案形制＋键名册白纸（只出事实零策略）
 
-- Status: **草稿（drafting）**——转正候 QA 票前复核＋主理；不落代码＝票面先行。
+- Status: **正式**（QA 票前复核黄0放行→四候裁主理直裁 DEC-HOST-20261213-KERNEL4-ADJ→黄四枚随修注落票→主理转正 2026-12-13·沿先例）；不落代码＝票面先行。
 - 票型＝开发（九类取一·施工票通道）
 - 起草席位＝architect（修票权＝架构）
 - 开端读数：ANCHOR＝`480a131`（起笔当轮现读；施工笔起笔另现读覆写）
 - 前置票＝无硬前置（与 REG/OBS 零写集交集为本票成立条件＝见 §④ 撞面登记）；开工候排刀闸点名
 - 编号自查＝tickets 桶＋tickets/drafts＋ledger＋全 `.collab/` grep "TK-UNIGW-ENVFACT" 当轮现读零命中＝票号可用
 - countersign 呈报值＝族体 `sha256("TK-UNIGW-ENVFACT-20261213")[:16]`＝**`d8cd41a3dbfcc7fa`**；含顺位后缀现算 `sha256("TK-UNIGW-ENVFACT-20261213-1")[:16]`＝`b229291927bba771`
-- 候裁点＝一枚单列见 §六（读数原语归位方式三枝·主理裁）
+- 候裁点＝一枚＝**终裁在册**见 §六（裁乙＝原语腿抽入内核＋monitor 改 import·主理裁定随黄线放行落笔）
 - 候处置完成条件＝无此类登记
 - 止痛归因声明＝不适用
 - 回执收口并笔＝候裁落定后随回执尾段
@@ -26,13 +26,13 @@
 | # | 现码读数腿（blob 现钉） | 现读锚 | 事实性判定 | 归位判定 |
 |---|---|---|---|---|
 | E1 | `monitor/monitor_ext.py` RAM/swap 读数 | `Sampler._sample` :441-450（`psutil.virtual_memory()`→`ram{used,total}`／`swap_memory()`→`swap{used,total}`） | 纯 OS 读数＝事实 | **可用量原语**入内核（F-8 三分割既裁：OS 读数原语＝内核） |
-| E2 | 同件 GPU 全量读数 | `GPU_QUERY` 18 字段 :66-73＋`parse_gpu_csv` :236-289（`uuid` 稳定身份白纸＋`mem_total_mib`/`mem_used_mib`）＋`gpu_sample` :289 | 全量＋用量＋uuid 指纹＝事实 | **全量档案＋指纹**入内核（ENVPROF-ZONE :265「GPU uuid·显存」在册；uuid 律＝:246-247 白纸「index 非身份」滚用） |
+| E2 | 同件 GPU 全量读数 | `GPU_QUERY` 18 字段 :66-73＋`parse_gpu_csv` :236-289（`uuid` 稳定身份白纸＋`mem_total_mib`/`mem_used_mib`）＋`gpu_sample` :289 | 全量＋用量＋uuid 指纹＝事实 | **全量档案＋指纹**入内核（ENVPROF-ZONE :265 字面「GPU uuid 集·RAM 总量·版本」在册·登记级顺改随修注①；uuid 律＝:246-247 白纸「index 非身份」滚用） |
 | E3 | 同件盘清单 | `disk_inventory` :368-397（bus/media/model/size/drives 一次映射）＋`MEDIA_BY_CODE` :365（HDD/SSD 分类） | 快慢介质分类＝事实 | **快慢 SSD/HDD 档案**入内核 |
 | E4 | 同件 CPU 静态型号 | `cpu_name` :174-198 | 事实（无则空串不猜） | 入内核 |
 | E5 | 同件展示装配（历史环/卡片/前端） | `Sampler.snapshot` :421／`answer` :632／`GPU_HIST_LEN` :78 | 观察面装配＝非事实原语 | **留 monitor 原位**（归 OBS 票容器射程，本票不动） |
 | E6 | `reporting/daily_report.py`（323 行） | 全文 import 现读 :12-17＝纯 stdlib（glob/json/os/statistics/sys/datetime），**零硬件读数腿** | 消费面非读数面 | **不归位**＝如实登记「reporting 无可复用读数腿」（任务单假说核验为否） |
 
-**边界判词（据上表）**＝复用取证＝新内核件**只装配不重造**：E1-E4 四腿现成在即，本票新增＝①档案形制（键名册＋指纹＋漂移降格律）②装配腿（把 E1-E4 读数按档案键名册落形制）；原语腿搬家与否＝候裁①（三枝）。
+**边界判词（据上表）**＝复用取证＝新内核件**只装配不重造**：E1-E4 四腿现成在即，本票新增＝①档案形制（键名册＋指纹＋漂移降格律）②装配腿（把 E1-E4 读数按档案键名册落形制）；原语腿搬家＝**候裁①已裁乙＝原语腿自 monitor_ext 抽入内核＋monitor 改 import**（见 §六 终裁在册）。
 
 ## 〇、四字段自包含
 
@@ -49,10 +49,10 @@ gateway/env_probe.py                    ← S-1 新建：OS 读数原语小件�
 gateway/env_profile.py                  ← S-2 新建：档案装配＋形制校验（事实面）
 data-defs/env-profile-keys.md           ← S-3 新建：档案键名册白纸
 tests/selftest_env_profile.py           ← S-4 新建：档案机检守卫册
-monitor/monitor_ext.py                  ← S-5 条件枚：仅候裁①采乙枝时改 import 腿（三行级）
+monitor/monitor_ext.py                  ← S-5 条件枚转正必写枚：候裁①已裁乙＝改 import 腿（三行级）
 ```
 
-**S-1 读数原语小件**（纯 stdlib＋psutil 可选（缺位＝None 语义沿 monitor_ext :47-50 先例）；禁 import `collector_proxy`/`keyauth`/`ledger_watchdog`/`plugin_registry`）：四原语＝`read_ram()`／`read_gpus()`（uuid 身份律照 E2 白纸）／`read_disks()`（media 分类照 E3）／`read_cpu_name()`；每原语＝一次性或短窗读数＋失败返 `None`（不猜不填默认值，沿 `cpu_name` 失败空串律与状态报文「absent → null (no infer)」律 :660-661）。
+**S-1 读数原语小件**（纯 stdlib＋psutil 可选（缺位＝None 语义沿 monitor_ext :47-50 先例）；禁 import `collector_proxy`/`keyauth`/`ledger_watchdog`/`plugin_registry`）：四原语＝`read_ram()`／`read_gpus()`（uuid 身份律照 E2 白纸）／`read_disks()`（media 分类照 E3）／`read_cpu_name()`；每原语＝一次性或短窗读数＋失败返 `None`（不猜不填默认值，沿 `cpu_name` 失败空串律与状态报文「absent → null (no infer)」律 :660-661（引用旁补：`collector_proxy.py` blob 钉 `b107a2f4…`／2265 行）。
 
 **S-2 档案装配**（事实面·两册分立）：
 1. 全量册 `full_profile()`＝CPU 型号／GPU 卡列表（uuid/name/mem_total/驱动模型）／RAM 总量／盘清单（bus/media/size/挂载字母）＝注册期档案语义（ENVPROF-ZONE 在册口径）；
@@ -71,9 +71,9 @@ monitor/monitor_ext.py                  ← S-5 条件枚：仅候裁①采乙�
 - T5 档案键名册在场钉＝S-3 存在＋契约 `env_profile_deps` 字样 grep 契约≥1＋名册内「全量」「可用量」两节标题 grep 各≥1。
 - 运行读数＝`python tests/selftest_env_profile.py` 退出 0。
 
-**S-5 条件枚（候裁①乙枝）**＝`monitor_ext.py` 的 E1-E4 四条读数腿改为 import `gateway/env_probe.py` 同名原语（行为字节对等＝`tests/selftest_monitor.py` 不回归为闸）；采甲/丙枝时 S-5 从写集删除。
+**S-5 条件枚转正（候裁①已裁乙枝生效）**＝`monitor_ext.py` 的 E1-E4 四条读数腿改为 import `gateway/env_probe.py` 同名原语（行为字节对等＝`tests/selftest_monitor.py` 不回归为闸）；S-5 转正为写集必写枚（甲/丙枝删除条款随枝驳回失效）。
 
-**禁动面（零触碰清单）**：`gateway/collector_proxy.py`／`gateway/keyauth.py`·`ledger_watchdog.py`·`switch_proxy.py`·`paths.py`·`plugin_registry.py`·`observability_container.py`（OBS 产物若已落＝只消费不回改）／`monitor/**` 除 S-5 条件枚外全件／`reporting/**`（审计判词 E6＝零涉）／`config.json`·`data/**`·`logs/**`／`.collab/designs/**`·`DECISIONS.md`／`docs/**`（含契约书＝本票零改契约）／A 契约面零触碰＝回归硬钉（G4）；CHANGELOG/MANIFEST 零触（无用户可见行为变＝无 bump 义务）。
+**禁动面（零触碰清单）**：`gateway/collector_proxy.py`／`gateway/keyauth.py`·`ledger_watchdog.py`·`switch_proxy.py`·`paths.py`·`plugin_registry.py`·`observability_container.py`（OBS 产物若已落＝只消费不回改）／`monitor/**` 除 S-5（乙枝已裁＝转正必写枚）外全件／`reporting/**`（审计判词 E6＝零涉）／`config.json`·`data/**`·`logs/**`／`.collab/designs/**`·`DECISIONS.md`／`docs/**`（含契约书＝本票零改契约）／A 契约面零触碰＝回归硬钉（G4）；CHANGELOG/MANIFEST 零触（无用户可见行为变＝无 bump 义务）。
 
 ### ③ 验收标准（全机械可判）
 
@@ -86,7 +86,7 @@ monitor/monitor_ext.py                  ← S-5 条件枚：仅候裁①采乙�
 - G7 禁并册读数＝S-4 T1 两册键根交集为空；
 - G8 `python -c "import ast;t=ast.parse(open('gateway/collector_proxy.py',encoding='utf-8').read());print(sum(1 for n in ast.walk(t) if isinstance(n,(ast.Import,ast.ImportFrom))))"` 对 ANCHOR 恒等。
 
-**灰度判据（票内声明字段）**＝G1–G8 免真机全绿＝施工收口；采乙枝时追加一条＝`/ext.json` 读数腿搬家前后同夹具读数 JSON 对等（S-5 字节对等格）＝无换窗需求（新件无消费腿在场＝注册依据档案待插件申报后才被消费）。
+**灰度判据（票内声明字段）**＝G1–G8 免真机全绿＝施工收口；乙枝已裁＝追加条沿册生效＝`/ext.json` 读数腿搬家前后同夹具读数 JSON 对等（S-5 字节对等格）＝无换窗需求（新件无消费腿在场＝注册依据档案待插件申报后才被消费）。
 
 **证伪条件（票级）**＝G3/G8 非空/非恒等＝越界＝回退修票；G6/G7 非空＝两属律/禁并册律击穿＝收口门回退；G4 任一红＝回归＝缺陷票回流。
 
@@ -100,19 +100,15 @@ monitor/monitor_ext.py                  ← S-5 条件枚：仅候裁①采乙�
 
 ## 五、租约＋countersign（呈报字段）
 
-- seat=engineer；path_globs＝`gateway/env_probe.py`·`gateway/env_profile.py`·`data-defs/env-profile-keys.md`·`tests/**`（＋候裁①乙枝时 `monitor/monitor_ext.py` 一枚）；
+- seat=engineer；path_globs＝`gateway/env_probe.py`·`gateway/env_profile.py`·`data-defs/env-profile-keys.md`·`tests/**`·`monitor/monitor_ext.py`（乙枝已裁＝S-5 转正，该枚必列入写集呈报）；
 - deny_globs＝`gateway/collector_proxy.py`·`gateway/keyauth.py`·`gateway/ledger_watchdog.py`·`config.json`·`data/**`·`logs/**`·`reporting/**`·`monitor/monitor.js`·`monitor/monitor.html`·`docs/**`·`CHANGELOG.md`·`MANIFEST.md`·`.collab/designs/**`·`.collab/decisions/**`；
 - countersign 呈报＝`d8cd41a3dbfcc7fa`（族体）／`b229291927bba771`（含后缀照登）；租约候架构签注后实例化；
 - 架构席本票笔写域＝`.collab/tickets/` 票面一枚＝零越界。
 - claim 登记表零引用＝投递前对账槽行不适用＝如实申报。
 
-## 六、候裁面（一枚·起草席不自行拍）
+## 六、终裁在册（原候裁一枚·主理已裁·随黄线放行落笔）
 
-1. **读数原语归位方式**（本席取证＝E1-E4 四腿现成在 monitor 包内）＝
-   - 甲＝新件 `gateway/env_probe.py` 持自有薄原语，monitor 现腿零动（**重复实现＝漂移源**＝C2 F-8 三分割论点所指＝本席倾向不采）；
-   - 乙＝原语腿自 `monitor_ext.py` 抽入 `gateway/env_probe.py`，monitor 改 import（**归位内核＝F-8 三分割字面执行**；成本＝monitor_ext 三行级改动＋OBS 票串行撞面＝本席倾向采此枝）；
-   - 丙＝本票只出档案形制＋键名册（S-1/S-5 缓行），原语归位另立薄票。
-   主理裁（涉 monitor 写面与票链次序）。
+1. **读数原语归位方式**（本席取证＝E1-E4 四腿现成在 monitor 包内）＝**终裁＝乙**：原语腿自 `monitor_ext.py` 抽入 `gateway/env_probe.py`＋monitor 改 import（F-8 三分割字面执行）；甲枝＝新件持自有薄原语（**重复实现＝漂移源**）／丙枝＝只出形制另立薄票（**＝YAGNI**）——两枝驳回登记。乙枝生效连带＝S-5 条件枚转正为写集必写枚（见 §② S-5 行）；串行序 OBS→ENVFACT 沿票面 §④ 撞面登记不变。
 
 **不挂候裁面（点名勿呈）**＝环境事实面归内核／优化归插件／编译腿外部化（ENVPROF-SPLIT 用户口径＋本席推荐枝已在册）；全量与可用量禁并册（ENVPROF-ZONE 注记在册）；策略册不入内核（两属律在册）。
 

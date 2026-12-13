@@ -1,13 +1,13 @@
 # TK-UNIGW-REG-20261213-1 开发票（开发·内核票一）：插件注册地基＝注册表声明件载体＋注册校验器（K-6 主钉）＋装载形状预检＋last-good 保旧
 
-- Status: **草稿（drafting）**——转正候 QA 票前复核＋主理（沿 TK-UNIGW-WATCH-20261213-1 先例）；不落代码＝本票只开票面，施工归工程席候派发。
+- Status: **正式**（QA 票前复核黄0放行→四候裁主理直裁 DEC-HOST-20261213-KERNEL4-ADJ→黄四枚随修注落票→主理转正 2026-12-13·沿 TK-UNIGW-WATCH-20261213-1 先例）；不落代码＝本票只开票面，施工归工程席候派发。
 - 票型＝开发（九类取一·施工票通道）
 - 起草席位＝architect（修票权＝架构）
 - 开端读数：ANCHOR＝`480a131`（起笔当轮现读 `git rev-parse --short HEAD` 回执）
 - 前置票＝无（CONTRACT-FINAL 白纸「§六 分刀路线禁排施工刀口径已解除＝按票链放行」；本票＝内核五件票链首票）
 - 编号自查＝tickets 桶＋tickets/drafts＋ledger＋全 `.collab/` grep "TK-UNIGW-REG" 当轮现读零命中＝票号可用
 - countersign 呈报值＝族体 `sha256("TK-UNIGW-REG-20261213")[:16]`＝**`60f48484ac73929f`**；含顺位后缀现算 `sha256("TK-UNIGW-REG-20261213-1")[:16]`＝`fd133598cfcfdb5e`——两值并存照登沿 METEREXIT/WATCH 勘正先例
-- 候裁点＝一枚单列见 §六（注册表 config 键名缺省候选·起草席不自行拍）
+- 候裁点＝一枚＝**终裁在册**见 §六（裁甲＝`backend_plugins`·主理裁定随黄线放行落笔）
 - 候处置完成条件＝无此类登记
 - 止痛归因声明＝不适用
 - 回执收口并笔＝候裁一枚落定后随回执尾段
@@ -48,7 +48,7 @@ tests/selftest_plugin_registry.py         ← S-4 新建：注册机检守卫册
 
 **S-1 注册地基内核件**（纯 stdlib＋`paths.py` 小件允许，沿 watchdog import 清单纯制 :78-87；**禁 import `collector_proxy`/`keyauth`/任何插件代码**＝§七 红线）：
 
-1. `read_plugin_declarations(config_path)`＝config 键 `backend_plugins`（键名候裁①）热读（mtime 守卫沿 `read_guard_services` :344-373 先例）；键缺省/缺位＝空列表＝零注册＝现势逐字节对等（Q5 甲载体律＝config 键热读，已裁沿册）。
+1. `read_plugin_declarations(config_path)`＝config 键 `backend_plugins`（键名候裁①＝终裁甲在册）热读（mtime 守卫沿 `read_guard_services` :344-373 先例）；键缺省/缺位＝空列表＝零注册＝现势逐字节对等（Q5 甲载体律＝config 键热读，已裁沿册）。
 2. `validate_plugin_declaration(decl)`＝申报最小集闭集形状校验，逐字段按契约 §一 引用制照登（不复写契约正文＝只指不搬）：顶层映射／`plugin_id` 非空字符串小写连字符形状（`^[a-z0-9][a-z0-9-]*$`＝形状非词表）／`domain` ∈ 闭集 `{llm, mmd}`（契约枚举＝形状闭集）／`engine` 非空字符串／`business_gate.route_prefixes` 非空字符串数组／`observability` 数组（元素＝section_id/source/render_hint 非空字符串＋`shape_policy_ref` 可选字符串——**render_hint 值域枚举校验归 OBS 票容器＝本票只查形状**）／`metering.row_schema_id` 非空字符串／`guard_entries` 数组（元素＝存在级形状：对象＋name/port/launch{cmd,cwd} 在场形制；**深度合法性归看护侧 `_validate_guard_item`＝两层各持不互侵**）／`env_profile_deps` 字符串数组（键名存在性归 ENVFACT 键名册在场钉）。
 3. **K-6 主钉（契约 §五 :75）**＝对每条申报：`engine` 非空＋对 `guard_entries` 每一元素 `engine == entry.model` 字符串等同；guard_entries 空数组＝只查 engine 非空；异值＝该申报 drop。**禁查引擎词表合法性**——任何 `"engine in {...}"` 白名单式判定＝违例（S-4 T2 负格钉）。
 4. `load_declarations()`＝形状预检＋装载＋**last-good 保旧**（F-4 族）：每轮热读，config 读失败/JSON 坏/顶层非列表＝**保留上一有效申报集＋stdout 一行归因，永不 raise 永不退出＝漂移降格不阻塞服务**；单条坏申报＝drop 单条（`_validate_guard_item` drop 制滚用）；产物＝`{plugin_id: decl}` 有效集。
@@ -56,7 +56,7 @@ tests/selftest_plugin_registry.py         ← S-4 新建：注册机检守卫册
 
 **S-2 样例键位**＝`config.json.example` 追加顶层键 `"backend_plugins": []`（缺省空＝零注册＝零行为变）；样例申报形制**不落 example**（example 无注释位且申报含路径/前缀面＝防单机值入随包分发面），形制教学落 S-3 注记（占位形制书写沿 guard-services 样例先例）。
 
-**S-3 注记**＝`data-defs/backend-plugins-note.md`：申报最小集＝契约 §一 只指不搬；字段增删必经票＝三处一体沿契约 §五；键名缺省裁落定后注记随动一行；样例申报一条（全占位路径）教形制。
+**S-3 注记**＝`data-defs/backend-plugins-note.md`：申报最小集＝契约 §一 只指不搬；字段增删必经票＝三处一体沿契约 §五；键名＝终裁甲 `backend_plugins`（已落定）＝注记按此键名书写；样例申报一条（全占位路径）教形制。
 
 **S-4 机检守卫**（免真机 in-process·临时 config 夹具落系统临时目录·禁触 8080/43176/43177）：
 - T1 形状正负格＝一条良申报过闸入有效集；逐字段坏形（缺 plugin_id／domain 非枚举／route_prefixes 空数组／guard_entries 元素缺 launch）＝drop 单条＋永不 raise；
@@ -98,10 +98,14 @@ tests/selftest_plugin_registry.py         ← S-4 新建：注册机检守卫册
 - 架构席本票笔写域＝`.collab/tickets/` 票面一枚（表2-1 架构行票面文档权）＝零越界。
 - claim 登记表零引用＝投递前对账槽行不适用＝如实申报（全数出处＝仓内现读行锚＋blob 钉＋链上裁定名＝无 claim 实例件被引）。
 
-## 六、候裁面（一枚·起草席不自行拍）
+## 六、终裁在册（原候裁一枚·主理已裁·随黄线放行落笔）
 
-1. **注册表 config 键名**＝Q5 甲已裁载体＝config 键热读缺省律（已裁勿再呈），**键名本体未在册**＝缺省候选甲＝`backend_plugins`（与契约名族 `backend-plugin/v0` 对称）；乙＝`plugin_registry`；丙＝主理另具名。主理缺省裁。
+1. **注册表 config 键名**＝Q5 甲已裁载体＝config 键热读缺省律（已裁勿再呈）＝**终裁＝甲**：键名＝`backend_plugins`（与契约名族 `backend-plugin/v0` 对称）；乙＝`plugin_registry`／丙＝主理另具名＝驳回登记。票内键名字面统一随甲＝现面通篇已用 `backend_plugins`＝零迁移。
 
 **不挂候裁面（点名勿呈）**＝载体律（Q5 甲）／guard_entries 复数与 16 键闭集（契约转正面已闭）／K-6 主钉与禁词表（CHECKOUT-ACK 已消费）／drop 永不 raise 制（现制沿册）。
+
+**随修注（QA 票前复核黄线随修·append 段·正文不回改·本注为效力载体）**
+
+- 随修注①（G7 格拆分·原票面 :79）＝删 `grep -c '词表'` 字面命令腿＝G7 改以单一 ast 字符串常量禁含引擎词族判格（族＝`basalt|strata|vllm|sglang|llamacpp|comfyui|tela`）＝与 S-4 T4 输出读数衔接：G7 读数即 T4 禁含腿输出违规集为空。正文 :79 不回改。
 
 （票体完）

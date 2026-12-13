@@ -1,13 +1,13 @@
 # TK-UNIGW-SUBLEG-20261213-1 开发票（开发·刀二）：订阅腿形制并轨＝A6 线程腿→独立进程腿（照 keys_pull 形制）＋字段名五键基准白纸段
 
-- Status: **草稿（drafting）**——转正候 QA 票前复核＋主理；不落代码＝票面先行。
+- Status: **正式**（QA 票前复核黄0放行→四候裁主理直裁 DEC-HOST-20261213-KERNEL4-ADJ→黄四枚随修注落票→主理转正 2026-12-13·沿先例）；不落代码＝票面先行。
 - 票型＝开发（九类取一·施工票通道·刀二＝设计 §六 刀二）
 - 起草席位＝architect（修票权＝架构）
 - 开端读数：ANCHOR＝`480a131`（起笔当轮现读；施工笔起笔另现读覆写）
 - 前置票＝无硬前置（新腿零接主链＝与 REG/OBS/ENVFACT 写集零交集）；开工候排刀闸点名
 - 编号自查＝tickets 桶＋tickets/drafts＋ledger＋全 `.collab/` grep "TK-UNIGW-SUBLEG" 当轮现读零命中＝票号可用
 - countersign 呈报值＝族体 `sha256("TK-UNIGW-SUBLEG-20261213")[:16]`＝**`ad18dff97edef665`**；含顺位后缀现算 `sha256("TK-UNIGW-SUBLEG-20261213-1")[:16]`＝`881e936c3ac29eb6`
-- 候裁点＝两枚单列见 §六（五键基准终裁＋换轨动作归属）＝起草席不自行拍
+- 候裁点＝两枚＝**终裁在册**见 §六（①裁甲＝五键按照登基准·②裁甲＝换轨另立薄票不入本票·主理裁定随黄线放行落笔）
 - 候处置完成条件＝无此类登记
 - 止痛归因声明＝不适用
 - 回执收口并笔＝候裁落定后随回执尾段
@@ -25,6 +25,7 @@
 - 裁决链＝DECISIONS（blob `b30284a5…`）AUTHALIGN-INBOX :219「整合期字段名基准登记入阶段二设计先行件：统一网关面凭据配置键族以 **C1 五键现名为基准候选**，届时随先行件呈裁」＝本票 §〇之一 落责呈裁；MATRIX-C2-ACK R-3 :232＝「F-2 先行＝C1 内嵌段搬家采 keys_pull 形制＝C2 零改动」采纳为排刀讨论基线＝**形制方向已在册（甲枝基线）**。
 - C1 现腿＝`gateway/collector_proxy.py`（blob `b107a2f4…`／2265 行）订阅节 :2065-2171——`_keydist_dest_shadowed` :2073／`_keydist_snapshot_fetch` :2088（GET＋X-Subscribe-Token 头＋超时 10s＋load_keybook 行制过滤＋原子写 tmp+os.replace＋失败闭集保旧一行归因零明文）／`_keydist_snapshot_loop` :2149（daemon 线程·节拍缺省 3600·total-catch）；main 挂载 :2200-2201（`key_snapshot_url` 空＝整腿停用＝现读本机态＝DECISIONS UNI-GATEWAY :203 在册）。
 - C2 形制参照（只读）＝`comfy-split-gateway/gateway/keys_pull.py`（252 行·blob `5e15e3782ceda27f611854d5e54da0de94913d26`·其仓 HEAD `d97829d` 当轮现读）＝独立进程小件：节拍 GET＋订阅头同名 `X-Subscribe-Token`＋自有闭集预检＋原子写＋env 族节拍（60/10/600）＋`--once` 单拍夹具腿。
+  - C2 只读钉覆写口径（沿 FEEDBACK-C2-ACK 先例）＝C2 HEAD 现进位 `0f0e704`（`d97829d` 为其祖先）＝keys_pull blob `5e15e378` 未漂＝票面引用该行号仍有效。
 - 五键现名载体＝`config.json.example`（blob `db4359f4…`／85 行）:18-22（键名在册零值明文）。
 - 行制过滤真源＝`gateway/keyauth.py`（blob `148bc0d3…`）`load_keybook` :186-218（fp 册脏行跳过·只引用不搬）。
 
@@ -84,7 +85,7 @@ tests/selftest_keys_pull.py           ← S-3 新建：机检守卫册
 
 - G1 `python tests/selftest_keys_pull.py` 退出 0（T1–T6 全绿）；
 - G2 `git diff --name-only <ANCHOR>..HEAD` 输出 ⊆ S-1..S-3 三枚；
-- G3 `git diff --name-only <ANCHOR>..HEAD -- gateway/collector_proxy.py config.json.example config.json data/ start.bat start-proxy.bat start.sh docs/` 输出**空**（在岗腿＋五键现名载体零动＝基准未终裁前禁改键名直证）；
+- G3 `git diff --name-only <ANCHOR>..HEAD -- gateway/collector_proxy.py config.json.example config.json data/ start.bat start-proxy.bat start.sh docs/` 输出**空**（在岗腿＋五键现名载体零动＝候裁①已终裁甲·零迁移＝「键名已终裁」口径下本钉仍沿＝本票零改键名直证）；
 - G4 回归沿册：`python tests/selftest_proxy.py`、`tests/selftest_registry.py`、`tests/selftest_gateway_status.py`、`tests/selftest_meter_exit.py` 各退出 0（订阅消费面＋A 契约不回归）；
 - G5 `git ls-files | grep -v / | grep -v '^config.json.example$' | sort | wc -l` ＝ **10**；
 - G6 零明文扫描＝`git diff <ANCHOR>..HEAD | grep -c -i "key_snapshot_token.*: *\"[^\"]\{8,\}\""` 对新增件扫描＝零命中（键名允许、值禁入；以 S-3 夹具占位值白名单除外口径＝回执附读数）；
@@ -109,11 +110,17 @@ tests/selftest_keys_pull.py           ← S-3 新建：机检守卫册
 - 架构席本票笔写域＝`.collab/tickets/` 票面一枚＝零越界。
 - claim 登记表零引用＝投递前对账槽行不适用＝如实申报。
 
-## 六、候裁面（两枚·起草席不自行拍）
+## 六、终裁在册（原候裁两枚·主理已裁·随黄线放行落笔）
 
-1. **五键字段名基准终裁**＝AUTHALIGN-INBOX 白纸「C1 五键现名为基准候选」＋本票 §〇之一 照登呈裁＝甲＝按照登五键定基准（与 A 侧对位已对齐✓＝AUTHALIGN R-1 现读）；乙＝另具名（须随动 example＋现腿码名＝改键名＝另窗）。本席倾向甲（零迁移＝现名即在产名）。主理裁。
-2. **换轨动作归属**＝停在岗线程腿（`key_snapshot_url` 置空）改启新进程腿＝本席登记两枝：甲＝另立薄票＋运维窗笔（用户口令窗＝换窗权属沿册；本席倾向甲）；乙＝随本票收口同窗执行（＝触 `collector_proxy` main 挂载逻辑＝扩写集＝与本票「零现网扰」定位相斥＝倾向不采）。主理裁。
+1. **五键字段名基准终裁**＝AUTHALIGN-INBOX 白纸「C1 五键现名为基准候选」＋本票 §〇之一 照登呈裁＝**终裁＝甲**：按照登五键定基准（与 A 侧对位已对齐✓＝AUTHALIGN R-1 现读）＝**零迁移**（现名即在产名）；乙＝另具名（须随动 example＋现腿码名＝改键名＝另窗）＝驳回登记。随裁连带＝§③ G3「example 零改钉」解锁为「键名已终裁」口径（见该行随裁措辞）。
+2. **换轨动作归属**＝停在岗线程腿（`key_snapshot_url` 置空）改启新进程腿＝**终裁＝甲**：换轨动作**另立薄票＋用户口令窗**，不入本票；乙＝随本票收口同窗执行（触 main 挂载＝扩写集＝与零现网扰定位相斥）＝驳回登记。
 
 **不挂候裁面（点名勿呈）**＝并轨方向（MATRIX-C2-ACK R-3 基线在册＝甲＝C1 搬家采 keys_pull 形制；设计 §六「或反向并轨」＝反向枝已被 C2 认领序与 R-3 消费关闭＝登记性说明非呈裁）；载体律 config 键优先（Q5 甲已裁）；订阅头名与两制分立禁混用（在册律）；`X-Subscribe-Token` 值人递纪律（在册）。
+
+**随修注（QA 票前复核黄线随修·append 段·正文不回改·本注为效力载体）**
+
+- 随修注①（原票面 :17 引用改锚）＝威胁实例背书行「C2 侧接收预检自有闭集 :24-30 docstring 在册」改锚＝keys_pull 接收预检真锚 **:14-17 ＋ :113**（原 :24-30 系订阅头名终裁段＝锚位误引）。正文 :17 不回改。
+- 随修注②（原票面 :67 引用改锚）＝S-1 第 4 项「`--once` 单拍夹具腿（成功 exit 0／失败 exit 1＝C2 先例 :41-42）」改锚＝该陈述真锚在 **:39**（原 :41-42 非该陈述位）。正文 :67 不回改。
+- 随修注③（C2 只读钉覆写口径·沿 FEEDBACK-C2-ACK 先例）＝票面 C2 引用段已加一行「C2 HEAD 现进位 `0f0e704`（`d97829d` 为其祖先）＝keys_pull blob `5e15e378` 未漂＝行号仍有效」——该行为裁内随落（引用真源段）＝此处登记在案。
 
 （票体完）
