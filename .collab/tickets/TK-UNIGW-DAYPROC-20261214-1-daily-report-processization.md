@@ -1,6 +1,6 @@
 # TK-UNIGW-DAYPROC-20261214-1 开发票草稿（重构薄票·B5 出内核）：日报调度族自 collector_proxy 摘出＝reporting/ 独立入口常驻进程＋start-daily-report.bat 接启动链（collector_proxy 减行票＝S-5 原语搬家先例镜像方向）
 
-- Status: **drafting**（架构席开票·转正/放行归主理拍·候裁三枚见 §六）。
+- Status: **正式**（主理转正 2026-12-14·搬桶 tickets/·候裁三枚主理直裁见文末终裁笔·排期连带＝重启窗与 rev17w 换码窗同窗合并沿票内注记）。
 - 票型＝**重构（薄票·施工票通道）**＝B5 日报调度进程化＝DECISIONS 挂账「B5 日报进程化另立候裁」的执行开票（挂账行真源＝DEC-HOST-20261213-CONTRACT-FINAL 段 :387「挂账不变＝B5 日报进程化另立候裁」＋设计书 §二-5 :163「B5 日报调度＝现在就已可拆（最易刀位）」＋§六 刀一 :204「可选 B5 日报进程化后入册受守」）。
 - 起草席位＝architect（修票权＝架构）
 - 开端读数（起笔当轮现读·施工笔起笔另现读覆写）：ANCHOR＝`68bbd78`（HEAD）；`git status --porcelain` 跟踪面零脏。现场码 blob／行数（当轮 hash-object 现钉）：`gateway/collector_proxy.py` `817bbc6e09dde2c5f0eba73e283b2da725482c6b`／**2613 行**（rev17w·HOOK 后行号已移位＝本票行锚全为当轮现读）；`reporting/daily_report.py` `9289064c401a90d7dbf3658e500ce6675f2d2b62`／**323 行**（CLI 入口 main :301-321＋run_daily :292-299 幂等白纸）；`reporting/html_report.py` `45e4355714dc6faca5fd5de78003486032c9e440`／**445 行**；`tests/selftest_daily_report.py` `cc5d2536fd08051dfd465958e1e3dc2e57f72079`／**179 行**（15 格在册＝F-A/F-B/F-C1/F-C2 四态＋隐私扫＋幂等格＋节序钉）；`start-proxy.bat` `4c4814f7…`／16 行；`config.json.example` `3cf927f2…`／86 行。仓根受版本文件（剔 config.json.example 例外）＝**10**（当轮现跑 `git ls-files | grep -v / | grep -v '^config.json.example$' | wc -l`＝10 直证）。
@@ -93,3 +93,12 @@ CHANGELOG.md                          ← S-4 登记笔（行为变＝进程形�
 **主理预裁口径（候确认段·写入票面待转正笔确认）**＝采**甲枝＝进程化**（S-1 甲／S-2 甲／S-3 倾向甲＝B 区语义出内核方向钉；乙枝「保持线程零成本」＝设计 :163 对照枝已列候裁对照）；排期建议＝与 rev17w 换码窗同窗合并（登记级·拍板归主理）。
 
 （草稿态：未开票、未签注租约、未施工；转正/放行归主理拍，候裁三枚归主理裁。）
+
+## 主理终裁（append·2026-12-14·DEC-HOST-20261214-DAYPROC-ADJ 誊录指针）
+
+呈拍自检＝三枚各枝均不越硬约束（A 契约零触碰／报表语义零改防混钉／零新 config 键 Q5 甲／写域闭集）＝手段级直裁不呈拍：
+- **S-1＝甲**（整族退役·grep 日报族零命中收口＝出内核完全体）＝设计书判词点名"零风险最易刀位"＋run_daily 幂等＋15 格守卫镜像在场＝乙"只摘挂载腿留回退载体"的回退必要性不成立驳回。`_append_line` 通用腿不摘钉维持（主链 ledger-service.log 另用）。
+- **S-2＝甲**（daily_report.py 加 --loop 常驻入口）＝写集最紧·入口消费者一本；乙＝环体与消费者两本维护面散驳回。版本针 bump 义务＝**落**（rev17w→rev17x＝摘调度线程属网关可见行为变＝stdout 行变；沿 SEQLEG 族针随册先例，非 HOOK 零行为变不 bump 口径）。
+- **S-3＝甲**（环体拆可注入函数＋四语义格直调）＝免子进程时钟依赖确定性高；乙子进程单拍格依赖夹具进程管理驳回。现 15 格零改不回退硬钉维持。
+- 转正＝drafting→**正式**（搬桶 tickets/）；架构席如实申报①认可＝设计书 Read 被敏感面拦＝sed 定点取三段真源料＝票内引用行号以该区段现读为准＝未越界。
+- 部署注记＝本票施工不需重启＝完工后重启窗与 rev17w 换码窗同窗合并（水位空窗择机·排期归主理沿票）。
