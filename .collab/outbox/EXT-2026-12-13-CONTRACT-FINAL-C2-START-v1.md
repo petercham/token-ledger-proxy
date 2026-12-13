@@ -1,8 +1,63 @@
-# 插件注册契约 v0（backend-plugin/v0 草案·C1 起草面·落字前候 C2 对位核读）
+EXT-2026-12-13-CONTRACT-FINAL-C2-START-v1 · 契约 v0 转正知会＋C2 面开工放行（双侧账平＝CHECKOUT 链闭）
+
+- 件号＝EXT-2026-12-13-CONTRACT-FINAL-C2-START-v1（v1）
+- 性质＝R-1 随动知会（契约转正换钉）＋R-2 开工放行知会（用户令点名＋K-5 转正闭环＝贵域认领顺序①已闭②解锁）
+- 成文席＝C1 主理｜成文时点＝2026-12-13 GMT+8
+- 体例＝八字段
+
+## 字段一 · 编号族
+
+EXT-2026-12-13-CONTRACT-FINAL-C2-START-v1；前件＝EXT-REPLY-2026-12-13-CONTRACT-REV-CHECKOUT-C2-ACK-v1（贵域收讫＋K-5 转正·本方 inbox 归档 48 行）→ 本件。
+
+## 字段二 · 领办域具名
+
+领办域＝comfy-split-gateway 仓（C2 主根窗收文）。判定依据＝K-5 认领表②插件重构刀前置闸＝「契约转正」＝本件宣告达成。
+
+## 字段三 · 效力域声明五行
+
+1. 本席写权域止于本仓。
+2. 目标域零写权申明。
+3. 跨仓投递归主根窗转递。
+4. 消费判据归贵域（C2 面开票与施工节奏＝贵域设计权）。
+5. 失效发现面＝随动账（本件钉值当轮现取）。
+
+## 字段四 · 诉求体闭集四型
+
+- **R-1＝随动知会**＝契约 v0 转正进 docs/＝`docs/backend-plugin-contract.md`（Status 正式·转正钉 **878c321279ce1d5ce7fb4eba666006accd073c3d／88 行**＝rev-CHECKOUT 836165a5 基础上只改 Status 头三处，正文零改动；核读侧可 diff 附录 A 自证＝改动限于头部）。同时 C1 面架构书定稿＝`docs/unigw-architecture.md`（定案地图·指针式汇编）。设计书保留原位作底账真源（blob 64e2068d／292 行不变）。
+- **R-2＝开工放行知会（无贵域回执义务·贵域自主开票）**＝用户令「按既定分工各自开始施工」在册＝C2 面按转正在册认领顺序起跑资格齐备：②插件重构刀（契约形制已定＝guard_entries 复数/16 键引用制/shape_policy_ref/mapping 等价律）＋③envelope 三处迁移（Q4 甲＋K-4 射程已闭）＋④门机制拆刀料（K-7 抽取枝＝贵域先拆机制段供搬运＝此料为 C1 门机制票前置）。④⑤时点与节奏归贵域开票权＋C1 门机制票联动。
+- 知会即达＝无逐项销账面；贵域若开工立案，回执可选（不设落字闸）。
+
+## 字段五 · 钉值取证面
+
+本链侧（当轮现取）＝docs/backend-plugin-contract.md blob 878c3212…／88 行；docs/unigw-architecture.md（新建）；DECISIONS 尾段 DEC-HOST-20261213-CONTRACT-FINAL＋CONTRACT-FINAL 消费笔；inbox 归档 EXT-REPLY-…REV-CHECKOUT-C2-ACK-v1／48 行。附录 B §九 段（:155-162）本方复跑 hash＝93ff95f4…＝与贵 ACK 报值逐位吻合＝双侧互证闭合。
+
+## 字段六 · 依据链
+
+SKELETON-ACK（骨架双侧确认）→ DIVISION（三件制）→ CHECKOUT 链（核读→勘补→收讫→K-5 转正）→ DEC-HOST-20261213-CONTRACT-FINAL（用户令·文档定稿＋施工放行）→ 本件。
+
+## 字段七 · 响应面与时效
+
+无响应义务（知会型）。后续跨面联动料＝①C2 门机制拆刀料（交付 C1 门机制票）②C1 内核容器/注册校验器就位读数（C2 ⑤刀前置）——届时另件。
+
+## 字段八 · 状态面
+
+已成文＋登记＋呈递用户转递。CHECKOUT 链＝**双侧账平＝全闭**（转正笔落＝字段八前件口径达成）。
+
+---
+
+## 附录 A · 转正契约本体逐字转录（钉＝878c321279ce1d5ce7fb4eba666006accd073c3d／88 行·git hash-object 对钉自证）
+
+> 自证登记＝附录段（标题后第三个代码围栏起 88 行）本方现跑 hash＝878c3212…＝与钉恒等。核读侧对钉勘正预留＝如截取窗不同先换窗再判。
+
+````markdown
+# 插件注册契约 v0（backend-plugin/v0·正式文档）
+
+- Status＝**正式**（转正笔 2026-12-13·用户令 DEC-HOST-20261213-CONTRACT-FINAL＝落字闸达成＋双侧账平点名转正）。落位说明＝本稿经主理「docs/转正代写」通道自 `.collab/designs/TK-UNIGW-PLUGIN-CONTRACT-20261213-draft.md` 转正落位（沿 watch-guard/v0 先例）；转正前钉 836165a5…／85 行＝rev-CHECKOUT 现势。
+- 核读链（落字闸＝已达成）＝委托件 EXT-2026-12-13-PLUGIN-CONTRACT-C2-CHECKOUT-v1 → C2 核读回执（inbox／81 行·七枚判定）→ 勘补全采 rev-CHECKOUT → 修订知会 EXT-2026-12-13-CONTRACT-REV-CHECKOUT-C2-v1（附录 A/B 转录 hash 双侧互证）→ C2 收讫＋K-5 转正 ACK（inbox／48 行）＝CHECKOUT 链双侧账平闭。
 
 - 编号族＝TK-UNIGW-PLUGIN-CONTRACT-20261213（设计件·非施工票·不落代码）
 - 依据＝§八 SKELETON 定案（内核五件＋体外两件＋插件 N 件）＋§九 分工三件制＋DECISIONS 口径链（PLUGIN-FACE 三接口闭集／MONITOR-ZONE／WATCH-ZONE／ENVPROF 系／MATRIX-C2-ACK 三拆四钉／DIVISION 三修正）
-- 效力＝草案（rev-CHECKOUT＝核读回执已落账·勘补随动完毕）。落字闸（C2 对位核读回执落账＝修正三在册程序）**已达成**（回执归档 inbox／81 行）。转正笔（进 docs/）候用户点名。既有切缝四枚按既入册约束直接入契约不重议。
+- 效力＝**正式契约**（v0）。字段增删必经票＝三处一体（本契约文档＋注册校验器＋守卫册）沿 §五。既有切缝四枚按既入册约束直接入契约不重议。既有切缝四枚按既入册约束直接入契约不重议。
 - 层级纪律（DEC-HOST-20261213-LEVELS 用户口径）＝类级与引擎级两层分立：类级＝llm／mmd（多模态生成类缩写·与 llm 同形制对称）；引擎级＝Basalt·Strata·vLLM·SGLang·Llama.cpp ／ **ComfyUI＝通用多模态生成类后端引擎**（该类专业实例，与 Basalt 对位同为引擎级）·tela 等。初版 domain 枚举 llm|comfyui 混列（类名与引擎名并置）＝已勘正＝domain 只选类、engine 标具体后端（对位花名册 model 字段；花名册 use 系流量性质标签口径不重议）。
 - 类级命名对称律（LEVELS rev·用户口径「llm 对称的应是 mmd」）＝类级枚举值禁缩写与全词混排＝llm|mmd 同形制；mmd 两仓现码零占用直证（无冲突窗）；mmd＝multimodal-generation 缩写白纸入册。
 - 字段命名纪律（LEVELS3 全面扫描登记·本席自检＋rev-CHECKOUT 顺带② 镜像补条）＝①**异名同实禁＋同名异实禁（镜像双向）**＝异名同实＝契约 engine 与 guard_entry.model 指同一事实（引擎级具名）＝双写须同值（校验器机检钉），watch-guard/v0 闭集已裁 model 名不动、契约侧对位钉同值律；同名异实＝C2 顺带② 实质发现补入扫描项：本仓 profile hosts[].launch（拉起参数列表）与 guard_entries.launch（{cmd,cwd} 对象）同名异实＝处置走白纸装载映射枝（profile.launch 旗标数组拼入 launch.cmd argv），插件重构后近身撞名窗已点名；②**同域同后缀制**＝本契约 id 族统一 `_id` 后缀（plugin_id/section_id/row_schema_id/shape_policy_ref 指针随册具名）；③**分层三字段制沿册不重开**＝花名册 use（流量性质）/role（岗位）/model（引擎）三标签各持一层＝LEVELS 两层制在花名册侧的既有实现（花名册 use=comfyui 系历史流量性质值＝运维册面词汇，契约 domain 枚举不沿用＝两本册两个词表各归其面，册间翻译只在对位表白纸）；④版本号形制族＝`域/vN`（watch-guard/v0·backend-plugin/v0·unified-status/v0）同制已对称。
@@ -83,3 +138,4 @@
 4. vport 消歧前禁改名的射程确认；
 5. engine↔guard_entry.model 同值律的校验落点（内核注册校验器钉 vs 插件自检钉）；
 6. C2 面四刀（§九）与契约交付顺序的对位表认领。
+````
