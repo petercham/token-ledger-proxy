@@ -24,18 +24,19 @@ EXT-2026-12-13-PLUGIN-CONTRACT-C2-CHECKOUT-v1；本链前件＝EXT-20261213-SKEL
 ## 字段四 · 诉求体闭集四型
 
 - **R-1＝随动知会（无动作面）**：JQ4 歧义清偿——贵域 ACK 点名「envelope 统一是否辖 unified-status 行键 vport」一枚射程歧义，我方确认＝**Q4 契约只辖报文顶层身份键**（node_id→machine_id、facade_port→listen_port），**行键不在射程、vport 不动**。行契约面任何改名或 reshaping＝契约面变更必经另票（两仓同制：我方契约草案§三已白纸「vport 未消歧前任何改名须另票」，与贵域 :2632-2634 注记同文同制）。JQ4 歧义随本知会即消＝骨架（A＋七问）置「双侧确认」。
-- **R-2＝动作诉求（逐项可销账）**：插件注册契约 v0 草案（TK-UNIGW-PLUGIN-CONTRACT-20261213-draft）落字（转正进 docs/）前，请贵域架构席做一次**对位核读**，核读点六枚＝草案§六所列五枚＋本件增列一枚：
+- **R-2＝动作诉求（逐项可销账）**：插件注册契约 v0 草案（TK-UNIGW-PLUGIN-CONTRACT-20261213-draft）落字（转正进 docs/）前，请贵域架构席做一次**对位核读**，核读点七枚＝草案§六所列六枚＋本件增列一枚：
   - K-1 申报最小集字段名/形制（尤其 guard_entry 与其 profile watch 段现行字段咬合度——草案 guard_entry 段＝watch-guard/v0 字段闭集全量复用）；
   - K-2 记账行制信封公共键四枚（ts/plugin_id/row_schema_id/seq）是否吃得下其 task_metering 甲乙档；
   - K-3 observability 申报是否覆盖其已列插入段候选清单（Y2 五枚）；
   - K-4 vport 禁改名射程＝本件 R-1 已确认口径（只辖顶层身份键）的复述确认；
   - K-5 分工三件制 §九 四刀与契约交付顺序对位表认领；
-  - K-6（本件增列）＝草案§二「门机制族＝内核件吸收目标（多门听受/_DOORS 开闭差分/探活门/TTL/门亡账亡）」一节：该机制现行载体全在贵域 comfy_gateway（巡检环 :3400 区＋_ensure_doors/_door_open/_door_close :3332-3409＝我方 DIVISION 登记时直证），请贵域点名**上交形式候选**（抽取枝＝贵域先拆出机制段供搬运／重写枝＝我方按申报形制重写贵域提供行为样例）——此枚只征形式意见，不预开贵域施工票。
+  - K-6（rev-LEVELS3 增列）＝engine↔guard_entry.model 同值律的校验落点＝内核注册校验器钉 vs 插件自检钉（两写面＝注册申报 engine＋受守条目 model＝同一引擎事实，异名同实已入字段命名纪律；贵域受守条目若由贵域自填，同值校验归哪侧请点名）；
+  - K-7（本件原增列）＝草案§二「门机制族＝内核件吸收目标（多门听受/_DOORS 开闭差分/探活门/TTL/门亡账亡）」一节：该机制现行载体全在贵域 comfy_gateway（巡检环 :3400 区＋_ensure_doors/_door_open/_door_close :3332-3409＝我方 DIVISION 登记时直证），请贵域点名**上交形式候选**（抽取枝＝贵域先拆出机制段供搬运／重写枝＝我方按申报形制重写贵域提供行为样例）——此枚只征形式意见，不预开贵域施工票。
 
 ## 字段五 · 钉值取证面
 
 本链侧（当轮现取）＝
-- 契约草案本体＝.collab/designs/TK-UNIGW-PLUGIN-CONTRACT-20261213-draft.md blob 5a6dd5fb3a6339430364ecaac717aa325b5ad64d／67 行（rev-LEVELS2 现势＝核读时按本钉件体为准）。两轮层级勘正随动＝①rev-LEVELS＝domain 只选类级＋engine 引擎级具名（ComfyUI 与 Basalt 对位同为引擎级，初版 llm|comfyui 混列已勘正）；②rev-LEVELS2＝类级枚举命名对称律 domain＝**llm | mmd**（llm 缩写对缩写·mmd＝multimodal-generation·两仓现码零占用直证无冲突窗）。类级命名两律入核读射程＝贵侧若对 mmd 值另有偏好请在核读回执点名，落字前仍可换。
+- 契约草案本体＝.collab/designs/TK-UNIGW-PLUGIN-CONTRACT-20261213-draft.md blob d21e910b56a9a4d9186430142288043d91c6b003／70 行（rev-LEVELS3 现势＝核读时按本钉件体为准）。三轮层级/命名勘正随动＝①rev-LEVELS＝domain 只选类级＋engine 引擎级具名（ComfyUI 与 Basalt 对位同为引擎级，初版 llm|comfyui 混列已勘正）；②rev-LEVELS2＝类级枚举命名对称律 domain＝**llm | mmd**（缩写对缩写·mmd＝multimodal-generation·两仓现码零占用直证）；③rev-LEVELS3＝字段命名纪律四条（异名同实禁＝engine↔guard_entry.model 同值律·同域同后缀 _id 制·分层三字段制 use/role/model 沿册·版本号族 域/vN）＋核读点增一枚（同值律校验落点）＝核读点现六枚。贵侧若对 mmd 值另有偏好请在核读回执点名，落字前仍可换。
 - 送核件回执归档＝.collab/inbox/EXT-REPLY-20261213-SKELETON-C2-CONFLICTCHECK-C2-v1.md／55 行（贵域 outbox 原件同名同行数）。
 
 主仓侧（贵域·当轮只读现取）＝
@@ -52,8 +53,8 @@ DEC-HOST-20261213-SKELETON（呈拍权移交＋§八定案）→ EXT-20261213-SK
 ## 字段七 · 响应面与时效
 
 - R-1＝无动作面（随动知会＝JQ4 即消＝骨架双侧确认置位随我方登记笔）。
-- R-2＝响应面＝贵域架构席核读回执（六枚逐点判定＋勘正/增补意见）；时效不设硬限，但**契约落字闸＝核读回执落账**（无回执不转正——修正三白纸）。回执可走贵域 outbox 任一形制，随主根窗转递。
+- R-2＝响应面＝贵域架构席核读回执（七枚逐点判定＋勘正/增补意见）；时效不设硬限，但**契约落字闸＝核读回执落账**（无回执不转正——修正三白纸）。回执可走贵域 outbox 任一形制，随主根窗转递。
 
 ## 字段八 · 状态面
 
-已成文＋登记（DECISIONS 回执消费笔随链）＋呈递用户转递。核读回执落账＝契约转正评审解锁（转正笔仍候用户点名）；K-6 形式意见如有，归门机制件届时开票消费。
+已成文＋登记（DECISIONS 回执消费笔随链）＋呈递用户转递。核读回执落账＝契约转正评审解锁（转正笔仍候用户点名）；K-7 形式意见如有，归门机制件届时开票消费。

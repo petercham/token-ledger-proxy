@@ -342,3 +342,13 @@ DEC-HOST-20261207-TICKET-ONEREADER（用户裁定 2026-12-07 03:2x）＝⟦WorkB
 - 冲突直证＝mmd 于 C1（gateway/docs/tests/.collab/designs）与 C2（gateway/）现码 grep 零命中＝无命名占用窗；契约枚举＝我方命名空间，外部社区语义（如统计学 MMD）不出契约面不构成冲突。
 - 成本窗直证＝勘正时契约未落字（闸＝C2 核读回执未落账）＝改名零迁移；CHECKOUT 委托件同窗换钉（旧钉 43177e0f→新钉 5a6dd5fb／67 行）＋mmd 值入核读射程（贵侧另有偏好落字前可点名，与修正三程序同制）。
 - 效力＝LEVELS rev 追加（LEVELS 原枚不重开）；契约草案 rev-LEVELS2 笔＋委托件 rev 笔＝链笔同段。
+
+## DEC-HOST-20261213-LEVELS3（2026-12-13 用户令全面扫描·命名/分层病灶普查登记）
+
+用户问询逐字 ⟦其他部分有没有类似的这种分层、形制不对称问题？⟧
+
+- 扫描面＝契约草案＋watch-guard/v0＋花名册词表＋信封键＋版本名族＋注册体字段（grep 现读当轮）。
+- 命中一枚（真问题）＝**异名同实**＝契约 engine 字段与 guard_entry.model 指同一引擎事实两套名（契约面 engine 系 LEVELS 勘正新立，model 系 watch-guard/v0 闭集既有＝闭集不裁）→救济＝同值律入契约（校验器机检强制）＋校验落点入核读射程（K-6）。
+- 勘误两枚（扫描件自身）＝CHECKOUT 委托件 K-6→K-7 重编＋R-2 计数五枚→七枚随动（草案§六增第 5 枚＝六枚＋委托件原增列＝七枚）。
+- 判定无病四族（登记级）＝①id 后缀族已对称（plugin_id/section_id/row_schema_id）；②花名册 use/role/model 三字段分层制＝LEVELS 在花名册侧既有实现（use=comfyui 历史流量性质值＝运维册词汇与契约 domain 词表两册各归其面，册间翻译归对位表＝非病灶）；③版本号族 域/vN 三例同制（watch-guard/v0·backend-plugin/v0·unified-status/v0）；④信封公共键 ts/plugin_id/row_schema_id/seq 无形制冲突。
+- 效力＝字段命名纪律四条白纸入契约草案 rev-LEVELS3（钉 d21e910b／70 行）＋委托件换钉随行；LEVELS 族三枚成链（层混→对称→异名同实）＝命名纪律普查闭环。
