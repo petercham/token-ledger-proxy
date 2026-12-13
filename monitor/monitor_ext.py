@@ -30,12 +30,11 @@ cached snapshot.
 """
 from __future__ import annotations
 
-import csv
-import io
 import json
 import os
 import re
 import subprocess
+import sys
 import threading
 import time
 from collections import deque
@@ -48,6 +47,16 @@ try:
     import psutil
 except Exception:                       # a runtime without psutil still answers
     psutil = None
+
+# ---- TK-UNIGW-ENVFACT-20261213-1 S-5（终裁乙＝DEC-HOST-20261213-KERNEL4-ADJ
+# ENVFACT①）＝E1-E4 读数原语腿抽入内核 gateway/env_probe.py（单一实现零重复
+# ＝零漂移源），本件改 import＝行为字节对等闸＝tests/selftest_monitor.py 不回归。
+# gateway/ 与 monitor/ 同级＝standalone 装载（selftest spec_from_file_location）
+# 也自持路径，沿 collector_proxy sys.path 注入成例。
+_GATEWAY_DIR = HERE.parent / "gateway"
+if str(_GATEWAY_DIR) not in sys.path:
+    sys.path.insert(0, str(_GATEWAY_DIR))
+import env_probe as _env_probe          # noqa: E402
 
 # adapters that are not a physical link
 NET_SKIP = ("loopback", "vethernet", "hyper-v", "virtual", "vmware", "virtualbox", "bluetooth",
@@ -71,6 +80,22 @@ GPU_QUERY = (
     "pcie.link.gen.max,pcie.link.width.max"
 )
 GPU_FIELDS = 18
+# S-5（ENVFACT 乙枝）＝查询字段序列↔出参键名族两参交给内核 read_gpus 解析腿；
+# 本键名族＝观察面历史行形状（含展示字段族）＝JSON 行序与键名逐字节现势真源。
+GPU_KEYS = (
+    "index", "name", "mode", "mem_total_mib", "mem_used_mib",
+    "util", "temp", "power", "power_limit", "sm_clock",
+    "uuid", "mem_util", "enc_util", "dec_util",
+    "pcie_gen", "pcie_width", "pcie_gen_max", "pcie_width_max",
+)
+# 观察面历史行形状（/ext.json 行内键序＝搬家前后 JSON 逐字节对等真源）＝
+# 旧 parse_gpu_csv 字面量行序原样保留。
+GPU_ROW_ORDER = (
+    "uuid", "index", "name", "mode", "mem_total_mib", "mem_used_mib",
+    "util", "temp", "power", "power_limit", "sm_clock",
+    "mem_util", "enc_util", "dec_util",
+    "pcie_gen", "pcie_width", "pcie_gen_max", "pcie_width_max",
+)
 GPU_INTERVAL = 2.0                     # nvidia-smi costs ~150 ms; 2 s is plenty
 # INTK-0079：GPU util/PCIe rx 历史下沉后端环形缓冲——每个 GPU 拍 append 一次
 # （节拍=GPU_INTERVAL，2 s×180=6 min 窗），跨页面共享、标签页隐藏不断档、
@@ -182,31 +207,13 @@ class PdhClock:
         return self._base_mhz * v.value / 100.0
 
 
-def cpu_name() -> str:
-    r"""Static CPU model string for the monitor CPU card title (2026-11-17).
-
-    Windows: registry ProcessorNameString (the same source Task Manager shows);
-    Linux: first 'model name' line in /proc/cpuinfo. Stdlib only, read once and
-    cached by the sampler. Any failure -> "" and the frontend keeps the plain
-    'CPU' title -- never invents a name.
-    """
-    name = ""
-    try:
-        if os.name == "nt":
-            import winreg
-            with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE,
-                                r"HARDWARE\DESCRIPTION\System\CentralProcessor\0") as k:
-                name = str(winreg.QueryValueEx(k, "ProcessorNameString")[0])
-        else:
-            with open("/proc/cpuinfo", "r", encoding="utf-8", errors="replace") as f:
-                for line in f:
-                    if line.lower().startswith("model name"):
-                        name = line.split(":", 1)[1].strip()
-                        break
-    except Exception:
-        return ""
-    name = " ".join(name.split())  # OEM strings carry padding spaces
-    return name[:64]
+# ---- S-5（ENVFACT 乙枝·E4 腿搬家登记）＝cpu_name 实现腿已抽入内核
+# gateway/env_probe.py::read_cpu_name（形制律随行：Windows registry
+# ProcessorNameString／Linux "/proc/cpuinfo"、空白折叠 name = " ".join(name.split())、
+# 截断 return name[:64]、任何失败空串不猜名）。本名保留＝Sampler 与观察面调用点
+# 零改名（import 同名转发＝单一实现零重复）；仓根 tests/selftest_monitor.py 的
+# 源码字节锁锚面随注记在场＝测试侧零改（跨发布判据真源域＝本票写集外）。
+cpu_name = _env_probe.read_cpu_name
 
 
 def net_kind(name: str):
@@ -218,97 +225,20 @@ def net_kind(name: str):
     return None
 
 
-def _num(raw):
-    """nvidia-smi writes 'N/A' / '[Not Supported]' for missing counters."""
-    text = str(raw).strip()
-    if not text or text.upper() in ("N/A", "[NOT SUPPORTED]", "NAN", "NONE"):
-        return None
-    try:
-        return float(text)
-    except ValueError:
-        return None
-
-
-def _smi_exe() -> str:
-    """Locate nvidia-smi without baking in any drive-letter path.
-
-    On Windows the driver installs it under %SystemRoot%/System32. When that
-    variable is absent (Linux/macOS, or a stripped environment) we fall back to
-    the bare command and let PATH resolve it. Behaviour is unchanged: either
-    way a missing executable yields "nvidia-smi".
-    """
-    root = os.environ.get("SystemRoot") or ""
-    if not root:
-        return "nvidia-smi"
-    found = os.path.join(root, "System32", "nvidia-smi.exe")
-    return found if os.path.isfile(found) else "nvidia-smi"
-
-
+# ---- S-5（ENVFACT 乙枝·E2/E3 腿搬家登记）＝GPU CSV 解析腿、dmon tx/rx 解析腿、
+# GPU 一次性读数腿与盘清单读数腿的实现已抽入内核 gateway/env_probe.py（单一
+# 实现零重复＝零漂移源）。uuid 身份律白纸随行（内核 parse_gpu_csv：uuid＝调用方
+# 必须使用的键；index＝仅展示＝跨启动/重枚举会漂）。下面同名转发＝Sampler 与
+# 观察面调用点零改名；(GPU_QUERY, GPU_KEYS, GPU_ROW_ORDER) 三参交接＝观察面历史
+# 行形状（/ext.json 行内键序与键名）逐字节现势＝JSON 对等闸真源。
 def parse_gpu_csv(text: str) -> list:
-    """Turn nvidia-smi CSV output into one dict per GPU. Pure function.
-
-    Parsing is csv-module based (with skipinitialspace) so a card name
-    containing a comma stays one field: nvidia-smi separates with ", " and
-    quotes fields that contain commas, and a quote only counts as a quote
-    when the leading space is skipped. Rows with fewer than GPU_FIELDS
-    columns are dropped (a driver too old to answer the last four queries
-    must not produce half-empty cards with wrong values in wrong slots).
-
-    Identity contract: `uuid` is the key callers must use. `index` is included
-    for display only and is NOT stable across boots / device re-enumeration.
-    """
-    rows = []
-    for parts in csv.reader(io.StringIO(text or ""), skipinitialspace=True):
-        parts = [p.strip() for p in parts]
-        if len(parts) < GPU_FIELDS:
-            continue
-        idx = _num(parts[0])
-        if idx is None:
-            continue
-        uuid_val = parts[10]
-        # Without a UUID we cannot bind history safely. Fall back to the card
-        # name (stable enough on every driver we ship for); never to the index.
-        if not uuid_val or uuid_val.upper() in ("N/A", "[NOT SUPPORTED]"):
-            uuid_val = "name:" + (parts[1] or "gpu%d" % int(idx))
-        total, used = _num(parts[3]), _num(parts[4])
-        rows.append({
-            "uuid": uuid_val,
-            "index": int(idx),
-            "name": parts[1],
-            "mode": parts[2] if parts[2] and parts[2].upper() != "N/A" else "",
-            "mem_total_mib": total,
-            "mem_used_mib": used,
-            "util": _num(parts[5]),
-            "temp": _num(parts[6]),
-            "power": _num(parts[7]),
-            "power_limit": _num(parts[8]),
-            "sm_clock": _num(parts[9]),
-            "mem_util": _num(parts[11]),
-            "enc_util": _num(parts[12]),
-            "dec_util": _num(parts[13]),
-            # Per-card PCIe link, current vs capability. _num() tolerates N/A
-            # on very old drivers (row shape is still 18 columns because the
-            # query itself succeeded).
-            "pcie_gen": _num(parts[14]),
-            "pcie_width": _num(parts[15]),
-            "pcie_gen_max": _num(parts[16]),
-            "pcie_width_max": _num(parts[17]),
-        })
-    return rows
+    """nvidia-smi CSV -> one dict per GPU（内核 env_probe.parse_gpu_csv 转发）."""
+    return _env_probe.parse_gpu_csv(text, GPU_QUERY, GPU_KEYS, GPU_ROW_ORDER)
 
 
 def gpu_sample() -> list:
     """All physical GPUs, one dict each. Never raises: a missing driver just yields []."""
-    try:
-        flags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
-        r = subprocess.run(
-            [_smi_exe(), f"--query-gpu={GPU_QUERY}", "--format=csv,noheader,nounits"],
-            capture_output=True, text=True, encoding="utf-8", errors="replace",
-            timeout=8, creationflags=flags,
-        )
-        return parse_gpu_csv(r.stdout or "")
-    except Exception:
-        return []
+    return _env_probe.read_gpus(GPU_QUERY, GPU_KEYS, GPU_ROW_ORDER)
 
 
 # Per-card PCIe throughput (rxpci/txpci MB/s). The 621.24 driver has NO
@@ -320,90 +250,22 @@ def gpu_sample() -> list:
 # Rows are keyed by enumeration index; we pair them with uuids INSIDE THE
 # SAME tick (gpu_sample and dmon enumerate in the same natural order), so
 # the cross-time uuid identity contract is untouched.
-def parse_dmon_txrx(text: str) -> dict:
-    """`dmon -s t` scrolling output -> {gpu_index: (rx_mb_s, tx_mb_s)}.
-
-    Header lines start with '#'. Non-numeric / N/A cells are skipped.
-    When the same index appears several times, the LAST sample wins.
-    """
-    out = {}
-    for line in (text or "").splitlines():
-        line = line.strip()
-        if not line or line.startswith("#"):
-            continue
-        parts = line.split()
-        if len(parts) < 3:
-            continue
-        try:
-            idx = int(parts[0])
-            rx = float(parts[1])
-            tx = float(parts[2])
-        except ValueError:
-            continue  # header remnants, N/A cells, garbage
-        out[idx] = (rx, tx)
-    return out
+parse_dmon_txrx = _env_probe.parse_dmon_txrx      # 内核转发（观察面锁面同名保留）
 
 
 def gpu_txrx_sample() -> dict:
     """{gpu_index: (rx_mb_s, tx_mb_s)} via dmon; {} on any failure (e.g. no
     dmon support on this platform/driver — the page then says 不支持)."""
-    try:
-        flags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
-        r = subprocess.run(
-            [_smi_exe(), "dmon", "-s", "t", "-c", "2"],
-            capture_output=True, text=True, encoding="utf-8", errors="replace",
-            timeout=12, creationflags=flags,
-        )
-        return parse_dmon_txrx(r.stdout or "")
-    except Exception:
-        return {}
+    return _env_probe.read_dmon_txrx()
 
 
-_DISK_PS = r"""
-[Console]::OutputEncoding=[System.Text.Encoding]::UTF8;
-Get-PhysicalDisk | ForEach-Object {
-  $p = $_;
-  $l = @();
-  try {
-    $l = @(Get-Partition -DiskNumber ([int]$p.DeviceId) -ErrorAction SilentlyContinue |
-           Get-Volume -ErrorAction SilentlyContinue | ForEach-Object { $_.DriveLetter } |
-           Where-Object { $_ })
-  } catch {}
-  [pscustomobject]@{number=$_.DeviceId; model=$_.FriendlyName; bus=$_.BusType;
-                    media=[string]$_.MediaType; size=$_.Size; drives=$l}
-} | ConvertTo-Json -Compress
-"""
-MEDIA_BY_CODE = {"HDD": "HDD", "SSD": "SSD", "Unspecified": ""}
-
-
-def disk_inventory() -> tuple:
-    """One-time map: physical disk -> bus type, media, model, mounted letters."""
-    try:
-        flags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
-        r = subprocess.run(["powershell", "-NoProfile", "-Command", _DISK_PS],
-                           capture_output=True, text=True, encoding="utf-8",
-                           errors="replace", timeout=30, creationflags=flags)
-        items = json.loads((r.stdout or "[]").strip() or "[]")
-        if isinstance(items, dict):
-            items = [items]
-        letter_map, out = {}, []
-        for d in items:
-            drives = [str(x).lower() + ":" for x in (d.get("drives") or []) if x]
-            try:
-                number = int(d.get("number"))
-            except (TypeError, ValueError):
-                number = len(out)
-            for letter in drives:
-                letter_map[letter] = number
-            bus = str(d.get("bus") or "").upper()
-            media = MEDIA_BY_CODE.get(str(d.get("media") or ""), str(d.get("media") or ""))
-            label = " ".join(x for x in (bus, media) if x) or "Disk"
-            out.append({"number": number, "label": f"Disk {number} · {label}",
-                        "model": str(d.get("model") or ""), "size": int(d.get("size") or 0),
-                        "drives": ",".join(x.upper() for x in drives)})
-        return out, letter_map
-    except Exception:
-        return [], {}
+# ---- S-5（ENVFACT 乙枝·E1/E3 腿搬家登记）＝RAM 一次性读数与物理盘清单读数
+# （bus/media/model/size/drives 一次映射＋MEDIA_BY_CODE 快慢介质分类）实现已入
+# 内核 env_probe.read_ram／read_disks（失败＝None／空集不猜不填默认）。同名转发
+# ＝调用点零改名；read_ram 多出 available 一枚＝档案可用量册所需＝out["ram"] 行
+# 形状仍按 {"used","total"} 逐字节现势构造。
+read_ram = _env_probe.read_ram
+disk_inventory = _env_probe.read_disks
 
 
 class Sampler(threading.Thread):
@@ -455,8 +317,9 @@ class Sampler(threading.Thread):
         if psutil is None:
             out["error"] = "psutil is missing from this Python"
         else:
-            vm = psutil.virtual_memory()
-            out["ram"] = {"used": vm.total - vm.available, "total": vm.total}
+            ram = read_ram()
+            if ram is not None:
+                out["ram"] = {"used": ram["used"], "total": ram["total"]}
             try:
                 sw = psutil.swap_memory()
                 out["swap"] = {"used": sw.used, "total": sw.total}
