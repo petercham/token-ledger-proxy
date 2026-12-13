@@ -313,7 +313,7 @@ def g3():
         fails.append("G3: 新径混入 _AUTH_ALLOW/_PROBE_ALLOW_ROUTES（闭集扩面破）")
     dsrc = _fn_src(cp.Handler.do_GET)
     # 接线位源码序静态钉＝局部径在闸之后（闸拦语先行、径在其后）
-    gate_at = dsrc.index("not _auth_ok(self.headers, cfg)")
+    gate_at = dsrc.index("not _auth_ok(authv, cfg)")
     meter_at = dsrc.index('gpath == "/ledger-metering"')
     if meter_at < gate_at:
         fails.append("G3: 接线位不中（局部径先于闸＝placement 保证破）")

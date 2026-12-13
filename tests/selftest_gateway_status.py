@@ -83,8 +83,8 @@ def main():
 
     # ---------------- GS-2 ports 行闭集锁（无档案形态） ----------------
     row = p["ports"][0]
-    rec("GS-2: row keys == {vport, engine, gpu_bind, vram_gb, available, current_tasks}",
-        set(row.keys()) == {"vport", "engine", "gpu_bind", "vram_gb", "available", "current_tasks"},
+    rec("GS-2: row keys == {vport, engine, gpu_bind, vram_gb, available, current_tasks, engine_live}",
+        set(row.keys()) == {"vport", "engine", "gpu_bind", "vram_gb", "available", "current_tasks", "engine_live"},
         "got=%s" % sorted(row.keys()))
     rec("GS-2: speed_bias key ABSENT (no archive = field absent, not null)",
         "speed_bias" not in row)
@@ -131,16 +131,24 @@ def main():
     rec("GS-4: live waiter -> current_tasks.queued == 1",
         row["current_tasks"]["queued"] == 1, "got=%r" % row["current_tasks"])
 
-    # serving 退路：闸关（limit 0）＋引擎启动配置在场 -> serving = 引擎槽位（:491 先例）
+    # serving 退路（rev17l 语义）：闸关（limit 0）＋engine_live 快照在场（live 源＝引擎 /metrics 实读，
+    # 启动配置解析腿已废）-> serving = live capacity。桩＝当票裁甲口径：就地替换
+    # cp._engine_live_snapshot（payload 内模块级名引用＝patch 生效），零端口零线程不破；用毕 finally 复原。
     g2 = cp.Gate()
     g2.inflight = 1
     h = stub({"listen": "127.0.0.1:1", "max_inflight": 0,
-              "engine_launch_config": "engine.json"},
-             extra_files={"engine.json": {"models": [{"parallel": 4}]}})
+              "engine_backend": "basalt"})
     h.gate = g2
-    row = cp._gateway_status_payload(h)["ports"][0]
-    rec("GS-4: gate off + engine slots 4 -> available 3",
-        row.get("available") == 3, "got=%r" % row.get("available"))
+    _orig_live = cp._engine_live_snapshot
+    cp._engine_live_snapshot = lambda cfg: {"capacity": 4, "active": 2, "queued": 1}
+    try:
+        row = cp._gateway_status_payload(h)["ports"][0]
+    finally:
+        cp._engine_live_snapshot = _orig_live
+    rec("GS-4: gate off + engine_live capacity 4 -> available 3",
+        row.get("available") == 3
+        and row.get("engine_live") == {"capacity": 4, "active": 2, "queued": 1},
+        "got=%r live=%r" % (row.get("available"), row.get("engine_live")))
     # 两源皆不可得（闸关＋启动配置读不到）-> available null 缺位弃权
     h = stub({"listen": "127.0.0.1:1", "max_inflight": 0,
               "engine_launch_config": "missing.json"},
@@ -159,7 +167,7 @@ def main():
         row.get("gpu_bind") == "GPU-abc123" and row.get("vram_gb") == 72
         and row.get("engine") == "basalt", "row=%s" % row)
     rec("GS-5: declared row keys stay the closed set; speed_bias still ABSENT",
-        set(row.keys()) == {"vport", "engine", "gpu_bind", "vram_gb", "available", "current_tasks"}
+        set(row.keys()) == {"vport", "engine", "gpu_bind", "vram_gb", "available", "current_tasks", "engine_live"}
         and "speed_bias" not in row,
         "got=%s" % sorted(row.keys()))
     # 申报半截：machine_profile 在场但子键缺位 -> 该键 null（H-2＝A-5 在场但 null）
