@@ -1,6 +1,6 @@
 # TK-UNIGW-HOOK-20261213-1 开发票草稿（开发·刀四）：B 区挂点化＝GWABSORB／引擎观察两语义的插件挂点抽取（内核只出挂点位＋fail-soft 缺位现势对等·A 契约字节对等守卫格入验收）
 
-- Status: **草稿**（起草席＝架构；放行/转正归主理拍，转正笔搬入 tickets/ 桶随 DECISIONS/候裁落定）。
+- Status: **正式**（QA 票前复核黄放行（红0黄1＝G6 数字勘正）→候裁主理直裁 H-1 甲＋载体①（呈拍自检＝手段级）→黄一枚＋随修两则随修注落票→主理转正 2026-12-13·沿 KERNEL4 四票先例）；不落代码＝票面先行，施工候排刀闸点名。
 - 票型＝开发（九类取一·施工票通道）
 - 起草席位＝architect（修票权＝架构）
 - 开端读数（起笔当轮现读·施工笔起笔另现读覆写）：ANCHOR＝`8e51cfc`（main＝origin 齐平）；`git status --porcelain`＝四枚未跟踪件全居 ENVFACT 在飞写集（`gateway/env_probe.py`·`gateway/env_profile.py`·`data-defs/env-profile-keys.md`＝工程席在飞票 TK-UNIGW-ENVFACT-20261213-1 产物＋`.collab/outbox/EXT-2026-12-13-NAS-AZERO-TOUCH-v1.md`＝主理出件）＝跟踪面零脏。
@@ -128,3 +128,8 @@ tests/selftest_bzone_hooks.py       ← S-3 新建：机检守卫册
 - 随修注②（G6 恒等值 **11→10**·QA 黄 Y1 数字勘正）＝G6 判据面值＝`git ls-files | grep -v / | grep -v '^config.json.example$' | sort | wc -l`＝**10** 恒等（QA 当轮现跑直证＋REG/ENVFACT/WATCH/OBS 四枚先例同判据全钉 10＝票面「沿 OBS 先例」自述与其所引先例面值互斥勘正）。照登 11＝收口 G6 必假红。正文 :83 不回改，G6 效力面值以本注＝**10** 为准。
 
 （终裁＋随修落笔＝架构席起草续接笔·2026-12-13；Status 不动＝drafting→正式转正笔归主理。）
+
+**放行登记（主理·2026-12-13 转正笔·DEC-HOST-20261213-HOOKSEQ-FORMAL 在册）**
+
+- 转正＝Status drafting→**正式**（搬桶 tickets/ 随本笔·沿 KERNEL4 先例形制：QA 票前复核黄放行→候裁主理直裁→随修注落票→转正）。
+- 开工前置闸现状＝REG✅ OBS✅（消费对象在场制两枚已闭）；开工＝候排刀闸点名＋换码窗（开发调试期主理自主沿册）；与 SEQLEG 同文件撞面＝两票必串行（码段零重叠白纸在册），先后归排刀闸。
