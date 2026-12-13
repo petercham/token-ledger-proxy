@@ -102,7 +102,7 @@ _auth_ok_decide = _keyauth.auth_ok_decide
 CANON_INT = ("prompt", "cached", "new_prompt", "gen")
 BODY_ACCUM_CAP = 32 * 1024 * 1024        # stop keeping the private copy past 32 MiB; relay is unaffected
 GATE_DEFAULTS = (0, 10.0, 600.0)         # (max_inflight, queue_beat_s, gate_wait_s); 0 = gate off
-GATEWAY_VERSION = "rev17v"            # self-reported in /capabilities; bump with each functional change
+GATEWAY_VERSION = "rev17w"            # self-reported in /capabilities; bump with each functional change (TK-UNIGW-SEQLEG-20261213-1: seq 入行＝功能变)
 # rev11a X-2: FOLLOW_DEFAULTS deleted — the follow default (False) is carried by
 # `c.get("gate_follow") is True` in _gate_params; the poll-seconds key's consumer
 # (the polling thread) is torn out by X-1, so the constant would be dead code.
@@ -128,17 +128,288 @@ def load_config(path):
     return portable_load_config(path)
 
 
+# TK-UNIGW-SEQLEG-20261213-1 (H-1 甲): per-stream last-seq sidecar, one file
+# shared by the streams ({prefix: int}). Runs in out_dir = runtime data plane,
+# NEVER versioned in-repo (架构书 §六 :41 append-only 投产硬门同源面).
+_SEQ_FILE = "ledger-seq.json"
+# Sidecar serialiser: ONE class-level lock shared by every Recorder instance,
+# so the per-instance `self.lock` (which stays the ONLY day-book face) cannot
+# let two streams clobber each other's {prefix: int} entries. The class lock is
+# only ever taken INSIDE self.lock (never the reverse) = one lock order, no
+# cycles.
+# Cadence (成本如实登记 = the H-1 甲 parenthetical in force; MEASUREMENT-forced
+# decoupling白纸 here, carrier and write-form untouched): every injection marks
+# the merged {prefix:int} map dirty and wakes ONE lazy daemon maintenance
+# thread (repo precedent = every non-relay leg is a daemon thread); the
+# temp+os.replace atomic rebind runs on that leg, latest-value-wins (coalesced
+# per out_dir), and a failed rebind retries after 0.5s with one attribution
+# line per failure. Why not inline on the relay path: an inline rebind measured
+# ~2ms/row median with multi-ms-to-tens-of-ms spikes (AV scans the freshly
+# created temp), and the relay finally orders recorder.write() BEFORE
+# gate.release() = inline sidecar I/O extends the slot-hold window and
+# regresses the timing-locked gate guards. Same-repo A/B this ticket: baseline
+# 94/94 x2, injection-only (persist suppressed) 94/94 x2, inline-persist
+# 93/94, 93/94, 88/94.
+# Durable invariants unchanged: same carrier, same atomic temp+os.replace form,
+# boot reads the file once (max(sidecar, newest-book tail-line)). A crash
+# between append and the latest rebind lags the sidecar by <=1 beat; the tail
+# line always dominates a lagging sidecar, so restart continuity NEVER depends
+# on flush timing — the S-1 第3则 recovery leg is the by-design backstop.
+# Tests/diagnostics use Recorder.flush_seq() to force deterministic rebinds.
+_seq_file_lock = threading.Lock()   # guards the dicts below + _seq_leg
+_seq_docs = {}                      # sidecar path -> latest merged {prefix:int}
+_seq_pending = set()                # paths with un-rebound map updates
+_seq_retry_at = {}                  # path -> earliest next-rebind timestamp
+_seq_ver = {}                       # path -> injection counter (lag detector)
+_seq_leg = None                     # the single lazy daemon leg (started once)
+_seq_fails = {}                     # sidecar path -> consecutive rebind failures
+_SEQ_FAIL_GIVEUP = 10               # per-path cap: stop the 0.5s retry beat
+                                    # after ~5s of hard failure (attribution
+                                    # spam guard; tail-line backstop covers)
+
+
+def _seq_rebind(path):
+    """One atomic sidecar rebind (H-1 甲写形制 = temp + os.replace) of the
+    latest merged map for one sidecar path. The file's values are merged in by
+    per-prefix max(): counters are monotonic, so max() is the safe merge
+    against a foreign/newer writer. The class lock only guards the dict
+    snapshot (microseconds); the file I/O runs OUTSIDE it, so a slow/AV-scanned
+    replace never blocks the relay path's mark-dirty. Temp name never matches
+    the day-book pattern = every day-file reader stays untouched. Never raises."""
+    tmp = path + ".tmp"
+    try:
+        with _seq_file_lock:
+            doc = dict(_seq_docs.get(path) or {})
+            ver = _seq_ver.get(path, 0)
+        try:
+            with open(path, encoding="utf-8") as f:
+                onfile = json.load(f)
+            if isinstance(onfile, dict):
+                for k, v in onfile.items():
+                    if isinstance(v, int) and not isinstance(v, bool):
+                        cur = doc.get(k)
+                        if not isinstance(cur, int) or v > cur:
+                            doc[k] = v
+        except Exception:
+            pass
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(doc, f, ensure_ascii=False)
+        os.replace(tmp, path)
+        # (ok, ver): the version snapshotted at read time. The caller keeps the
+        # path pending when injections landed during the rebind (ver moved),
+        # so flush_seq() can only report "rebound" for the LATEST values.
+        return True, ver
+    except Exception as exc:
+        print("[seq] last-seq persist failed (%s: %s); counters keep running, "
+              "restart continuity exposed" % (type(exc).__name__, exc), flush=True)
+        return False, None
+
+
+def _seq_leg_loop():
+    """Daemon rebind leg: drain pending sidecar paths (rebind-at-due order:
+    fresh updates first, a hard-failing path only gets one beat per 0.5s so it
+    cannot starve the others), rebind latest values; after _SEQ_FAIL_GIVEUP
+    consecutive failures the path is dropped with one giving-up attribution
+    (the boot tail-line recovery stays in force regardless). The leg exits
+    once the pending set drains and a later injection restarts it lazily
+    (zero threads while idle = zero idle cost). Never raises (fail-open law)."""
+    global _seq_leg
+    while True:
+        now = time.monotonic()
+        pick, nap = None, 0.5
+        with _seq_file_lock:
+            for p in _seq_pending:
+                if _seq_retry_at.get(p, 0.0) <= now:
+                    pick = p
+                    break
+            if pick is None:
+                if not _seq_pending:
+                    _seq_leg = None      # drained: allow a future lazy restart
+                    return
+                nap = max(0.02, min(min(_seq_retry_at.get(p, 0.0)
+                                        for p in _seq_pending) - now, 0.5))
+        if pick is None:
+            time.sleep(nap)
+            continue
+        ok, ver = _seq_rebind(pick)
+        if ok:
+            with _seq_file_lock:
+                # conditional discard: an injection that landed mid-rebind keeps
+                # the path pending (the next beat rebinds the newer value).
+                if _seq_ver.get(pick, 0) == ver:
+                    _seq_pending.discard(pick)
+                    _seq_retry_at.pop(pick, None)
+                _seq_fails.pop(pick, None)
+        else:
+            with _seq_file_lock:
+                n = _seq_fails.get(pick, 0) + 1
+                if n >= _SEQ_FAIL_GIVEUP:
+                    _seq_pending.discard(pick)
+                    _seq_fails.pop(pick, None)
+                    _seq_retry_at.pop(pick, None)
+                    print("[seq] %s: giving up rebinds after %d failures "
+                          "(last-seq file stays behind; boot tail-line recovery "
+                          "remains in force)" % (pick, n), flush=True)
+                else:
+                    _seq_fails[pick] = n
+                    _seq_retry_at[pick] = time.monotonic() + 0.5
+
+
+def _seq_mark_dirty(path):
+    """Register one un-rebound update and wake/start the daemon leg (lock-only:
+    a set add and a thread-alive check = the relay path pays microseconds, not
+    an AV-scanned temp+replace pair)."""
+    global _seq_leg
+    with _seq_file_lock:
+        _seq_pending.add(path)
+        _seq_retry_at.pop(path, None)    # a fresh update is immediately due
+        if _seq_leg is None or not _seq_leg.is_alive():
+            _seq_leg = threading.Thread(target=_seq_leg_loop,
+                                        name="seq-sidecar-rebind", daemon=True)
+            _seq_leg.start()
+
+
 class Recorder:
+    """Container legs for the envelope key `seq` (contract §三 seq 两律, K-2 随枚):
+      * 补号腿 — write() injects the per-stream monotonic row seq ONLY when the
+        row carries no "seq" key yet: existing keys are never overwritten and
+        never reordered (H-3 甲 = the gate-events queue `seq` at :queued/:released
+        keeps its own identity untouched; the `admitted` line carries no seq, so
+        it receives the container one = same-stream two-face coexistence is
+        WHITE-PAPER registered as 撞名债 in the ticket, cleanup rides the
+        plugin-refactor ticket).
+      * 续号腿 — last-seq persists per stream (prefix granularity, monotonic
+        ACROSS days = H-2 甲) in the ledger-seq.json sidecar above, temp +
+        os.replace atomic rebind (Windows-safe).
+      * fail-soft chain, never raises (container fail-open law): unreadable /
+        corrupt / missing sidecar -> tail-line derivation of the newest day book
+        (last COMPLETE line only, one read, never a full scan); no seq there or
+        no book -> start at 1. Any recovery reading is a STARTING POINT, never
+        an assertion (缺位不猜律). A persist failure keeps the in-memory counter
+        running and prints one attribution line = seq continuity holds within
+        the run, the restart-continuity exposure is reported honestly.
+    append-only unchanged: old books are never rewritten (历史行豁免 = the law's
+    corollary), the day-book append mouth is the single write exit."""
+
     def __init__(self, out_dir, prefix="requests"):
         self.dir = out_dir
         self.prefix = prefix
         self.lock = threading.Lock()
         self.day = None
         self.f = None
+        # seq 续号装载：sidecar 缺位/损坏走恢复链（尾行推导→从 1），永不 raise。
+        self._seq = self._load_seq()
+
+    # ---- seq sidecar face (all of it fail-soft, zero raise) ----
+    def _seq_path(self):
+        return os.path.join(self.dir, _SEQ_FILE)
+
+    def _load_seq(self):
+        """续号起点 = max(sidecar[prefix], 尾行推导). With the daemon rebind
+        leg the sidecar can lag the day book by up to one beat; the bounded
+        tail read at boot closes that gap = zero duplicate seq after an unclean
+        stop, and restart continuity never depends on flush timing. Both are
+        STARTING POINTS, never assertions (缺位不猜律)."""
+        v = None
+        try:
+            with open(self._seq_path(), encoding="utf-8") as f:
+                doc = json.load(f)
+            cand = doc.get(self.prefix) if isinstance(doc, dict) else None
+            if isinstance(cand, int) and not isinstance(cand, bool):
+                v = cand
+        except Exception:
+            pass                       # missing/corrupt sidecar -> recovery leg
+        # tail-line correction runs whenever a book exists (sidecar may lag by
+        # <=1 rebind beat); the attribution line fires only when BOTH sources
+        # come up empty (v is None) = 归因只落在真缺位面。
+        t = self._seq_from_tail()
+        if v is None and t == 0:
+            # both sources empty = the only true 缺位面＝一行归因（起点面非断言面）
+            print("[seq] %s: last-seq unavailable, recovery starts from 1 "
+                  "(缺位不猜＝起点面非断言面)" % self.prefix, flush=True)
+        if v is None:
+            return t
+        return max(v, t) if t > v else v
+
+    def _seq_from_tail(self):
+        """Recovery leg: last COMPLETE line of the newest day book of THIS
+        stream = one bounded backward read, never a full scan. Returns the
+        line's int seq, else 0 (next injection = 1 = 缺位不猜律的起点面).
+        Silent by design: attribution for the true 缺位面 (BOTH sources empty)
+        is printed once by _load_seq, never per-branch."""
+        days = []
+        try:
+            for name in os.listdir(self.dir):
+                if name.startswith(self.prefix + "-") and name.endswith(".jsonl"):
+                    day = name[len(self.prefix) + 1:-len(".jsonl")]
+                    if len(day) == 10 and day[4] == "-" and day[7] == "-":
+                        days.append(day)
+        except OSError:
+            days = []
+        try:
+            if not days:
+                raise FileNotFoundError("no day book for prefix")
+            with open(os.path.join(self.dir, f"{self.prefix}-{max(days)}.jsonl"),
+                      "rb") as f:
+                f.seek(0, 2)
+                pos = f.tell()
+                blob = b""
+                while pos > 0 and b"\n" not in blob:
+                    step = min(65536, pos)
+                    pos -= step
+                    f.seek(pos)
+                    blob = f.read(step) + blob     # backward until any line-end
+                    if len(blob) > 4 * 1024 * 1024:
+                        break                     # line beyond sane ledger size
+                if b"\n" not in blob:
+                    pass                          # empty/torn-only tail: no line
+                else:
+                    # torn tail invisible (same cut as the metering read leg);
+                    # [-2] = last COMPLETE line ([-1] after the cut is b"")
+                    line = blob[:blob.rfind(b"\n") + 1].split(b"\n")[-2]
+                    row = json.loads(line.decode("utf-8", "replace"))
+                    v = row.get("seq") if isinstance(row, dict) else None
+                    if isinstance(v, int) and not isinstance(v, bool):
+                        return v
+        except Exception:
+            pass
+        return 0
+
+    def flush_seq(self, timeout=2.0):
+        """Deterministic drain of pending sidecar rebinds for this out_dir
+        (tests/diagnostics face; production cadence = the daemon leg). Waits
+        for the leg (or rebinds inline when the leg is absent), failures
+        retry on the 0.5s beat inside the budget. Returns True once this path
+        is fully rebound, False on budget exhaustion (failure is attributed
+        by _seq_rebind, never raised)."""
+        path = self._seq_path()
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            with _seq_file_lock:
+                pending = path in _seq_pending
+                leg = _seq_leg
+            if not pending:
+                return True
+            if leg is not None and leg.is_alive():
+                time.sleep(0.02)       # the leg owns the retry beat
+            else:
+                ok, ver = _seq_rebind(path)
+                if ok:
+                    with _seq_file_lock:
+                        if _seq_ver.get(path, 0) == ver:
+                            _seq_pending.discard(path)
+                else:
+                    time.sleep(0.5)
+        with _seq_file_lock:
+            return path not in _seq_pending
 
     def write(self, rec):
         day = (rec.get("ts") or datetime.now().strftime("%Y-%m-%d %H:%M:%S"))[:10]
         with self.lock:
+            inject = "seq" not in rec           # 补号腿：已有键零覆盖零重排（H-3 甲载体）
+            if inject:
+                self._seq += 1                  # 计数先行＝persist 失败也连续（fail-soft 律）
+                rec["seq"] = self._seq
             if day != self.day:
                 if self.f is not None:
                     try:
@@ -148,6 +419,18 @@ class Recorder:
                 self.f = open(os.path.join(self.dir, f"{self.prefix}-{day}.jsonl"), "a", encoding="utf-8", buffering=1)
                 self.day = day
             self.f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+            # 续号持久化 AFTER the append: relay-path cost = one map update +
+            # one pending-mark (lock-only, zero file I/O); the atomic
+            # temp+os.replace rebind runs on the daemon leg (cost basis白纸
+            # at _seq_file_lock above). A crash between append and the latest
+            # rebind lags the sidecar by <=1 beat; boot takes
+            # max(sidecar, tail-line) in _load_seq = the gap closes on restart.
+            if inject:
+                path = self._seq_path()
+                with _seq_file_lock:
+                    _seq_docs.setdefault(path, {})[self.prefix] = self._seq
+                    _seq_ver[path] = _seq_ver.get(path, 0) + 1
+                _seq_mark_dirty(path)           # 记账永不阻塞（fail-open 律）
 
 
 class Gate:

@@ -865,7 +865,13 @@ def _kd_pull_cap(cfg):
 # rev12 gate-events closed field set (G-A/G-D share) + separation keys (红线六)
 GEV_FIELDS = {"ts", "event", "seq", "route", "model", "key", "fp", "limit",
               "stream", "waited_ms", "heartbeats", "forced", "inflight_at_decision"}
-GEV_SEP_KEYS = ("event", "seq", "inflight_at_decision", "heartbeats", "forced")
+# TK-UNIGW-SEQLEG-20261213-1 (H-4 甲·分离键演化条款·票 :111)："seq" 摘出分离射程。
+# 直证＝seq 已成信封公共键（契约 §三 :61 已裁面）＝容器补号腿向 requests/rejects
+# 台账行注入 seq＝「requests 流行零 seq 键」语义随本票演化属登记级演化；
+# 其余四分离键照旧零渗入 usage 台账（:1598/:1692 两枚断言本体零改＝演化只居
+# 本闭集形制＝H-4 甲载体）。gate-events 队列 seq 语义（:queued/:released 行）
+# 保持原实＝H-3 甲零覆盖规则；admitted 行带容器 seq（撞名债白纸在册票 §六）。
+GEV_SEP_KEYS = ("event", "inflight_at_decision", "heartbeats", "forced")
 
 
 def start_hold(tag, results):
@@ -2657,9 +2663,11 @@ def main():
             # (同 INTK-0080/0081 family-needle 先例＝KEYSYM 自票字面版本针随
             # bump 改钉): rev17t -> rev17u（KEYPULL 主理已裁 bump＝PD-2）；
             # TK-METEREXIT-SYM-20261212-1 随修注①＝随 bump 再改钉 rev17u ->
-            # rev17v（同先例白纸 :2599-2600＝版本针随 bump 改钉）。
+            # rev17v（同先例白纸 :2599-2600＝版本针随 bump 改钉）；
+            # TK-UNIGW-SEQLEG-20261213-1 S-1 第4则＝族针随册 bump rev17v ->
+            # rev17w（seq 入行＝功能变＝同先例＝本 needle 随 bump 改钉）。
             "rev17s": _asrc.count('"rev17s"'),
-            "rev17v": _asrc.count('"rev17v"'),
+            "rev17w": _asrc.count('"rev17w"'),
         }
         rec("keyauth module: law-verbatim + policy-face-absent",
             _kneed["fplaw_surrogate"] == 2 and _kneed["decide_fp_ring"] == 2
@@ -2669,7 +2677,7 @@ def main():
             and _kneed["id_totalcatch"] == 1 and _kneed["id_degradeleg"] == 1
             and _kneed["aliasleg"] >= 6 and _kneed["policy_absent"] == 0
             and _kneed["cd_pair"] == 0            and all(_kabsent[n] == 0 for n in _kabsent)
-            and _kneed["rev17s"] == 0 and _kneed["rev17v"] == 1,
+            and _kneed["rev17s"] == 0 and _kneed["rev17w"] == 1,
             "needles=%s policy_absent_detail=%s" % (_kneed, _kabsent))
 
         # ④-7 编码守卫（python 断言式）：三件 noBOM＋全 CRLF；CHANGELOG BOM＋CRLF 既有态保持
@@ -3209,10 +3217,10 @@ def main():
         rec("keydist ③-7: encoding guard six faces — keyauth/proxy/selftest/MANIFEST/example noBOM+CRLF, CHANGELOG BOM+CRLF kept",
             all(_enc2.values()), "per-file=%s" % _enc2)
 
-        _vneed = {"rev17t": _wsrc.count('"rev17t"'), "rev17v": _wsrc.count('"rev17v"'),
+        _vneed = {"rev17t": _wsrc.count('"rev17t"'), "rev17w": _wsrc.count('"rev17w"'),
                   "fam": _wsrc.count('GATEWAY_VERSION = "rev17')}
-        rec("keydist ③-8: GATEWAY_VERSION rev17v pinned (PD-2 ruled bump; TK-METEREXIT-SYM 随修注① needle follows the bump): rev17t=0 / rev17v=1 / family=1",
-            _vneed["rev17t"] == 0 and _vneed["rev17v"] == 1 and _vneed["fam"] == 1,
+        rec("keydist ③-8: GATEWAY_VERSION rev17w pinned (PD-2 ruled bump; TK-METEREXIT-SYM 随修注① needle follows the bump; TK-UNIGW-SEQLEG S-1 第4则 族针随册 bump rev17v->rev17w): rev17t=0 / rev17w=1 / family=1",
+            _vneed["rev17t"] == 0 and _vneed["rev17w"] == 1 and _vneed["fam"] == 1,
             "counts=%s" % _vneed)
 
         try:
