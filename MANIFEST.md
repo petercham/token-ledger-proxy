@@ -1,4 +1,4 @@
-# 清单与来源登记
+﻿# 清单与来源登记
 
 发行版本：`token-ledger-proxy` 2026-11-09（2026-11-21 起更名：仓名/包名 `strata-ledger-proxy`→`token-ledger-proxy`，见 2.27 节；本次修订 2026-11-22 · rev17：看门狗引擎看护（guard_engine 四键＋engine_launch＋grace；一快捷方式拉起全套；见 2.28 节）；rev16：双后端支持（Basalt `models[].parallel` 闸解析＋监视页 `/slots` 逐槽状态＋进度条速度表退路；见 2.26 节）；rev13：日报补排队闸拦截三指标（见 2.24 节）；rev12：排队闸拦截事件独立日志（`gate-events-YYYY-MM-DD.jsonl` 决策证据流：admitted/queued/released 三形态＋临界区在飞读数＋与记账账本严格分离；见 2.23 节）；rev11a：排队闸跟随形态回流（读数源＝`strata_config` 启动配置文件定死 `parallel` 值＋mtime 守卫缓存；rev11 运行时轮询系定向拆除）；rev11：排队闸跟随引擎实际并发（`gate_follow` 开关＋后台 `/v1/status` 读数缓存＋回退链——读源已被 rev11a 回流替换）；rev10a：排队闸 v3 维护小批（入队观测即时可见＋死字段注释＋票面勘误登记）；rev10：网关侧排队闸 v3（对话请求 FIFO 准入＋SSE 等待心跳）；另含 rev9 CPU 卡型号、rev8 后补的 `config-examples/` 样例、README 踩坑登记、真机截屏配图与省钱计算器口径＋价表随包；git 仓形态，无 ZIP）
 用途：给另一台机器（代号 5090）替换旧的「旁路边读引擎日志」账本链的**独立工具包**。
@@ -796,6 +796,21 @@ WebUI「最近请求」「全部」此前＝引擎环形缓冲（12 条）空操
 | `tests/selftest_proxy.py` | 版本针六处 rev17w→rev17x 随 bump 改钉＋rec 名随动（族针随册先例白纸） | 摘调度线程＝网关可见行为变（stdout 行变）＝bump 义务落（主理终裁 S-2 点名） |
 
 不变项：`reporting/html_report.py` 整件 diff 空；`daily_report.py` 的 `build_report`/`gate_section`/`load_day`/`do_day`/`run_daily` 函数体零改（纯增段直证）；`config.json`/`config.json.example` 零新键 diff 空；A 契约面零触碰；仓根受版本文件 10→11（本件入册＝连带义务①）。
+
+### 2.54 TK-UNIGW-LLMPROBE-20261214-1：B2 引擎观察面拆腿＝LLM 探针插件本体首件（2026-12-14 · 开发票·插件 N 件家族第一枚本体·工程席 · GATEWAY_VERSION 零 bump rev17x 不动 · 仓根受版本文件 11 恒等）
+
+背景（真源）：设计书 §四-2「B2 引擎观察面＝可拆（探针插件）：三型解析＝LLM 专属＝插件体」＋backend-plugin/v0 契约转正＋HOOK 票挂点位④ `engine_live_provider` 已在岗＝本票＝「挂点在位」到「语义在体」实装笔。主理终裁 DEC-HOST-20261214-LLMPROBE-ADJ＝三候裁全甲（P-1 双轨保留／P-2 ①静态装载腿／P-3 ①子包落位）。SEATVOID 链在册（DEC-HOST-20261214-SEATVOID／LEASE-REISSUE＝原起草/签注席作废→有效架构席重认核 fbfd0b0＋租约重签现势笔；偏差级注记「施工先于有效签注」如实入案）。
+
+| 文件 | 改动 | 为什么 |
+|---|---|---|
+| `gateway/plugins/__init__.py`（新建） | 子包定义 13 行（新目录声明义务＝票面 STRUCTURE §六 已履行） | P-3 甲＝仓根 11 恒等·内核族目录不触仓根白名单 |
+| `gateway/plugins/llm_probe.py`（新建·265 行） | 引擎观察族逐字节随迁＝`_prom_gauge`/`_engine_key`/`_engine_fetch`/`_pos`/`_live_lineage`/`_live_prom`/`_live_llamacpp`/`_LIVE_PROM_NAMES`＋provider 入口 `provide_engine_live(c)`（config dict→`{capacity,active,queued}` 或 None）；`expand_path`→私有 `_expand_path` 受控改名一枚（stdlib 闭集下语义随迁腿＝白纸册头）；docstring 口径族随迁（只吃自报·永不吃启动配置·永不猜＋ProxyHandler({})＋2s 预算＋任何失败→None） | S-1＝插件体＝import 面⊆{json,os,urllib} 零内核模块零 hook_registry；TTL 缓存零读写＝缓存归内核（HOOK 既裁）；对引擎只 GET 零写面（契约 §四 只读不反向） |
+| `gateway/plugin_bootstrap.py`（新建·60 行） | `bootstrap_hooks()`＝静态显式 import `plugins.llm_probe`＋`register_hook("engine_live_provider", …, source="plugin:llm-probe")`；fail-soft＝装载失败一行归因零注册永不 raise；零 importlib/零 __import__/零名册查表 | S-2＝装载腿＝内核族装载面（红线射程＝主链内核件永不动态探插件＝P-2 ①甲白纸）；ast 双扫负锁在册 |
+| `gateway/collector_proxy.py` | **insert-only 恰 11 行**＝import 段装载腿 import 7 行（新 :104-110）＋main 挂载段一问讯行 4 行（新 :2505-2508）＝2551→2562；adapters 回落腿 :622-828 全保留；挂点位字节不动（hunk 零覆盖）；版本针零触 | P-1 甲＝双轨保留＝插件缺位/异常现势逐字节回退；difflib tags={equal,insert} 强形制直证 |
+| `tests/selftest_llm_probe.py`（新建·455 行） | 六格＝T1 十臂双 fixture 逐字节对等钉（lineage dict/list＋prom＋llamacpp＋未知嗅探臂＝插件 vs 内核 adapters）／T2 TTL 不绕钉／T3 fail-soft 钉／T4 红线 ast 钉／T5 口径字面钉／T6 注册归因＋零装载态钉 | 插件本体守卫真源；QA 独立复核＝ast.dump 6/7 直接 EQUAL＋改名归一后全等 |
+
+不变项：`gateway/hook_registry.py`/`plugin_registry.py` 整件 diff 空；GS-2 engine_live 行键集零反转＝NAS B 区字节契约在场直证；`config.json`/`config.json.example` 零改（缺省零注册态＝backend_plugins 键施工收口时点零在场·备份 archive/config-bak/config.json.pre-p5reg 直证）；A 契约面零触碰；仓根受版本文件 11 恒等。灰度＝in-process 装载链装载前后 engine_live 读数 json 逐字节等值直证；装载腿随下次换码重启起效（与 rev17x 换码窗同窗）。
+
 
 ## 三、如实登记：代码分叉
 
