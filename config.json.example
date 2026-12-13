@@ -35,5 +35,51 @@
     "cwd": ""
   },
   "engine_grace_s": 120,
-  "key_labels": {}
+  "key_labels": {},
+  "guard_services": [
+    {
+      "name": "llm-main",
+      "port": 8787,
+      "family": "llm",
+      "use": "agent",
+      "role": "main",
+      "model": "<LLM 模型标签>",
+      "enabled": 0,
+      "launch": {
+        "cmd": ["C:\\Windows\\System32\\cmd.exe", "/c", "<LLM安装目录>\\start-llm.bat"],
+        "cwd": "<LLM安装目录>"
+      },
+      "grace_s": 300,
+      "cooldown_s": 30
+    },
+    {
+      "name": "comfy-dit",
+      "port": 20005,
+      "family": "comfyui",
+      "use": "video",
+      "role": "dit",
+      "model": "<ComfyUI 模型标签>",
+      "enabled": 0,
+      "launch": {
+        "cmd": ["C:\\Windows\\System32\\cmd.exe", "/c", "<ComfyUI安装目录>\\start_comfyui_dit.bat"],
+        "cwd": "<ComfyUI安装目录>"
+      },
+      "grace_s": 600,
+      "cooldown_s": 30
+    },
+    {
+      "name": "gate-comfy-split",
+      "port": 8188,
+      "use": "comfyui",
+      "role": "facade",
+      "model": "ComfyUI split gateway facade",
+      "enabled": 0,
+      "launch": {
+        "cmd": ["C:\\Windows\\System32\\cmd.exe", "/c", "<C2仓根>\\start_comfy_gateway.bat"],
+        "cwd": "<C2仓根>"
+      },
+      "grace_s": 30,
+      "cooldown_s": 30
+    }
+  ]
 }
