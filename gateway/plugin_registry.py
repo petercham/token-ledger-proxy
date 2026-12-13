@@ -1,0 +1,212 @@
+#!/usr/bin/env python3
+"""backend-plugin/v0 registry ground (TK-UNIGW-REG-20261213-1 S-1).
+
+本件＝注册收口点＝「三处一体」的校验器处（契约 §五 :74 变更纪律＝契约文档
+docs/backend-plugin-contract.md（blob 878c3212…/88）＋本件＋守卫册
+tests/selftest_plugin_registry.py＝字段增删必经票三处随动）。本票零改契约
+文档＝字段集不变＝三处一体自动维持。
+
+四腿（票 §S-1）：
+  read_plugin_declarations    config 键 "backend_plugins" 热读（mtime 守卫缓存，
+                              形制先例＝ledger_watchdog.py::read_guard_services
+                              :344-373＋keyauth.py::KEYS_CACHE :182）；
+  validate_plugin_declaration 申报最小集闭集形状校验（契约 §一 引用制照登＝
+                              本件不复写契约正文＝只指不搬）；
+  K-6 主钉（契约 §五 :75）    engine 非空＋对 guard_entries 每一元素
+                              engine == entry.model 字符串等同；guard_entries
+                              空数组＝只查 engine 非空；异值＝该申报 drop。
+                              引擎名合法性永不校验：任何 "engine in {...}"
+                              白名单式判定＝违「内核不解释语义册内容」律
+                              （契约 §一 注）＝词表自洽归插件自持；
+  load_declarations           形状预检＋装载＋last-good 保旧（F-4 族·漂移降格
+                              不阻塞服务）：config 读失败/JSON 坏/顶层非列表＝
+                              保留上一有效申报集＋stdout 一行归因，永不 raise
+                              永不退出；单条坏申报＝drop 单条（沿
+                              ledger_watchdog.py::_validate_guard_item drop 制
+                              :271-341）。产物＝{plugin_id: decl} 有效集。
+
+缺省零注册＝键缺位/键空列表＝有效集空＝现势逐字节对等（Q5 甲载体律＝config
+键热读缺省；消费腿接线属后续票＝本票主链零触碰）。
+
+import 面＝stdlib ∪ {paths}（沿 watchdog import 清单纯制 :78-87）；永不
+import 任何 gateway 主链模块或插件代码（架构书 §七 红线＝docs/
+unigw-architecture.md blob 185b1fc3…/48）。
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))          # gateway/
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)                               # find paths.py (同目录小件)
+import paths                                               # noqa: E402
+
+CONFIG_KEY = "backend_plugins"      # 票 §六 终裁甲＝与契约名族 backend-plugin/v0 对称
+DEFAULT_CONFIG_PATH = os.path.join(paths.PKG_DIR, "config.json")
+
+PLUGIN_ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")         # 形状非名册
+DOMAIN_CLOSED_SET = ("llm", "mmd")  # 类级选择器＝契约 §一 枚举行制＝形状闭集（非引擎名判定）
+
+
+def _nonempty_str(value):
+    return isinstance(value, str) and bool(value.strip())
+
+
+def _string_list(value, allow_empty=True):
+    return (isinstance(value, list) and (allow_empty or bool(value))
+            and all(_nonempty_str(x) for x in value))
+
+
+def validate_plugin_declaration(decl):
+    """Shape check of ONE backend-plugin/v0 declaration (契约 §一 最小集).
+
+    逐字段闭集形状＝顶层映射／plugin_id 非空字符串小写连字符形状／domain ∈
+    闭集（契约枚举＝形状闭集）／engine 非空字符串／business_gate.route_prefixes
+    非空字符串数组／observability 数组（元素＝section_id/source/render_hint
+    非空字符串＋shape_policy_ref 可选字符串＝render_hint 值域枚举止于本面＝
+    值域校验归 OBS 票容器，本票只查形状）／metering.row_schema_id 非空字符串／
+    guard_entries 数组（元素＝存在级形状：对象＋name/port/launch{cmd,cwd}
+    在场形制＝深度合法性归看护侧 _validate_guard_item＝两层各持不互侵）／
+    env_profile_deps 字符串数组（键名存在性归 ENVFACT 键名册在场钉）。
+
+    过闸＝返回该申报（dict）；任何缺件/坏形＝None（drop 该条）＝永不 raise。
+    """
+    if not isinstance(decl, dict):
+        return None
+    pid = decl.get("plugin_id")
+    if not isinstance(pid, str) or not PLUGIN_ID_RE.match(pid.strip()):
+        return None
+    if decl.get("domain") not in DOMAIN_CLOSED_SET:
+        return None
+    engine = decl.get("engine")
+    if not _nonempty_str(engine):
+        return None
+    gate = decl.get("business_gate")
+    if not isinstance(gate, dict):
+        return None
+    if not _string_list(gate.get("route_prefixes"), allow_empty=False):
+        return None
+    obs = decl.get("observability")
+    if not isinstance(obs, list):
+        return None
+    for sec in obs:
+        if not isinstance(sec, dict):
+            return None
+        if not all(_nonempty_str(sec.get(k))
+                   for k in ("section_id", "source", "render_hint")):
+            return None
+        ref = sec.get("shape_policy_ref")
+        if ref is not None and not isinstance(ref, str):
+            return None
+    metering = decl.get("metering")
+    if not isinstance(metering, dict) or not _nonempty_str(metering.get("row_schema_id")):
+        return None
+    entries = decl.get("guard_entries")
+    if not isinstance(entries, list):
+        return None
+    for ent in entries:
+        if not isinstance(ent, dict):
+            return None
+        if not _nonempty_str(ent.get("name")):
+            return None
+        port = ent.get("port")
+        if not isinstance(port, int) or isinstance(port, bool) \
+                or not 1 <= port <= 65535:
+            return None
+        launch = ent.get("launch")
+        if not isinstance(launch, dict):
+            return None
+        if not _string_list(launch.get("cmd"), allow_empty=False):
+            return None
+        if not _nonempty_str(launch.get("cwd")):
+            return None
+        # K-6 主钉（契约 §五 :75）＝engine 与 guard_entries[i].model 同事实
+        # 双写＝字符串等同强制（禁漂移）；空数组不触此腿（上方 engine 非空已查）。
+        # 引擎名合法性＝永不在此查（内核持引擎名册＝违契约 §一 注）。
+        if ent.get("model") != engine:
+            return None
+    if not _string_list(decl.get("env_profile_deps")):
+        return None
+    return decl
+
+
+_DECL_CACHE = None      # (path, mtime) -> raw list（热读守卫＝沿 KEYS_CACHE 形制）
+_LAST_GOOD = None       # 上一有效 {plugin_id: decl}＝F-4 族 last-good 载体
+_LAST_BAD_MARK = None   # (path, mtime) 已归因＝一行归因不刷屏（状态变更才一行）
+
+
+def read_plugin_declarations(config_path=None):
+    """config 键 backend_plugins 的热读原始列表（mtime 守卫＝未变零读零解析）.
+
+    键缺位/键 None＝[]（缺省零注册＝现势逐字节对等）；读失败/JSON 坏/顶层非
+    映射/键值非列表＝None（＝装载侧保旧信号；本函数自身永不 raise）。
+    """
+    global _DECL_CACHE
+    path = os.path.abspath(os.path.expanduser(str(config_path or DEFAULT_CONFIG_PATH)))
+    try:
+        mtime = os.path.getmtime(path)
+    except OSError:
+        return None
+    if _DECL_CACHE is not None and _DECL_CACHE[0] == path and _DECL_CACHE[1] == mtime:
+        return _DECL_CACHE[2]
+    try:
+        with open(path, encoding="utf-8") as f:
+            cfg = json.load(f)
+    except (OSError, ValueError, TypeError, AttributeError):
+        return None
+    if not isinstance(cfg, dict):
+        return None
+    raw = cfg.get(CONFIG_KEY)
+    if raw is None:
+        out = []
+    elif not isinstance(raw, list):
+        return None
+    else:
+        out = list(raw)
+    _DECL_CACHE = (path, mtime, out)
+    return out
+
+
+def load_declarations(config_path=None):
+    """形状预检＋装载＋last-good 保旧（F-4 族）→ {plugin_id: decl} 有效集.
+
+    每轮热读：config 读失败/JSON 坏/顶层非列表＝保留上一有效申报集＋stdout
+    一行归因，永不 raise 永不退出＝漂移降格不阻塞服务；单条坏申报＝drop 单条
+    （_validate_guard_item drop 制滚用）；plugin_id＝注册表主键＝后到重复 drop。
+    """
+    global _LAST_GOOD, _LAST_BAD_MARK
+    path = os.path.abspath(os.path.expanduser(str(config_path or DEFAULT_CONFIG_PATH)))
+    raw = read_plugin_declarations(path)
+    if raw is None:
+        try:
+            mark = (path, os.path.getmtime(path))
+        except OSError:
+            mark = (path, None)
+        if mark != _LAST_BAD_MARK:
+            print("[plugin-registry] %s: unreadable config or %r not a list -> "
+                  "keeping last-good declarations (%d plugin(s))"
+                  % (path, CONFIG_KEY, len(_LAST_GOOD or {})), flush=True)
+            _LAST_BAD_MARK = mark
+        return dict(_LAST_GOOD or {})
+    valid = {}
+    dropped = []
+    for i, decl in enumerate(raw):
+        ent = validate_plugin_declaration(decl)
+        if ent is None:
+            dropped.append(i)
+            continue
+        pid = ent["plugin_id"].strip()
+        if pid in valid:                 # 主键唯一＝后到重复 drop 单条
+            dropped.append(i)
+            continue
+        valid[pid] = ent
+    if dropped:
+        print("[plugin-registry] %r: dropped declaration index %s "
+              "(shape pre-check or K-6 pin; service never blocked)"
+              % (CONFIG_KEY, dropped), flush=True)
+    _LAST_GOOD = valid
+    _LAST_BAD_MARK = None
+    return dict(valid)

@@ -81,5 +81,6 @@
       "grace_s": 30,
       "cooldown_s": 30
     }
-  ]
+  ],
+  "backend_plugins": []
 }
