@@ -36,7 +36,7 @@ EXT-2026-12-13-PLUGIN-CONTRACT-C2-CHECKOUT-v1；本链前件＝EXT-20261213-SKEL
 ## 字段五 · 钉值取证面
 
 本链侧（当轮现取）＝
-- 契约草案本体＝.collab/designs/TK-UNIGW-PLUGIN-CONTRACT-20261213-draft.md blob d21e910b56a9a4d9186430142288043d91c6b003／70 行（rev-LEVELS3 现势＝核读时按本钉件体为准）。三轮层级/命名勘正随动＝①rev-LEVELS＝domain 只选类级＋engine 引擎级具名（ComfyUI 与 Basalt 对位同为引擎级，初版 llm|comfyui 混列已勘正）；②rev-LEVELS2＝类级枚举命名对称律 domain＝**llm | mmd**（缩写对缩写·mmd＝multimodal-generation·两仓现码零占用直证）；③rev-LEVELS3＝字段命名纪律四条（异名同实禁＝engine↔guard_entry.model 同值律·同域同后缀 _id 制·分层三字段制 use/role/model 沿册·版本号族 域/vN）＋核读点增一枚（同值律校验落点）＝核读点现六枚。贵侧若对 mmd 值另有偏好请在核读回执点名，落字前仍可换。
+- 契约草案本体＝.collab/designs/TK-UNIGW-PLUGIN-CONTRACT-20261213-draft.md blob d21e910b56a9a4d9186430142288043d91c6b003／70 行（rev-LEVELS3 现势＝核读时按本钉件体为准）。三轮层级/命名勘正随动＝①rev-LEVELS＝domain 只选类级＋engine 引擎级具名（ComfyUI 与 Basalt 对位同为引擎级，初版 llm|comfyui 混列已勘正）；②rev-LEVELS2＝类级枚举命名对称律 domain＝**llm | mmd**（缩写对缩写·mmd＝multimodal-generation·两仓现码零占用直证）；③rev-LEVELS3＝字段命名纪律四条（异名同实禁＝engine↔guard_entry.model 同值律·同域同后缀 _id 制·分层三字段制 use/role/model 沿册·版本号族 域/vN）＋核读点增一枚（同值律校验落点）＝本件核读点现七枚（K-1…K-7）。贵侧若对 mmd 值另有偏好请在核读回执点名，落字前仍可换。
 - 送核件回执归档＝.collab/inbox/EXT-REPLY-20261213-SKELETON-C2-CONFLICTCHECK-C2-v1.md／55 行（贵域 outbox 原件同名同行数）。
 
 主仓侧（贵域·当轮只读现取）＝
