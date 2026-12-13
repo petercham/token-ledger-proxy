@@ -50,11 +50,12 @@ Q1 C1 就地演进宿主／Q2 看护独立进程／Q3 计量契约统一双仓�
 - 挂账现势（本刷新笔补行＋沿册不变项）＝
   - SUBLEG 换轨（在岗线程腿停挂＋独立进程腿接启动链）＝已裁甲＝另立薄票＋用户口令窗（DEC-HOST-20261213-KERNEL4-ADJ SUBLEG②）；薄票＝TK-UNIGW-SUBLEGSW-20261213-1（正式票＝`.collab/tickets/TK-UNIGW-SUBLEGSW-20261213-1-switch.md`·候口令窗硬门在册）。
   - gate-events "seq" 撞名债＝H-3 甲补料在册（admitted :214 不带 seq→注入容器 seq＝同流两实并存）＝随 C2 插件重构刀另票（SEQLEG 收口登记白纸在册）。
-  - GS-4 弃权臂夹具残留退役键名 engine_launch_config 清算＝OPS-1213-GS4NAME-1（正式票＝`.collab/tickets/OPS-1213-GS4NAME-1-engine-launch-config.md`·维护票型·候排刀）。
-  - B5 日报进程化＝另立候裁不变；C2 受守启用（enabled:0）＝运维笔候口令不变。
+  - GS-4 弃权臂夹具残留退役键名 engine_launch_config 清算＝**已闭**（OPS-1213-GS4NAME-1 收口登记在册·完工 936491e）。
+  - B5 日报进程化＝**已闭**（TK-UNIGW-DAYPROC-20261214-1＝日报调度族整族退役出内核＋daily_report.py --loop 独立常驻进程＋start-daily-report.bat 仓根十一件入册·完工 a376461·版本针 rev17x；DEC-HOST-20261214-DAYPROC-ADJ）。
+  - C2 受守启用（enabled:0）＝运维笔候口令不变。
 
 ## 七、红线与闸（沿册）
 
 - 网关禁"调 LLM 做运维决策"（唯一死循环入口）；依赖图单向；内核永不 import 插件代码；两仓零跨仓 import（Q3 甲）。
 - 真闸五类＝节点3 双签／串行闸／判词红／候裁未裁／用户明示靠停；清单外等待＝自设闸。
-- 交付冻结＝push；B5 日报进程化＝另立候裁；C2 受守启用＝运维笔候口令。
+- 交付冻结＝push；B5 日报进程化＝已闭（DAYPROC a376461）；C2 受守启用＝运维笔候口令。
