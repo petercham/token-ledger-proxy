@@ -316,3 +316,20 @@ DEC-HOST-20261207-TICKET-ONEREADER（用户裁定 2026-12-07 03:2x）＝⟦WorkB
 - 修正三采＝契约联裁效力沿册＝既钉切缝四枚（观察窗不兼收账本读出口·/watchlist 归看护申报面·metering 随 F-5·内核容器禁硬编码域字段）入起草面不重议；JQ4 vport 行键射程未消歧前改名＝另票制；三接口契约落字前 C2 对位核读一次。
 - 送核效力登记＝C2 本回执实质＝SKELETON-C2-CONFLICTCHECK R-1 二元确认（「合理，且正是已定案骨架的字面形态」＝逐问无冲突）＝按已确认消费；正式 ACK 件形制候补不催＝§六刀三/刀五解锁闸自此落定（开工单仍候用户点名）。
 - 链笔＝本登记笔→设计 §九 append 笔。
+
+## DEC-HOST-20261213-SKELETON-ACK（2026-12-13 正式 ACK 收件登记＋JQ4 射程确认＝骨架置双侧确认）
+
+收件归档＝.collab/inbox/EXT-REPLY-20261213-SKELETON-C2-CONFLICTCHECK-C2-v1.md（55 行·成文席＝C2 架构席）＝SKELETON 送核件正式 R-1 二元确认（此前分工回执的实质确认升级为正式件形制）。
+
+- 判定＝A 骨架＋七问全绿零冲突；歧义一枚＝JQ4「envelope 统一」是否辖 unified-status 行键 vport（:2532/:2542＝其直证）。转录忠实性＝送核件 B 表与设计 §八 本体逐问对读吻合零走样＝其取证限制段转录勘正预留不启用（本侧直证登记）。
+- JQ4 射程确认（本侧答复＝随 CHECKOUT 委托件 R-1 知会）＝**Q4 只辖报文顶层身份键（node_id→machine_id、facade_port→listen_port），行键不在射程、vport 不动**；行契约面改名/reshaping＝契约面变更必经另票（两仓同制＝C2 件 :2632-2634 注记与我方契约草案§三白纸互证）。歧义即消。
+- 效力＝骨架（A＋七问）置「双侧确认」＝刀三/刀五解锁评审资格落定（开工单仍候用户点名）；JQ7 两枚运行前提登记（看护须 on-box＋持 key 读径／读 /watchlist vs 按册手登记＝本侧实现选路）。
+- 其 R-2 四枚收讫无走样＋「内核容器禁硬编码域字段＝其钉①逐字原文」确认在册（我方送核件引用无误）。
+
+## DEC-HOST-20261213-LEVELS（2026-12-13 用户层级纪律口径在册·契约起草面勘正）
+
+用户原话逐字 ⟦注意 llm 和 comfyui 不是同一层级的语义，Basalt 和 ComfyUI 才是⟧
+
+- 在册语义＝层级纪律入契约：类级（llm／multimodal）与引擎级（Basalt·Strata·vLLM·SGLang·Llama.cpp ／ ComfyUI·tela）两层分立禁并置同域——我方契约 v0 草案初版 domain 枚举「llm | comfyui」犯层级混列（llm＝类名·comfyui＝引擎名）＝已勘正：domain 选择器只选类级（行制语义族按类走），具体后端＝新增 engine 字段（引擎级）。
+- 现行制对齐注记＝花名册三标签 use（性质）／role（岗位）／model（引擎名）本就分层（性质放字段禁塞条目名＝12-06 在册纪律的同族延伸）；契约 engine 字段取 model 字段对位。花名册 use=comfyui 系流量性质标签口径（视频/图像/音频）与类级命名不冲突，不重议。
+- 效力＝契约草案 same-window 勘正（落字前件体状态）；层级纪律入核读射程（CHECKOUT 件 rev 随行）。
