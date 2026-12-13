@@ -497,3 +497,7 @@ C 侧（本面主导）统一网关内核链主体已收口＝向 A（NAS 消费
 ## DEC-HOST-20261214-P5READY-SUPERSEDE（2026-12-14 候裁甲落裁：GATE-P5-READY 取代 KERNEL-READY 旧件）
 
 架构席受命重出件＝EXT-2026-12-14-GATE-P5-READY-C2-v1（533ddba5…/232 行·commit b1789aa）＝取裁＝**本件取代前件为转递版**：增量全覆盖（C-D 四则含身份键/watchlist 接缝/旗标镜像独立条目＋C-B 挂装载器码面＋钉值当轮全量现读＋附录六窗），前件四窗复跑 hash 逐位吻合＝旧件内容零漂移＝旧件 EXT-2026-12-14-GUARDREGISTER-KERNEL-READY-v1 留仓作链史不投（沿 GATEMECH v1/v2 同制）。＝对 C2 的 P5 就位件转递版唯一＝GATE-P5-READY-v1。
+
+## DEC-HOST-20261214-LLMPROBE-ADJ（2026-12-14 插件本体首件票候裁主理直裁笔＋转正）
+
+「LLM 插件部分」对账＝契约面✓（backend-plugin/v0 转正）＋内核承接三件✓（REG/HOOK/OBS 收口）＋**插件本体面＝从未开票**＝本笔补刀＝TK-UNIGW-LLMPROBE-20261214-1（架构席开票 00e13c7·drafts 120 行）→QA 票前复核黄放行（红0黄2观察4·读数全属实·编号二签·countersign 复算同值）→转正（搬桶）。呈拍自检＝三枚手段级直裁：**P-1 甲**（双轨保留＝adapters 回落腿全保留·改动面最薄·回退载体在场沿 SUBLEGSW 甲精神＋HOOK 甲先例；漂移窗以 S-4 T1 双 fixture 逐字节对等钉＋bzone/G4 双册封堵；乙＝不可逆枝在首件未验证前不采＝丙留路「先甲后乙另笔」在册）／**P-2 ①甲**（装载腿 gateway/plugin_bootstrap.py 静态显式 import＋register_hook 显式调用＝HOOK4-ADJ 载体①终裁射程内实装；红线读法白纸＝§七「内核永不 import 插件代码」射程＝主链内核件永不动态探插件＝装载腿＝内核族装载面·静态白名单·fail-soft；①乙仓根 bootstrap＝11→12＋启动链改动不增纯度＝驳回；②config 装载器＝YAGNI 沿册驳回＝business_gate 张力归契约另票）／**P-3 甲**（gateway/plugins/ 子包＝仓根 11 恒等·STRUCTURE §六 新目录票面声明义务本票已履行）。随修注落字＝Y1 乙枝补 bzone 册条件枚＋G8 演化口径／Y2 G5 排除 selftest_watchdog 白纸（47/48 基线钉备选）；O1 勘正入施工引用注。排刀＝即时开工（无外部真闸·GATE/SUBLEGSW 不在飞·写集不交/串行在册）；租约候架构签注。
