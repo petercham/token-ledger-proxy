@@ -45,8 +45,8 @@ def stub(cfg_dict, extra_files=None):
     so config_dir/config_path bookkeeping keys and path normalisation match
     the live handler byte-for-byte, and the per-request _gate_params re-read
     sees the same values.
-    extra_files: {name: obj} written next to the config, name returned for use
-    as e.g. engine_launch_config.
+    extra_files: {name: obj} written next to the config, name usable as a file
+    reference in config values (e.g. some_file.json).
     """
     _counter[0] += 1
     d = os.path.join(SCRATCH, "gs%02d" % _counter[0])
@@ -149,13 +149,11 @@ def main():
         row.get("available") == 3
         and row.get("engine_live") == {"capacity": 4, "active": 2, "queued": 1},
         "got=%r live=%r" % (row.get("available"), row.get("engine_live")))
-    # 两源皆不可得（闸关＋启动配置读不到）-> available null 缺位弃权
-    h = stub({"listen": "127.0.0.1:1", "max_inflight": 0,
-              "engine_launch_config": "missing.json"},
-             extra_files={})
+    # 两源皆不可得（闸关＋engine_live 快照缺位）-> available null 缺位弃权
+    h = stub({"listen": "127.0.0.1:1", "max_inflight": 0})
     h.gate = cp.Gate()
     row = cp._gateway_status_payload(h)["ports"][0]
-    rec("GS-4: no limit + no readable launch config -> available None",
+    rec("GS-4: gate off + no engine_live source -> available None",
         row.get("available") is None, "got=%r" % row.get("available"))
 
     # ---------------- GS-5 machine_profile + engine_backend 在场形态 ----------------

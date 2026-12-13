@@ -172,7 +172,7 @@ def main():
             cfg_path = os.path.join(tmp, "config.json")
             cfg = {"upstream": "http://127.0.0.1:%d" % dead_port,
                    "listen": "127.0.0.1:0", "config_dir": tmp,
-                   "max_inflight": 0}     # gate off; no engine_launch_config -> slots None
+                   "max_inflight": 0}     # gate off; no engine_live source -> slots None
             with open(cfg_path, "w", encoding="utf-8") as f:
                 json.dump(cfg, f)
             stub = SimpleNamespace(cfg=cfg, cfg_path=cfg_path, gate=None)
