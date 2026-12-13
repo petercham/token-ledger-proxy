@@ -549,3 +549,7 @@ QA 票前复核＝红0黄2放行（Y1 merge 行锚 :997→:996／Y2 排序键 fa
 
 有效架构席（architect-llmprobe2·software-team-architect）补救两动作落账：①票面 §八 重认核笔＝fbfd0b0（开端读数十一枚逐枚等值直证·勘正项零）②租约重签＝leases.jsonl ts 2026-12-13T22:42:11Z 新笔。
 - **同值 hash 裁定**＝新笔 hash＝bed02a05…26e894＝与作废笔字面同值＝机制确定性（hash＝sha256{ticket_id,path_globs,seat_id} 四字段全同必同值·脚本零裁量）＝**不改租约字段形制**（YAGNI·台账 append-only＋ts 现势末行即真源）＝效力判据白纸：作废集＝ts 21:48:45Z 笔（SEATVOID 裁定面）；现势有效＝ts 22:42:11Z 笔。此后凡租约对账以「票号＋末行现势」为准，hash 非唯一判据＝登记级口径入册。
+
+## DEC-HOST-20261214-P5CHAIN-CLOSED（2026-12-14 P5 链收讫回执收文＝两域对称闭链笔）
+
+收文归档＝`.collab/inbox/EXT-2026-12-14-P5STROKE-C2-RECEIPT-v1.md`（13 行·主根窗转递在册）＝C2 对我收口笔 R-1..R-5 五笔全收讫一行＝watch_url (c) 无异议＝申报面零随修成立＝GUARDPRIO priority 填报归 C2 域另笔（届时另件知会）＝消费腿接线候我侧到料知会零预设。**＝P5 链（受守注册·Q7/SKELETON 族）两域在网残项对称归零＝整链闭**；后续两面动作＝C1 消费腿接线票（排程酝酿中）＋C2 priority 填报（可选另笔）＝皆新链非本链残项。
