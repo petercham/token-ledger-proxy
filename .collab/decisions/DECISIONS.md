@@ -209,3 +209,14 @@ DEC-HOST-20261207-TICKET-ONEREADER（用户裁定 2026-12-07 03:2x）＝⟦WorkB
 - 裁定语义＝IP 白名单类免 key 接入形制定性为**必退役项**（非观察项），本仓在册两处全入退役射程：①`_PROBE_ALLOW_ROUTES` 四枚（/v1/status /get_model_info /metrics /slots·GET 免 key·IP 名单制·collector_proxy.py :716）＋config 键 `probe_allow_ips`（在岗一枚 .230）＝与 `_AUTH_ALLOW` 十枚同一把退役刀清零（DEC-HOST-20261213-UNI-GATEWAY 阶段一口径坐实）；②`key_snapshot_source_ips`（订阅腿面判定 IP 白名单）性质复核＝该面为**合取式**（UA 前缀 AND IP∈白名单＝收紧面非免 key 面），不在本裁射程＝本裁对象＝「以 IP 名单**替代** key 凭证」的豁免形制。
 - DEC-HOST-20261211-FG-TRUST-PROOF「内网位置属性零证明力＋probe 族收缩候后续票议」随本裁升格＝收缩方向已裁＝随退役刀执行；在岗 .230 免 key 腿的持 key 随动（NAS 探针消费腿）＝A 面契约腿，随动知会归同一 A 面知会件挂账。
 - 对称面＝C2 回执 R-2 已照登其对等自查建议；两终端终态各＝零 IP 豁免面＋零路径豁免面＋key 唯一真源。
+
+## DEC-HOST-20261213-AUTHALIGN-INBOX（2026-12-13 收件登记＋鉴权一致性本侧审计）
+
+用户转递 A 域两枚回执＝.collab/inbox/EXT-2026-12-13-C1-AUTHALIGN-A-ACK-v1.md（81 行）＋EXT-2026-12-13-C2-AUTHALIGN-A-ACK-v1.md（82 行抄送）＝A 对 C1 知会件回执＋C1×C2 鉴权一致性对齐交接（A 侧判定件 blob 2ab5402731a6e531c74d66bf09bda67e33c64f70/108 行真源指针引）。
+
+- **R-2 三件套到手＝E-② 解扣进入值转注窗**：①下发端点＝http://192.168.31.230:8080/admin/keys/snapshot（A 闸 monitor_ext.py:1845-1866 比 X-Subscribe-Token 头）；②token 值走决策者安全渠道人递＋md5 锚纪律转注 C1 本机 config（件内零明文沿纪律）；③A 源 IP＝192.168.31.230（probe_allow_ips 那枚 .230＝认领坐实＝IP 豁免退役后该 IP 转订阅腿合取面白名单登记）。
+- **R-1 现场对钉＝A 审计差异①已过时（具名勘正）**：A 判定称「C1 吃 Authorization／C2 吃 x-api-key 现势不一致」——本侧现读三仓 key 提取面**已同款**＝C1 keyauth.py:44／C2 keyauth.py:136／A router.py:69 皆 `Authorization ∨ x-api-key`（取序同款 Authorization 先）＝三节点入口两头两取一在位＝差异①实际已消解（A 判定成文于 C2 TK-KEYSYM 换制完工读数滞后或 C1 侧本就从 GWKEYAUTH 起双头同吃）。
+- **字段名一致性对钉（用户点名诉求）**：订阅腿五键 C1 侧现读＝key_snapshot_url／key_snapshot_file／key_snapshot_token／key_snapshot_pull_interval_s／key_snapshot_source_ips（config.json.example :18-22）＋请求头 X-Subscribe-Token＝与 A 闸实读（monitor_ext 比对该头）对齐✓；C2 侧无订阅腿（热写入制 .work/facade_keys.json）＝形制层差异②非缺陷＝采并轨否归 C2 自裁（A 已申明）。**整合期字段名基准登记入阶段二设计先行件**：统一网关面凭据配置键族以 C1 五键现名为基准候选，届时随先行件呈裁。
+- **值载体面差登记（形制层非机制层）**：A＝config 只放 env 名（GATEWAY_SUBTOKEN_COMFY／GATEWAY_SUBTOKEN_STRATA）值 env 现读；C1＝config 键 key_snapshot_token 直存值（OPS-1211-KEYPULL 裁成，零入 git/日志）＝两型并存成立，md5 锚人递纪律对两侧同守。
+- **R-3 时序收讫**＝A 腿持 key 已具能力（A 侧 P-3 核证票自排）＝E-① 距落盘差 A 侧核证读数；C2 件 R-1＝A 侧计量拉取腿缺位分叉＝C2×A 两域事，C1 零涉只备案。
+- 挂账更新＝E-② 现卡＝token 值人递（用户安全渠道）→主理转注 config→首拉验证落 E-② 件；E-① 卡 A 侧 P-3 核证件回注。两枚到齐→QA 闸→拍三清零刀。
