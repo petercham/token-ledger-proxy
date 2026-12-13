@@ -1,6 +1,6 @@
 # TK-UNIGW-LLMPROBE-20261214-1 开发票草稿（开发·插件域本体首件）：B2 引擎观察面拆腿＝LLM 探针插件 v1＝三型解析族出内核入插件本体·经挂点 `engine_live_provider`＋注册载体接入内核（内核 adapters 回落腿去留＝候裁）
 
-- Status: **drafting**（架构席开票＝本笔；QA 票前复核→候裁主理直裁→随修注→转正归主理＝本席不自裁候裁点、不自转正、不施工）。
+- Status: **正式**（主理转正 2026-12-14·搬桶 tickets/ 随转正笔·候裁三枚主理直裁全甲见文末终裁笔·随修注两枚 Y1/Y2 已落字）。票前复核＝QA 黄放行（红0黄2观察4·读数全属实·编号二签·回执走消息在册）。
 - 票型＝开发（九类取一·施工票通道）＝「内核五件之后插件 N 件」家族的**第一枚插件本体票**。
 - 起草席位＝architect（修票权＝架构）
 - 开端读数（起笔当轮现读·施工笔起笔另现读覆写）：ANCHOR＝`14104f5`（HEAD·工作树干净 `git status --porcelain` 空）。现场码 blob／行数（当轮现钉）：`gateway/collector_proxy.py` `b405f60e6cfdfb4f5e342c6c1fb5a3b1a2f9ccc3`／**2551**（rev17x）；`gateway/hook_registry.py` `d66a46bd59729eb19dfccecf73358d7798c83cc2`／**111**；`gateway/plugin_registry.py` `324e91c515b3ea38e4d98ddb6ced1fef245d83fd`／**212**；`tests/selftest_proxy.py` `8a85b35ac44deb91686931cb68d3006e0873513f`／**3263**（94 格现势＝DAYPROC 收口钉）；`tests/selftest_bzone_hooks.py` `e268f5090fd8fba1718a42e68d3f45b81e9f8a34`／**368**（7/7）；`tests/selftest_plugin_registry.py` `814c94a2607cfb5aea325c143fed5d25c8c85aa9`／**243**（24/24）；`tests/selftest_gateway_status.py` `607a45ed43bc9c039e40c1ef43ef82bcb409b791`／**188**（18/18）；`config.json.example` `3cf927f24a3aa5e3915d83b9bf99d554ac150308`／**86**；`docs/backend-plugin-contract.md` `878c321279ce1d5ce7fb4eba666006accd073c3d`／**88**；`docs/unigw-architecture.md` `c6c5ed701d398311fe94f08176ca67034f7ea51a`／**61**；`docs/STRUCTURE.md` `1d7bdd6ba1ca37f60dbffbc8e17c6134b6ba010c`／**65**；载体面运行态＝`config.json`（git 外）`backend_plugins` 键**零在场**（grep 现读＝零注册现网态沿 REG 缺省口径）。
@@ -57,7 +57,7 @@ tests/selftest_llm_probe.py         ← S-4 新建：插件本体守卫册
 
 **S-3 collector_proxy 随裁面**：
 - 候裁 P-1 甲＝**双轨保留**：adapters 分派腿 :797-828＋族体 :622-828 全部保留＝插件缺位/异常＝现势逐字节回退（回退载体在场沿 SUBLEGSW 终裁甲精神）；改动＝仅 main 挂载段装载腿一行。
-- 候裁 P-1 乙＝**adapters 退役**：:622-828 整族摘除（挂点问讯腿＋TTL 缓存判定/写入腿保留＝缓存归内核语义不变）＝grep 引擎观察族五名（`_live_lineage|_live_prom|_live_llamacpp|_LIVE_PROM_NAMES|_prom_gauge`）主链零命中＝插件＝唯一供值面；守卫随动＝`selftest_proxy` GS 面 patch 夹具＋`selftest_gateway_status` GS-2/GS serving 针随形演化（写集补 `tests/selftest_proxy.py`·`tests/selftest_gateway_status.py`＝沿 SEQLEG H-4 条件枚先例＝转正落裁后随裁补钉）。
+- 候裁 P-1 乙＝**adapters 退役**：:622-828 整族摘除（挂点问讯腿＋TTL 缓存判定/写入腿保留＝缓存归内核语义不变）＝grep 引擎观察族五名（`_live_lineage|_live_prom|_live_llamacpp|_LIVE_PROM_NAMES|_prom_gauge`）主链零命中＝插件＝唯一供值面；守卫随动＝`selftest_proxy` GS 面 patch 夹具＋`selftest_gateway_status` GS-2/GS serving 针随形演化（写集补 `tests/selftest_proxy.py`·`tests/selftest_gateway_status.py`＝沿 SEQLEG H-4 条件枚先例＝转正落裁后随裁补钉）＋**随修注 Y1（QA 黄①落字）＝乙枝采则写集另补 `tests/selftest_bzone_hooks.py` 条件枚**——T4（:219-259）「provider 抛异常＝现 adapters 逐字节现势」格回退目标随乙不复存在＝必随形演化（want 改 None 缺席语义对等）＝G8 口径注明「演化后册七绿」；甲枝零影响。
 - 两枝共同零触碰清单＝`_engine_live_snapshot` 名与调用两径（:880/:992）不动／`engine_live` 键装配两径（:941/:1006）不动／`_gateway_status_payload`/capabilities 报文装配零触／挂点位 :788-796 字节不动／排队闸 Gate 族／usage 三型解析／GWABSORB 三挂点语义／鉴权族与 401／`GATEWAY_VERSION`（是否 bump＝随拍登记：缺省零注册＝零可见变化＝缺省不 bump；任一枝致可见变化＝族针随册 bump 沿 GWKEYAUTH/DAYPROC rev17x 先例）。
 
 **S-4 守卫册**（免真机 in-process＋夹具面沿 HOOK/SUBLEGSW 先例）：
@@ -75,7 +75,7 @@ tests/selftest_llm_probe.py         ← S-4 新建：插件本体守卫册
 - G2 `git diff --name-only <ANCHOR>..HEAD` 输出 ⊆ 写集闭集（exact 枚数随 P-1/P-3 落定）；
 - G3 禁动面零触＝`git diff <ANCHOR>..HEAD -- docs/ config.json.example data/ monitor/ reporting/ gateway/plugin_registry.py gateway/hook_registry.py gateway/keyauth.py gateway/observability_container.py gateway/env_probe.py gateway/env_profile.py gateway/keys_pull.py` 输出**空**（A 契约文档面＋NAS 报文装配＋前置票产物零回改直证＝SUBLEGSW 式载体零改自证沿册）；
 - G4 字节对等守卫格＝`python tests/selftest_proxy.py` 退出 0（94 格现势·INTK-0080 组零反转销账）＋`python tests/selftest_gateway_status.py` 退出 0（18/18·**GS-2 engine_live 行键集钉零反转**＝NAS B 区字节契约在场直证；乙枝＝随裁演化后计数·演化钉随票白纸）；
-- G5 回归沿册各退出 0（沿 DAYPROC G5 形制）：`selftest_proxy`＋`selftest_bzone_hooks` 7＋`selftest_plugin_registry` 24＋`selftest_gateway_status` 18＋`selftest_meter_exit`＋`selftest_monitor`＋`selftest_observability_container`＋`selftest_env_profile`＋`selftest_keys_pull`＋`selftest_seq_leg`＋`selftest_watch_guard_contract`＋`selftest_registry`＋`selftest_daily_report`；
+- G5 回归沿册各退出 0（沿 DAYPROC G5 形制）：`selftest_proxy`＋`selftest_bzone_hooks` 7＋`selftest_plugin_registry` 24＋`selftest_gateway_status` 18＋`selftest_meter_exit`＋`selftest_monitor`＋`selftest_observability_container`＋`selftest_env_profile`＋`selftest_keys_pull`＋`selftest_seq_leg`＋`selftest_watch_guard_contract`＋`selftest_registry`＋`selftest_daily_report`；**随修注 Y2（QA 黄②落字）＝名册对表排除口径白纸＝`selftest_watchdog` 不入本票 G5**（先例支撑三枚＝历史内核族票 G5 均未列＋OPS-1213-WLRETIRE 环境既成红 47/48 基线在册＋本票写集与 watchdog 族零交＝若施工面自选入册则挂 ≥47/48 基线不恶化钉）；
 - G6 仓根受版本文件数恒等＝`git ls-files | grep -v / | grep -v '^config.json.example$' | sort | wc-l`＝**11**（P-3 甲＝子包零仓根增长·STRUCTURE 誊录后现势钉值）／**12**（P-3 乙＝仓根单文件长出＝STRUCTURE §四白名单誊录连带义务随裁＝归 host 誊录笔＋票面 P-3 乙声明已履行 §六 :65 票面声明义务）；
 - G7 红线机检读数＝S-4 T4 ast 扫描输出空违规集（插件体 import 面闭集＋装载腿零动态 import）；
 - G8 挂点语义恒等＝bzone_hooks 7/7 不回退（HOOK_IDS 四枚码面↔问讯字面两面对读钉零反转）＋S-4 T6 绿。
@@ -117,4 +117,12 @@ tests/selftest_llm_probe.py         ← S-4 新建：插件本体守卫册
    - 丙＝主理另定落位（含 gateway/ 平铺单文件＝零仓根增长·gateway/ 目录语义零改＝STRUCTURE §二对读登记级）。
 - 随拍登记（非独立候裁）＝任一枝致运行可见变化需 bump `GATEWAY_VERSION`＝族针随动沿 GWKEYAUTH/DAYPROC rev17x 先例（族针一枚＋旧值零锁）；缺省零注册＝缺省不 bump；S-1 命名（`llm-probe` id 面／`llm_probe` 模块面）若主理改命随裁落字。
 
-（草稿态：未开票、未签注租约、未施工；转正/放行归主理拍，候裁三枚归主理直裁或呈拍。）
+## 七、主理终裁笔（2026-12-14 转正随笔）
+
+呈拍自检＝三枚候裁各枝均不越硬约束（A 契约零触碰／NAS 冻结面有 G4 硬钉／契约面零变更——P-2 ② 若启用才触契约三处一体＝已白纸归另票不入本票射程／写域闭集）＝手段级形制选择＝主理直裁不呈拍：
+
+- **P-1＝甲（双轨保留）**：插件本体＋内核 adapters 回落腿全保留＝改动面最薄＋回退载体在场（SUBLEGSW 终裁甲精神＋HOOK 甲先例同族）；漂移风险以 S-4 T1 双 fixture 逐字节对等钉＋bzone/G4 双册封堵＝登记级注记成立。乙枝守卫面重＋不可逆＝在插件本体首件未经验证前不采（同「不可逆枝在无验证前驳回」律）；「先甲后乙另笔」＝丙枝留路在册＝注册启用稳态后可另笔评估退役。
+- **P-2＝①甲（内核族显式调用·装载腿 `gateway/plugin_bootstrap.py` 静态显式 import）**：HOOK4-ADJ 载体①终裁在册＝本裁为该终裁的射程内实装；红线读法采①甲读＝红线真源措辞＝架构书 §七「内核永不 import 插件代码」射程＝**主链内核件永不动态探插件**（collector_proxy/hook_registry 码面零插件 import＝G7 ast 机检钉不变）；装载腿＝内核族装载面·静态白名单指名单一插件·fail-soft＝与红线共存＝登记级白纸随本笔入册。①乙（装载腿挂仓根）＝仓根 bootstrap 新件＝白名单 11→12 誊录义务＋启动链改动面＝比①甲重且不增红线纯度＝驳回；②config 声明＋装载器＝YAGNI 驳回沿 HOOK4-ADJ ② 登记在册（business_gate 张力＝契约另票射程）；③无。
+- **P-3＝甲（`gateway/plugins/` 子包）**：仓根受版本文件 11 恒等（G6 钉 11）＝STRUCTURE §六 新目录票面声明义务本票面已履行＝落位随放行由执行席；乙/丙无采必要（甲零仓根扰动）。
+- 随修注落字＝Y1（:60 乙枝补 bzone 册条件枚＋G8 演化口径）＋Y2（G5 排除 selftest_watchdog 白纸）已改票面本体随本笔；观察 O1（族内锚段 :702-822→:670-822 勘正）／O2（口径字样按随迁原文或 case-insensitive 对齐＝施工面引用注）／O3（①乙未启用＝O3 消解）／O4（丙未采＝消解）。
+- 转正＝本笔搬桶 drafts/→tickets/；排刀闸＝即时开工（无外部真闸＝GATE/SUBLEGSW 均不在飞且写集不交/串行声明在册）；租约候架构签注后 lease-issuer 实例化。
