@@ -265,3 +265,12 @@ DEC-HOST-20261207-TICKET-ONEREADER（用户裁定 2026-12-07 03:2x）＝⟦WorkB
 - 吸收对象现读（C2 只读）＝gateway/profile.py（168 行·装载器＋指纹三分层：形状硬律整拒／GPU uuid 集·RAM 总量·版本＝漂移降格入 drifts／清单面单真源案 b）＋probe_gateway.py 人工换代通道＋gateway_tiers.yaml（50）·gateway_weights.yaml（103）·gateway_safety_lines.yaml（187）三册＝探测→档案→册消费闭环。C1 侧对位面＝monitor_ext 硬件读数（观察面 F-16 已裁归内核）但无注册依据档案面＝本吸收在 C1 侧为净增量。
 - 与既有议题接缝（本席登记）＝①与 F-8 三分割相邻不同族：F-8＝运行时瞬时读数原语（volatile avail RAM＝准入判定用），本模块＝注册期/换代期静态环境档案（uuid 指纹·容量·版本＝配置依据用）＝两模块共享 OS 读数原语层但档案语义独立成册，禁并册；②与 F-16 观察面：档案面可被观察窗消费（只读沿册）；③指纹漂移降格律（路由照常服务不阻塞）＝吸收时随模块带入内核作共同装载纪律（与 F-4 同源）。
 - 效力＝方向裁定在册（"应该吸收"＝已裁方向），排刀归阶段二先行件射程＝入联裁议题池候先行件一并裁形制后开票；C2 侧零写＝其仓该模块现势不动，吸收动作届时＝跨面施工候用户点名。
+
+## DEC-HOST-20261213-ENVPROF-GAP（2026-12-13 问询登记·ENVPROF-ZONE 缺口补充登记）
+
+用户问询逐字 ⟦这个环境计算+存储资源探测模块是否足以支撑当前 Basalt 后端的探测及引擎配置优化？⟧
+
+- 本席判定（取证＝当轮现读 C2 probe_gateway.py 344 行＋profile.py＋C1 collector_proxy :341-514）＝**只覆盖一半**：探测面三层拆分——①静态机器档案＋权重库存（GPU uuid·显存·RAM·盘读 GB/s·>1GB 权重指纹）＝C2 模块已够用（盘读探针现成件＝GGUF mmap/权重装载有效依据）；②引擎自报动态画像＝在 C1 已在产不在 C2（_engine_live_snapshot 族·rev17l 口径「只吃引擎自报端点·永不吃启动配置·永不猜」＋五后端适配器 basalt/strata·vllm/sglang·llamacpp＋未知嗅形＋GATEALIGN 闸随槽在册）；③配置推导规则书（档案＋自报读数→槽位/上下文/驻留策略建议值）＝**两域均无＝「配置优化」的真缺口**，Basalt 现行 max_inflight/ram-reserve-mib/上下文皆人拍经验值。
+- 吸收形制注记＝C2 探针指纹层系 ComfyUI 域形制（MODEL_DIRS＝diffusion_models/text_encoders/clip/vae·版本探 ComfyUI·推导推 highvram/headroom/surge）→吸收时按后端泛化（LLM 域＝模型仓目录·权重清单·量化格式）＝形制改造非重造；②以 C1 适配器族为基准枝并入同一独立模块。
+- 边界钉＝Basalt 投产面零扰沿册：探测腿只读（持 key 只读形制已在产）；推导产物＝建议值呈裁/交棒，改引擎启动参数归引擎面候用户点名。
+- 效力＝补充登记入 ENVPROF-ZONE 射程（先行件议题池该枚的射程增目：独立模块＝①＋②＋③三件一体，缺③则「优化依据」不成立）。
