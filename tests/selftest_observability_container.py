@@ -127,12 +127,20 @@ def load_monitor_ext():
 
 
 def sample_json(m):
-    """Deterministic in-process /ext.json read (no GPU tick, no PDH subprocess)."""
+    """Deterministic in-process /ext.json read (no GPU tick, no PDH subprocess).
+
+    INTK-0082：disk 键＝_sample() 两拍状态机第二拍产物（首拍只种 prev 族不出键）。
+    四连拍 k1−k0 / 回环断言若踩「首拍 vs 次拍」不对称＝psutil 在岗机必红。
+    修向（QA E2 已验证）：被测拍前插一拍弃样暖机，并把 _prev_at 钉后退 1 秒＝
+    被测拍 dt>0 确定性成立（在岗 disk 恒出／psutil 缺位该键恒不现＝两向机械不变）。
+    """
     m.SAMPLER._gpu_at = 10 ** 12          # force the non-GPU branch: no nvidia-smi
     m.SAMPLER._clock = False              # no PDH subprocess (optional key absent both arms)
     m.SAMPLER._cpu_name = ""              # optional key absent (stable key set)
     with m._GATE_LOCK:
         m._GATE_STATE = None              # gate never pushed
+    m.SAMPLER._sample()                   # 弃样暖机拍（种 prev 族·产物弃用）
+    m.SAMPLER._prev_at = (m.SAMPLER._prev_at or 0.0) - 1.0  # dt>0 确定性钉
     m.SAMPLER._sample()
     body, _ctype = m.answer("/ext.json")
     return json.loads(body)

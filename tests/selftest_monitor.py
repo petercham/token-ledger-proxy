@@ -1497,12 +1497,21 @@ try {
     # 非 GPU 拍分支，不触真 nvidia-smi。
     with m._GATE_LOCK:
         m._GATE_STATE = None
+    # INTK-0082：disk 键＝_sample() 两拍状态机第二拍产物（首拍只种 prev 族不出键，
+    # 次拍 dt>0 才出速率键＝契约合法行为·生产态 SAMPLER 常跑 disk 恒在）。本夹具
+    # 不启动线程直调 _sample() 做键集差断言，首拍/次拍不对称＝psutil 在岗机必红。
+    # 修向（QA E2 已验证）：测量前插一拍弃样暖机；并把 _prev_at 钉后退 1 秒＝
+    # 被测拍 dt>0 确定性成立（在岗 disk 恒出／缺位该键恒不现＝两向机械不变）。
+    m.SAMPLER._gpu_at = time.time()
+    m.SAMPLER._sample()                                    # 弃样暖机拍（种 prev 族）
+    m.SAMPLER._prev_at = (m.SAMPLER._prev_at or 0.0) - 1.0  # dt>0 确定性钉
     m.SAMPLER._gpu_at = time.time()
     m.SAMPLER._sample()
     keysA = set(m.SAMPLER.snapshot().keys())
     m.push_gate({"inflight": 1, "queued": 2, "limit": 7,
                  "waited_total": 1500, "beat_total": 3})
     m.SAMPLER._gpu_at = time.time()
+    m.SAMPLER._prev_at = (m.SAMPLER._prev_at or 0.0) - 1.0
     m.SAMPLER._sample()
     r, body = get("/ext.json")
     snapG = json.loads(body)
@@ -1517,6 +1526,7 @@ try {
     with m._GATE_LOCK:
         m._GATE_STATE = None               # 推送从未发生：gate 与 gate_at 一并缺席
     m.SAMPLER._gpu_at = time.time()
+    m.SAMPLER._prev_at = (m.SAMPLER._prev_at or 0.0) - 1.0  # INTK-0082：同拍 dt>0 钉（disk 两向现势与 keysA 对称）
     m.SAMPLER._sample()
     r, body = get("/ext.json")
     snapN = json.loads(body)
