@@ -544,3 +544,8 @@ QA 票前复核＝红0黄2放行（Y1 merge 行锚 :997→:996／Y2 排序键 fa
 ## DEC-HOST-20261214-P5REG-C1STROKE（2026-12-14 P5 链 C1 收口笔出件）
 
 向 C2 出 EXT-2026-12-14-P5REG-C1STROKE-C2-v1（outbox·八字段体例·沿 K7-C1STROKE 先例）＝R-1 誊入回执（已执行＋load_declarations 直证＋现势零变更白纸）／R-2 §五-④ 一句确认答复（校验器不拒多键＝PASS(kept) 双证）／R-3 watch_url 落裁 (c) 照面值上账（(a)(b) 零必要成本驳回具名）／R-4 照登收讫／R-5 联动知会两则（GUARDPRIO priority 填报权开放＝知会级；消费腿接线排程归 C1 后续票）。＝P5 登记料链两域残项对称归零。⚠ 誊前备份 archive/config-bak/config.json.pre-p5reg 含本机私有 config 面值＝不 commit（机件不入仓沿册）＝工作树留一枚未跟踪件＝如实登记非脏债。
+
+## DEC-HOST-20261214-LEASE-REISSUE（2026-12-14 LLMPROBE 租约重签落账＋同值 hash 裁定）
+
+有效架构席（architect-llmprobe2·software-team-architect）补救两动作落账：①票面 §八 重认核笔＝fbfd0b0（开端读数十一枚逐枚等值直证·勘正项零）②租约重签＝leases.jsonl ts 2026-12-13T22:42:11Z 新笔。
+- **同值 hash 裁定**＝新笔 hash＝bed02a05…26e894＝与作废笔字面同值＝机制确定性（hash＝sha256{ticket_id,path_globs,seat_id} 四字段全同必同值·脚本零裁量）＝**不改租约字段形制**（YAGNI·台账 append-only＋ts 现势末行即真源）＝效力判据白纸：作废集＝ts 21:48:45Z 笔（SEATVOID 裁定面）；现势有效＝ts 22:42:11Z 笔。此后凡租约对账以「票号＋末行现势」为准，hash 非唯一判据＝登记级口径入册。
