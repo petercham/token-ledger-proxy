@@ -126,3 +126,10 @@ tests/selftest_llm_probe.py         ← S-4 新建：插件本体守卫册
 - **P-3＝甲（`gateway/plugins/` 子包）**：仓根受版本文件 11 恒等（G6 钉 11）＝STRUCTURE §六 新目录票面声明义务本票面已履行＝落位随放行由执行席；乙/丙无采必要（甲零仓根扰动）。
 - 随修注落字＝Y1（:60 乙枝补 bzone 册条件枚＋G8 演化口径）＋Y2（G5 排除 selftest_watchdog 白纸）已改票面本体随本笔；观察 O1（族内锚段 :702-822→:670-822 勘正）／O2（口径字样按随迁原文或 case-insensitive 对齐＝施工面引用注）／O3（①乙未启用＝O3 消解）／O4（丙未采＝消解）。
 - 转正＝本笔搬桶 drafts/→tickets/；排刀闸＝即时开工（无外部真闸＝GATE/SUBLEGSW 均不在飞且写集不交/串行声明在册）；租约候架构签注后 lease-issuer 实例化。
+
+## 八、有效架构席重认核笔（2026-12-14）
+
+- 背景＝原起草席 architect-llmprobe 席位作废（DEC-HOST-20261214-SEATVOID）＝本笔＝起草面重认核（非重写·正文零改）。
+- 逐段核可＝①开端读数（现读复核 collector_proxy blob/行数与关键锚零漂）②S-0..S-4 规格与写集闭集自洽 ③禁动面/串行声明完备 ④G1-G8 机械可判 ⑤§五 租约呈报字段可实例化。
+- 勘正项＝无
+- 重认核签面＝architect（本席·software-team-architect 席位类型在册）
