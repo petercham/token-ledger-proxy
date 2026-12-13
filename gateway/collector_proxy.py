@@ -99,6 +99,34 @@ _key_ring = _keyauth.key_ring
 _auth_ok = _keyauth.auth_ok
 _auth_ok_decide = _keyauth.auth_ok_decide
 
+# ---- TK-UNIGW-HOOK-20261213-1 S-2: B 区挂点问讯腿（insert-only·挂点位四枚）----
+# 内核 import 内核＝合规；方向零倒置（hook_registry 永不 import 本件/插件代码
+# ＝架构书 §七 红线＝守卫册 T5 钉）。缺省零注册＝get_hook 恒 None＝现路径
+# 逐字节现势（G4 INTK-0080 字节对等组零反转销账＝插入不破节奏线直证）。
+import hook_registry as _hook_registry
+
+
+def _hook_query(hook_id, args):
+    """挂点问讯腿（票 §②S-1.3/§②S-2·随修注① 效力面值白纸）.
+
+    单 dict 查表＝缺位时零额外开销（热路径注释具名＝问讯只在 absorb 旗开
+    分支与观察快照腿＝永不入 relay 转发热路径）。回读语义写死＝挂点返回值
+    在场（含假值）即终值；仅 None＝缺位/异常→内核默认路径＝问讯形制 `or`
+    回退禁用、调用侧判缺一律 `is not None`。挂点实现体抛任何异常＝此处
+    try/except 吞一行归因→内核默认（fail-soft＝F-4 族滚用）。
+    """
+    fn = _hook_registry.get_hook(hook_id)
+    if fn is None:
+        return None
+    try:
+        return fn(*args)
+    except Exception as e:
+        print("[gateway] hook %s raised %s: %s -> kernel default path "
+              "(fail-soft, never breaks the surface)"
+              % (hook_id, type(e).__name__, e), flush=True)
+        return None
+
+
 CANON_INT = ("prompt", "cached", "new_prompt", "gen")
 BODY_ACCUM_CAP = 32 * 1024 * 1024        # stop keeping the private copy past 32 MiB; relay is unaffected
 GATE_DEFAULTS = (0, 10.0, 600.0)         # (max_inflight, queue_beat_s, gate_wait_s); 0 = gate off
@@ -760,6 +788,15 @@ def _engine_live_snapshot(c):
     cache = _engine_live_cache
     if cache is not None and now - cache[0] < _ENGINE_LIVE_TTL_S:
         return cache[1]
+    # TK-UNIGW-HOOK-20261213-1 S-2 挂点位④（insert-only·票 §②S-2＝缓存判定之后、
+    # adapters 分派之前）：engine_live_provider 命中＝其返回快照仍写 TTL 缓存
+    # （缓存归内核、语义归挂点＝探针插件不绕缓存打热路径）；缺位/异常（问讯腿
+    # →None）＝下面 adapters 分派逐字节现势；随修注①＝判缺 `is not None`、
+    # 返回值在场（含假值）即终值＝`or` 回退禁用（守卫册 T4 假值终值钉）。
+    live_hook = _hook_query("engine_live_provider", (c,))
+    if live_hook is not None:
+        _engine_live_cache = (now, live_hook)
+        return live_hook
     # ProxyHandler({}): a machine-level HTTP_PROXY must never fake this
     # probe (known 502 forgery trap on this host).
     opener = urlreq.build_opener(urlreq.ProxyHandler({}))
@@ -1843,8 +1880,17 @@ class Handler(BaseHTTPRequestHandler):
                     parsed_req_obj = json.loads(body)
                 except (ValueError, TypeError):
                     parsed_req_obj = None
+                # TK-UNIGW-HOOK-20261213-1 S-2 挂点位①（insert-only·票面字面＝
+                # 问讯在 _overflow_plan( 调用前）：absorb_plan 缺位（问讯腿→None）
+                # ＝下面内核默认行逐字节现势；随修注①＝判缺 `is not None`，
+                # 返回值在场（含假值）即终值＝`or` 回退禁用。
+                plan_hook = (_hook_query("absorb_plan",
+                                         (data, "/v1/responses", parsed_req_obj))
+                             if isinstance(parsed_req_obj, dict) else None)
                 plan = (_overflow_plan(data, "/v1/responses", parsed_req_obj)
                         if isinstance(parsed_req_obj, dict) else None)
+                if plan_hook is not None:
+                    plan = plan_hook
                 if plan and plan[0] == "fit":
                     new_obj, from_val = _fit_rewrite(parsed_req_obj, "/v1/responses", plan[4])
                     print("[gateway] max_tokens %d shortened to %d: prompt (%d) leaves that much of the context (%d)"
@@ -2013,9 +2059,19 @@ class Handler(BaseHTTPRequestHandler):
                         except Exception:
                             first_body = b""
                         consumed_first = first
+                        # TK-UNIGW-HOOK-20261213-1 S-2 挂点位②（insert-only）：
+                        # absorb_plan 问讯在 _overflow_plan( 调用前、absorb_rewrite
+                        # 问讯在 _fit_rewrite( 调用前；两枚各自缺位各自回落内核默认
+                        # （随修注①＝判缺 `is not None`）。
+                        plan_hook = _hook_query("absorb_plan", (first_body, path, req_obj))
                         plan = _overflow_plan(first_body, path, req_obj)
+                        if plan_hook is not None:
+                            plan = plan_hook
                     if plan and plan[0] == "fit":
+                        rewrite_hook = _hook_query("absorb_rewrite", (req_obj, path, plan[4]))
                         new_obj, from_val = _fit_rewrite(req_obj, path, plan[4])
+                        if rewrite_hook is not None:
+                            new_obj, from_val = rewrite_hook
                         print("[gateway] max_tokens %d shortened to %d: prompt (%d) leaves that much of the context (%d)"
                               % (from_val, plan[4], plan[1], plan[3]), flush=True)   # D: fork shortening_note parity (stdout)
                         req_obj = new_obj
@@ -2097,7 +2153,16 @@ class Handler(BaseHTTPRequestHandler):
                         plan = _overflow_plan(data, path, req_obj)
                         if plan and plan[0] == "synth":
                             obj = json.loads(data)   # an anchor hit already proved this parses (_overflow_plan's json face)
+                            # TK-UNIGW-HOOK-20261213-1 S-2 挂点位③（insert-only·不删不移
+                            # 不改既有行）：absorb_synth_message 问讯在 _anthropic_overflow(
+                            # 调用前；缺位（问讯腿→None）＝下面内核默认行逐字节现势
+                            # （400 合成文案字节对等＝NAS 契约面）；随修注①＝判缺
+                            # `is not None`、返回值在场（含假值）即终值＝`or` 禁用。
+                            synth_hook = _hook_query("absorb_synth_message",
+                                                     (plan[1], plan[3], plan[2], obj["error"]["message"]))
                             obj["error"]["message"] = _anthropic_overflow(plan[1], plan[3], plan[2], obj["error"]["message"])
+                            if synth_hook is not None:
+                                obj["error"]["message"] = synth_hook
                             data = json.dumps(obj).encode()   # message field only — no key added (NAS-contract-frozen)
                             rec["synth"] = True
                     self._send_fixed(e.code, e.headers, data)
