@@ -119,7 +119,7 @@ CHANGELOG.md                        ← S-3 随册登记（若主理裁不 bump�
 ```
 tests/selftest_proxy.py             ← S-4 条件枚→转正必写枚（H-4 甲枝）：分离锁断言演化腿
                                        （"seq" 摘出 GEV_SEP_KEYS 分离射程或 :1598/:1692
-                                        断言改写排除 seq＝其余五分离键照旧零渗入）
+                                        断言改写排除 seq＝其余四分离键照旧零渗入）
 ```
 
 - G2 枚举随动＝写集闭集判据改 `git diff --name-only <ANCHOR>..HEAD` 输出 ⊆ S-1..S-4 **四枚**（效力以本段为准）。
@@ -128,6 +128,7 @@ tests/selftest_proxy.py             ← S-4 条件枚→转正必写枚（H-4 �
 
 - 随修注①（G6 恒等值 **11→10**·QA 黄 Y2 数字勘正·与 HOOK 票随修注②同错同源一并勘正）＝G6 判据面值＝`git ls-files | grep -v / | grep -v '^config.json.example$' | sort | wc -l`＝**10** 恒等（QA 当轮现跑直证＋REG/ENVFACT/WATCH/OBS 四枚先例同判据全钉 10）。照登 11＝收口 G6 必假红。正文 :71 不回改，G6 效力面值以本注＝**10** 为准。
 - 随修注②（登记级精度·QA 观察 O1/O2/O4 随带）＝①DECISIONS 票钉 `b30284a5…`／388 行＝480a131 时刻面值，现 HEAD 面已 `bc8d6287…`／404 行（所引 K-2 随枚增补内容两 blob 均在册＝事实不失真）＝施工笔起笔按票内 commit 纪律现读覆写钉值；②Recorder 实例态列举实为五枚属性（dir·prefix·lock·day·f）＝端点事实「无 seq 状态」不受影响；③`/ledger-metering` 读段区间尾实止 :1221（envelope return）＝零触碰射程以函数体为准。正文不回改，引用以本注为准。
+- 随修注③（架构席微修笔·写集注释行同值随勘 **五→四**分离键）＝写集补段代码块内 S-4 条件枚注释行（原 :122）「其余五分离键照旧零渗入」＝转正笔面值勘正（:111 演化条款处五→四）同错残留第二处＝直证＝`tests/selftest_proxy.py` :868 `GEV_SEP_KEYS` 五枚、摘 `"seq"` 后余**四**枚（event/inflight_at_decision/heartbeats/forced）＝本微修笔就地改该一处面值＝本行为白纸登记（与转正笔并入勘正同族·主理微修单 2026-12-13）。
 
 （终裁＋新立 H-4＋写集补段＋随修注＝架构席起草续接笔·2026-12-13；Status 不动＝drafting→正式转正笔归主理。）
 
