@@ -102,6 +102,13 @@ _auth_ok_decide = _keyauth.auth_ok_decide
 # 逐字节现势（G4 INTK-0080 字节对等组零反转销账＝插入不破节奏线直证）。
 import hook_registry as _hook_registry
 
+# ---- TK-UNIGW-LLMPROBE-20261214-1 S-2 装载腿 import 腿（insert-only·P-2 ①甲在册）----
+# 内核族 import 内核族装载面＝合规（与上段 hook_registry 同方向＝主链内核件零动态
+# 探插件＝红线射程①甲白纸真源＝装载腿件 gateway/plugin_bootstrap.py 自身册头）；
+# 插件本体装载＝该件函数体内静态显式 import（白名单枚举唯一一枚）＝本主链文件对
+# gateway/plugins/ 零 import＝G7/T4 ast 钉双侧。
+import plugin_bootstrap as _plugin_bootstrap
+
 
 def _hook_query(hook_id, args):
     """挂点问讯腿（票 §②S-1.3/§②S-2·随修注① 效力面值白纸）.
@@ -2495,6 +2502,10 @@ def main():
         puller.start()
         print("[proxy] keydist snapshot pull leg on (interval %ss)"
               % cfg.get("key_snapshot_pull_interval_s", 3600), flush=True)
+    # TK-UNIGW-LLMPROBE-20261214-1 S-2 挂载段一问讯行（insert-only 沿 GWABSORB/HOOK
+    # 先例）：装载腿 fail-soft＝插件缺位/装载失败＝一行归因＋零注册现势＝永不 raise＝
+    # 现势逐字节对等（P-1 甲双轨保留＝adapters 回落腿在场）。
+    _plugin_bootstrap.bootstrap_hooks()
     Handler.cfg = cfg
     Handler.gate = Gate()
     Handler.cfg_path = sys.argv[sys.argv.index("--config") + 1]
