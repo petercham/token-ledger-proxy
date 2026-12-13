@@ -653,6 +653,67 @@
     }
   }
 
+  // ================= 插件申报段卡（/ext.json plugin_sections，TK-UNIGW-OBS S-3） =================
+  // 声明驱动通用渲染腿：段来自内核观察容器（plugin_sections 数组），每段按
+  // render_hint 走既有组件骨架——"metric-card" 用 cardHtml 单值骨架，
+  // "multi-sparkline" 同样先落骨架（多序列数据面由段内声明字段通用展示）。
+  // 值列＝段内除元数据（plugin_id/section_id/render_hint/source/
+  // shape_policy_ref）外的字段逐行通用展示＝零解析语义＝本腿零域字段名硬编码
+  // 分支（切缝④前端镜像钉）。空数组＝零渲染＝现势逐字节对等。
+  // 节名 "plugin"＝pruneSection 节隔离天然覆盖（申报消失即整节清退）。
+  const PLUGIN_META = ["plugin_id", "section_id", "render_hint", "source", "shape_policy_ref"];
+  function renderPlugins(ext) {
+    const host = $("metrics");
+    if (!host) return;
+    const sections = Array.isArray(ext.plugin_sections) ? ext.plugin_sections : [];
+    const seen = new Set();
+    for (const sec of sections) {
+      if (!sec || typeof sec !== "object" || !sec.section_id) continue;
+      const id = domId("plug", String(sec.section_id));
+      seen.add(id);
+      const label = esc(sec.section_id)
+        + (sec.plugin_id ? ` <span class="st-badge" style="height:20px">${esc(sec.plugin_id)}</span>` : "");
+      ensure(host, id, cardHtml(id, "plugin", label, { icon: "activity", tone: "info" }));
+      // 值列＝段内元数据外字段逐行通用展示（标量入值位/明细行，数组只认数值列）。
+      const scalars = [];
+      const arrays = [];
+      for (const k of Object.keys(sec)) {
+        if (PLUGIN_META.indexOf(k) >= 0) continue;
+        const val = sec[k];
+        if (Array.isArray(val)) {
+          if (val.length && val.every((x) => typeof x === "number")) arrays.push(val);
+        } else if (val != null) {
+          scalars.push([k, val]);
+        }
+      }
+      const v = $(id + "-v");
+      if (v && scalars.length) {
+        const first = scalars[0][1];
+        const p = typeof first === "number" ? rateParts(first) : [fmt(first), ""];
+        v.innerHTML = p[0] + (p[1] ? `<small>${p[1]}</small>` : "");
+      }
+      const sub = $(id + "-s");
+      if (sub) {
+        sub.innerHTML = scalars.slice(0, 4)
+          .map(([k, val]) => `${esc(k)} ${esc(String(val))}`).join("<br>");
+      }
+      // 波形腿只随组件声明走（render_hint 值＝观察容器 COMPONENTS 枚举真源
+      // 的对读面＝内核词汇面非域字段）：metric-card 取首条数值数组画单线，
+      // multi-sparkline 把全部数值数组各画一条彩色线（SERIES_COLORS 现制）。
+      const sp = $(id + "-sp");
+      if (sp && arrays.length) {
+        if (sec.render_hint === "multi-sparkline") {
+          drawMultiSpark(sp, arrays.map((vals, i) => ({
+            uid: "s" + i, color: SERIES_COLORS[i % SERIES_COLORS.length], values: vals,
+          })), false);
+        } else {
+          drawSpark(sp, arrays[0]);
+        }
+      }
+    }
+    pruneSection(host, "plugin", seen);
+  }
+
   // ================= Context fill 环表 + 三条进度（/metrics 与 /ext.json 混用） =================
   function renderCtx(m, ext) {
     const eng = (m && m.engine) || {}, live = (m && m.live) || {};
@@ -1093,6 +1154,7 @@
       pruneStaleGateCard();
       renderDisks(ext);
       renderNet(ext);
+      renderPlugins(ext);                 // OBS S-3：无申报＝零渲染（plugin_sections 缺省 []）
     }
     if (met) {
       renderCtx(met, ext);

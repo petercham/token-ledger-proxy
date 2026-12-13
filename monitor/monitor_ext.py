@@ -99,6 +99,17 @@ def get_gate():
         return _GATE_STATE
 
 
+# ---- plugin_sections (TK-UNIGW-OBS-20261213-1 S-2): the kernel observability
+# container assembles declared plugin sections (read-only observation face,
+# zero ledger read-out = cut-seam pin). Missing module / any failure -> the
+# key stays [] (existing frontends and selftests tolerate that). Same
+# fail-soft discipline as push_gate above: observation never breaks anything.
+try:
+    import observability_container as _obs_container
+except Exception:
+    _obs_container = None
+
+
 class PdhClock:
     r"""Task-Manager-equivalent real-time CPU clock (2026-11-17, user rule).
 
@@ -599,6 +610,16 @@ class Sampler(threading.Thread):
             out["gate"] = {k: g[k] for k in ("inflight", "queued", "limit",
                                              "waited_total", "beat_total") if k in g}
             out["gate_at"] = g.get("_at")   # OPS-1206-MONFE S-3：顶层可选键＝推送时刻
+        # TK-UNIGW-OBS-20261213-1 S-2：/ext.json 挂 plugin_sections（内核观察
+        # 容器 assemble_sections 输出＝插件申报段只读观测面；申报缺省/任何失败
+        # ＝[]＝现势对等零可见变化；容器模块本身缺位＝整键缺席＝逐字节现势）。
+        # 装配在采样拍内完成＝handler 读快照面零新工作量；整腿 try/except
+        # fail-soft＝push_gate 同制（observation must never break）。
+        if _obs_container is not None:
+            try:
+                out["plugin_sections"] = _obs_container.assemble_sections()
+            except Exception:
+                out["plugin_sections"] = []
         with self.lock:
             self.data = out
 

@@ -1,0 +1,329 @@
+#!/usr/bin/env python3
+r"""Observability container guard (TK-UNIGW-OBS-20261213-1 S-5).
+
+In-process, no real service windows: never touches production 8080 / 43176 /
+43177, never launches anything, temp config fixtures live in the system temp
+dir only (scratch discipline: no repo writes outside the write set). Checks
+(ticket §S-5):
+
+  T1 assembly positive arm: two declarations (one section each) -> the
+     assembled plugin_sections list equals the expected structure
+     (plugin_id injected, meta keys carried, business fields passed through
+     untouched);
+  T2 cut-seam 4 container pin (G6): AST string constants of
+     gateway/observability_container.py -- every key-shaped constant sits in
+     the closed set {component names + opts flags + section meta keys +
+     "observability" (contract §一 interface section name)}; the file must
+     contain NO domain business field name from the named sample family
+     (lane / token / inflight / queue / graph / seed). Second leg: COMPONENTS
+     value set == 终裁甲 exactly (metric-card + opts sparkline/speed/
+     split-value, multi-sparkline with no opts);
+  T3 component enumeration drift pin: COMPONENTS <-> monitor.js literal
+     anchors read side by side (metric-card class literal / st-metric__spark
+     / o.speed / o.splitValue / drawMultiSpark), the S-3 render leg anchor
+     `cardHtml(id, "plugin"` appears exactly once, and the S-4 note names
+     both components (three-places-together presence);
+  T4 cut-seam 1 pin (G7): AST scan of container AND monitor_ext string
+     constants -- zero "jsonl" / "metering" / "ledger-metering" references;
+     zero open(<ledger path>) calls; container itself: zero open() calls at
+     all, every import root in stdlib + {plugin_registry}, zero banned roots
+     (collector_proxy / keyauth / ledger_watchdog / monitor);
+  T5 empty-array equivalence pin: with the S-2 leg disabled (module sim of
+     the pre-ticket file) /ext.json keys = K0; with the leg live and ZERO
+     declarations the keys = K0 + exactly one key "plugin_sections" == [] ;
+     with one valid declaration the key set stays identical and the section
+     arrives (fixture comparison, SAMPLER._sample() + answer());
+  T6 collision dedup + fail-soft: same section_id across plugins -> the later
+     one dropped with one attribution line; render_hint outside COMPONENTS ->
+     section dropped with attribution; unreadable config -> [] with no raise
+     (last-good family). Nothing ever raises.
+
+Run:  python tests/selftest_observability_container.py
+"""
+import ast
+import contextlib
+import importlib.util
+import io
+import json
+import os
+import re
+import sys
+import tempfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # tests/ -> repo root
+CONTAINER = os.path.join(ROOT, "gateway", "observability_container.py")
+EXT = os.path.join(ROOT, "monitor", "monitor_ext.py")
+JS = os.path.join(ROOT, "monitor", "monitor.js")
+NOTE = os.path.join(ROOT, "data-defs", "render-hint-components.md")
+
+sys.path.insert(0, os.path.join(ROOT, "gateway"))
+import plugin_registry as prg                # noqa: E402  (REG product, consumed not rewritten)
+import observability_container as oc         # noqa: E402
+
+PASS, FAIL = [], []
+
+# T2 closed set: component names + opts flags + section meta keys + the
+# contract §一 interface section name (shape key the assembler must read =
+# kernel vocabulary, NOT a domain field).
+KEYISH_ALLOWED = {
+    "metric-card", "multi-sparkline",
+    "sparkline", "speed", "split-value",
+    "plugin_id", "section_id", "render_hint", "source", "shape_policy_ref",
+    "observability",
+}
+# 票面点名样例族（切缝④＝容器码面禁硬编码域业务字段名）
+DOMAIN_FAMILY = ("lane", "token", "inflight", "queue", "graph", "seed")
+KEYISH_RE = re.compile(r"[a-z0-9][a-z0-9_-]{1,31}\Z")
+
+
+def rec(name, ok, detail=""):
+    (PASS if ok else FAIL).append(name)
+    print("  %-4s %-58s %s" % ("PASS" if ok else "FAIL", name, detail))
+
+
+def reset_state():
+    prg._DECL_CACHE = None
+    prg._LAST_GOOD = None
+    prg._LAST_BAD_MARK = None
+
+
+def str_constants(path):
+    tree = ast.parse(open(path, encoding="utf-8").read())
+    return [n.value for n in ast.walk(tree)
+            if isinstance(n, ast.Constant) and isinstance(n.value, str)], tree
+
+
+def good_decl(pid, sections, engine="totally-unknown-engine"):
+    return {
+        "plugin_id": pid,
+        "domain": "llm",
+        "engine": engine,
+        "business_gate": {"route_prefixes": ["/v1/demo"], "method_scope": "透传"},
+        "observability": sections,
+        "metering": {"row_schema_id": "demo-row/v0"},
+        "guard_entries": [
+            {"name": pid + "-A", "port": 20997,
+             "launch": {"cmd": ["<demo仓根>\\start_demo_A.bat"], "cwd": "<demo仓根>"},
+             "model": engine},
+        ],
+        "env_profile_deps": [],
+    }
+
+
+def write_cfg(path, payload, stamp):
+    with open(path, "w", encoding="utf-8") as f:
+        if isinstance(payload, str):
+            f.write(payload)
+        else:
+            json.dump(payload, f)
+    os.utime(path, (stamp, stamp))
+
+
+def load_monitor_ext():
+    spec = importlib.util.spec_from_file_location("monitor_ext_self", EXT)
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+def sample_json(m):
+    """Deterministic in-process /ext.json read (no GPU tick, no PDH subprocess)."""
+    m.SAMPLER._gpu_at = 10 ** 12          # force the non-GPU branch: no nvidia-smi
+    m.SAMPLER._clock = False              # no PDH subprocess (optional key absent both arms)
+    m.SAMPLER._cpu_name = ""              # optional key absent (stable key set)
+    with m._GATE_LOCK:
+        m._GATE_STATE = None              # gate never pushed
+    m.SAMPLER._sample()
+    body, _ctype = m.answer("/ext.json")
+    return json.loads(body)
+
+
+def main():
+    tmp = tempfile.mkdtemp(prefix="obs-container-selftest-")
+    cfg = os.path.join(tmp, "config.json")
+
+    print("=== T1 assembly positive arm (two declarations, struct-equal) ===")
+    sec_a = {"section_id": "s-alpha", "source": "内存实时读数",
+             "render_hint": "metric-card", "shape_policy_ref": "demo-shape/v0",
+             "depth": 3, "series": [1, 2, 3]}
+    sec_b = {"section_id": "s-beta", "source": "内存实时读数",
+             "render_hint": "multi-sparkline", "level": 7}
+    write_cfg(cfg, {"backend_plugins": [
+        good_decl("beta-obs", [sec_b]),       # written later, sorts later: order pin
+        good_decl("alpha-obs", [sec_a]),
+    ]}, 1700000101)
+    reset_state()
+    raised = None
+    sections = []
+    try:
+        sections = oc.assemble_sections(cfg)
+    except Exception as exc:
+        raised = exc
+    expected = [
+        dict({"plugin_id": "alpha-obs"}, **sec_a),
+        dict({"plugin_id": "beta-obs"}, **sec_b),
+    ]
+    rec("T1 assembly never raises", raised is None, repr(raised))
+    rec("T1 plugin_sections struct-equal (meta + pass-through)",
+        raised is None and sections == expected,
+        "got=%s" % json.dumps(sections, ensure_ascii=False)[:150])
+
+    print("=== T2 cut-seam 4 container pin (G6, violation set must be empty) ===")
+    c_consts, c_tree = str_constants(CONTAINER)
+    keyish = {s for s in c_consts if KEYISH_RE.match(s)}
+    outside = sorted(keyish - KEYISH_ALLOWED)
+    rec("T2 key-shaped constants inside closed set (G6 empty)", not outside,
+        "outside=%s over %d constants" % (outside, len(c_consts)))
+    dom_hits = sorted({d for s in c_consts for d in DOMAIN_FAMILY if d in s.lower()})
+    rec("T2 no domain business field names in container (named family)", not dom_hits,
+        "hits=%s" % dom_hits)
+    rec("T2 COMPONENTS == 终裁甲 name set",
+        set(oc.COMPONENTS) == {"metric-card", "multi-sparkline"},
+        "keys=%s" % sorted(oc.COMPONENTS))
+    rec("T2 metric-card opts == {sparkline,speed,split-value} / multi no opts",
+        set(oc.COMPONENTS.get("metric-card", ())) == {"sparkline", "speed", "split-value"}
+        and not oc.COMPONENTS.get("multi-sparkline"),
+        "opts=%s" % {k: sorted(v) for k, v in oc.COMPONENTS.items()})
+
+    print("=== T3 component enumeration drift pin (code vs monitor.js literals) ===")
+    js = open(JS, encoding="utf-8").read()
+    anchors = {
+        "metric-card": 'class="st-card metric-card"' in js,
+        "sparkline": "st-metric__spark" in js,
+        "speed": "o.speed" in js,
+        "split-value": "o.splitValue" in js,
+        "multi-sparkline": "function drawMultiSpark" in js,
+    }
+    drift = sorted(k for k, ok in anchors.items() if not ok)
+    rec("T3 every COMPONENTS name/opts has its JS literal anchor", not drift,
+        "missing=%s" % drift)
+    rec("T3 S-3 render leg present exactly once (cardHtml plugin section)",
+        js.count('cardHtml(id, "plugin"') == 1 and "renderPlugins(ext)" in js,
+        "n=%d" % js.count('cardHtml(id, "plugin"'))
+    rec("T3 S-4 note present and names both components (three places)",
+        os.path.isfile(NOTE)
+        and "metric-card" in open(NOTE, encoding="utf-8").read()
+        and "multi-sparkline" in open(NOTE, encoding="utf-8").read())
+
+    print("=== T4 cut-seam 1 pin (G7, zero ledger read-out references) ===")
+    e_consts, e_tree = str_constants(EXT)
+    seam_hits = {}
+    for label, consts in (("container", c_consts), ("monitor_ext", e_consts)):
+        hits = sorted({tok for s in consts for tok in ("jsonl", "metering")
+                       if tok in s.lower()})
+        seam_hits[label] = hits
+    rec("T4 zero jsonl/metering string references in both files (G7 empty)",
+        not seam_hits["container"] and not seam_hits["monitor_ext"],
+        "hits=%s" % seam_hits)
+
+    def open_calls(tree):
+        out = []
+        for n in ast.walk(tree):
+            if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) \
+                    and n.func.id == "open":
+                for a in n.args:
+                    if isinstance(a, ast.Constant) and isinstance(a.value, str):
+                        out.append(a.value)
+        return out
+
+    led_open = [p for p in open_calls(c_tree) + open_calls(e_tree)
+                if "ledger" in p.lower() or ".jsonl" in p.lower()]
+    rec("T4 zero open(<ledger path>) in both files", not led_open, "paths=%s" % led_open)
+    rec("T4 container has zero open() calls at all (read-out lives in REG only)",
+        not open_calls(c_tree) and not any(
+            isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
+            and n.func.attr in ("read_bytes", "read_text") for n in ast.walk(c_tree)))
+    roots = set()
+    for n in ast.walk(c_tree):
+        if isinstance(n, ast.Import):
+            roots.update(a.name.split(".")[0] for a in n.names)
+        elif isinstance(n, ast.ImportFrom) and n.module:
+            roots.add(n.module.split(".")[0])
+    outside_imp = sorted(r for r in roots
+                         if r not in sys.stdlib_module_names and r != "plugin_registry")
+    rec("T4 container import roots subseteq stdlib + {plugin_registry}",
+        not outside_imp, "outside=%s" % outside_imp)
+    banned = {"collector_proxy", "keyauth", "ledger_watchdog", "monitor", "monitor_ext"}
+    rec("T4 zero banned imports (AST names only)", not (roots & banned),
+        "hits=%s" % sorted(roots & banned))
+
+    print("=== T5 empty-array equivalence pin (fixture comparison on /ext.json) ===")
+    m = load_monitor_ext()
+    orig_default = prg.DEFAULT_CONFIG_PATH
+    prg.DEFAULT_CONFIG_PATH = cfg
+    raised = None
+    try:
+        write_cfg(cfg, {"name": "no-plugins-key-at-all"}, 1700000201)
+        reset_state()
+        real_leg = m._obs_container
+        m._obs_container = None                  # module sim of the pre-ticket file
+        snap0 = sample_json(m)
+        m._obs_container = real_leg
+        snap1 = sample_json(m)                   # leg live, ZERO declarations
+        write_cfg(cfg, {"backend_plugins": [good_decl("alpha-obs", [sec_a])]}, 1700000202)
+        snap2 = sample_json(m)                   # one valid declaration arrives
+        m._obs_container = None
+        snap3 = sample_json(m)
+        m._obs_container = real_leg
+    except Exception as exc:
+        raised = exc
+    prg.DEFAULT_CONFIG_PATH = orig_default
+    rec("T5 /ext.json read path never raises", raised is None, repr(raised))
+    if raised is None:
+        k0, k1 = set(snap0), set(snap1)
+        rec("T5 no declarations: keys = pre-ticket keys + exactly one plugin_sections: []",
+            k1 - k0 == {"plugin_sections"} and snap1["plugin_sections"] == [],
+            "extra=%s" % sorted(k1 - k0))
+        rec("T5 one declaration: key set unchanged, section arrives",
+            set(snap2) == k1 and len(snap2["plugin_sections"]) == 1
+            and snap2["plugin_sections"][0]["section_id"] == "s-alpha",
+            "keys_eq=%s n=%s" % (set(snap2) == k1, len(snap2.get("plugin_sections", []))))
+        rec("T5 leg disabled restores byte-identical key set (fail-soft round trip)",
+            set(snap3) == k0 and "plugin_sections" not in snap3)
+
+    print("=== T6 collision dedup + fail-soft (never raises) ===")
+    dup_a = good_decl("aaa-plug", [{"section_id": "dup-sec", "source": "内存实时读数",
+                                    "render_hint": "metric-card"}])
+    dup_b = good_decl("bbb-plug", [{"section_id": "dup-sec", "source": "内存实时读数",
+                                    "render_hint": "multi-sparkline"}])
+    write_cfg(cfg, {"backend_plugins": [dup_b, dup_a]}, 1700000301)
+    reset_state()
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        secs = oc.assemble_sections(cfg)
+    out = buf.getvalue()
+    rec("T6 section_id collision: earlier kept, later dropped + attribution line",
+        [s["plugin_id"] for s in secs] == ["aaa-plug"] and "collides" in out,
+        "secs=%s" % [s["plugin_id"] for s in secs])
+    bad_hint = good_decl("ccc-plug", [{"section_id": "off-face", "source": "内存实时读数",
+                                       "render_hint": "state-card"}])
+    write_cfg(cfg, {"backend_plugins": [bad_hint]}, 1700000302)
+    reset_state()
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        secs = oc.assemble_sections(cfg)
+    out = buf.getvalue()
+    rec("T6 render_hint outside COMPONENTS: section dropped + attribution",
+        secs == [] and "outside kernel" in out, out.strip()[:110])
+    raised = None
+    buf = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(buf):
+            secs = oc.assemble_sections(os.path.join(tmp, "missing-config.json"))
+    except Exception as exc:
+        raised = exc
+    rec("T6 unreadable source: [] + attribution, never raises",
+        raised is None and secs == []
+        and ("keeping last-good" in buf.getvalue() or "zero sections" in buf.getvalue()),
+        repr(raised) if raised else buf.getvalue().strip()[:110])
+
+    print("\nRESULT: %d passed, %d failed" % (len(PASS), len(FAIL)))
+    if FAIL:
+        for name in FAIL:
+            print("  FAILED: %s" % name)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
