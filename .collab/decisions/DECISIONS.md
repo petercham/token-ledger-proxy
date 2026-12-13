@@ -284,3 +284,14 @@ DEC-HOST-20261207-TICKET-ONEREADER（用户裁定 2026-12-07 03:2x）＝⟦WorkB
 - 独立选项半采纳＝探测"编译腿"可外部化（C2 先例＝probe_gateway.py 系 skill 离线脚本·产物按档案形制落盘·网关运行时只消费档案）。推荐形制四件＝①读数原语层＋事实档案形制（schema·指纹·漂移降格律）＝内核；②全量探测编译腿＝可外部工具/skill；③优化策略＝插件自带优化 skill（LLM＝专家权重/KV/上下文推导·多模态＝tiers/weights/surge·两域均无＝净增量）；④推导产物＝建议值呈裁/交棒，网关不执行（与运维决策死循环红线同源）。
 - 收束口径＝网关管事实不管优化·插件供策略不碰事实·中间只隔一张"档案形制"契约。事实面注记＝全量（注册档案语义）与可用量（F-8 运行时门语义）同层原语不同消费，沿 ENVPROF-ZONE 禁并册注记。
 - 效力＝方向口径在册（环境事实面归网关＝用户口径；优化归插件＝用户口径；编译腿外部化＋独立项目不采＝本席推荐枝候裁）；入先行件议题池 ENVPROF 枚射程改写（原"三件一体"改"四件两属"）。
+
+## DEC-HOST-20261213-FEEDBACK-C2-ACK（2026-12-13 收件登记·R-3 收线＝矩阵链尾件闭合）
+
+收件归档＝.collab/inbox/EXT-REPLY-20261213-MODULE-MATRIX-C1-FEEDBACK-C2-ACK-v1.md（68 行·成文席＝C2 架构席·应我方 EXT-REPLY-20261213-MODULE-MATRIX-C1-FEEDBACK）＝R-3 轻回音＋R-2 三枚知会收讫（K1 看护／K2 三接口／K3 环境面）。
+
+- 我侧只读抽查四枚对上＝其件 blob 钉（comfy_gateway 6de2d4d25f01／4928 行·safety_lines b6078682badc／369 行）与现仓一致；状态族路由注册段 :4861-4879 对位；GlobalMemoryStatusEx :195／GetExtendedTcpTable :219／PagefileUsage 口径册在 safety_lines。注＝其成文基准 HEAD b8dd850a vs 现 HEAD 9207b97c（其仓链在走），然所引两文件 blob 未漂＝行号有效。
+- R-3 判定采纳＝F-16 状态族**三拆**入联裁射程：①状态面本体七径（facade_status·gateway/status·facade/report·facade/status·ports/health·capabilities）＝容器内核/语义插件同判（其容器三件套＝envelope 形制律 unified-status/v0＋_door_patrol 唯一 1s 采集环＋default-deny 容器闸＝零域语义机械面，与 C1 同名同构＝合并零语义迁移）；②/watchlist 摘出 F-16 归 WATCH-ZONE 交棒族（载荷＝守护条目申报面 watch.script/args/cwd＋grace_s/cooldown_s）＝防族名吞并，我方口径已含此认定，采纳互注；③/facade/metering 读侧腿随 F-5 不随 F-16（数据源＝盘上账 vs 内存实时读数）→**插件三接口②观察窗插入段闭集不兼收账本读出口**（防观测/记账一腿双辖）——采纳入契约口径。
+- 四枚需钉全采纳入先行件射程＝钉① 门态两层切缝（门机制＝内核·门语义＝插件）＋回环谓词与报文形状策略分家（谓词留内核·形状随插件行源申报，内核容器禁硬编码域字段）；钉② /watchlist 族名摘除；钉③ metering 读侧腿互注；钉④ envelope 两制偏差（machine_id/listen_port vs node_id/facade_port）归内核容器层并轨射程（仍候并轨不强并）。
+- K3 增量直证＝C2 现制已天然两册无并册债（可用量＝safety_lines 读数原语＋数值单册·全量＝profile 档案面·env.py 不持环境事实）＝ENVPROF 四件两属在其仓为零语义迁移安置；唯一待挪缝＝读数原语寄居其网关进程内→归位内核独立模块＝安置动作。
+- K2 增量＝其仓三接口对位：①业务门已有形（door_routing_middleware 逐门纯透传）③记账行制已有形（task_metering 甲乙档）②观察窗插入段现无形＝阶段二 F-16 承接位。
+- 效力＝R-3 置已消费·矩阵链及其尾件全闭合；三拆＋四钉入先行件联裁议题池（F-16 枚射程改写＝十径三拆＋边界四钉；插件契约②闭集增"不兼收账本读出口"）。链笔＝ff32bea→本登记笔。
