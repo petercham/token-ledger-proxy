@@ -220,3 +220,14 @@ DEC-HOST-20261207-TICKET-ONEREADER（用户裁定 2026-12-07 03:2x）＝⟦WorkB
 - **值载体面差登记（形制层非机制层）**：A＝config 只放 env 名（GATEWAY_SUBTOKEN_COMFY／GATEWAY_SUBTOKEN_STRATA）值 env 现读；C1＝config 键 key_snapshot_token 直存值（OPS-1211-KEYPULL 裁成，零入 git/日志）＝两型并存成立，md5 锚人递纪律对两侧同守。
 - **R-3 时序收讫**＝A 腿持 key 已具能力（A 侧 P-3 核证票自排）＝E-① 距落盘差 A 侧核证读数；C2 件 R-1＝A 侧计量拉取腿缺位分叉＝C2×A 两域事，C1 零涉只备案。
 - 挂账更新＝E-② 现卡＝token 值人递（用户安全渠道）→主理转注 config→首拉验证落 E-② 件；E-① 卡 A 侧 P-3 核证件回注。两枚到齐→QA 闸→拍三清零刀。
+
+## DEC-HOST-20261213-MATRIX-C2-ACK（2026-12-13 收件登记＋本侧消费回注）
+
+收件归档＝.collab/inbox/EXT-REPLY-2026-12-13-MODULE-MATRIX-v1.md（132 行·成文席＝C2 架构席）＝对我方 EXT-2026-12-13-MODULE-MATRIX-v1（本仓 blob 12b2abdef015e73c4eb3b25ead91015e60db2ff6）的 R-1 逐项对账＋R-2 三区对表＋R-3 复用序意见。
+
+- 对账结果采纳＝矩阵可作两仓对账基准（C2 判：确认 9＋部分确认 2＋勘正 2＋查漏补 2 族）。本侧接受全部勘正/补漏：X5 计量出口读侧腿补格（GET /facade/metering＝F-5「出口读侧腿同构未同形」）；X11 F-12 载体列归一（pipe3_matrix 漏列＝我方件内两列互斥属实）＋「插件运行时 vs 插件 harness」内部分层采纳；X14 补两族＝F-15 多门听受/虚拟端口分发（机制面内核候选·want-face 语义留插件）＋状态自描述/能力宣告面（内核候选·/gateway/status 同名同族在册）；X12 拒 key 拒行腿（leg:reject_key）入 F-13 攻防点。
+- X8 勘正采纳＝「门面 /watchlist 已不再消费」改述为「门面自拉腿（/facade/start /facade/restart）已退役；/watchlist 交棒面代码面在岗候外部拉方，消费与否归运维」——本侧长期记忆同步换代。我方只读抽查直证＝h_watchlist :4322 在岗＋注册 :4877 一带。
+- X16 判点收讫＝C2 无 IP 免 key 对等族且已达零豁免终态；两仓唯一豁免未清侧＝C1（OPS-1213-WLRETIRE 在途）。_peer_is_loopback 预堵攻防点接受（报文形状选择器非鉴权豁免）＝统一网关面禁读成 IP 对等。
+- 实质分歧两枚登记候裁（均归阶段二设计先行件联裁射程，非新增闸）＝①F-3 基准枝：C2 反对「C1 四锚点制为缺省基准」，主张内核只定路径解析接口＋两侧现制各作适配器（env.py 全仓单源＝强合一＝语义迁移债由 C2 背）——本侧对该论证无异议，缺省基准倾向撤回，改呈「接口＋双适配器」枝入先行件候裁；②F-8 二分割改三分割：判定纪律入内核＋OS 读数原语探针（GlobalMemoryStatusEx／K32 PagefileUsage／GetExtendedTcpTable port→pid）也应入内核（两侧同款平台件＝留插件＝重复实现漂移源）＋数值册插件自持且册装载纪律归 F-4 不重复入册——本侧倾向采三分割，入先行件 §三 watch-guard 边界联裁。
+- R-3 复用序＝C2 主张 F-2→F-5→F-4→F-3（F-2 先行＝C1 内嵌段搬家采 keys_pull 形制＝C2 零改动；F-3 最后且候双适配器并行跑过一轮再裁本体合否）。本侧采纳为阶段二排刀讨论基线（禁排刀沿先行件纪律不变，候用户裁先行件后由架构席开票）。
+- 链笔＝191df0a（我方矩阵件）→ 本登记笔。
