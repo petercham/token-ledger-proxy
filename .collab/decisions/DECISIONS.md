@@ -530,3 +530,13 @@ QA 票前复核＝红0黄2放行（Y1 merge 行锚 :997→:996／Y2 排序键 fa
 - 作废面（该席落盘件全撤效力）＝①票面起草笔（开票笔 00e13c7＝起草签面无效）②租约签注笔 lease `bed02a05…26e894`（签注唯一生产权＝架构席＝签面无效即租约作废）。
 - 三段效力分级处置＝**票面本体**：内容已过 QA 票前复核独立读数验证（全属实）＋host 三候裁直裁＝正文有两枚有效席位背书支撑＝作废的是起草签面而非经复核内容＝处置＝有效架构席重认核＋核认笔落票面；**租约 bed02a05**：作废＝即刻由有效架构席 lease-issuer 重签（countersign 族值＝sha256 确定性＝重算不变形制照登）；**施工笔 a45b6b2**：工程席（software-team-engineer 有效席位）产物＝不在作废集，但其所依租约曾无效＝时序偏差（施工先于有效签注）＝偏差级注记入收口登记，节点4 独立验收照跑不受影响。
 - 教训入册＝resume 续起席位实例会丢席位类型＝此后凡续起必现读复核类型；类型存疑＝重新按正确形制起席，不用 resume。
+
+## DEC-HOST-20261214-P5REG-RECEIPT（2026-12-14 C2 P5 登记料收文＋C1 运维誊入腿执行笔）
+
+收文归档＝`.collab/inbox/EXT-2026-12-14-C1-P5-REGMATERIAL-C2-v1.md`（主根窗转递在册·C2 HEAD 56179d9d 快照）。P5 刀体三件之乙＝登记料出件＝本笔执行 C1 侧全部动作：
+- **R-2 誊入腿已执行**＝C1 config.json 建键 `backend_plugins` 并置列表一枚（comfy-split-facade＝申报面值逐字节照誊零改动）＝誊入前备份 archive/config-bak/config.json.pre-p5reg；config.json＝gitignore 本机私有件不入仓沿册。
+- **R-3 顶层附挂节严格度＝实载直证一句（对方所请确认项）**＝C1 现码 `validate_plugin_declaration` 按最小集逐字段查、**不拒多键**＝strategy_refs/face_values/launch_flags_mirror 附挂节通过闸（当轮现跑＝validator PASS(kept)＋load_declarations 返回 {comfy-split-facade} 双证）＝票 §五-④ 候裁面 C1 侧答案＝零拒收零 drop＝C2 无需随修。
+- **watch_url 三枝落裁＝(c) 照面值上账**（C1 侧点名答复随本笔知会）＝本侧交棒腿在岗待机不消费（watch_url 全不配沿册）＝上账≠消费白纸足够；(a)/(b) 皆需 C2 申报面随修＋shape 册随动＋租约补开＝零必要成本驳回。
+- R-1/R-4/R-5 照登无动作（零明文 key 自证照收＝task-metering 连字符误命中登记级认可）。
+- 生效观察＝热读 mtime 守卫下轮生效（Q5 律）；看护侧 guard_entries 消费腿未接线＝三实例受守仍走 guard_services 现制（comfy-1101/2001/3001 端口同值）＝誊入零行为变更＝现势逐字节对等承诺兑现。
+- 净账＝P5 链 C1 侧在网残项归零（甲乙丙三件＋④候裁＋watch_url 裁全闭）；GUARDPRIO 若 C2 想给 comfy-A/B/V6 填 priority＝申报面随修另笔（填报权开放白纸沿册）。
