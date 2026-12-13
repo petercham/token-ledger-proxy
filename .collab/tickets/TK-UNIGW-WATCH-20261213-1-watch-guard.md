@@ -1,6 +1,6 @@
 # TK-UNIGW-WATCH-20261213-1 开发票（施工·薄刀）：刀一＝看护打包独立模块（watch-guard）——契约白纸化＋C2 注册条目形制＋契约机检
 
-- Status: **草稿**（出票席＝架构席·待主理转正式＋QA 票前复核；转正笔＝git mv 去 drafts 桶沿 TK-METEREXIT-SYM-20261212-1 先例）
+- Status: **正式**（QA 票前复核黄＝放行→主理转正 2026-12-13·沿 TK-METEREXIT-SYM-20261212-1 先例）
 - **QA 票前复核收线＝黄·放行**（判词＝`.collab/returns/qa/TK-UNIGW-WATCH1-prereview-receipt.md`·红零枚·黄三枚随修注①见票尾）
 - **主理裁三枚候裁（2026-12-13）**＝①契约版本名＝`watch-guard/v0`（甲）；②data-defs 注记＝甲·立 `data-defs/guard-services-note.md` 独立件；③B5 日报进程化＝另立候裁不预留（采票面倾向）。
 - 票型＝开发（九类取一·施工票通道·刀一＝设计 §六 首刀）
