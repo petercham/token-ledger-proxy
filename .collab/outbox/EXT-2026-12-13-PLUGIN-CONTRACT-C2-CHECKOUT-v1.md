@@ -35,7 +35,7 @@ EXT-2026-12-13-PLUGIN-CONTRACT-C2-CHECKOUT-v1；本链前件＝EXT-20261213-SKEL
 ## 字段五 · 钉值取证面
 
 本链侧（当轮现取）＝
-- 契约草案本体＝.collab/designs/TK-UNIGW-PLUGIN-CONTRACT-20261213-draft.md blob 43177e0fcf8b499f99a948c5c61a4f2ff07d0293／66 行（含 rev-LEVELS 层级纪律勘正：domain 只选类级 llm／multimodal＋engine 引擎级具名——ComfyUI 与 Basalt 对位同为引擎级，草案初版 llm|comfyui 混列已勘正＝核读时按勘正后件体为准）；
+- 契约草案本体＝.collab/designs/TK-UNIGW-PLUGIN-CONTRACT-20261213-draft.md blob 5a6dd5fb3a6339430364ecaac717aa325b5ad64d／67 行（rev-LEVELS2 现势＝核读时按本钉件体为准）。两轮层级勘正随动＝①rev-LEVELS＝domain 只选类级＋engine 引擎级具名（ComfyUI 与 Basalt 对位同为引擎级，初版 llm|comfyui 混列已勘正）；②rev-LEVELS2＝类级枚举命名对称律 domain＝**llm | mmd**（llm 缩写对缩写·mmd＝multimodal-generation·两仓现码零占用直证无冲突窗）。类级命名两律入核读射程＝贵侧若对 mmd 值另有偏好请在核读回执点名，落字前仍可换。
 - 送核件回执归档＝.collab/inbox/EXT-REPLY-20261213-SKELETON-C2-CONFLICTCHECK-C2-v1.md／55 行（贵域 outbox 原件同名同行数）。
 
 主仓侧（贵域·当轮只读现取）＝

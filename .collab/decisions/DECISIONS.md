@@ -333,3 +333,12 @@ DEC-HOST-20261207-TICKET-ONEREADER（用户裁定 2026-12-07 03:2x）＝⟦WorkB
 - 在册语义＝层级纪律入契约：类级（llm／multimodal）与引擎级（Basalt·Strata·vLLM·SGLang·Llama.cpp ／ ComfyUI·tela）两层分立禁并置同域——我方契约 v0 草案初版 domain 枚举「llm | comfyui」犯层级混列（llm＝类名·comfyui＝引擎名）＝已勘正：domain 选择器只选类级（行制语义族按类走），具体后端＝新增 engine 字段（引擎级）。
 - 现行制对齐注记＝花名册三标签 use（性质）／role（岗位）／model（引擎名）本就分层（性质放字段禁塞条目名＝12-06 在册纪律的同族延伸）；契约 engine 字段取 model 字段对位。花名册 use=comfyui 系流量性质标签口径（视频/图像/音频）与类级命名不冲突，不重议。
 - 效力＝契约草案 same-window 勘正（落字前件体状态）；层级纪律入核读射程（CHECKOUT 件 rev 随行）。
+
+## DEC-HOST-20261213-LEVELS2（2026-12-13 用户口径·类级命名对称律·LEVELS rev）
+
+用户原话逐字 ⟦llm 和 multimodal 在命名规范上又不对称了……llm 对称的应该是 mmd 吧？⟧
+
+- 在册语义＝LEVELS 同族纪律第二刀＝类级枚举值禁缩写与全词混排（第一刀切层混＝类名并置引擎名，本刀切形制对称）；domain 类级枚举定值＝llm | mmd（mmd＝multimodal-generation 缩写白纸入册）。
+- 冲突直证＝mmd 于 C1（gateway/docs/tests/.collab/designs）与 C2（gateway/）现码 grep 零命中＝无命名占用窗；契约枚举＝我方命名空间，外部社区语义（如统计学 MMD）不出契约面不构成冲突。
+- 成本窗直证＝勘正时契约未落字（闸＝C2 核读回执未落账）＝改名零迁移；CHECKOUT 委托件同窗换钉（旧钉 43177e0f→新钉 5a6dd5fb／67 行）＋mmd 值入核读射程（贵侧另有偏好落字前可点名，与修正三程序同制）。
+- 效力＝LEVELS rev 追加（LEVELS 原枚不重开）；契约草案 rev-LEVELS2 笔＋委托件 rev 笔＝链笔同段。
