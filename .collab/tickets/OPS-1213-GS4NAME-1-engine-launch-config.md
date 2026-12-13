@@ -1,6 +1,6 @@
 # OPS-1213-GS4NAME-1 维护票（薄票）：GS-4 弃权臂夹具残留退役键名 engine_launch_config 清算＋注释随动
 
-- Status: **drafting**（候裁候转正·票面先行不落代码）。
+- Status: **正式**（主理转正 2026-12-14·搬桶 tickets/ 随转正笔·候施工排刀）。
 - 票型＝**维护票（微档·施工票通道·测试面）**——邻注候观升格立票（收口登记白纸「下回随册顺手清」＝本次随册兑现）。
 - 起草席位／修票权席位＝architect
 - **开工前自查（码面现读·起草当轮实跑）**＝`grep engine_launch_config gateway/collector_proxy.py`＝**零命中**＝码面不再读该键（rev17l `10f8a9b` 废解析腿在册＝G4PRIORRED 票 D-1 行同源）→ 测试桩键名＝**纯历史名残留**；GS-4 弃权臂语义靠「读不到→available None」仍真（码面 available 腿现读 :883 `live = _engine_live_snapshot(cfg)`＝live 源＝/metrics 实读＝启动配置键零参与）。
@@ -63,3 +63,7 @@ tests/selftest_registry.py         ← S-2 :175 注释随动（gate off; no engi
 **不挂候裁面（点名勿呈）**＝码面零读该键＝自查直证在册（条件条款②已登记理论枝）；config.json :189 残键退役＝运维窗笔权属用户（不入测试票）；GS 断言语义不变＝非语义面清算。
 
 （票体完）
+
+## 主理终裁（append·2026-12-14·DEC-HOST-20261214-GS4NAME-ADJ 誊录指针）
+
+- 清算深度＝**甲**（纯名清算·桩键摘除·夹具诚实化）＝呈拍自检＝两枝均只触 tests/ 零契约零 API＝手段级直裁；乙保守中性名替换保留一个码面不读的假键＝夹具不诚实方向驳回。条件条款（码面 grep 重新命中＝语义面另呈）保持在册。

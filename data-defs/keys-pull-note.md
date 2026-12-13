@@ -3,7 +3,7 @@
 - 票＝`TK-UNIGW-SUBLEG-20261213-1`（刀二·订阅腿形制并轨＝A6 线程腿→独立进程腿照 keys_pull 形制）。
 - 本注记只教形制：**真源只指不搬**——机理码面真源＝`gateway/keys_pull.py`（本票 S-1）；
   在岗线程腿码面真源＝`gateway/collector_proxy.py` :2065-2171（本票零触碰＝换轨另票见下）；
-  设计判定件真源＝`docs/unigw-architecture.md`（blob `185b1fc3…`／48 行）§六 刀二。
+  设计判定件真源＝`docs/unigw-architecture.md`（blob `881aa6f8…`／60 行＝OPS-1213-ARCHREFRESH 刷新后现钉·主理微修单笔随动＝旧钉 185b1fc3/48 漂钉勘正）§六 刀二。
 
 ## 一、五键基准（字段名五键基准白纸段＝票 §〇之一照登·终裁甲零迁移）
 

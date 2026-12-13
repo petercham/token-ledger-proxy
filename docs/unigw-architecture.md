@@ -48,9 +48,9 @@ Q1 C1 就地演进宿主／Q2 看护独立进程／Q3 计量契约统一双仓�
 - 每刀沿册投产硬门＝消费腿持 key 前置闸＋A 契约面零触碰＋append-only＋换窗权属用户口令（开发调试期换码窗主理自主沿长期裁定）。
 - 未定项登记（收敛后现势）＝注册表载体形制／校验器规格／render_hint 枚举／env_profile 键名册／seq last-seq 落位＝**五枚全部已闭**（各指上列收口登记＋码面真源，不复写）；残存未定项＝**路由门禁门机制接口面**一枚（候 C2 拆刀料＝唯一残存）。
 - 挂账现势（本刷新笔补行＋沿册不变项）＝
-  - SUBLEG 换轨（在岗线程腿停挂＋独立进程腿接启动链）＝已裁甲＝另立薄票＋用户口令窗（DEC-HOST-20261213-KERNEL4-ADJ SUBLEG②）；薄票＝TK-UNIGW-SUBLEGSW-20261213-1（draft 在场＝`.collab/tickets/drafts/TK-UNIGW-SUBLEGSW-20261213-1-switch.md`·候裁候转正·转正后本行指票号）。
+  - SUBLEG 换轨（在岗线程腿停挂＋独立进程腿接启动链）＝已裁甲＝另立薄票＋用户口令窗（DEC-HOST-20261213-KERNEL4-ADJ SUBLEG②）；薄票＝TK-UNIGW-SUBLEGSW-20261213-1（正式票＝`.collab/tickets/TK-UNIGW-SUBLEGSW-20261213-1-switch.md`·候口令窗硬门在册）。
   - gate-events "seq" 撞名债＝H-3 甲补料在册（admitted :214 不带 seq→注入容器 seq＝同流两实并存）＝随 C2 插件重构刀另票（SEQLEG 收口登记白纸在册）。
-  - GS-4 弃权臂夹具残留退役键名 engine_launch_config 清算＝OPS-1213-GS4NAME-1（draft 在场＝`.collab/tickets/drafts/OPS-1213-GS4NAME-1-engine-launch-config.md`·维护票型·转正后本行指票号）。
+  - GS-4 弃权臂夹具残留退役键名 engine_launch_config 清算＝OPS-1213-GS4NAME-1（正式票＝`.collab/tickets/OPS-1213-GS4NAME-1-engine-launch-config.md`·维护票型·候排刀）。
   - B5 日报进程化＝另立候裁不变；C2 受守启用（enabled:0）＝运维笔候口令不变。
 
 ## 七、红线与闸（沿册）
