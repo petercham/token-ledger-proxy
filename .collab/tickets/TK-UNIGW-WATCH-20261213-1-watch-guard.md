@@ -130,3 +130,9 @@ tests/selftest_watch_guard_contract.py       ← S-3 新建：契约机检守卫
 - 租约呈报终态（候架构签注）＝seat=engineer／path_globs＝`config.json.example`＋`data-defs/guard-services-note.md`＋`tests/**`（三枚）；docs 枚走主理代写不入租约。
 
 （票体完）
+
+## 放行登记（票尾 append·2026-12-13）
+
+- 节点4 独立验收＝放行（QA fresh-eyes·判词 .collab/returns/qa/TK-UNIGW-WATCH1-node4-receipt.md·红0黄0·观察五枚）。
+- 观察处置＝O-B＝docs 首节落位自述已改＋drafts 双位副本清理（T5 双候选钉 docs 面仍绿）；O-A/O-C/O-D/O-E＝登记级照收不改。
+- 收口笔＝本笔＋O-B 处置笔；租约 TK-UNIGW-WATCH-20261213-1 随收口登记出飞。刀一＝完结（节点6 灰度＝零行为变化免灰度沿票面灰度判据声明）。

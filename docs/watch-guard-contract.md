@@ -1,7 +1,7 @@
 # watch-guard/v0 看护契约（看护打包独立模块·契约白纸化正式文档）
 
 - 票＝`TK-UNIGW-WATCH-20261213-1`（施工·薄刀＝设计 §六 刀一）；版本名＝候裁①主理已裁 `watch-guard/v0`。
-- 落位说明＝本稿居 `.collab/drafts/`（随修注① Y1＝工程席产出走主理「docs/转正代写」通道）＝转正落位＝`docs/watch-guard-contract.md`。
+- 落位说明＝本稿居 `docs/`＝经主理「docs/转正代写」通道转正落位（2026-12-13·随修注① Y1·QA 观察 O-B 处置）；drafts 工作副本已随转正笔清理。
 - 文档性质＝**描述件**。字段机器真源＝`gateway/ledger_watchdog.py::_validate_guard_item`（现读函数体 :271-341＝随修注 O1 勘正口径·票面 :271-378 尾段系含 `read_guard_services` 的引用区间）；本文照录字段闭集并白纸「字段增删必经票改码」，文档本体零新字段零改码。
 - 上游定案（引用不回放）＝设计先行件 `.collab/designs/TK-UNIGW-20261213-design.md` §三＋§八 SKELETON 定案（Q2 甲＝看护独立进程终裁·Q7 甲＝C2 注册进 guard_services）；裁决链 DEC-HOST-20261213-WATCH-ZONE／DEC-HOST-20261213-SKELETON／DEC-HOST-20261213-MATRIX-C2-ACK。
 
