@@ -540,3 +540,7 @@ QA 票前复核＝红0黄2放行（Y1 merge 行锚 :997→:996／Y2 排序键 fa
 - R-1/R-4/R-5 照登无动作（零明文 key 自证照收＝task-metering 连字符误命中登记级认可）。
 - 生效观察＝热读 mtime 守卫下轮生效（Q5 律）；看护侧 guard_entries 消费腿未接线＝三实例受守仍走 guard_services 现制（comfy-1101/2001/3001 端口同值）＝誊入零行为变更＝现势逐字节对等承诺兑现。
 - 净账＝P5 链 C1 侧在网残项归零（甲乙丙三件＋④候裁＋watch_url 裁全闭）；GUARDPRIO 若 C2 想给 comfy-A/B/V6 填 priority＝申报面随修另笔（填报权开放白纸沿册）。
+
+## DEC-HOST-20261214-P5REG-C1STROKE（2026-12-14 P5 链 C1 收口笔出件）
+
+向 C2 出 EXT-2026-12-14-P5REG-C1STROKE-C2-v1（outbox·八字段体例·沿 K7-C1STROKE 先例）＝R-1 誊入回执（已执行＋load_declarations 直证＋现势零变更白纸）／R-2 §五-④ 一句确认答复（校验器不拒多键＝PASS(kept) 双证）／R-3 watch_url 落裁 (c) 照面值上账（(a)(b) 零必要成本驳回具名）／R-4 照登收讫／R-5 联动知会两则（GUARDPRIO priority 填报权开放＝知会级；消费腿接线排程归 C1 后续票）。＝P5 登记料链两域残项对称归零。⚠ 誊前备份 archive/config-bak/config.json.pre-p5reg 含本机私有 config 面值＝不 commit（机件不入仓沿册）＝工作树留一枚未跟踪件＝如实登记非脏债。
