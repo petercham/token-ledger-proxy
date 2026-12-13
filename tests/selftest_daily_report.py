@@ -169,6 +169,102 @@ order = [text_a.find(h) for h in ("## 总览", "## 覆盖窗口", "## 按小时�
 rec("report:no existing sections altered",
     all(i != -1 for i in order) and order == sorted(order), f"idx={order}")
 
+# ---------------- DAYPROC rev17x: --loop resident entry semantic cells (S-3 甲) ----------------
+# The loop body is injectable (now_fn/sleep_fn/fire_fn) so these cells drive the
+# retired daemon-thread semantics in-process, with no subprocess clock dependency.
+from datetime import datetime as _dt
+
+
+class _StopLoop(Exception):
+    """raised from sleep_fn to end one scripted pass through daily_report.report_loop."""
+
+
+def run_loop_scripted(box, clock, rh=0, rm=0, naps_before_stop=1, fire_fn=None):
+    """advance `clock` (list of datetimes: first = loop init, rest = one per round),
+    stop at the requested nap, return the list of fired `why` strings."""
+    cfg = {"name": "testbox", "out_dir": box, "max_inflight": 0,
+           "report_hour": rh, "report_minute": rm}
+    fires = []
+    it = iter(clock)
+
+    def now_fn():
+        try:
+            return next(it)
+        except StopIteration:
+            return clock[-1]
+
+    nap_n = [0]
+
+    def sleep_fn(_s):
+        nap_n[0] += 1
+        if nap_n[0] >= naps_before_stop:
+            raise _StopLoop()
+
+    ff = fire_fn if fire_fn is not None else (lambda why: fires.append(why))
+    try:
+        daily_report.report_loop(cfg, out_dir=box, now_fn=now_fn,
+                                 sleep_fn=sleep_fn, fire_fn=ff)
+    except _StopLoop:
+        pass
+    return fires
+
+
+box_l = tempfile.mkdtemp(prefix="selftest-daily-loop-")
+
+# L-boot: the first action of the loop is exactly one boot-check catch-up
+fires = run_loop_scripted(box_l, [_dt(2026, 1, 1, 23, 59, 0),
+                                  _dt(2026, 1, 1, 23, 59, 20)], naps_before_stop=1)
+rec("loop:boot check fires once", fires == ["boot check"], f"fires={fires}")
+
+# L-newday: crossing into a new day at/after report_hour:report_minute fires once
+fires = run_loop_scripted(box_l, [_dt(2026, 1, 1, 23, 59, 0),
+                                  _dt(2026, 1, 1, 23, 59, 20),
+                                  _dt(2026, 1, 2, 0, 0, 5),
+                                  _dt(2026, 1, 2, 0, 0, 25)],
+                          rh=0, rm=0, naps_before_stop=2)
+rec("loop:new day fires at/after report time",
+    fires == ["boot check", "new day 2026-01-02"], f"fires={fires}")
+
+# L-notyet: new day but BEFORE report_hour:report_minute = no fire (20 s naps keep waiting)
+fires = run_loop_scripted(box_l, [_dt(2026, 1, 1, 7, 0, 0),
+                                  _dt(2026, 1, 1, 7, 29, 0),
+                                  _dt(2026, 1, 2, 7, 29, 50),
+                                  _dt(2026, 1, 2, 7, 30, 10)],
+                          rh=7, rm=30, naps_before_stop=2)
+rec("loop:before report time does not fire",
+    fires == ["boot check"], f"fires={fires}")
+
+# L-error: a failing fire is swallowed, attributed to daily-report.log, loop survives
+runlog = os.path.join(box_l, "daily-report.log")
+
+
+def boom(_cfg):
+    raise RuntimeError("fixture fire failure")
+
+
+def fire_with_boom(why):
+    daily_report._fire({"out_dir": box_l}, runlog, why, runner=boom)
+
+
+run_loop_scripted(box_l, [_dt(2026, 1, 1, 23, 0, 0), _dt(2026, 1, 1, 23, 0, 20)],
+                  naps_before_stop=1, fire_fn=fire_with_boom)
+logtext_err = open(runlog, encoding="utf-8").read()
+rec("loop:failing fire swallowed + attributed to runlog, loop survives",
+    "scheduler ERROR:" in logtext_err and "fixture fire failure" in logtext_err,
+    f"runlog={logtext_err[:120]!r}")
+
+# L-logline: byte-for-byte old daemon-thread/legacy scheduler.py line forms
+daily_report._fire({"out_dir": box_l}, runlog, "boot check", runner=lambda _cfg: None)
+logtext_all = open(runlog, encoding="utf-8").read()
+LINE_RE = re.compile(r"^\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\] scheduler fired \(boot check\)$", re.M)
+ERR_RE = re.compile(r"^\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\] scheduler ERROR: ", re.M)
+m_line = LINE_RE.search(logtext_all)
+rec("loop:log line byte-compatible with retired scheduler format",
+    m_line is not None and ERR_RE.search(logtext_all) is not None,
+    f"line={m_line.group(0) if m_line else None!r}")
+
+shutil.rmtree(box_l, ignore_errors=True)
+
 # ---------------- cleanup + report ----------------
 for box in (box_a, box_b, box_c1, box_c2):
     shutil.rmtree(box, ignore_errors=True)

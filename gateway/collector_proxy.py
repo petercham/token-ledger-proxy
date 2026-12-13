@@ -36,9 +36,8 @@ Non-2xx responses are recorded with "error": <status> and zero tokens so failed 
 stay visible. A body larger than 32 MiB stops being accumulated (relay continues untouched)
 and the ledger row is marked body_truncated.
 
-Since 2026-11-09 this process ALSO owns the daily-report trigger (formerly scheduler.py): a
-daemon thread runs daily_report.run_daily(cfg) once at boot and once per new day, so the ledger
-is a single resident process. The standalone scheduler.py is kept for manual use only.
+Since 2026-12-14 the ledger's report generator is NOT part of this process; it runs as its
+own resident process (see start-daily-report.bat at the repo root).
 
 Also since 2026-11-09 it owns the hardware monitor (formerly a separate 127.0.0.1:8089
 process). Since 2026-11-16 the monitor is a fully self-owned page: /monitor
@@ -61,7 +60,6 @@ import socket
 import sys
 import threading
 import time
-import traceback
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib import request as urlreq
@@ -73,7 +71,6 @@ _SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))   # gateway/
 _PKG_ROOT = os.path.dirname(_SCRIPT_DIR)
 sys.path.insert(0, _SCRIPT_DIR)                             # 原 :71 语义保持
 sys.path.insert(0, os.path.join(_PKG_ROOT, "monitor"))      # monitor_ext 新家（:73 import 随动）
-sys.path.insert(0, os.path.join(_PKG_ROOT, "reporting"))    # daily_report 新家（调度线程 import 随动）
 try:
     import monitor_ext as _monitor_ext
 except Exception:
@@ -130,7 +127,7 @@ def _hook_query(hook_id, args):
 CANON_INT = ("prompt", "cached", "new_prompt", "gen")
 BODY_ACCUM_CAP = 32 * 1024 * 1024        # stop keeping the private copy past 32 MiB; relay is unaffected
 GATE_DEFAULTS = (0, 10.0, 600.0)         # (max_inflight, queue_beat_s, gate_wait_s); 0 = gate off
-GATEWAY_VERSION = "rev17w"            # self-reported in /capabilities; bump with each functional change (TK-UNIGW-SEQLEG-20261213-1: seq 入行＝功能变)
+GATEWAY_VERSION = "rev17x"            # self-reported in /capabilities; bump with each functional change (TK-UNIGW-DAYPROC-20261214-1: 日报调度线程退役＝可见行为变＝族针随册 rev17w->rev17x)
 # rev11a X-2: FOLLOW_DEFAULTS deleted — the follow default (False) is carried by
 # `c.get("gate_follow") is True` in _gate_params; the poll-seconds key's consumer
 # (the polling thread) is torn out by X-1, so the constant would be dead code.
@@ -2358,58 +2355,6 @@ def _append_line(path, line):
         pass
 
 
-def _fire_daily(daily_report, cfg, runlog, why):
-    """Run the idempotent daily report once and log the outcome.
-
-    Log format is byte-for-byte compatible with the legacy scheduler.py so any
-    existing consumer of daily-report.log keeps working. A failing fire is
-    recorded and swallowed, so it can never take the HTTP server down.
-    """
-    try:
-        daily_report.run_daily(cfg)
-        _append_line(runlog, f"[{datetime.now():%Y-%m-%d %H:%M:%S}] scheduler fired ({why})")
-    except Exception:
-        _append_line(runlog, f"[{datetime.now():%Y-%m-%d %H:%M:%S}] scheduler ERROR: {traceback.format_exc()}")
-
-
-def _report_scheduler_loop(cfg, out_dir):
-    """Daemon-thread body replacing the legacy resident scheduler.py process.
-
-    Fires one immediate "boot check" catch-up on start, then wakes about every
-    20 s and fires again after crossing into a new calendar day at/after
-    report_hour:report_minute. daily_report.run_daily(cfg) is idempotent, so a
-    manually started legacy scheduler.py cannot produce duplicate reports and no
-    extra lock port (lock_port + 1) is claimed here. Any exception is logged and
-    swallowed so neither this thread nor the HTTP server can die from a bad fire.
-    """
-    rh = int(cfg.get("report_hour", 0))
-    rm = int(cfg.get("report_minute", 0))
-    runlog = os.path.join(out_dir, "daily-report.log")
-    scripts_dir = os.path.join(_PKG_ROOT, "reporting")
-    if scripts_dir not in sys.path:
-        sys.path.insert(0, scripts_dir)
-
-    boot_done = False
-    today = datetime.now().strftime("%Y-%m-%d")
-    while True:
-        try:
-            import daily_report  # cached after the first pass; lives in reporting/
-            now = datetime.now()
-            if not boot_done:
-                _fire_daily(daily_report, cfg, runlog, "boot check")
-                boot_done = True
-                today = now.strftime("%Y-%m-%d")
-            else:
-                day = now.strftime("%Y-%m-%d")
-                if day != today and (now.hour, now.minute) >= (rh, rm):
-                    _fire_daily(daily_report, cfg, runlog, f"new day {day}")
-                    today = day
-        except Exception:
-            _append_line(runlog,
-                         f"[{datetime.now():%Y-%m-%d %H:%M:%S}] scheduler loop ERROR: {traceback.format_exc()}")
-        time.sleep(20)
-
-
 # ---- OPS-1211-KEYPULL: NAS key-snapshot PULL leg (network + scheduling
 # face = policy face by construction, so it lives in THIS file and never in
 # keyauth = the OPS-1211-KEYSYM "policy face does not enter keyauth" symmetry).
@@ -2495,7 +2440,7 @@ def _keydist_snapshot_fetch(cfg):
 
 
 def _keydist_snapshot_loop(cfg):
-    """Daemon-thread body (precedent: _report_scheduler_loop): startup first
+    """Daemon-thread body (precedent: the report daemon thread retired 2026-12-14): startup first
     pull, then one pull every key_snapshot_pull_interval_s (>0; default 3600).
     main() never starts this thread while key_snapshot_url is empty (the
     default) = the whole leg is off = present behaviour. Total catch wraps
@@ -2585,13 +2530,7 @@ def main():
     srv = _Server((host, int(port)), Handler)
     _append_line(os.path.join(out, "ledger-service.log"),
                  f"[{datetime.now():%Y-%m-%d %H:%M:%S}] ledger service started; "
-                 f"listen={listen}; upstream={cfg['upstream']}; pid={os.getpid()}; "
-                 "daily report merged into this process (daemon thread)")
-    # Daily trigger now lives here (formerly the separate scheduler.py process).
-    # daemon=True: it never blocks serve_forever() nor interpreter shutdown.
-    reporter = threading.Thread(target=_report_scheduler_loop, args=(cfg, out),
-                                name="ledger-daily-report", daemon=True)
-    reporter.start()
+                 f"listen={listen}; upstream={cfg['upstream']}; pid={os.getpid()}")
     # rev11a X-1: the gate-follow daemon thread and its hook are removed —
     # follow mode now reads the Strata startup-config file inside the
     # per-request _gate_params path (mtime-guarded cache), zero threads.
@@ -2604,7 +2543,6 @@ def main():
         except Exception:
             monitor_on = False
     print(f"[proxy] {listen} -> {cfg['upstream']}  records in {out}")
-    print("[proxy] daily report scheduler merged in daemon thread (single resident process)")
     print(f"[proxy] hardware monitor merged: {'on (open /monitor; /ext.json feeds it)' if monitor_on else 'unavailable'}")
     srv.serve_forever()
 

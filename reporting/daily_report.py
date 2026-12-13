@@ -8,12 +8,15 @@ skipped unless --day. Stdlib only. Runs fine with WorkBuddy/Claude Code offline.
   python daily_report.py --config ... --day 2026-10-14             # one specific day (force)
   python daily_report.py --config ... --all                        # rebuild every day that has data
   python daily_report.py --config ... --reported 2026-10-14,...    # clear days from the pending list
+  python daily_report.py --config ... --loop                       # resident: boot catch-up + fire once per new day at report_hour:report_minute
 """
 import glob
 import json
 import os
 import statistics
 import sys
+import time
+import traceback
 from datetime import datetime, timedelta
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "gateway"))  # find paths.py (gateway/) however this module is loaded
@@ -298,6 +301,67 @@ def run_daily(cfg):
             do_day(cfg, d)
 
 
+# ---- TK-UNIGW-DAYPROC-20261214-1 (rev17x): resident report entry. The loop
+# formerly ran as a daemon thread inside gateway/collector_proxy.py; its
+# semantics are ported here dimension for dimension, split into injectable
+# pieces (now_fn/sleep_fn/fire_fn/runner) so the selftest semantic cells can
+# drive it without a subprocess clock.
+
+
+def _fire(cfg, runlog, why, runner=None):
+    """Run the idempotent daily report once and log the outcome.
+
+    Log format is byte-for-byte compatible with the retired proxy daemon
+    thread (and the legacy scheduler.py before it), so existing consumers of
+    daily-report.log keep working. A failing fire is recorded and swallowed,
+    so it can never take the loop down.
+    """
+    run = runner or run_daily
+    try:
+        run(cfg)
+        log(runlog, f"scheduler fired ({why})")
+    except Exception:
+        log(runlog, f"scheduler ERROR: {traceback.format_exc()}")
+
+
+def report_loop(cfg, out_dir=None, now_fn=None, sleep_fn=None, fire_fn=None):
+    """Resident scheduler loop (the --loop entry): one immediate "boot check"
+    catch-up, then wake every 20 s and fire once per new calendar day at/after
+    report_hour:report_minute.
+
+    run_daily(cfg) is idempotent, so an overlapping launcher (grey-release
+    window: old thread not stopped + new process already up) cannot produce
+    duplicate reports, and no lock port is claimed here. Any exception inside
+    a round is logged one line and swallowed = the loop never dies from a bad
+    fire. now_fn/sleep_fn/fire_fn are the injection points used by the
+    selftest cells (S-3 甲); defaults reproduce the retired daemon-thread body.
+    """
+    rh = int(cfg.get("report_hour", 0))
+    rm = int(cfg.get("report_minute", 0))
+    runlog = os.path.join(out_dir or cfg["out_dir"], "daily-report.log")
+    now = now_fn or datetime.now
+    nap = sleep_fn or time.sleep
+    fire = fire_fn or (lambda why: _fire(cfg, runlog, why))
+
+    boot_done = False
+    today = now().strftime("%Y-%m-%d")
+    while True:
+        try:
+            t = now()
+            if not boot_done:
+                fire("boot check")
+                boot_done = True
+                today = t.strftime("%Y-%m-%d")
+            else:
+                day = t.strftime("%Y-%m-%d")
+                if day != today and (t.hour, t.minute) >= (rh, rm):
+                    fire(f"new day {day}")
+                    today = day
+        except Exception:
+            log(runlog, f"scheduler loop ERROR: {traceback.format_exc()}")
+        nap(20)
+
+
 def main():
     if "--config" not in sys.argv:
         sys.exit("usage: daily_report.py --config <out_dir>/config.json [--day D | --all | --reported D,D]")
@@ -315,6 +379,9 @@ def main():
     if "--day" in args:
         i = args.index("--day")
         do_day(cfg, args[i + 1], force=True)
+        return
+    if "--loop" in args:
+        report_loop(cfg)
         return
     run_daily(cfg)
 

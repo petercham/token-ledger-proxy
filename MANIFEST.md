@@ -20,7 +20,7 @@
 | `INSTALL.md`（原 `SKILL.md`，rev17j 改名+摘 frontmatter） | 仓根部署工序入口（模式判定、自检、拍板项、工序、验收、投递），人类与宿主 Agent 通用；非平台 skill 包 | 本包新写 |
 | `CHANGELOG.md` | 版本改动登记（人读摘要，明细仍以本文件为准） | 本包新写 |
 | `MANIFEST.md` | 本文件 | 本包新写 |
-| `collector_proxy.py` | 反代 + 按 key 记账 + 日报线程 + 硬件监控合并 | 实例版副本 + 路径补丁 |
+| `collector_proxy.py` | 反代 + 按 key 记账 + 硬件监控合并（日报线程已于 2026-12-14 rev17x 退役＝独立常驻进程，见 2.53 节） | 实例版副本 + 路径补丁 |
 | `monitor_ext.py` | 硬件采样（GPU 含 UUID、显存/编解码利用率与每卡 PCIe 链路实测 18 列）、自带 `/monitor` `/monitor.js` `/monitor.css` `/monitor-sprite.svg` `/ext.json` `/health` 路由；**不再向任何页面注入脚本** | 实例版副本 + 2026-11-16 重构（见 2.8 / 2.9 / 2.10 节） |
 | `monitor.html` | 自持监控页骨架：官方 Strata 监视页的完整复刻 + 本包硬件卡「融合视图」（状态卡 / 融合卡网格 / Context fill / Recent requests / Conversation cache），页脚自报账本工具自持页面 | 本包新写（2026-11-16，三稿重写为融合视图，见 2.9 节） |
 | `monitor.js` | 监控页逻辑：每秒并发 fetch `/ext.json` + `/metrics` 双源独立容错；GPU 卡片与波形历史按 UUID 绑定、槽位号仅展示；引擎 key 读写官方同键 `localStorage["strata.apikey"]` | 本包新写（2026-11-16，三稿重写，见 2.9 节） |
@@ -36,6 +36,7 @@
 | `selftest_monitor.py` | 监控页回归用例（18 列解析 / UUID 身份 / PCIe 链路与零告警纪律 / lead 单线 PCIe 卡 / disks-net innerHTML / mx-sw 10×3 / disk rev6 与 net rev6b 卡形态 / CPU 图例与配色 / 小字基线骨架 / node 冒烟 / 路由与融合页静态资产断言），用例数按当次实际输出报出 | 本包新写（2026-11-16，三稿扩充 + 四稿扩充 + 五稿对齐 + 六稿卡重构/图例/骨架对齐，见 2.9 / 2.10 / 2.11 节） |
 | `monitor.js` renderRejects 来源 IP 展示锁（INTK-0008 直修·2026-12-11）| 静态锁一枚＝js 全文针含拒绝行 ip muted 渲染串＋行结构针（colspan=9 恒五∧`const ip = r.ip` 计数 1∧四处 IDS 闭集零触）；渲染级取证＝QA node DOM smoke 实渲染读数在册（判词 QA-ACCEPT-20261211-REJIP） | 本包追加（直修随锁·纯断言） || `selftest_daily_report.py` | 日报闸统计节回归用例（fixture 驱动：A/B/C1/C2 四态 + 跨日标注 + 回填口径 + 幂等 + `--day` force + 隐私 scan + 节位 + 既有四节序不变），用例数按当次实际输出报出 | 本包新写（2026-11-19 rev13，见 2.24 节） |
 | `start.bat` | Windows 启动（GBK + CRLF） | 本包新写 |
+| `start-daily-report.bat` | Windows 日报调度常驻进程人肉入口（GBK + CRLF，`python reporting/daily_report.py --config <仓根>/config.json --loop`，零新 config 键） | 本包新写（2026-12-14 rev17x，见 2.53 节） |
 | `start.sh` | Linux / macOS 启动（LF） | 本包新写 |
 | `service-examples/*` | 登录自启 / systemd / launchd 示例 | 本包新写 |
 | `config-examples/windows-5090-single-gpu.json` | Windows 单卡终端在岗配置样例（IPv6 双栈门面 + 引擎退环回 + lock 避让改值示范） | 000 在岗实机抄录，去 `key_labels`，2026-11-17 |
@@ -781,6 +782,20 @@ WebUI「最近请求」「全部」此前＝引擎环形缓冲（12 条）空操
 
 清零刀（S-1＝白名单四件套）零字面落盘＝受 S-5 时序硬门（E-①A 回执＋E-②订阅腿首下发候）；本笔＝盘上「白名单在场＋兼容腿就位」中间态＝任何自动重拉无害。真机两场景取证属换码窗后工序；在岗 8080/8787 零触。INSTALL.md `TOKEN_LEDGER_GATEWAY_KEY` 释义行＝租约外候主理补。
 
+
+### 2.53 TK-UNIGW-DAYPROC-20261214-1：B5 日报进程化＝日报调度族自 collector_proxy 整族退役＋`--loop` 常驻入口＋start-daily-report.bat 入册（2026-12-14 · 重构薄票·工程席 · rev bump rev17w→rev17x · 仓根受版本文件 10→11）
+
+背景（挂账真源）：DEC-HOST-20261213-CONTRACT-FINAL :387「B5 日报进程化另立候裁」＋设计书 §二-5「B5 日报调度＝现在就已可拆（最易刀位）」；主理终裁 DEC-HOST-20261214-DAYPROC-ADJ＝三候裁全甲（S-1 整族退役／S-2 本件加 --loop／S-3 环体拆可注入函数＋四语义格）。
+
+| 文件 | 改动 | 为什么 |
+|---|---|---|
+| `gateway/collector_proxy.py` | 日报调度族整族摘除＝`_fire_daily`＋`_report_scheduler_loop`＋main 线程挂载腿＋stdout「daily report scheduler merged…」行＋ledger-service.log 启动行内「daily report merged into this process (daemon thread)」文案＋docstring 说明段＋reporting sys.path 插入腿＋`import traceback`（唯一消费者随族走）；版本针 rev17w→rev17x；`_append_line` 通用腿不摘（主链 ledger-service.log 另用） | B5 出内核＝日报语义零在场（grep 收口零命中）；启动行文案改诚实不误导 |
+| `reporting/daily_report.py` | 纯增段（67 行零删除）＝`--loop` 旗名＋`report_loop()` 可注入环体（now_fn/sleep_fn/fire_fn）＋`_fire()`（日志行制字节兼容旧调度器）＋`import time/traceback` | 入口与消费者一本（S-2 甲）；旧 `daily-report.log` 消费者不断 |
+| `start-daily-report.bat`（新建） | 仓根人肉入口＝锚路径自解析＋.venv→TOKEN_LEDGER_PYTHON→python 三级退路＋`--loop`；GBK+CRLF 沿 start-proxy.bat 形制 | 一脚本一定义一服务沿例；零新 config 键（载体律 Q5 甲） |
+| `tests/selftest_daily_report.py` | 追加五格＝L-boot／L-newday／L-notyet／L-error（四语义格）＋L-logline（旧日志行制字节兼容正则钉）；现 15 格零改＝15→20 | S-3 甲＝免子进程时钟依赖·确定性；「日报语义零改」守卫镜像 |
+| `tests/selftest_proxy.py` | 版本针六处 rev17w→rev17x 随 bump 改钉＋rec 名随动（族针随册先例白纸） | 摘调度线程＝网关可见行为变（stdout 行变）＝bump 义务落（主理终裁 S-2 点名） |
+
+不变项：`reporting/html_report.py` 整件 diff 空；`daily_report.py` 的 `build_report`/`gate_section`/`load_day`/`do_day`/`run_daily` 函数体零改（纯增段直证）；`config.json`/`config.json.example` 零新键 diff 空；A 契约面零触碰；仓根受版本文件 10→11（本件入册＝连带义务①）。
 
 ## 三、如实登记：代码分叉
 
