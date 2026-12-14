@@ -869,3 +869,10 @@ WebUI「最近请求」「全部」此前＝引擎环形缓冲（12 条）空操
 - 全包扫描：所有 `.py` 代码零硬编码（无盘符、无用户名、无 Python 版本路径）；文档以占位方式描述来源，不含真实 key 指纹与真人姓名。
 - 伪装 `sys.platform` 为 `linux` / `darwin` 跑路径与端口分支，不崩；缺 `lsof` 时安全降级。
 - 确认全程未连接、未占用、未重启生产端口；8080 监听 PID 在交付前后保持一致。
+
+### 2.58 TK-UNIGW-OBSFIX-20261214-1：观察容器归因去重＝_attribute 兑现自声明 transition 契约（刷屏封堵）（2026-12-14 · 缺陷票·微档·工程席 · 零 bump（版本针归 OPS-1214-NEEDLE＝rev17z 同窗带上）· 仓根受版本文件 12 恒等）
+
+- gateway/observability_container.py（110→129 行）＝J-1 采甲落码：模块级记忆面 _ATTR_SEEN＋去重闸门 _flush_attributions＝当拍归因签名集整体替换记忆（首见一行／同款复拍零打／消失自动摘除／再犯重新可打＝transition 零老化）；三处归因先攒后发（段循环收集→循环尾统一发→异常路径单点）；plugin_sections 返回值与遍历顺序零变＝零行为面变化。
+- tests/selftest_observability_container.py＝reset_state 清记忆随钉＋T7 去重回归加项（四拍 1/0/0/1 行全文恒等）＝21→22 格。
+- 随修枚 684e99a＝CONSUME 守卫册 C8 observability 两钉滚载荷后现值（脱针归因＝本票载荷＝因果归位制落裁(a)）；节点4 独立验收红0黄0备注4（独立夹具 17 项全绿＝两族混排逐签名独立去重＋异常注入臂）。
+- 教训入册＝载荷票 G5 邻面名册必含一切钉该载荷 blob 的守卫册（consume_legs C8 五钉面）＝本票开票名册缺它＝Y1 同案型二度登记级。
