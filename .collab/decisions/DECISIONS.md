@@ -834,3 +834,10 @@ TK-UNIGW-VRAMDOM-20261214-1（架构席开票 784997a·draft 191 行·设计先�
 - 派工＝arch-ctkeys（架构席＝CT 契约扩键票＝写集 docs/backend-plugin-contract.md＋票面＋S-1/S-2 接线边界约束清单＋G 格验收）∥ eng-mmdint-mf（工程席＝M-F 服务腿 launch 编译刀＝租约自跑 lease-issuer＋回环实口择定＋前台短命起停自检＋不起常驻不写 config）＝异席并发＝写集互斥对咬 D-20261214-mmdint-duty-split 席位分界。
 - 链序＝CT 票落形→插件席对位票（申报副本两键滚＋config 滚键）→换码窗（主理自择时点）→G4 对读（内核路由格＋插件行为格）＝C2 侧一票快刀候我方 CT 知会沿册。
 - 回账闭环补笔（append·前笔「候人递窗贴入」随之滚正）＝401 根因定位＝该 github_pat_* 对 REST Bearer 认证拒但 Basic 认证（user:PAT）通＝通道＝`-u user:PAT`＋`--noproxy '*'` 单发成功（试探评论 7703294773 已删 204）＝正式回账贴入＝issue #2 comment 7703302451＝C2「收讫以 C 侧回账为准」认定闭＝跨面工单机制首单全链闭（开单→收文→对钉→登记→回账）。
+## DEC-RUL-2026-12-14-CTKEYS-J（CTKEYS 票候裁三枚主理落值·誊录登记）
+
+- CT 扩键票开票完工回执到＝TK-UNIGW-CTKEYS-20261214-1（票面 4dde8f2e/147 draft＋契约 v1 替代稿 bcbb2259/125＝commit 7ceebee）＝架构席 arch-ctkeys 产出消费。
+- 落值三枚（起草席不自拍＝主理裁）＝**J-1 甲**（内核侧 business_gate 四键严格闭集＝四处一体对称严格＝校验器收口＋插件侧 :92 严格闸同势；乙枝注行留史）／**J-2 准**（S-1/S-2 接线码由 CTKEYS 票承接＝MMDINT 票 §② 该段排程销＝防同面双租约＝本笔即销登记）／**J-3 不 bump**（现势零行为变沿 HOOK 先例＝运行版本针不另立）。
+- 呈差对表闭环＝票呈「guard_services 六枚≠MMDINT 开端读数七枚」＝窗内主理自笔摘除（DECISIONS WLDROP d5289be＝gate-comfy-split 条目）＝归位登记在册非漂移。
+- 工序＝票前复核 qa-ctkeys 在岗（五格直证）→绿后主理转正＋docs 代写通道誊 v1→节点5 租约→工程席施工 S-1/S-2/S-4/S-5→G 格验收→契约落形＝C2 知会触发点（其申报面一票快刀）。
+- 并链＝eng-mmdint-mf（M-F 服务腿 launch）仍在岗＝两席零互踩（CTKEYS 写集＝plugin_registry/plugin_bootstrap/tests＋contract；M-F 写集＝.collab 编译件＋.scratch 自检）。
