@@ -46,9 +46,12 @@ fail-soft＋申报缺位/校验红/装载失败＝零门注册不起拍＝现势
   ② 门实体派生段＝每有效申报→register_gate(门键, 实体)＝门键＝plugin_id 直用
      （形状合 GATE_KEY_RE＝PLUGIN_ID_RE 同族）＝route_prefixes＝申报面值直传
      （内核不筛不补＝契约 §一 闭集随申报数据流进＝零前缀字面量入本件）＝
-     target＝内核 config `upstream` 面值（G-C2 甲-1＝relay 等价＝甲-2 host 另立
-     target 键已裁不采＝本段零键扩写）＝数值槽＝register_gate 缺省值面在册
-     （零新数值键）；
+     target＝逐申报三级链（rev-CTKEYS S-2＝契约 §二 门 target 派生三级链）＝
+     gate_serve 在场→其面值直用（伴随律收口＝校验器保证在场必与 gate_target
+     俱在＝孤立 serve 已 drop＝本腿零二次防御）→缺 serve 回退 gate_target 面值
+     直用→两键俱缺回退内核 config `upstream` 面值（G-C2 甲-1＝relay 等价＝
+     `_config_target_face` 本体零改＝只作回退源）＝数值槽＝register_gate 缺省值面
+     在册（零新数值键）；
   ③ 节拍启动段＝≥1 门注册后起**单 daemon 线程**跑 gate_registry.door_patrol 环
      （「一 task 一机制」零新环律宿主对位＝gate_registry :472-473「常驻启动权
      白纸归消费侧」兑现＝只注册不开拍＝门永闭＝现读直证沿票面引用真源条）＝
@@ -180,22 +183,43 @@ def bootstrap_gates(config_path=None):
     ＝零门注册＋不起拍＝现势逐字节对等（REG/HOOK/GATE 三先例同族形制）。
     门实体＝{target, route_prefixes} 两键＝数值槽零注入＝register_gate 缺省值面；
     门键＝plugin_id 直用（G-C2 甲-1）＝内核不筛不补不重命名。
+    target＝逐申报三级链（rev-CTKEYS S-2＝契约 §二）＝gate_serve 在场→其面值
+    直用→缺 serve 回退 gate_target 面值直用→两键俱缺回退 config `upstream`
+    面值（懒读单源＝`_config_target_face` 本体零改）＝派生面值缺位＝该申报跳过
+    ＝现势对等（零两键＋无 upstream＝零注册）。
     四空册零触＝禁预埋值面＝读数腿/周期腿归消费侧按需重挂（GATE G-2 甲律滚用）。
     """
     try:
         decls = _plugin_registry.load_declarations(config_path)
         if not decls:
             return 0
-        target = _config_target_face(config_path)
-        if target is None:
-            print("[plugin-bootstrap] declaration wiring: no usable kernel "
-                  "target face -> zero gate registration, patrol stays off, "
-                  "kernel default path (fail-soft, never raises)", flush=True)
-            return 0
+        config_face = None          # 三级链末臂源＝懒读单次（沿现腿同源一次读）
+        config_read = False
+        no_target_attributed = False
         n = 0
         for pid in sorted(decls):
             gate_face = decls[pid].get("business_gate") or {}
             prefixes = list(gate_face.get("route_prefixes") or [])
+            # 三级链＝读键解键零二次防御（形状合法性＝校验器唯一收口＝孤立
+            # serve/坏形已 drop＝本腿只见合法值＝双闸漂移＝两真源违例＝禁）。
+            gt = gate_face.get("gate_target")
+            sv = gate_face.get("gate_serve")
+            if sv is not None:
+                target = sv
+            elif gt is not None:
+                target = gt
+            else:
+                if not config_read:
+                    config_read = True
+                    config_face = _config_target_face(config_path)
+                target = config_face
+            if target is None:
+                if not no_target_attributed:
+                    no_target_attributed = True
+                    print("[plugin-bootstrap] declaration wiring: no usable kernel "
+                          "target face -> zero gate registration, patrol stays off, "
+                          "kernel default path (fail-soft, never raises)", flush=True)
+                continue
             if _gate_registry.register_gate(pid, {"target": target,
                                                   "route_prefixes": prefixes}):
                 n += 1

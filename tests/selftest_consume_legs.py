@@ -28,6 +28,13 @@ C7 词表纯度＋import 纯度 AST 钉＝接线腿件非 docstring 字符串常
 C8 零回改钉＝GATE/REG/HOOK/OBS/collector_proxy 五件 blob＋行数恒等对钉
    （票面起笔现钉值＝import 只读直证）。
 
+rev-CTKEYS 加格（TK-UNIGW-CTKEYS-20261214-1 S-5＝票 §③＋契约 §七 W1-W4）＝
+接线腿 target 派生三级链格＝W1 两键在场→target==gate_serve／W2 仅 gate_target
+→target==gate_target／W3 两键俱缺→target==upstream 逐字节恒等（现网对等硬钉＝
+C1 夹具零两键保持＝两键臂与零键臂并存不红）／W4 两键坏形→装载器 drop→接线腿
+零注册（K-6 链路贯穿＝接线腿零二次防御直证）。夹具 URL 走 ephemeral free_port
+或 scheme-only 无解析面零写死端口（沿 CONSUME 先例＝G5 口径）。
+
 exit≠0 即红。
 """
 import ast
@@ -68,7 +75,12 @@ RESULTS = []
 # 形制沿 CONSUME T4 随修注口径）；其余四枚钉零触。
 ZERO_TOUCH = (
     ("gateway/gate_registry.py", "bdf906524fa7dae85b324bb6140d883a426af801", 567),
-    ("gateway/plugin_registry.py", "324e91c515b3ea38e4d98ddb6ced1fef245d83fd", 212),
+    # CTKEYS 随修钉（TK-UNIGW-CTKEYS-20261214-1 S-1 载荷＝本票合法改码＝契约
+    # v1 三处一体之校验器处＝rev-CTKEYS 四键闭集＋两可选键形状闸＋伴随律）＝
+    # plugin_registry 钉随本票载荷滚更（载荷后现值现算＝形制沿 CONSUME T4
+    # 随修注/OBSFIX/NEEDLE 同款＝合法改码非弱化＝零回改承诺对象＝blob＋行数
+    # 恒等校验本体零触＝其余四枚钉零触＝禁动面 gate_registry 照钉恒等）
+    ("gateway/plugin_registry.py", "ac2878858cb0bc83ae5ad23bf7c4b919fcb80ed9", 253),
     ("gateway/hook_registry.py", "d66a46bd59729eb19dfccecf73358d7798c83cc2", 111),
     ("gateway/observability_container.py", "a7a335aca85c8ece8107c206b3c5332578d2055e", 129),
     # OPS-1214-NEEDLE 随修钉（S-1 换码后现跑现算）＝proxy 钉随本票 rev17y->rev17z 滚更（門反向型/消费腿/OBSFIX 三载荷入针后现值合法滚更非弱化＝零回改承诺对象＝DEC-HOST 落裁 b 授权随修枚）
@@ -84,14 +96,22 @@ def rec(name, ok, detail=""):
     print(("PASS  " if ok else "FAIL  ") + name + ("" if ok else "  :: " + detail))
 
 
-def _decl(pid="comfy-split-facade", prefixes=None, engine="comfyui", entries=None):
-    """合成有效申报（契约 §一 最小集形状＝过 validate 闸正格形制）."""
+def _decl(pid="comfy-split-facade", prefixes=None, engine="comfyui", entries=None,
+          gate_extra=None):
+    """合成有效申报（契约 §一 最小集形状＝过 validate 闸正格形制）.
+
+    rev-CTKEYS 加臂＝gate_extra＝business_gate 段可选两键夹具（gate_target/
+    gate_serve＝面值由调用方具名＝夹具零写死端口沿 ephemeral 制）。
+    """
+    bg = {"route_prefixes": list(NINE if prefixes is None else prefixes)}
+    if gate_extra is not None:
+        bg.update(gate_extra)
     return {
         "plugin_id": pid,
         "contract": "backend-plugin/v0",
         "domain": "mmd",
         "engine": engine,
-        "business_gate": {"route_prefixes": list(NINE if prefixes is None else prefixes)},
+        "business_gate": bg,
         "observability": [],
         "metering": {"row_schema_id": "mmd-comfyui-task-metering/v0"},
         "guard_entries": [] if entries is None else entries,
@@ -359,6 +379,125 @@ def boom_reg(*a, **k):
     raise RuntimeError("register-boom")
 
 
+# ------------------------------------------------- W1-W4 rev-CTKEYS 接线腿格
+# （TK-UNIGW-CTKEYS-20261214-1 S-5＝票 §③＋契约 §七＝target 派生三级链格）
+def w1():
+    """两键在场→门实体 target 恰 gate_serve 面值."""
+    fails = []
+    _reset_registry_state()
+    srv, port = _listen()
+    try:
+        upstream = "http://127.0.0.1:%d" % port       # config upstream（干扰源）
+        srv2, port2 = _listen()
+        try:
+            serve_face = "http://127.0.0.1:%d" % port2  # gate_serve＝真实指向腿
+            target_gt = "http://127.0.0.1:%d" % port
+            decl = _decl(gate_extra={"gate_target": target_gt,
+                                     "gate_serve": serve_face})
+            path = _cfg("w1-both-keys.json", [decl], upstream)
+            buf = io.StringIO()
+            with redirect_stdout(buf):
+                n = pb.bootstrap_gates(path)
+            if n != 1:
+                fails.append("W1 wiring count: %r" % n)
+                return fails
+            d = gr._DOORS.get("comfy-split-facade")
+            if d is None:
+                return fails + ["W1 gate not registered"]
+            if d["target"] != serve_face:
+                fails.append("W1 target != gate_serve face: %r want %r"
+                             % (d["target"], serve_face))
+        finally:
+            srv2.close()
+    finally:
+        srv.close()
+    return fails
+
+
+def w2():
+    """仅 gate_target→target 恰 gate_target 面值（缺 serve 回退直用）."""
+    fails = []
+    _reset_registry_state()
+    srv, port = _listen()
+    try:
+        upstream = "http://127.0.0.1:%d" % port
+        gt_face = "http://virtual-identity.invalid"
+        decl = _decl(gate_extra={"gate_target": gt_face})
+        path = _cfg("w2-target-only.json", [decl], upstream)
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            n = pb.bootstrap_gates(path)
+        if n != 1:
+            fails.append("W2 wiring count: %r" % n)
+            return fails
+        d = gr._DOORS.get("comfy-split-facade")
+        if d is None:
+            return fails + ["W2 gate not registered"]
+        if d["target"] != gt_face:
+            fails.append("W2 target != gate_target face: %r want %r"
+                         % (d["target"], gt_face))
+    finally:
+        srv.close()
+    return fails
+
+
+def w3():
+    """两键俱缺→target == config upstream 面值逐字节恒等（现网对等硬钉）.
+
+    ＝现 C1 格语义滚用（C1 夹具保持零两键＝夹具两键臂并存不红＝本册 W 系
+    夹具与 C 系夹具并存直证）。
+    """
+    fails = []
+    _reset_registry_state()
+    srv, port = _listen()
+    try:
+        upstream = "http://127.0.0.1:%d" % port
+        decl = _decl()                                  # 零两键＝v0 形制
+        path = _cfg("w3-no-keys.json", [decl], upstream)
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            n = pb.bootstrap_gates(path)
+        if n != 1:
+            fails.append("W3 wiring count: %r" % n)
+            return fails
+        d = gr._DOORS.get("comfy-split-facade")
+        if d is None:
+            return fails + ["W3 gate not registered"]
+        if d["target"] != upstream or d["target"].encode() != upstream.encode():
+            fails.append("W3 target not byte-identical to upstream: %r want %r"
+                         % (d["target"], upstream))
+    finally:
+        srv.close()
+    return fails
+
+
+def w4():
+    """两键坏形申报→装载器 drop→接线腿零注册（K-6 链路贯穿＝零二次防御）."""
+    fails = []
+    _reset_registry_state()
+    bad_arms = [
+        ("orphan-serve", _decl(pid="w4-orphan",
+                               gate_extra={"gate_serve": "http://x.invalid"})),
+        ("blank-target", _decl(pid="w4-blank",
+                               gate_extra={"gate_target": "  "})),
+        ("int-serve", _decl(pid="w4-int",
+                            gate_extra={"gate_target": "http://x.invalid",
+                                        "gate_serve": 7})),
+    ]
+    path = _cfg("w4-broken.json", [d for _, d in bad_arms],
+                "http://127.0.0.1:1")
+    buf = io.StringIO()
+    with redirect_stdout(buf):
+        n = pb.bootstrap_gates(path)
+    if n != 0 or gr._DOORS:
+        fails.append("W4 broken-shape arms registered: n=%r doors=%r"
+                     % (n, list(gr._DOORS)))
+    if "dropped declaration index" not in buf.getvalue():
+        fails.append("W4 loader drop attribution missing (K-6 chain): %r"
+                     % buf.getvalue()[:300])
+    return fails
+
+
 # ---------------------------------------------------------------- AST 公共腿
 def _import_roots(path):
     tree = ast.parse(open(path, encoding="utf-8").read())
@@ -464,6 +603,10 @@ def main():
                           ("C1 接线正格钉（门键直用＋前缀直传＋target 面值＋缺省数值槽）", c1),
                           ("C4 幂等臂（重指定一行归因＋注册目不倍增＋线程计数 1）", c4),
                           ("C2 校验红臂（K-6 漂移 drop→接线零注册＝链路贯穿）", c2),
+                          ("W1 两键在场→target==gate_serve（rev-CTKEYS）", w1),
+                          ("W2 仅 gate_target→target==gate_target（rev-CTKEYS）", w2),
+                          ("W3 两键俱缺→target==upstream 逐字节恒等（rev-CTKEYS）", w3),
+                          ("W4 两键坏形→装载 drop→接线零注册（rev-CTKEYS K-6 贯穿）", w4),
                           ("C5 节拍在岗钉（起拍线程＋门开可达＋hit＋撤 listen 闭＋账亡）", c5),
                           ("C6 fail-soft 独立臂（装载/注册炸→吞归因→现路径不变）", c6),
                           ("C7 词表纯度＋import 纯度＋禁预埋值面 AST 钉", c7),

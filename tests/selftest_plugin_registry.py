@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-r"""Registry guard for the backend-plugin/v0 ground (TK-UNIGW-REG-20261213-1 S-4).
+r"""Registry guard for the backend-plugin ground (TK-UNIGW-REG-20261213-1 S-4).
+
+rev-CTKEYS 加格（TK-UNIGW-CTKEYS-20261214-1 S-4＝票 §③ X1-X6＝契约 §七 验收格
+对照）＝business_gate 两可选键 gate_target/gate_serve 形状闸格＋伴随律格＋
+J-1 甲四键闭集未知键拒斥格＝夹具 URL 只带 scheme 零端口字面（G5 口径）。
 
 In-process, no real service windows: never touches production 8080 / 43176 /
 43177, never launches anything, temp config fixtures live in the system temp
@@ -71,12 +75,14 @@ def reset_state(prg):
     prg._LAST_BAD_MARK = None
 
 
-def good_decl(pid="demo-llm-gate", engine="totally-unknown-engine"):
+def good_decl(pid="demo-llm-gate", engine="totally-unknown-engine",
+              business_gate=None):
     return {
         "plugin_id": pid,
         "domain": "llm",
         "engine": engine,
-        "business_gate": {"route_prefixes": ["/v1/demo"], "method_scope": "透传"},
+        "business_gate": ({"route_prefixes": ["/v1/demo"], "method_scope": "透传"}
+                          if business_gate is None else business_gate),
         "observability": [
             {"section_id": "queue-depth", "source": "内存实时读数",
              "render_hint": "sparkline"},
@@ -230,6 +236,61 @@ def main():
     rec("T5 example key present and == []",
         "backend_plugins" in example and example["backend_plugins"] == [],
         repr(example.get("backend_plugins", "<absent>")))
+
+    # ---- rev-CTKEYS X1-X6（TK-UNIGW-CTKEYS-20261214-1 S-4＝票 §③＋契约 §七）----
+    # 夹具 URL 面值只带 scheme 零端口字面（G5 口径＝守卫册夹具零写死端口）。
+    print("=== X1-X6 business_gate two-optional-key shape arms ===")
+    gt_face = "http://virtual-identity.invalid"
+    sv_face = "http://loopback-serve.invalid"
+
+    def bg_with(**extra):
+        return dict(g["business_gate"], **extra)
+
+    x1 = good_decl(pid="x1-both-keys",
+                   business_gate=bg_with(gate_target=gt_face, gate_serve=sv_face))
+    rec("X1 both gate_target+gate_serve present -> passes",
+        prg.validate_plugin_declaration(x1) is not None)
+    x2 = good_decl(pid="x2-target-only",
+                   business_gate=bg_with(gate_target=gt_face))
+    rec("X2 gate_target only (gate_serve absent) -> passes",
+        prg.validate_plugin_declaration(x2) is not None)
+    x3_arms = {
+        "gate_target int": good_decl(
+            pid="x3-target-int", business_gate=bg_with(gate_target=42)),
+        "gate_target empty/blank": good_decl(
+            pid="x3-target-blank", business_gate=bg_with(gate_target="   ")),
+        "gate_serve broken shape": good_decl(
+            pid="x3-serve-broken",
+            business_gate=bg_with(gate_target=gt_face, gate_serve={"u": 1})),
+    }
+    for label, decl in x3_arms.items():
+        rec("X3 drop-single: %s" % label,
+            prg.validate_plugin_declaration(decl) is None)
+    x4 = good_decl(pid="x4-orphan-serve",
+                   business_gate=bg_with(gate_serve=sv_face))
+    rec("X4 orphan gate_serve (no gate_target) -> drop (accompaniment law)",
+        prg.validate_plugin_declaration(x4) is None)
+    x5 = good_decl(pid="x5-v0-shape")   # 夹具缺省 business_gate＝零两键 v0 形制
+    rec("X5 zero optional keys (v0 shape) -> passes (backward compatible)",
+        prg.validate_plugin_declaration(x5) is not None)
+    x6 = good_decl(pid="x6-unknown-key",
+                   business_gate=bg_with(gate_addr=gt_face))
+    rec("X6 unknown key outside four-key closed set -> drop (J-1 strict)",
+        prg.validate_plugin_declaration(x6) is None)
+    # 永不 raise 腿＝X 系坏形整批过装载面＝drop 单条＋邻居存活（K-6 主钉同面）
+    raised_x = None
+    try:
+        write_cfg(cfg, {"backend_plugins": [x1, x2, x5, x4, x6]
+                              + list(x3_arms.values())}, 1700000021)
+        reset_state(prg)
+        eff_x = prg.load_declarations(cfg)
+    except Exception as exc:
+        raised_x = exc
+    rec("X arms never raise + survivors x1/x2/x5 in effective set",
+        raised_x is None and set(eff_x) == {"x1-both-keys", "x2-target-only",
+                                            "x5-v0-shape"},
+        "keys=%s raised=%r" % (sorted(eff_x) if raised_x is None else "-",
+                               raised_x))
 
     print("\nRESULT: %d passed, %d failed" % (len(PASS), len(FAIL)))
     if FAIL:
