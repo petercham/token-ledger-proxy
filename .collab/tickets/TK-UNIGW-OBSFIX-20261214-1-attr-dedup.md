@@ -80,3 +80,16 @@
 - **J-1 落裁＝采甲**（当拍签名集整体替换记忆＝transition 天然零老化）＝主理直裁在册；:71 四句硬钉（首见必打一行／同款复拍必零打／修复再犯必重新可打／守卫册三拍直证同断言面）沿册不变。
 - **Y1 随修＝③G5 点名行滚更说明一行**＝原行册名「selftest_plugin_bootstrap（INTK 在册册）」＝全仓零命中＝不存在册名＝滚更为 **tests/selftest_llm_probe.py**（plugin_bootstrap 面现势守卫本体＝:51 BOOT_FILE 指 plugin_bootstrap＋T4 段 :311/:320/:330 import 根闭集格在岗＝CONSUME 随修枚 6 格在册可判）＝滚更性质＝点名精度修正·册名实存性现跑坐实（ls tests 直证四册在场＝selftest_llm_probe／selftest_plugin_registry／selftest_gate_registry／selftest_gateway_status＝G5 其余三点名册零触）。
 - 观察四枚处置登记（不随修·归施工窗）＝O1 记忆面属性直触形制（如 _ATTR_SEEN 字样读法沿 prg._DECL_CACHE 先例）归施工席落字；O2 加项三拍间隙禁触 reset_state＝S-2.1 纪律覆盖照施；O3 去重闸只罩容器三处归因（REG 族归因射程外）白纸沿票面边界；O4 G6 现网对读归节点4。
+
+## rev-2（append·节点5 租约签注笔登记·2026-12-14·正文不回改）
+
+- **签注已出＝lease-issuer.py 实例化笔在岗**（架构席 countersign 唯一生产权履行·载体真源＝skills/sop/scripts/lease-issuer.py＝leases.jsonl 只经该件生产禁手写补录沿册）。
+- 租约现势末行读数（.collab/ledger/leases.jsonl 现跑 tail 直证·该面居 gitignore 域不入 commit＝沿 LLMPROBE 先例 fbfd0b0 口径）：
+      ts＝2026-12-14T04:05:03Z／ticket_id＝TK-UNIGW-OBSFIX-20261214-1／seat_id＝engineer
+      path_globs＝["gateway/observability_container.py", "tests/**"]
+      lease hash＝5023dc7d456bb6bdeb352d75fc171619f3f3f1a31c690e57c9c514bca1b32749
+      countersign＝architect:31d05633b505c338（含后缀值＝§五 呈报对钉✓）
+- 交集闸读数＝INFLIGHT 在飞分母 **0** 笔（收口两源剔除后＝前序二十一票收口登记命名件全在岗＝零冲突零同席并存＝REJECT 零触发）。
+- **path_globs 实例化形制随修登记（如实不静默）**＝票面 §五 呈报「exact 两枚」中 tests/selftest_observability_container.py 单枚**越出 engineer 写域行**（seat-permissions engineer 行该面＝tests/** 通配行＝签发面写域子集校验 REJECT exit 2＝首跑试针直证）＝实例化改沿全链先例形制（REG/HOOK/OBS/GATE/CONSUME 二十一票一律 tests/**）＝票面 exact 语义不落租约面而由 **G2 验收臂（diff 恰两枚 exact）承束**＝租约面 tests/** 射程内 B5 写侧仍逐票校「路径∉当票租约」＝弱化零。
+- 签注前置自检＝J-1 已落裁采甲（rev-1 在册）＋票前复核绿放行（红0黄1·Y1 已随修）＝签注窗开合规；ANCHOR（签注轮）＝36049a8（转正随登补笔＝链顶现读）。
+- 施工席＝engineer 新实例（待主理派发）；deny 面沿 §五 呈报入 B5 消费（lease-issuer 只生产四字段＝deny_globs 由 seat-permissions 行供写侧＝形制沿册）。
