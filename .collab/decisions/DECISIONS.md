@@ -754,3 +754,17 @@ TK-UNIGW-VRAMDOM-20261214-1（架构席开票 784997a·draft 191 行·设计先�
 - 回执出件＝.collab/outbox/EXT-2026-12-14-C-A3-C4FAM-FAULTS-REPLY-v1.md（三格处置态＋汇总格表＋纪律行）。
 - 候用户口令新增＝Y2 size 注入腿修票；N2 候 A 回图再定修票；N1 候 A 择路（若择②＝落册登记运维窗笔）。
 - 状态＝已登记（已投递归决策者人递窗回注）。
+
+## DEC-HOST-2026-12-14-C4FAM-Y2ADJ（2026-12-14 Y2 原判词勘正＝J-1 根因修正入账·append-only 零回改）
+
+- 勘正对象＝C4FAM-ACK 节 Y2 判词「②门面不向图注入＝A 的 size 入参从未落到图」**作废**＝SIZEINJ 票前复核直证（五枚计量 submit 行 width:256/height:256 在场＋wf_sig 756abb3379418a3d 拓扑反解坐实 456 为唯一持键节点＝A 的 256 已落图 456）。
+- 修正后根因＝图内路由＝模板 468 ComfySwitchNode 缺省 switch:false⇒latent 走 474 TextEncodeQwenImage21（resolution=0⇒宿主 nodes_qwen.py :148 `resolution or 1024` 恒 1024）＝456 支路被旁路；契约缺口＝host 侧 Roundabout 既有约定（models.yaml bindings use_custom_size:468.inputs.switch＋pipeline.py :415-416 按有无参考图推导）在 C 门面透传面未承载＝门面缺该派生腿。
+- 主理独立直证对咬在案（模板现读 458.latent_image←468{false,456,474.2}＋models.yaml :212/:260/:318 绑定与注释）。A3 回执 EXT-...-C4FAM-FAULTS-REPLY-v1 Y2 格原判词随勘正件对 A 滚更（append-only＝原回执不撤）。
+
+## DEC-HOST-2026-12-14-SIZEINJ-ACTIVE（2026-12-14 Y2 修票转正＋租约签发＋主理随批另笔）
+
+- 用户令「有缺陷还等我？」＝缺陷修票当轮开＝口令兑现＝TK-UNIGW-SIZEINJ-20261214-1（插件腿仓 .collab/tickets/）＝Status active（架构席开票＋主理票前复核 J-1/J-2 批文在册 §七）。
+- J-2 批文＝采乙枝门面**窄注入腿**主刀（use_custom_size 派生＝唯一突变字段 468.inputs.switch false→true 单向＝禁写业务参数值）＋甲枝三值同步兜底警示并入＋守卫册＋申报 method_scope 滚更（本批文＝契约语义变更呈裁当轮批）。
+- 租约＝lease-issuer 经脚本实例化 hash afb90754…（architect 签注 5f40efe6f7a5d948 含后缀照登）＝gateway/**＋tests/**＝--allow-overlap 豁免理由沿 P1 3fdcfc2e／P4 321f4d02 同款史实口径（陈旧无收口座笔照列分母＝台账清理归主理运行期面＝如实在册）。
+- 主理随批另笔＝proxy 侧 config.json 镜像行 method_scope 滚更（与插件腿仓 S-3 逐字同面值）＝申报消费面同步；契约/注记样例面教学行不动归后续样例面滚更批。
+- 工程师席 eng-sizeinj 施工候回执＝G1-G4 自验后呈；G5 现网对读＝换码窗主理排程（J-4）；A 侧勘正回执＋约定白纸知会候收口笔。
