@@ -727,3 +727,12 @@ TK-UNIGW-VRAMDOM-20261214-1（架构席开票 784997a·draft 191 行·设计先�
 - 两源互证在册＝①A 侧勘正笔「终端路由已切至 C」（INTK-0326 A 侧在册·METERCONTRACT 来件转述）；②我侧计量回执已按 C 侧自称出件（EXT-2026-12-14-C1-METERCONTRACT-C-REPLY-v1 正文「C 侧消费登记号＝INTK-0083」）＝双侧对咬成立。
 - 装配完成判据入案＝GATE（门机制容器 59b2432）＋CONSUME（申报消费腿 b04600a）两收口＝「全线装配最后一根线」已接＝C＝内核腿＋LLM 插件腿＋C2 插件供物体三件同装配体；现网门 opened＝装配生效直证（换码窗后 rev17z 全量生效沿册）。
 - 账本处置＝append-only 纪律＝历史笔 C1 字样零回改＝仅**今后新出件与新落账**按 C 口径落字＝登记级零代码零配置动作面。
+
+## DEC-HOST-2026-12-14-METERGATE-ACK（2026-12-14 A2 来件消费＝运输层三问读数回执＋门体现态坦白＋凭据张力候裁）
+
+- 来件＝EXT-2026-12-14-A2-METERGATE-CONFIRM-C-v1（NAS 侧 A 面·决策者人递·前一件系误递已澄清）→intake-register 登记 INTK-0084（class＝询问·四字段照登）＝原文件落 .collab/ledger/intk-20261214-metergate-confirm-a2-input.md（sha256 1aaa73a0…）。
+- 三问读数（真源＝rev17z 码面对读）＝①鉴权头制式＝x-api-key／Authorization Bearer／Basic 三制式同落单源取头点 keyauth.raw_key＝A 现装 x-api-key 形制零改制式；②凭据族＝只认终端账册 key 族（sha256[:8]∈key_ring）＝FACADE_TOKEN 族不认（DUALPATH-AUTH 沿册）＝免凭据按 IP 对账门不成立（_PROBE_ALLOW_ROUTES 代码钉死闭集仅四路＝/ledger-metering 刻意不在豁免册）；③加白＝不适用（白名单只对四路生效）。
+- C 侧坦白格入账＝meter_exit_enabled 键当前不在 config 册＝账门缺省关（fail-closed）＝代码在岗门体关＝开门＝config 一键热读笔＝权属用户口令＋运维窗。
+- 张力候裁＝A 纪律「零持直连 key」vs 账门只认 key 族。候补两路＝(a) 发账门专用只读 key（一 fp 进册·只喂 GET /ledger-metering）／(b) 扩免凭据闭集＋IP 白名单（破坏路由代码钉死纪律＝另票＝不推荐）。凭据发放＝决策者专属（L0）＝C 侧零代发零擅发。
+- 回执出件＝.collab/outbox/EXT-2026-12-14-C-A2-METERGATE-CONFIRM-REPLY-v1.md（三问具名读数＋坦白格＋时序四步＝裁张力→C 开关键→A 开键→首拍探针）。
+- 状态＝已登记（已投递归决策者人递窗回注）。
