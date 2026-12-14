@@ -799,3 +799,11 @@ TK-UNIGW-VRAMDOM-20261214-1（架构席开票 784997a·draft 191 行·设计先�
 - 热读直证＝ledger_watchdog.read_guard_services :344 docstring「Entries are parsed fresh every cycle」＝下一拍起看护环不再守 8188＝用户手停 8188（pid 46968）不再被 bat 回魂。
 - 如实提示＝MMD 业务现仍由 8188 进程服务（A 侧在连＝TIME_WAIT 直证）＝停进程＝MMD 面暂断供＝恢复路径＝MMDINT 主票（本体转递＋8080 装载＝票面已 active 候排刀）。
 - MMDINT 连带＝工序⑤之「摘条目」棒已提前兑现＝票面收口时该棒标已落＝余停进程＋comfy 手填四枚退役随消费腿。
+
+## DEC-HOST-2026-12-14-MMDINT-MA（2026-12-14 8188 停进程确认＋M-A 登记刀开工落件）
+
+- 用户口令「8188 已关」＝工序⑤第一棒（停 8188 真服务进程）已兑现＝netstat 现读 8188 零监听＋看护环零回魂（WLDROP 摘条目后直证）＝MMD 面现暂断供（如实呈＝恢复路径＝本票工序②③④）。
+- M-A 登记刀出件＝.collab/outbox/SUPPLYOBJ-MMD-BODY-v1.md＝转递源 15 枚（本体 comfy_gateway fc033632/5128＋依赖叶 9＋配置面 5）blob×行数×import 闭包全现跑＝冻结源 HEAD 1d3f407（含 SIZEINJ 71f7231 祖先链 ✓）。
+- 票面对位更正（如实呈＝票面笔权在架构席＝本笔登记候随修）＝配置面 6 枚→现跑闭包直证 5 枚＝keys_pull.py 不入转递面（本体 import 全列 grep 零引用＝C2 时代 key 拉取腿＝内核 keyauth 单源在岗＝并入即混面）。
+- intake 步不适用如实登记＝来件六类闭集无内部转递类型＝M-A 收文登记以本 DECISIONS 节＋出件入 git 兑现（P6 收文 INTK-0552 系外域来件通道＝形制差异如实注）。
+- 排刀＝M-A 已闭→M-B/M-C/M-D 三叶可并发（写集互不交叠＝gateway/plugins/comfy_split/** 分叶＋parity 册开册归 M-B）→M-E 本体刀（parity 开册后随）→M-F 服务腿 launch 面（config gitignore 运行态＋bat YAGNI 候裁沿票）。
