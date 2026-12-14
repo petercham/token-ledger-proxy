@@ -159,7 +159,7 @@ def _hook_query(hook_id, args):
 CANON_INT = ("prompt", "cached", "new_prompt", "gen")
 BODY_ACCUM_CAP = 32 * 1024 * 1024        # stop keeping the private copy past 32 MiB; relay is unaffected
 GATE_DEFAULTS = (0, 10.0, 600.0)         # (max_inflight, queue_beat_s, gate_wait_s); 0 = gate off
-GATEWAY_VERSION = "rev17y"            # self-reported in /capabilities; bump with each functional change (TK-UNIGW-GATE-20261214-1: 路由门问讯/转发腿入册＝机制面新增＝族针随册 rev17x->rev17y)
+GATEWAY_VERSION = "rev17z"            # self-reported in /capabilities; bump with each functional change (TK-UNIGW-GATE-20261214-1: 路由门问讯/转发腿入册＝机制面新增＝族针随册 rev17x->rev17y; OPS-1214-NEEDLE: TK-UNIGW-CONSUME-20261214-1 族针随册 rev17y->rev17z＝消费腿接线载荷入针１ｍb 落裁挂账兑现＝OBSFIX 归因去重同瓶换码窗只开一次)
 # rev11a X-2: FOLLOW_DEFAULTS deleted — the follow default (False) is carried by
 # `c.get("gate_follow") is True` in _gate_params; the poll-seconds key's consumer
 # (the polling thread) is torn out by X-1, so the constant would be dead code.

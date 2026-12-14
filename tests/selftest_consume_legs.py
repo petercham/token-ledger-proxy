@@ -71,7 +71,8 @@ ZERO_TOUCH = (
     ("gateway/plugin_registry.py", "324e91c515b3ea38e4d98ddb6ced1fef245d83fd", 212),
     ("gateway/hook_registry.py", "d66a46bd59729eb19dfccecf73358d7798c83cc2", 111),
     ("gateway/observability_container.py", "a7a335aca85c8ece8107c206b3c5332578d2055e", 129),
-    ("gateway/collector_proxy.py", "feb2e9c9bf583de417ff35b465d7bb8c3719c713", 2651),
+    # OPS-1214-NEEDLE 随修钉（S-1 换码后现跑现算）＝proxy 钉随本票 rev17y->rev17z 滚更（門反向型/消费腿/OBSFIX 三载荷入针后现值合法滚更非弱化＝零回改承诺对象＝DEC-HOST 落裁 b 授权随修枚）
+    ("gateway/collector_proxy.py", "86995707d0f4f3e8ba499ad7ab11ae4073043116", 2651),
 )
 
 NINE = ["/prompt", "/history", "/queue", "/view", "/object_info",

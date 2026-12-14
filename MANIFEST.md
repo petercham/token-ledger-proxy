@@ -827,6 +827,13 @@ WebUI「最近请求」「全部」此前＝引擎环形缓冲（12 条）空操
 - 新建 `tests/selftest_consume_legs.py`（8 格两环境）；随修 `tests/selftest_llm_probe.py` T4 负锁滚更（闭集 {hook_registry,plugin_registry,gate_registry}＝DEC-HOST-2026-12-14-CONSUME-BUMPADJ 落裁2 授权）。
 - collector_proxy/gate_registry 全字节零动（GATE 产物只消费 API＝五件 blob 恒等直证）；watch_url 零消费/guard_entries 零接防混直证；生效窗＝换码窗后。
 
+### 2.57 OPS-1214-NEEDLE：版本针滚更 rev17y→rev17z（CONSUME 落裁1b 挂账兑现＝维护票薄票·运维识别面）＝collector_proxy :162 单行 replace＋selftest_proxy 两 rec 随钉（2026-12-14 · 维护挂账兑现·工程席 · GATEWAY_VERSION bump rev17y→rev17z＝rev17z 一次带 CONSUME＋OBSFIX 两载荷＝换码窗只开一次 · 仓根受版本文件 11 恒等）
+
+- `gateway/collector_proxy.py` :162 一行 replace＝GATEWAY_VERSION rev17y -> rev17z＋行尾注释沿 GATE 先例句式追加（CONSUME 族针随册 rev17y->rev17z＝消费腿接线载荷入针＝1b 落裁挂账兑现）＝numstat 1/1 单行性（V3）＝除该行外全字节零动＝:939 读取腿零触。
+- `tests/selftest_proxy.py` 两 rec 随钉＝④-8 keyauth law-verbatim 族（rev17y 退场计数 0／rev17z 计数 1＋:2672 注释链追加一行）＋③-8 keydist 族（rev17y=0／rev17z=1／fam=1＋描述行沿 needle follows the bump 先例句式追加随登句）＝断言结构零变＝随钉非加格＝总格数 94 恒等。
+- 排程与载荷＝本票合并晚于 TK-UNIGW-OBSFIX-20261214-1 施工笔（V0 宽窗 N=12 主判据开工现跑命中在册）＝rev17z 生效＝用户重启 8080 换码窗时点＝门转发腿＋消费腿＋归因去重三载荷同窗对读（ops 面白纸非本票施工面）。
+- 零功能行为变化＝版本针仅 /capabilities 自报字符串滚更（落裁1 原文在册＝运维识别面非功能面）＝禁动面 gate_registry／plugin_bootstrap／plugin_registry／observability_container／keyauth 族／monitor／config／data／docs 全枚举 diff 空（V4）。
+
 ## 三、如实登记：代码分叉
 
 这套脚本与 5090 工具包里的 `skill-token-ledger/scripts/collector_proxy.py`（母本，260 行）**不是同一份文件**：
