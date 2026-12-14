@@ -123,6 +123,29 @@ _CREATE_NEW_PROCESS_GROUP = 0x00000200
 _CREATE_NEW_CONSOLE = 0x00000010
 
 
+def _child_env():
+    """spawn 子进程环境＝现 env 浅拷贝＋PYTHONIOENCODING=utf-8 缺省注入。
+
+    2026-12-15 GBK 崩溃链根治腿（本仓载体＝非引擎仓文件）：看护拉起的
+    ComfyUI bat 自带 chcp 936，Python 在 gbk 码页下 print 非 GBK 字符
+    （如 U+2139 'ℹ'）即 UnicodeEncodeError 秒退（c1101/c2001/c3001-console.log
+    各 45-48 枚实锤·首崩 12-01 后＝TTS-Audio-Suite 12-01 15:01 装树 import 期）。
+    注入走 spawn env＝不落引擎仓任何文件；只 setdefault＝调用侧/系统显式值
+    优先（可覆回）；不注入 PYTHONUTF8＝只改 stdio 码页不动文件系统编码面。
+    面值取 gbk:replace 非 utf-8＝子 bat 全带 chcp 936＝保码页一致：中文照常
+    落 GBK 日志（窗口/type 直读不乱码），不可编码字符降 '?' 不抛。
+    对照直证＝同 venv 同 chcp 936：无注入 rc=1＋UnicodeEncodeError／
+    gbk:replace rc=0＋中文行 GBK 可读＋U+2139 落 '?'。永不 raise（浅拷贝
+    失败＝None＝Popen 现势默认 env）。
+    """
+    try:
+        env = os.environ.copy()
+        env.setdefault("PYTHONIOENCODING", "gbk:replace")
+        return env
+    except Exception:
+        return None
+
+
 def log(msg, path=None):
     """Append a timestamped line to stdout and the watchdog log (best effort)."""
     line = f"[{datetime.now():%Y-%m-%d %H:%M:%S}] {msg}"
@@ -570,6 +593,7 @@ def launch_guarded(svc, log_fn):
         popen_kwargs["start_new_session"] = True
         popen_kwargs["stdout"] = subprocess.DEVNULL
         popen_kwargs["stderr"] = subprocess.STDOUT
+    popen_kwargs["env"] = _child_env()   # GBK 崩溃链根治腿＝见 _child_env 注
     proc = subprocess.Popen(svc["cmd"], **popen_kwargs)
     log_fn("guard[%s] relaunch issued: pid=%d svc=%r"
            % (svc["name"], proc.pid, svc["cmd"]))
@@ -813,6 +837,7 @@ def launch_ledger(args, log_fn):
         popen_kwargs["start_new_session"] = True
         popen_kwargs["stdout"] = logf
         popen_kwargs["stderr"] = subprocess.STDOUT
+    popen_kwargs["env"] = _child_env()   # GBK 崩溃链根治腿＝见 _child_env 注
     proc = subprocess.Popen(cmd, **popen_kwargs)
     logf.close()   # POSIX: the child kept its own handle; the parent must not leak one
     log_fn(f"relaunch issued: pid={proc.pid} cmd={cmd!r}")
@@ -841,6 +866,7 @@ def launch_engine(cwd, cmd, log_fn):
         popen_kwargs["start_new_session"] = True
         popen_kwargs["stdout"] = logf
         popen_kwargs["stderr"] = subprocess.STDOUT
+    popen_kwargs["env"] = _child_env()   # GBK 崩溃链根治腿＝见 _child_env 注
     proc = subprocess.Popen(cmd, **popen_kwargs)
     logf.close()   # POSIX only handle; on Windows std went to the new console
     log_fn(f"engine relaunch issued: pid={proc.pid} cmd={cmd!r}")
