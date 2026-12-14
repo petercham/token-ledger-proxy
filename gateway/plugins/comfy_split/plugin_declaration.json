@@ -1,5 +1,5 @@
 {
-  "contract": "backend-plugin/v0",
+  "contract": "backend-plugin/v1",
   "plugin_id": "comfy-split-facade",
   "domain": "mmd",
   "engine": "comfyui",

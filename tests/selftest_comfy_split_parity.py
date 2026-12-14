@@ -59,7 +59,7 @@ PINNED = {
     "gateway_weights.yaml":       ("f7f73f8e907f39da0221425879b98b0b196da069", "M-C"),
     "gateway_safety_lines.yaml":  ("bf8a4b890fb27ef15b25a3a950e875f312cd17d1", "M-C"),
     "plugin_declaration.py":      ("deb2788648c3f35765b1855e6a726ecfe4edd399", "M-D"),
-    "plugin_declaration.json":    ("8100b05aca0946c126c62df28dd7af663dbd2077", "M-D"),
+    "plugin_declaration.json":    ("eac93545888e093c2600cae3a7ffa91c187f1bfe", "M-D"),
     "keyauth.py":                 ("4d39522632a034904942068779fa8595ebdc30c6", "M-D"),
     "facade_keys.example.json":   ("a400b2cc14116374e5ea1b4786b857e1e80872b9", "M-D"),
     "comfy_gateway.py":           ("fc0336326fcca356a0023b0c251e69ee3bb94074", "M-E"),
