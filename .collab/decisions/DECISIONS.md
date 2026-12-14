@@ -768,3 +768,11 @@ TK-UNIGW-VRAMDOM-20261214-1（架构席开票 784997a·draft 191 行·设计先�
 - 租约＝lease-issuer 经脚本实例化 hash afb90754…（architect 签注 5f40efe6f7a5d948 含后缀照登）＝gateway/**＋tests/**＝--allow-overlap 豁免理由沿 P1 3fdcfc2e／P4 321f4d02 同款史实口径（陈旧无收口座笔照列分母＝台账清理归主理运行期面＝如实在册）。
 - 主理随批另笔＝proxy 侧 config.json 镜像行 method_scope 滚更（与插件腿仓 S-3 逐字同面值）＝申报消费面同步；契约/注记样例面教学行不动归后续样例面滚更批。
 - 工程师席 eng-sizeinj 施工候回执＝G1-G4 自验后呈；G5 现网对读＝换码窗主理排程（J-4）；A 侧勘正回执＋约定白纸知会候收口笔。
+
+## DEC-HOST-2026-12-14-SIZEINJ-Y2ADJ（2026-12-14 Y2 勘正回执出件＋施工段收口至 G5 候窗）
+
+- 工程席 eng-sizeinj 完工＝commit 71f7231（插件腿仓本地链·零 push）＝写集三枚 exact＝主理独立验收通过（新守卫册 13/13 现跑绿＋禁动面四枚 blob 恒等＋declaration.json 恰 :8 一行滚更＋邻面两册回归绿）；回流回执代落插件仓 .collab/returns/engineer/（该席 deny .collab/** 沿册呈报）。
+- J-3 主理当轮裁＝兜底警示落点维持 print 一行＝不落计量行（计量行制闭集零扩面）。
+- 勘正回执出件＝.collab/outbox/EXT-2026-12-14-C-A3-C4FAM-Y2ADJ-v1.md（原判词②作废＋修正根因＝468 路由缺派生腿＋修票开工知会＋三值同步约定白纸知会＝A 侧无需改码）。
+- 如实登记＝原回执 EXT-...-C4FAM-FAULTS-REPLY-v1 盘上副本此前一度缺失（git status 显 D＝非本窗所为＝已 git checkout 恢复原样·零改字）。
+- 待办＝G5 现网对读两式（t2i 256 直证＋edit 字节对等）＝换码窗重启 8188 门面进程＝启停权归用户（DEC-HOST 重启权限分立案）＝票面收口行＋DECISIONS 收口节候窗后落。
