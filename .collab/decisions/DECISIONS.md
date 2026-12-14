@@ -668,3 +668,12 @@ TK-UNIGW-OBSFIX-20261214-1（架构席开票 ab7a9ef·draft 75 行）→QA 票�
 - 写域 exact 两枚＝observability_container.py＋selftest_observability_container.py（随钉＋加项同票写域内）；零 bump 白纸（版本针归 OPS-1214-NEEDLE 另票）。
 - 白纸划界两枚入案＝①每秒重装配本身设计内射程外；②七段申报拒收设计内＝申报面整改归 C2 插件侧另案＝本票只治刷屏不治拒收。
 - 排程注记＝OBSFIX 施工笔先合链＝OPS-1214-NEEDLE V0 排程闸机械封堵 NEEDLE 合链次序＝rev17z 一次带 CONSUME＋OBSFIX 双载荷＝换码窗只开一次。
+
+## DEC-HOST-2026-12-14-NEEDLE-ADJ（2026-12-14 版本针票票前复核绿放行＋转正·CONSUME-BUMPADJ 挂账兑现票）
+
+OPS-1214-NEEDLE（架构席开票 e1569e6·draft 73 行）→QA 票前复核**绿放行**（红0黄1观察4·绿15枚逐枚现跑＝关键直证两枚：V0 排程闸当轮全链 grep 呈 OBSFIX 施工笔零在场＝闸真封得住非纸面闸；全守卫册带引号 rev17y 钉恰两枚 :2674/:3224＝随钉面闭集恰覆盖＝滚更目标与现断言逐位自洽）。先验绿＝proxy 94/94＋gate 8/8＋obs 21/21。
+- Y1 随修＝V0 主判据窗滚更＝「ANCHOR 恰一枚段」窗过窄（CONSUME 先例＝收口笔与施工笔间隔三枚＝假报警停手案型在册）→宽窗 git log --oneline -12 回溯段内找施工笔字样＝N=12 具名（主理建议 ≥8 射程内上取）＋第二句收口登记命名件在盘对拍并列保留＝fail-closed 方向不变＝rev-1 笔 ecdf0e8 append-only。
+- 观察四枚处置入案＝O1 编号误标 V4→V3 勘正落字；O2「③-7/③-7」→「④-7/③-7」勘正落字；O3 命中面漂移 3→5 行全沿册判定不变＝ANCHOR 覆写条款覆盖；O4 V0 第二句人检面＝开工回执＋节点4 两处消费即闭。
+- 写域 exact 四枚＝collector_proxy（仅 :162 一行·V3 numstat 1/1 单行性机械闸）／selftest_proxy（两 rec 随钉非加格·94 计数零变）／CHANGELOG（BOM+CRLF）／MANIFEST（noBOM+CRLF）。版本针赋值面∈写集正向合法形制（CONSUME-BUMPADJ 案型反向确认＝白纸单行限定＋机械判据在场）。
+- 排程闸在册＝V0 前置＝NEEDLE 合链必晚于 OBSFIX 施工笔＝rev17z 一次带 CONSUME＋OBSFIX 双载荷＝换码窗只开一次＝用户重启 8080 一次全生效。
+- 转正＝drafts→tickets 搬桶＋判词件入仓＋本 ADJ 笔。租约候架构签注。
