@@ -109,6 +109,15 @@ S-3 现跑状态登记：三格 PASS（工程席正按同款"主理人亲笔作�
 - **plugin_bootstrap（内核装载腿）**：申报 business_gate 携 handler 形态
   时 import 插件运行时模块并 `start_runtime`＝插件独立进程退场；`alive`
   探针由 bootstrap 挂进门实体。
+  **装载腿 env 载体白纸（主理批复 2026-12-15·S-2 呈件三项之一认可入册）＝
+  插件自持形**：运行时 env/args 面值居插件侧模块常量
+  `RUNTIME_ENV`/`RUNTIME_ARGS`（plugin_declaration.py 面），bootstrap 只
+  `setdefault` 注入＋直递 `start_runtime(cfg)`＝**内核零插件路径字面**＝
+  插件身份不出插件件；不破契约 v2 面；C7 白名单扩两枚（comfy_split 两件＝
+  plugin_declaration＋运行时模块静态 import 钉对位滚）＝tests/ 共写走 C1；
+  **C7 词表约束随账**：装载函数代码面字符串常量零 "comfy" 字面（插件具名
+  只许出现在 C7 静态 import 白名单一处＝词表纯度钉在岗＝沿 consume_legs
+  C7 现机制零扩）。
 - **契约判词（架构席裁）**：申报 `business_gate` 增可选键
   **`gate_kind: "url" | "handler"`（缺省 "url"＝v1 申报逐字合法）＝契约
   v1→v2**（向后兼容超集＝沿 CTKEYS v0→v1 先例形制＝三处一体＝契约文档＋
@@ -131,8 +140,9 @@ S-3 现跑状态登记：三格 PASS（工程席正按同款"主理人亲笔作�
 - **G-B1 端口面＋门表面**：内核＋facade runtime 全在岗态下端口探针
   `netstat -ano | findstr ":8189 :8188"`（或 Test-NetConnection 两测）＝
   8189 零监听、8188 零监听、8080 单监听不变；＋`gate_registry.door_roster()`
-  （:555-562）读数＝comfy 门在册、kind=handler、open=true＝虚拟口开态＝
-  注册表标志直证。
+  读数＝comfy 门在册、kind=handler、open=true＝虚拟口开态＝注册表标志直证
+  （落点随 S-1 载荷滚更＝现读 :616 起；原 :555-562 系 b0e2879 时代锚＝
+  56f9584 加 kind/alive 快照段后漂移＝坐实清单同口径）。
 - **G-B2 行为格**：申报 route_prefixes 闭集九枚现读 declaration.json :7
   ＝`/prompt /history /queue /view /object_info /system_stats /free
   /interrupt /ws`。可执行格＝闭集内 GET 五路（/history /queue /view
@@ -141,7 +151,16 @@ S-3 现跑状态登记：三格 PASS（工程席正按同款"主理人亲笔作�
   形状）。**边界白纸**：`/facade_status` `/ports` 等门面诊断路不在申报
   闭集＝现势经 8080 即不可达（门表命中腿只认闭集）；8189 退役后若需
   保留＝申报件 route_prefixes 随票扩键另裁，不在本票默认射程。
-  闭态臂＝摘 runtime/探针后测＝闭集内命中 502 一行归因。
+  闭态臂（措辞滚账 2026-12-15＝S-1 落码白纸口径）＝摘 runtime/探针后测＝
+  **门闭态＝命中腿返回 None＝门前缀落穿 upstream＝LLM 面 4xx/404 响应
+  形状**（default-deny 闭态零委托＝闭＝该门"不在场"＝native 路接住＝
+  gate_registry :356"所有门关＝内核在岗＝无第三态"白纸兑现）＝开/闭判据
+  ＝响应形状差（Comfy JSON vs LLM 4xx）＋日志面翻转一行归因（巡检拍），
+  **响应面不携门语义＝产码不补 502＝架构席裁**；补 502 即改**全体门**闭态
+  现码（url 门闭态与 handler 门闭态共用同一 door_hit None 落穿路＝GATE 票
+  default-deny 统一语义）＝射程外另案且无现需＝不立刀；502 一行归因只在
+  "门在册 kind=handler 而 handler 键缺位/不可调用"格（分发闸 default-deny＝
+  S-1 码面白纸已在岗＝非闭态格）。
 - **G-B3 ws 格**：`/ws`（闭集内）经 8080 握手＋往返对位 8189 直连现值
   （同一 ws 客户端夹具两跑：ping/文本帧往返、服务端推送序对位）。
 - **G-B4 event-stream 格**：取数序固定＝先经 8080 `POST /prompt`（夹具图）
@@ -155,11 +174,21 @@ S-3 现跑状态登记：三格 PASS（工程席正按同款"主理人亲笔作�
   红；＋P1 parity 对位钉随滚核账（gate_registry/collector_proxy/
   plugin_declaration 三钉滚则 parity 册同笔重编译，沿 b0e2879 先例）。
 - **G-B6 看护格**：`config.json` guard_services 现读无 comfy-leg 条目
-  （:110-128 退场后）；runtime 死亡＝门闭一行归因＋8080 命中 502；
-  内核重启＝runtime 随内核重起（看护只守内核一棵）。
+  （:110-128 退场后）；runtime 死亡＝巡检拍门闭翻转一行归因＋8080 闭集内
+  命中落穿 upstream＝LLM 面 4xx/404 形状（闭态口径与 G-B2 闭态臂同式＝
+  措辞滚账 2026-12-15）；内核重启＝runtime 随内核重起（看护只守内核一棵）。
 
-## 四、附挂（随票不单刀）
+## 四、附挂（随票不单刀）＋挂账登记（2026-12-15 滚账）
 
+- **挂账 IN-1 解释器面双载体不对等（主理批复 2026-12-15·S-2 呈件三项之二
+  登记）**：S-2 运行时（handler 门＝随内核同进程）吃内核解释器＝
+  config `proxy_launch` 钉 anaconda（3.11.5＋aiohttp 3.8.5＝现场真主追正
+  ＝S-2 依赖面成立的真因钉）；`start-proxy.bat` 缺省 `.venv` 的**人肉起法**
+  与看护起法解释器不一致＝S-2 后若人肉起内核则插件运行时随该解释器走＝
+  aiohttp 缺位则装载 fail-soft 降级（门不注册＋一行归因＝申报装载 fail-soft
+  律现成）＝**fail-soft 降级白纸认可入册**（人肉路径不保插件路＝白纸即
+  免责）；**bat 解释器追正＝另票**（挂账不并入本票＝config 系运行件不入
+  git＝本席零触＝主理窗在岗面值已登记于此备核）。
 - facade 日志 GBK 注入下双码页混排尾账（serve 行中文一半乱码）——
   1150668 注入 utf-8 后 console.log 非 ASCII 已为 UTF-8 字节，B 落地后
   该腿随门面自报行退场自然消亡，随票销账。
@@ -172,7 +201,8 @@ S-3 现跑状态登记：三格 PASS（工程席正按同款"主理人亲笔作�
 - 内核 ws 升级实现面零＝grep 三枚命中皆非实现（具名见 S-3 段）；
 - h_ws 定义 :3150／_door_ws_bridge 定义 :4432（原稿 :3151/:4434 系
   体内行，本票订正为定义行）；
-- door_roster() 落点 :555-562（b0e2879 入场后现势）；
+- door_roster() 落点＝b0e2879 入场后 :555-562＝S-1 载荷（56f9584）后现读
+  :616 起（行号随载荷滚更＝引用以现读为准）；
 - declaration.json route_prefixes :7／guard_entries :60 起；
 - config.json guard_services :48 起、comfy-leg :110-128（含 windowless=1）；
 - 契约伴随律/可选性/三级链＝backend-plugin-contract.md :25-26/:60/:105-106。
