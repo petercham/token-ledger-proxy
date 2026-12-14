@@ -5080,7 +5080,8 @@ def main():
     app.router.add_get("/ws", h_ws)
 
     LOOP = asyncio.new_event_loop()
-    print("[facade] virtual port %d bind %s -> A=%s (D) B=%s (T,V)"
+    print("[facade] serve socket %d bind %s -> A=%s (D) B=%s (T,V)"
+          "  (gate_serve 真实腿口; 虚拟口 8188 在 kernel 门表, B 案后本行退场)"
           % (_SERVE_PORT, _SERVE_HOST, A_URL, B_URL), flush=True)
 
     # blade 4-A b): web.run_app -> AppRunner + explicit TCPSite set. The main

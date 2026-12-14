@@ -361,6 +361,13 @@ def _validate_guard_item(item, config_dir):
                  else None),
         "model": (str(item.get("model"))
                   if isinstance(item.get("model"), str) else None),
+        # windowless (user ruling 2026-12-15): entry-level switch, 0/1 style
+        # same as "enabled". ON = headless service: DETACHED_PROCESS, no
+        # console window, std goes to guard-<name>.log. For services whose
+        # "port" is a facade/virtual-port shape (no bat, no titled console
+        # needed). OFF (default) = CREATE_NEW_CONSOLE titled window, the
+        # bat-launched engine shape (2026-12-06 console-title ruling kept).
+        "windowless": item.get("windowless", 0) not in (0, False, "0", "false", "off"),
     }
 
 
@@ -575,15 +582,29 @@ def read_proxy_launch(config_path):
 def launch_guarded(svc, log_fn):
     """Start one guarded service through its OWN launch script, detached.
 
-    Same discipline as the proxy/engine guards: it is our child, its console
-    output goes to guard-<name>.log, and nothing here can block the loop.
+    Same discipline as the proxy/engine guards: it is our child, nothing here
+    can block the loop. Two surface shapes (per-entry "windowless" switch):
+    windowed (default) = CREATE_NEW_CONSOLE titled window IS the log surface
+    (2026-12-06 ruling, kept verbatim); windowless = headless service,
+    DETACHED_PROCESS + std appended to logs/guard-<name>.log — the shape for
+    facade/virtual-port legs that have no bat and no titled console to show.
     """
     popen_kwargs = {
         "cwd": svc["cwd"] or HERE,
         "stdin": subprocess.DEVNULL,
         "close_fds": True,
     }
-    if os.name == "nt":
+    if svc.get("windowless"):
+        logf = open(os.path.join(LOG_DIR, "guard-%s.log" % svc["name"]),
+                    "a", encoding="utf-8", errors="replace")
+        popen_kwargs["stdout"] = logf
+        popen_kwargs["stderr"] = subprocess.STDOUT
+        if os.name == "nt":
+            popen_kwargs["creationflags"] = (_DETACHED_PROCESS
+                                             | _CREATE_NEW_PROCESS_GROUP)
+        else:
+            popen_kwargs["start_new_session"] = True
+    elif os.name == "nt":
         # CREATE_NEW_CONSOLE + redirected std handles makes cmd.exe die with
         # "命令语法不正确" (verified 2026-12-06): the window IS the log
         # surface now, so std goes to the new console, not to guard-*.log.
@@ -595,6 +616,10 @@ def launch_guarded(svc, log_fn):
         popen_kwargs["stderr"] = subprocess.STDOUT
     popen_kwargs["env"] = _child_env()   # GBK 崩溃链根治腿＝见 _child_env 注
     proc = subprocess.Popen(svc["cmd"], **popen_kwargs)
+    try:
+        logf.close()   # parent must not leak the handle it handed to the child
+    except NameError:
+        pass
     log_fn("guard[%s] relaunch issued: pid=%d svc=%r"
            % (svc["name"], proc.pid, svc["cmd"]))
     return proc
