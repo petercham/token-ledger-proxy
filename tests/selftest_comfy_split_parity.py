@@ -70,7 +70,11 @@ PINNED = {
     # _build_app＋start_runtime/stop_runtime 生命周期＋siteless AppRunner 零监听＋
     # mocked-request 适配器＋_RuntimeWs 帧 shim＝5129 语义腿零重写＝只开 runtime 出口）
     # ＝本票合法改码＝载荷后现值现算滚更＝同上随修注口径＝合法改码非弱化
-    "comfy_gateway.py":           ("e7f51f8f92170ee9dcd83831300441590c7fded5", "M-E"),
+    # ＝E 段现场咬现再随修（S-2 现场直证）：①bridge supervisor task 须环内建
+    # （run_coroutine_threadsafe 只收协程＝直投 Task＝TypeError）②载荷协议面
+    # 桩（aiohttp 3.8.5 StreamReader.read 直读 _protocol._reading_paused 无 None
+    # 卫＝带 body 读必炸＝GET 五路绿 POST 两路 502 形状差直证）＝同票载荷滚更
+    "comfy_gateway.py":           ("9506cf0a8b996a23cfb3dd7f3ff8f18b1f97b848", "M-E"),
 }
 BLADE_ORDER = ["M-B", "M-C", "M-D", "M-E"]
 STAGE = 4  # 终态＝本 commit 覆盖至 M-E＝P0 恰 15 枚转递清单

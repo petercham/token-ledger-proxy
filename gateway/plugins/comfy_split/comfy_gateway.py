@@ -5082,11 +5082,27 @@ def _build_app():
 # ===========================================================================
 
 
+class _PayloadProtocolStub:
+    """StreamReader 协议面最小桩（S-2 现场咬现：aiohttp 3.8.5
+    StreamReader.read() 流控腿直读 self._protocol._reading_paused＝无 None 卫
+    ＝protocol=None 载荷带 body 读必炸 AttributeError（GET 零体读不触＝现场
+    GET 五路绿 POST 两路 502 的形状差直证）.本桩三面＝_reading_paused 旗＋
+    pause/resume 零动作＝载荷已 feed_eof＝流控永不误挂＝两版谱系（3.8.5 读
+    协议旗/3.13.x 读自身旗）构造签名兼容．"""
+    _reading_paused = False
+
+    def pause_reading(self):
+        pass
+
+    def resume_reading(self):
+        pass
+
+
 def _runtime_payload(body):
     """内核工作请求 body(bytes|None) → aiohttp StreamReader 载荷（make_mocked
     _request 同款喂法＝payload 注入＝can_read_body/read()/json() 语义腿在岗）."""
     from aiohttp.streams import StreamReader
-    sr = StreamReader(None, limit=2 ** 16)
+    sr = StreamReader(_PayloadProtocolStub(), limit=2 ** 16)
     sr.feed_data(body if isinstance(body, (bytes, bytearray)) else b"")
     sr.feed_eof()
     return sr
