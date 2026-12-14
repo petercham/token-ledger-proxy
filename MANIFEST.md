@@ -821,6 +821,12 @@ WebUI「最近请求」「全部」此前＝引擎环形缓冲（12 条）空操
 - 不变项＝Gate 排队闸族/keyauth 族/_AUTH_ALLOW 族/401 报文/ledger/monitor/status 面/plugin_registry/hook_registry 全字节零动（G7＝0 直证）；缺省零注册＝现势逐字节对等＝A 侧零换窗。
 - 后继＝门转发腿生效窗＝C2 插件门注册在岗（载体①接线＝消费腿接线票下一刀）。
 
+### 2.56 TK-UNIGW-CONSUME-20261214-1：申报消费腿接线＝插件申报面→内核消费面（comfy-split-facade 首件消费＝GATE 门转发腿生效线接通）（2026-12-14 · 开发票·插件 N 件家族消费侧首件·工程席 · GATEWAY_VERSION 零 bump（1b 落裁＝bump 挂 OPS-1214-NEEDLE 另笔）· 仓根受版本文件 11 恒等）
+
+- `gateway/plugin_bootstrap.py` 扩段（60→209 行·G-C1 甲）＝申报→门实体接线腿：有效申报（load_declarations 公开 API）→register_gate（门键＝plugin_id 直用·route_prefixes 面值直传零筛补·target＝内核 config upstream 面值＝G-C2 甲-1·数值槽缺省）＋节拍启动段（≥1 门才起单 daemon 线程 "gate-registry-patrol" 跑 door_patrol 环＝一 task 一机制零新环＝_PATROL_LOCK 幂等单起）＋fail-soft（申报缺位/校验红/装载失败→一行归因→零门注册不起拍＝现势逐字节对等＝G-C3 甲）。
+- 新建 `tests/selftest_consume_legs.py`（8 格两环境）；随修 `tests/selftest_llm_probe.py` T4 负锁滚更（闭集 {hook_registry,plugin_registry,gate_registry}＝DEC-HOST-2026-12-14-CONSUME-BUMPADJ 落裁2 授权）。
+- collector_proxy/gate_registry 全字节零动（GATE 产物只消费 API＝五件 blob 恒等直证）；watch_url 零消费/guard_entries 零接防混直证；生效窗＝换码窗后。
+
 ## 三、如实登记：代码分叉
 
 这套脚本与 5090 工具包里的 `skill-token-ledger/scripts/collector_proxy.py`（母本，260 行）**不是同一份文件**：

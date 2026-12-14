@@ -649,3 +649,13 @@ TK-UNIGW-CONSUME-20261214-1（架构席开票 0a14a03·drafts 134 行）→QA �
 - 现势核对（当轮现读·零改码零改配置）：auth_ok_decide（keyauth.py:271-288）＝单一判定路 raw_key→sha256→fp∈key_ring(auth_key_files)·不按接入面分叉（face_of 只喂标签归因）；auth_key_files=[data/auth-keys.json]（fp 册·四 fp 在场）；key_snapshot_file=data/key-snapshot.json（fp 册·快照只喂标签不喂鉴权环）；key_snapshot_token 走 X-Subscribe-Token 拉取面。结论＝直连路径在岗（明文 key 直连 200）；fg 定位＝快照拉取＋标签归因＋fp 册形制；两路并存现状成立。
 - 边界点（明确不擅动·留待用户点名）：①服务端**直连册**是否要恢复明文形制（即是否收回 KEY-SYMMETRY「裸 key 不落盘」在直连一路的适用）＝本裁定未裁·本笔零改；本裁定只读「客户端明文 key 直连保留」为已满足。②fg 路径「通过 NAS token 做鉴权」若要从**拉取侧 token**扩展到**转发流量鉴权**＝涉 A 侧 NAS 契约面（写权在 A）＋C1 鉴权核心分叉＝另票另窗，本笔不动。
 - 后继＝两路并存为后续算力池换岗接口（资源探测/VRAM 独占域）的鉴权前提在册；任何「全系统单一 fp 册」的下一步动作以本裁定为闸＝须显式不伤直连路径。
+
+## DEC-HOST-2026-12-14-CONSUME-CLOSED（2026-12-14 消费腿接线票收口登记＝节点4 绿·红0黄0备注4）
+
+- 链闭环＝开票 0a14a03→票前复核绿→转正 cde77e6（三直裁）→两阻塞点落裁 306026e（1b 零 bump＋T4 随修授权）→租约 e034ffeb…5dd1→施工 b04600a（写集四枚）→节点4 独立验收放行（qa-consume-accept 新实例）。
+- 关键直证入案＝GATE 产物五件 blob 恒等零回改；fail-soft 独立臂 10/10×两环境；节拍腿开闭双向独立验；防混 watch_url/guard_entries 零接直证。
+- 备注四枚＝①G4 一枚 flaky（两册先例）复跑绿；②接线腿读 DEFAULT_CONFIG_PATH＝任何实例起即注册门＋起 patrol（OPS-1214-NEEDLE/换码窗工序注记）；③G2 第五枚口径＝DECISIONS 归 host 笔；④b04600a push 权属主理链如实登记。
+- 纪律注记＝施工席 subject 混 @ 两笔 reset-soft 重做（tree/parent 恒等·终笔 @ 计数 0·原笔未 push）＝合规处置入案。
+- MANIFEST 2.56 节随本笔入册；收口登记件 .collab/audits/收口登记-TK-UNIGW-CONSUME-20261214-1.md 同笔入仓。
+- 后继两刀点名＝**OPS-1214-NEEDLE**（版本针 rev17y→rev17z＝换码窗前另笔义务）＋**OBSFIX**（观察容器归因不刷屏＝用户报障现网每拍刷 7 行＝_attribute 违自声明 transition 口径＝薄票当轮开）。
+- 现网读数（用户 11:21 重启后直证）＝门 comfy-split-facade registered→opened（TCP 探针应答）＝消费腿生效窗已落地＝门转发腿在岗。
