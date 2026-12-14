@@ -25,7 +25,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 DECLARATION_PATH = os.environ.get(
     "GATEWAY_DECLARATION", os.path.join(HERE, "plugin_declaration.json"))
 
-CONTRACT_ID = "backend-plugin/v0"
+CONTRACT_ID = "backend-plugin/v1"  # 三处一体补第三处＝CTKEYS 转正只滚契约+内核两钉＝本钉漏滚致自拒（2026-12-15 补）
 
 # 顶层闭集白名单＝契约八字段＋白纸附挂节四枚（随修注① 黄①）
 REQUIRED_FIELDS = ("plugin_id", "domain", "engine", "business_gate",
