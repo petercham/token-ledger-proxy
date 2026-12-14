@@ -866,3 +866,4 @@ TK-UNIGW-VRAMDOM-20261214-1（架构席开票 784997a·draft 191 行·设计先�
 - 码面账＝plugin_registry 212→253（ac287885＝BG_KEYS_CLOSED 四键闭集＋_url_face 形状闸＋伴随律＋drop 永不 raise）／plugin_bootstrap 209→234（三级链＝serve→target→upstream 懒读单源）＝契约 v1 三处一体（契约＋S-1＋S-4/S-5）自此闭环。
 - 悬置四项消费归位＝①relay 携 key 条＝另刀入 collector_proxy 射程（换码窗后若 8080 MMD 读面 401 即此条兑现点＝G4 随窗验证）②现网 config 仍 v0 形制＝插件席两半窗（申报副本两键滚＋config 滚键）③guard_services 六枚呈差＝已闭（WLDROP）④claim 零引用＝槽行不适用。
 - 下一刀＝插件席票＝主仓随迁 plugin_declaration.json 两键对位滚（aebab42d→新 blob＝parity P1 随钉重编译沿滚更制）＋config 运行态滚 gate_target/gate_serve（面值 M-F 编译件 8188 虚拟/8189 实口）→换码窗重启 8080→G4 对读＋G7 端口零监听直证＝主票收口。
+- CTKEYS 状态机登记如实呈＝state-transition 建立态成功（state=1 需求·ledger_hash 137e4267）＝1→2 需产品交付签＋架构PRD接收签＋QA可验收性签三枚＝本票＝契约整改票（架构起票无产品席）＝三签不齐＝不伪造签字强推＝沿 MMDINT/SIZEINJ 同族先例（该两票 states.json 零入册＝账＝DECISIONS＋git 链）＝本票留 state=1 建立态＋收口走 DECISIONS 白纸。
