@@ -659,3 +659,12 @@ TK-UNIGW-CONSUME-20261214-1（架构席开票 0a14a03·drafts 134 行）→QA �
 - MANIFEST 2.56 节随本笔入册；收口登记件 .collab/audits/收口登记-TK-UNIGW-CONSUME-20261214-1.md 同笔入仓。
 - 后继两刀点名＝**OPS-1214-NEEDLE**（版本针 rev17y→rev17z＝换码窗前另笔义务）＋**OBSFIX**（观察容器归因不刷屏＝用户报障现网每拍刷 7 行＝_attribute 违自声明 transition 口径＝薄票当轮开）。
 - 现网读数（用户 11:21 重启后直证）＝门 comfy-split-facade registered→opened（TCP 探针应答）＝消费腿生效窗已落地＝门转发腿在岗。
+
+## DEC-HOST-2026-12-14-OBSFIX-ADJ（2026-12-14 观察容器归因去重票票前复核绿放行＋候裁直裁＋转正）
+
+TK-UNIGW-OBSFIX-20261214-1（架构席开票 ab7a9ef·draft 75 行）→QA 票前复核**绿放行**（红0黄1观察4·绿14枚逐枚现跑复算＝根因链逐环坐实：_attribute :60-62 零去重裸 print 违 :61 自声明契约／assemble_sections 全仓恰一枚调用点 monitor_ext:483＝Sampler 每秒拍／comfy-split-facade 七段申报全落 COMPONENTS 两枚闭集外＝每拍 7 行症状链闭环；先验绿 obs 21/21）。Y1 随修＝G5 邻面点名册不存在册名 selftest_plugin_bootstrap→滚更实存册 selftest_llm_probe（rev-1 笔 1749805 append-only·正文零回改）。
+- 候裁 J-1 直裁＝**采甲**（当拍签名集整体替换记忆 set＝transition 天然零老化逻辑；乙逐签名 dict＝防反刷需同闸争议面驳回；丙挂 REG 快照版本清记忆＝语义间接复杂度高于甲驳回）＝三枝共同硬钉四句沿票面 :71（首见必打／复拍必零打／修复再犯重新可打／守卫三拍同一断言面）。
+- 观察四枚处置＝O1 _ATTR_SEEN 读作模块属性直触沿 prg._DECL_CACHE 先例（施工落字）；O2 加项三拍禁连调间隙触 reset_state（S-2.1 纪律覆盖）；O3 去重闸只罩容器三处归因＝REG 族归因射程外白纸沿册；O4 G6 现网对读归节点4。
+- 写域 exact 两枚＝observability_container.py＋selftest_observability_container.py（随钉＋加项同票写域内）；零 bump 白纸（版本针归 OPS-1214-NEEDLE 另票）。
+- 白纸划界两枚入案＝①每秒重装配本身设计内射程外；②七段申报拒收设计内＝申报面整改归 C2 插件侧另案＝本票只治刷屏不治拒收。
+- 排程注记＝OBSFIX 施工笔先合链＝OPS-1214-NEEDLE V0 排程闸机械封堵 NEEDLE 合链次序＝rev17z 一次带 CONSUME＋OBSFIX 双载荷＝换码窗只开一次。
