@@ -1,5 +1,9 @@
 ﻿# 版本改动登记（CHANGELOG）
 
+## gate-registry-mechanism-absorb (2026-12-14) · TK-UNIGW-GATE-20261214-1：路由门禁＝门机制族吸收（K-7 抽取枝·内核五件②）＝gateway/gate_registry.py 五段骨架容器（门注册/开闭差分/探活/TTL/门亡账亡＋四空册挂腿注册面·G-1/2/3 甲三裁在册）＋collector_proxy 两问讯/转发腿（insert-only·两闸后分流前·缺省零注册＝现势逐字节对等）＋data-defs/gate-mechanism-note.md 机制面注记（GATEWAY_VERSION bump rev17x→rev17y）
+- 供物体＝C2 EXT-2026-12-14-K7-SUPPLYOBJ-C2-v1（六格＝签名面 19 枚闭集/docstring 逐字随段/零 C2 域 import 直证/行为等价回执/契约四键防混/ws fail-soft 具名）＝搬运随段勿剥注释在册；跨域直呼三枚处置＝want 参入口/doors_of_profile 编译面对位/_profile_refresh 挂点重挂；宿主形制差＝开门载体对位＝健康标志内联（无虚拟端口 site 面＝零新环零新线程律随迁）。
+- 灰度＝缺省零注册＝问讯腿恒缺位＝现势对等沿 HOOK/LLMPROBE 先例＝零换窗需求；门转发腿生效＝C2 插件门注册在岗后＝另窗（载体②申报驱动接线随插件重构刀另票）。
+
 ## llmprobe-plugin-body (2026-12-14) · TK-UNIGW-LLMPROBE-20261214-1：B2 引擎观察面拆腿＝LLM 探针插件本体首件（gateway/plugins/llm_probe.py＋装载腿 plugin_bootstrap.py·插件 N 件家族第一枚·GATEWAY_VERSION 零 bump rev17x 不动）
 - 一句话摘要：插件本体首件（设计 §四-2「B2＝可拆（探针插件）」判词实装·三候裁全甲＝P-1 甲双轨保留／P-2 ①甲静态装载腿／P-3 甲 gateway/plugins/ 子包）。新建 `gateway/plugins/__init__.py`＋`gateway/plugins/llm_probe.py`（引擎观察族三型解析 lineage/prom/llamacpp＋取数/引擎键/仪表小件**逐字节随迁**＝ast.dump 独立复核直证·import 面⊆stdlib 零内核模块·TTL 缓存零读写归内核·对引擎只 GET）＋`gateway/plugin_bootstrap.py`（内核侧装载腿＝静态显式 import＋register_hook("engine_live_provider", source="plugin:llm-probe")·fail-soft 永不 raise）；collector_proxy **insert-only 恰 11 行**（import 7＋main 挂载一问讯 4＝difflib tags={equal,insert} 直证·adapters 回落腿全保留＝双轨）；新建守卫册 `tests/selftest_llm_probe.py` 六格（T1 十臂双 fixture 逐字节对等钉／T2 TTL 不绕／T3 fail-soft／T4 红线 ast／T5 口径字面／T6 注册归因）。缺省零注册态＝零可见变化＝版本针不 bump；灰度＝in-process 装载链装载前后 engine_live 读数 json 逐字节等值直证。QA 节点4＝放行（绿·红0黄0备注2偏差1）＝写集五枚 exact⊆租约·GS-2 行键集零反转＝NAS B 区字节契约在场。SEATVOID 链＝原起草/签注席（resume 类型回落通用席）落盘件作废→有效架构席重认核 fbfd0b0＋租约重签（现势笔 ts22:42:11Z）＝偏差级注记「施工先于有效签注」如实入案（DEC-HOST-20261214-SEATVOID／LEASE-REISSUE 两笔在册）。
 

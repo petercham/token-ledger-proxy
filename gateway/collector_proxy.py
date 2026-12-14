@@ -109,6 +109,31 @@ import hook_registry as _hook_registry
 # gateway/plugins/ 零 import＝G7/T4 ast 钉双侧。
 import plugin_bootstrap as _plugin_bootstrap
 
+# ---- TK-UNIGW-GATE-20261214-1 S-2: 路由门问讯/转发腿（insert-only·两闸后分流前）----
+# 内核 import 内核＝合规（与 hook_registry 装载腿同方向＝gate_registry 永不
+# import 本件/插件代码＝架构书 §七 红线＝守卫册 T7/T8 钉＝import 根 ⊆ stdlib）。
+# 缺省零注册＝door_hit 恒 None＝现路径逐字节现势（REG/HOOK 同款律＝G4 字节
+# 对等组零反转销）。问讯＝单 dict 查表缺位零额外开销＝只在两闸后分流前单点
+# ＝永不入 relay 转发热路径加算。门实体＝载体①内核族显式调用注册（G-1 甲＝
+# 申报驱动载体②随插件重构刀另票＝本票零接线）。
+import gate_registry as _gate_registry
+
+
+def _gate_query(path):
+    """门问讯腿（票 §②S-2.1·形制滚用 _hook_query＝fail-soft）.
+
+    命中＝开态门前缀命中 → 门 dict（{target, prefixes, ...}）；缺位/未命中/
+    任何异常＝None → 现路径逐字节现势（吞一行归因＝内核默认＝永不破面）。
+    单 dict 查表＋前缀扫＝门集规模个位数＝缺位（_DOORS 空册）＝零额外开销。
+    """
+    try:
+        return _gate_registry.door_hit(path)
+    except Exception as e:
+        print("[gateway] gate query raised %s: %s -> kernel default path "
+              "(fail-soft, never breaks the surface)"
+              % (type(e).__name__, e), flush=True)
+        return None
+
 
 def _hook_query(hook_id, args):
     """挂点问讯腿（票 §②S-1.3/§②S-2·随修注① 效力面值白纸）.
@@ -134,7 +159,7 @@ def _hook_query(hook_id, args):
 CANON_INT = ("prompt", "cached", "new_prompt", "gen")
 BODY_ACCUM_CAP = 32 * 1024 * 1024        # stop keeping the private copy past 32 MiB; relay is unaffected
 GATE_DEFAULTS = (0, 10.0, 600.0)         # (max_inflight, queue_beat_s, gate_wait_s); 0 = gate off
-GATEWAY_VERSION = "rev17x"            # self-reported in /capabilities; bump with each functional change (TK-UNIGW-DAYPROC-20261214-1: 日报调度线程退役＝可见行为变＝族针随册 rev17w->rev17x)
+GATEWAY_VERSION = "rev17y"            # self-reported in /capabilities; bump with each functional change (TK-UNIGW-GATE-20261214-1: 路由门问讯/转发腿入册＝机制面新增＝族针随册 rev17x->rev17y)
 # rev11a X-2: FOLLOW_DEFAULTS deleted — the follow default (False) is carried by
 # `c.get("gate_follow") is True` in _gate_params; the poll-seconds key's consumer
 # (the polling thread) is torn out by X-1, so the constant would be dead code.
@@ -1720,6 +1745,50 @@ class Handler(BaseHTTPRequestHandler):
             h["Content-Type"] = "application/json"
         return h
 
+    def _gate_relay(self, target, body=None):
+        """TK-UNIGW-GATE-20261214-1 S-2.2 命中腿＝按门实体 target 纯透传转发.
+
+        透传形状声明（契约 §一 :23 method_scope 语义＝内核不改字节）＝method/
+        path+query/body 原样上送、status/body 原样回样（沿 _pass_post/GET relay
+        两先例的字节形状腿＝_clean_headers 摘 hop-by-hop＝framing 归 http.client）。
+        上游失联＝恰一 502（对位供体段 `_door_forward` 具名 502 语义＝C1 宿主
+        形制＝JSON 一行＝patrol closes doors on upstream death; this is the race
+        tail only＝随体注释逐字随迁＝差尾巴唯一入口）。永不 raise。
+        """
+        url = target if "://" in target else "http://" + target
+        method = self.command
+        # body 由调用侧传入（POST 面 do_POST 顶已 _read_body＝不二次读＝
+        # GET/HEAD 恒 None＝纯透传形状＝method/path+query/body 原样上送）
+        req = urlreq.Request(url.rstrip("/") + self.path, data=body,
+                             headers=self._forward_headers(), method=method)
+        responded = False
+        try:
+            with urlreq.urlopen(req, timeout=1800) as resp:
+                ctype = resp.headers.get("Content-Type", "application/json")
+                if "event-stream" in ctype.lower() and hasattr(resp, "read1"):
+                    self._start_chunked(resp.status, resp.headers)
+                    responded = True
+                    self._pump(resp, False)
+                else:
+                    data = resp.read()
+                    responded = True
+                    self._send_fixed(resp.status, resp.headers, data)
+        except urlerr.HTTPError as e:      # pass real status through (don't mask as 502)
+            try:
+                data = e.read() or b""
+            except Exception:
+                data = b""
+            if not responded:
+                self._send_fixed(e.code, e.headers, data)
+            else:
+                self.close_connection = True
+        except Exception:
+            if responded:
+                self.close_connection = True   # never append a 2nd response to a live stream
+                return
+            # patrol closes doors on upstream death; this is the race tail only
+            self._send_fixed(502, {}, b'{"error": "door_upstream_unreachable"}')
+
     def _read_body(self):
         """Honor both Content-Length and chunked request bodies. A client that
         sends TE: chunked used to be read as zero bytes, silently losing the
@@ -1965,6 +2034,17 @@ class Handler(BaseHTTPRequestHandler):
                              extra={"WWW-Authenticate": 'Basic realm="gateway"'})   # OPS-1213-WLRETIRE S-2: 浏览器原生凭据窗提示（两面恒加＝零路径判别；body 字节零动＝NAS 契约红线）
             return
         if path not in ("/v1/chat/completions", "/v1/messages"):
+            # TK-UNIGW-GATE-20261214-1 S-2.1 问讯位（POST 面＝顶闸后、透传分流
+            # 点前＝契约 §二 :52-53 顺序＝auth 唯一真源闸先于任何委托＝default-
+            # deny 构造零动）：缺省零注册＝_gate_query 恒 None＝现路径逐字节
+            # 现势；命中开态门＝按门实体 target 纯透传转发（S-2.2＝内核不改
+            # 字节）。卸载观察腿（供体段 _FREE_OBS_HOOKS 派发位对位＝native-
+            # path hit only＝path face 零 body 解析）随命中腿在场＝委托自身
+            # 原样不动。
+            _gd = _gate_query(path)
+            if _gd is not None:
+                _gate_registry.free_obs_dispatch(_gd["target"])
+                return self._gate_relay(_gd["target"], body)
             return self._pass_post(body)
         kind = "anthropic" if path.startswith("/v1/messages") else "openai"
         _absorb = bool(cfg.get("absorb_engine_contract"))   # read once per request, after the kind decision (A-5: absent/false = zero behaviour change)
@@ -2317,6 +2397,15 @@ class Handler(BaseHTTPRequestHandler):
                 body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
                 self._send_fixed(status, {"Cache-Control": "no-store"}, body)
                 return
+        # TK-UNIGW-GATE-20261214-1 S-2.1 问讯位（GET 面＝兜底闸后、relay 转发
+        # 腿前＝同 POST 面＝default-deny 构造零动；本地只读三面 /ledger-* 居
+        # 前＝内核既产面不被门前缀劫持＝现势顺序逐字节保持）。缺省零注册＝
+        # _gate_query 恒 None＝relay 现路径逐字节现势（单 dict 查表缺位零
+        # 额外开销＝永不入 relay 热路径加算）。
+        _gd = _gate_query(gpath)
+        if _gd is not None:
+            _gate_registry.free_obs_dispatch(_gd["target"])
+            return self._gate_relay(_gd["target"])
         req = urlreq.Request(cfg["upstream"].rstrip("/") + self.path, method="GET",
                              headers=self._forward_headers())
         # forward the browser's credentials so engine-served pages (/metrics, #monitor) keep working
