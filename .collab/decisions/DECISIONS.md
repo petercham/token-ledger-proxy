@@ -592,3 +592,14 @@ QA 票前复核＝红0黄2放行（Y1 merge 行锚 :997→:996／Y2 排序键 fa
 - 现读直证＝人递载体本机 Downloads/桌面/仓根 find 零命中＝**token 文件未到位＝E-② 值面到单未到值**＝唯一余闸收窄为「文件递到」一动作（用户通道）。
 - 随动知会两枚照收＝R-3 轮换规程三步（知会先行→双侧 env 同步换→C 侧首拉 200 坐实·无双 token 宽限）；R-4 订阅身份收敛＝C 侧零动作；防混照收＝本链与 C2 FIRSTPULL-GUARD 两条独立链互不销账。
 - 配序裁＝token 文件到位核对 md5 即五键一体誊入＋起腿验首拉（url 先配 token 空＝腿空转 401 刷屏＝不采＝五键一体配成即首拉）。
+
+## DEC-HOST-2026-12-14-E2-CONFIGURED（2026-12-14 E-② 订阅腿值面到料即配即验·INTK-0551·过渡态白纸）
+
+来件＝EXT-2026-12-14-C1-SUBTOKEN-HANDOFF-A-v1（A→C1 值面＋规程收拢单·用户主根窗转递·inbox 归档 77 行 blob 1cdb6eb9）。token 明文走用户人递通道（不入件不入 git＝凭据纪律双侧对咬＝md5 锚对拍）。
+- R-1 收件即核✓＝载体 md5（含换行 65 字节臂）33ba633e… 与 A 锚恒等；入 env 剥换行＝len 64 零空白（无换行臂 88cba57d 登记级）。
+- 五键照单配置✓＝url/source_ips 照 R-1 面值；file＝data/key-snapshot.json（自裁具名·shadow 闸不交叠直证·auth_key_files＝data/auth-keys.json 差分在场）；interval＝3600；改前备份 archive/config-bak/config.json.pre-subtoken-20261214；快照落盘在 gitignore 域（.gitignore:5 data/）。
+- R-2 首拉读数回注✓＝**200 对形**（顶层 mapping·fp8 六枚＋"_usage" 恰一枚 n=6＝对形判据优先于枚数口径消费·label 全非空·长 hex 明文泄漏扫零命中·220 字节 sha 前缀 dcebb713·tmp+os.replace 原子落盘）＋**负腿 401 差分**（错 token 全 0 臂＝真校验非豁免坐实）；403 腿未触发。
+- **E-② 判定＝C1 侧三段动作面闭（值面·配置·首拉验证）；链终态未闭＝过渡态白纸**（用户当轮更正⟦A 尚未换件⟧＝订阅身份仍双 env 键过渡形制）＝换件前 C1 对 token 值零自发动作；换件时点归 A 回注＝C1 随动账在册；换件时走 R-3 三步规程。
+- 线程挂载语义沿码面＝订阅腿 daemon 线程随 main() 起＝现网进程未重启腿未起＝腿起效挂 rev17x 换码窗（水位自主择时·换码后自动首拉＋3600s 周期自愈）。
+- 清零刀前置总账＝E-①✓＋E-②（C1 面）✓＝两枚前置齐→QA 闸→换码窗沿 R-4 预告时序（正式知会件另出半天到一天档）。SUBLEGSW 读数闸同闭＝余一闸＝用户口令。
+- R-3/R-4 知会收讫＋防混照收（与 C2 FIRSTPULL-GUARD 两链独立）。回执出件＝EXT-2026-12-14-SUBTOKEN-CONSUME-C1-v1（outbox 候转递）。
