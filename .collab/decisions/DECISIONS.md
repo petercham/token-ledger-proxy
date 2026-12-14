@@ -841,3 +841,11 @@ TK-UNIGW-VRAMDOM-20261214-1（架构席开票 784997a·draft 191 行·设计先�
 - 呈差对表闭环＝票呈「guard_services 六枚≠MMDINT 开端读数七枚」＝窗内主理自笔摘除（DECISIONS WLDROP d5289be＝gate-comfy-split 条目）＝归位登记在册非漂移。
 - 工序＝票前复核 qa-ctkeys 在岗（五格直证）→绿后主理转正＋docs 代写通道誊 v1→节点5 租约→工程席施工 S-1/S-2/S-4/S-5→G 格验收→契约落形＝C2 知会触发点（其申报面一票快刀）。
 - 并链＝eng-mmdint-mf（M-F 服务腿 launch）仍在岗＝两席零互踩（CTKEYS 写集＝plugin_registry/plugin_bootstrap/tests＋contract；M-F 写集＝.collab 编译件＋.scratch 自检）。
+## DEC-PROMO-2026-12-14-CTKEYS（CTKEYS 契约 v1 转正笔·主理代写通道）
+
+- 票前复核回执到＝qa-ctkeys 五格判词＝绿绿黄绿绿＝总判可转正附一黄；读数八枚在账（plugreg 24/24＋consume 8/8 现跑绿＝零先验红坐实；禁动面五枚恒等预核）。
+- 黄点闭合＝契约稿 §六 消费笔历史段「禁查词表」被丢字成「禁词表」＝转正代写时按 v0 钉 878c3212 原文逐字复原（本笔誊入面已复原＝docs §六 引文与 v0 :81 逐字对读）。
+- 转正执行＝docs/backend-plugin-contract.md v0→v1（主理「docs/转正代写」通道＝沿 v0 转正/watch-guard 先例）＝§一 business_gate 四键闭集＋§二 三级链一行＋§五 版本行与两模式白纸＋§六 历史段逐字照留＋§七 append 落笔登记＝候裁三枚按落值誊（J-1 甲＝未知键拒斥四处一体；J-3＝契约版本面值滚＝运行版本针不增）；X3 两臂措辞采 QA 观察 b＝gate_serve 坏形臂同入（S-4 落码口径已白纸入 §七）。
+- 转正后读数＝新 blob 钉滚入 CTKEYS 票收口行（架构席随票）＋三处一体随动声明（契约已落＋S-1 校验器＋S-4/S-5 守卫册＝待工程席施工）。
+- 接点触发＝契约 v1 落形＝C2 知会义务窗开＝C2 仓 issue 知会件（一票快刀滚其申报面两键＝其仓自决）＝本笔同回合出。
+- 施工派发＝S-1/S-2/S-4/S-5 归工程席＝eng-mmdint-mf 在岗实例串行续派（同席单实例纪律＝禁开第二工程席）＝租约经 lease-issuer 以 CTKEYS 票号签发。
