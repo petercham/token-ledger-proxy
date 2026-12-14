@@ -57,9 +57,23 @@ SECTION_META_KEYS = ("plugin_id", "section_id", "render_hint",
                      "source", "shape_policy_ref")
 
 
-def _attribute(msg):
-    """一行归因（状态变更才一行＝沿 REG 归因不刷屏口径）；永不 raise。"""
-    print("[obs-container] %s" % msg, flush=True)
+# 归因去重记忆面（TK-UNIGW-OBSFIX-20261214-1 S-1.2·J-1 采甲）＝当拍在报的
+# 归因签名集（签名＝格式化后消息全文）；每拍装配尾以当拍集**整体替换**＝
+# 首见/状态变更才打一行、消失签名自动摘除（修复后再犯重新可打＝transition
+# 天然零老化）。属性直触清集沿 plugin_registry._DECL_CACHE 先例（守卫册
+# reset_state 调用面）；记忆面只在装配拍内读写＝集合替换为原子赋值＝
+# 并发最坏多打一行＝永不 raise 不破 fail-soft。
+_ATTR_SEEN = set()
+
+
+def _flush_attributions(msgs):
+    """去重闸门（S-1.2）：当拍新现签名才打一行→当拍集整体替换记忆。"""
+    global _ATTR_SEEN
+    current = set(msgs)
+    for msg in msgs:
+        if msg not in _ATTR_SEEN:
+            print("[obs-container] %s" % msg, flush=True)
+    _ATTR_SEEN = current
 
 
 def assemble_sections(cfg_path=None):
@@ -71,15 +85,19 @@ def assemble_sections(cfg_path=None):
     去重（撞名＝后到 drop 一行归因）。段输出＝plugin_id（注册表主键注入）
     ＋在场元数据键＋业务字段原样透传（缺位不猜＝在场才随段）。
     申报读不到/任何异常＝空列表＋一行归因（观察缺失不阻塞观察面自身）。
+    归因先攒后发（S-1.1）＝段循环内只收集消息，循环尾/异常路径单点经去重
+    闸门发出＝同款签名只在首见/状态变更时打一行。
     """
     try:
         valid = load_declarations(cfg_path)
     except Exception:
         # 防御层：装载器自身已 last-good 永不 raise；此处兜任何意外＝空段
-        _attribute("declaration source failed -> zero sections "
-                   "(observation gap never blocks anything)")
+        # （异常路径单点＝当拍只有这一枚归因）
+        _flush_attributions(["declaration source failed -> zero sections "
+                             "(observation gap never blocks anything)"])
         return []
     sections = []
+    attrs = []
     seen = set()
     for pid in sorted(valid):
         decl = valid[pid]
@@ -88,15 +106,15 @@ def assemble_sections(cfg_path=None):
                 continue                    # REG 形状预检已收口；防御性跳过
             hint = sec.get("render_hint")
             if hint not in COMPONENTS:
-                _attribute("plugin %s: render_hint %r outside kernel "
-                           "component set -> section %r dropped"
-                           % (pid, hint, sec.get("section_id")))
+                attrs.append("plugin %s: render_hint %r outside kernel "
+                             "component set -> section %r dropped"
+                             % (pid, hint, sec.get("section_id")))
                 continue
             sid = sec.get("section_id")
             if sid in seen:
-                _attribute("plugin %s: section_id %r collides with an "
-                           "earlier plugin -> the later one dropped"
-                           % (pid, sid))
+                attrs.append("plugin %s: section_id %r collides with an "
+                             "earlier plugin -> the later one dropped"
+                             % (pid, sid))
                 continue
             seen.add(sid)
             out = {"plugin_id": pid}
@@ -107,4 +125,5 @@ def assemble_sections(cfg_path=None):
                 if key not in SECTION_META_KEYS:
                     out[key] = val          # 业务字段透传＝不解释（切缝④）
             sections.append(out)
+    _flush_attributions(attrs)              # 循环尾统一发（S-1.1 先攒后发）
     return sections

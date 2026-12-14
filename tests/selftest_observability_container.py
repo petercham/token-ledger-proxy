@@ -37,6 +37,12 @@ dir only (scratch discipline: no repo writes outside the write set). Checks
      one dropped with one attribution line; render_hint outside COMPONENTS ->
      section dropped with attribution; unreadable config -> [] with no raise
      (last-good family). Nothing ever raises.
+  T7 attribution dedup (TK-UNIGW-OBSFIX-20261214-1 S-2.2, one cell / three
+     beat-proofs): same bad config called twice -> first beat one attribution
+     line, second beat zero (dedup); fix the section -> zero lines (vanished
+     signatures auto-evicted); revert to the bad value -> the line comes back
+     (transition re-arm). reset_state() also clears the container memory
+     (attribute reach, plugin_registry._DECL_CACHE precedent).
 
 Run:  python tests/selftest_observability_container.py
 """
@@ -85,6 +91,7 @@ def reset_state():
     prg._DECL_CACHE = None
     prg._LAST_GOOD = None
     prg._LAST_BAD_MARK = None
+    oc._ATTR_SEEN = set()      # OBSFIX S-2.1 随钉＝记忆面属性直触清集（O1 形制）
 
 
 def str_constants(path):
@@ -324,6 +331,35 @@ def main():
         raised is None and secs == []
         and ("keeping last-good" in buf.getvalue() or "zero sections" in buf.getvalue()),
         repr(raised) if raised else buf.getvalue().strip()[:110])
+
+    print("=== T7 attribution dedup (OBSFIX S-2.2 three beat-proofs, one cell) ===")
+
+    def assemble_lines(path):
+        cap = io.StringIO()
+        with contextlib.redirect_stdout(cap):
+            got = oc.assemble_sections(path)
+        return got, [l for l in cap.getvalue().splitlines()
+                     if l.startswith("[obs-container]")]
+
+    dd_bad = good_decl("ddd-plug", [{"section_id": "dd-sec", "source": "内存实时读数",
+                                     "render_hint": "state-card"}])
+    dd_fixed = good_decl("ddd-plug", [{"section_id": "dd-sec", "source": "内存实时读数",
+                                       "render_hint": "metric-card"}])
+    # O2 discipline: reset_state() only before beat 1 — never between beats.
+    write_cfg(cfg, {"backend_plugins": [dd_bad]}, 1700000401)
+    reset_state()
+    _, lines1 = assemble_lines(cfg)         # beat 1: first sighting -> one line
+    _, lines2 = assemble_lines(cfg)         # beat 2: same signature -> zero lines
+    write_cfg(cfg, {"backend_plugins": [dd_fixed]}, 1700000402)
+    secs3, lines3 = assemble_lines(cfg)     # beat 3: fixed -> zero (auto-evicted)
+    write_cfg(cfg, {"backend_plugins": [dd_bad]}, 1700000403)
+    _, lines4 = assemble_lines(cfg)         # beat 4: re-arm -> line comes back
+    rec("T7 dedup transition: first 1 / repeat 0 / fixed 0 / re-arm 1",
+        len(lines1) == 1 and lines2 == [] and lines3 == []
+        and len(lines4) == 1 and lines4[0] == lines1[0]
+        and len(secs3) == 1 and secs3[0]["section_id"] == "dd-sec",
+        "n1=%d n2=%d n3=%d n4=%d" % (len(lines1), len(lines2),
+                                     len(lines3), len(lines4)))
 
     print("\nRESULT: %d passed, %d failed" % (len(PASS), len(FAIL)))
     if FAIL:
