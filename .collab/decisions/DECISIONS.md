@@ -828,3 +828,8 @@ TK-UNIGW-VRAMDOM-20261214-1（架构席开票 784997a·draft 191 行·设计先�
 - 回账＝issue #2 评论一行（收讫 INTK-0086＋三格销账＋接点知会）＝收讫认定机制兑现。
 - 状态＝已登记（回账已落 issue）。
 - 回账通道勘正（本笔 append·上节「回账已落 issue」措辞随之滚正）＝issue #2 评论 REST 直发两次均 401＝credential manager 存量 token＝`github_pat_*` 细粒度 PAT 对 REST `/user` 报 Bad credentials（疑仅 git 域 scope／不含 issues:write）＝不建重试环（推送重试禁令同族）＝回账正文落 .collab/outbox/ISSUE2-REPLY-C3PICKET-RECEIPT-v1.md 候人递窗贴入＝收讫认定未闭＝如实挂账。
+## DEC-DISP-2026-12-14-CTMF（2026-12-14 C3PICKET 到料后主链自主开两席·零候裁）
+
+- 自纠一行＝出件笔「你随时说开就开」＝自设闸违例（清单外等待＝违规·D-19 族）＝当轮直接开链。
+- 派工＝arch-ctkeys（架构席＝CT 契约扩键票＝写集 docs/backend-plugin-contract.md＋票面＋S-1/S-2 接线边界约束清单＋G 格验收）∥ eng-mmdint-mf（工程席＝M-F 服务腿 launch 编译刀＝租约自跑 lease-issuer＋回环实口择定＋前台短命起停自检＋不起常驻不写 config）＝异席并发＝写集互斥对咬 D-20261214-mmdint-duty-split 席位分界。
+- 链序＝CT 票落形→插件席对位票（申报副本两键滚＋config 滚键）→换码窗（主理自择时点）→G4 对读（内核路由格＋插件行为格）＝C2 侧一票快刀候我方 CT 知会沿册。
