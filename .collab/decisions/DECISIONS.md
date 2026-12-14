@@ -582,3 +582,13 @@ QA 票前复核＝红0黄2放行（Y1 merge 行锚 :997→:996／Y2 排序键 fa
 - 读数四腿判定收讫＝L1 快探持 key 在岗（两行 pke fp8 锚）／L2 慢探持 key 200 vs 无 key 401 真校验差分坐实（非豁免绕过）／L3 发现扫描打表成／L4 枚举四径 200＋「不消费」口径对咬——红腿零枚、候供腿零枚。
 - 伴生读数采认＝/v1/status·/gateway/status·/metrics·/capabilities·/slots 族无 key 现亦 200＝**该族＝过渡豁免面现势＝清零刀射程点名在册**；A 腿全数持 key 走 fp 律＝清零后 A 侧零感判定读数面成立。
 - 清零刀（_AUTH_ALLOW 清零）前置对账更新＝E-①✓闭（本笔）／E-②（订阅腿 token 人递链）仍候用户侧＝五键现读全缺位＝唯一余闸在用户通道；两枚齐→QA 闸→换码窗沿 R-4 预告时序。
+
+## DEC-HOST-2026-12-14-E2-HANDOFF-IN（2026-12-14 A 侧 SUBTOKEN 值面收拢单收文登记·INTK-0551）
+
+来件＝EXT-2026-12-14-C1-SUBTOKEN-HANDOFF-A-v1（A→C1·用户主根窗转递·inbox 归档 77 行 blob 1cdb6eb9 当轮现钉）＝E-② 人递链值面＋轮换规程收拢单（承接 FINALCOLLAB-A-REPLY R-2 值面前置·非第二段本体＝该段已由 P3-KEYPROOF 补件闭）。
+- 值面三件套收讫＝url＝http://192.168.31.230:8080/admin/keys/snapshot／source_ips＝192.168.31.230（AUTHALIGN R-2-③ 认领沿册）／token 明文不入件＝载体＝决策者人递文件 subtoken-strata-42.txt＋md5 锚 33ba633e3a8cf69fae71bd3190df4309＋65 字节含换行（录入须剥换行＝未剥必 401）。
+- 收件即核义务登记＝对拍 md5＋剥行尾换行入 env；首拉读数回注一行（200 对形／401 三因／403 白名单退役过渡形制排障读数）。
+- C1 自裁两键落裁＝key_snapshot_file＝data/key-snapshot.json（沿本机 data/ 账本族落位面）／key_snapshot_pull_interval_s＝300（周期拉取档＝轮换规程 R-3「换齐自愈」依赖周期拉＝300s 窗内自愈成立）。
+- 现读直证＝人递载体本机 Downloads/桌面/仓根 find 零命中＝**token 文件未到位＝E-② 值面到单未到值**＝唯一余闸收窄为「文件递到」一动作（用户通道）。
+- 随动知会两枚照收＝R-3 轮换规程三步（知会先行→双侧 env 同步换→C 侧首拉 200 坐实·无双 token 宽限）；R-4 订阅身份收敛＝C 侧零动作；防混照收＝本链与 C2 FIRSTPULL-GUARD 两条独立链互不销账。
+- 配序裁＝token 文件到位核对 md5 即五键一体誊入＋起腿验首拉（url 先配 token 空＝腿空转 401 刷屏＝不采＝五键一体配成即首拉）。
