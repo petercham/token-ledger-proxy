@@ -99,7 +99,12 @@ GATE_KEY_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 
 GUARD_CYCLE_S = 1.0      # patrol period (ticket cap: <=2s)＝G-1 甲数值缺省槽
 
-_DOORS = {}              # gate_key -> {"target", "prefixes", "open": bool,
+_DOORS = {}              # gate_key -> {"target", "prefixes", "kind", "open": bool,
+                         #   kind："url"（缺省＝TCP 探针门＝现势零变）| "handler"
+                         #   （进程内门＝alive 探针取代 _probe_tcp＝B-UNIGW-8188
+                         #   -HANDLER-20261215 S-1＝开态＝注册表内健康标志白纸的
+                         #   进程内对位＝零新监听套接字语义更强）；
+                         #   handler 门另携 "alive"（零参 callable 存活探针）；
                          #          patrol_s/probe_timeout_s/obs_ttl_s 数值槽}
 _DOOR_DEATH_HOOKS = []
 _QUEUE_READ_LEGS = []
@@ -126,6 +131,28 @@ def _probe_tcp(url, timeout=0.35):
             return True, int((time.time() - t0) * 1000)
     except Exception:
         return False, None
+
+
+# 进程内门在场性探针（S-1＝TCP 探针的进程内对位＝票面白纸 alive callable 形状）：
+# handler 门开态判定＝alive() 返回真值＝探针自身任何异常＝视闭＋一行归因
+# （永不 raise 律随迁＝巡检环永不因探针破面）.
+def _alive_probe(alive):
+    try:
+        return bool(alive())
+    except Exception as exc:
+        _attribute("alive probe raised %s -> treated as closed (never raises)"
+                   % type(exc).__name__)
+        return False
+
+
+def _door_live(gk, d):
+    """按 kind 分派的在场性判定（S-1）＝"handler" 门＝alive 探针（零 TCP
+    字节＝TCP 在场性对进程内运行时不适用＝_probe_tcp 不跑）；其余＝现腿
+    _probe_tcp 逐字不动（返回值面二元组取首元对位）＝永不 raise."""
+    if d.get("kind") == "handler":
+        return _alive_probe(d["alive"])
+    live, _ms = _probe_tcp(_target_url(d["target"]), timeout=d["probe_timeout_s"])
+    return live
 
 
 # 回环谓词（契约 §二 :54「回环谓词留内核」点名＝供体段 :2841 对位＝
@@ -180,7 +207,14 @@ def clear_legs():
 def _entity_shape(entity):
     """门实体闭集形状查（形状非语义）＝target 非空 host[:port] 字符串＋
     route_prefixes 非空字符串数组＋数值槽在场即正数（全注入＝缺省走
-    本件值面）＝过闸返回规范化 dict，坏形返回 None＝永不 raise。"""
+    本件值面）＝过闸返回规范化 dict，坏形返回 None＝永不 raise。
+
+    B-UNIGW-8188-HANDLER-20261215 S-1＝kind 判别键闭集 ∈ {"url","handler"}
+    （缺省 "url"＝现势零变）；kind="handler"＝进程内门＝实体须另携
+    alive＝零参 callable（runtime 存活探针）＝缺该键/不可调用＝同款坏形
+    drop（沿"实体坏形＝drop"现律＝target 键仍必填＝虚拟口身份面值载体＝
+    只是不参与 TCP 探针）＝出集 kind＝同款 drop。
+    """
     try:
         if not isinstance(entity, dict):
             return None
@@ -192,12 +226,18 @@ def _entity_shape(entity):
                 or not all(isinstance(p, str) and p.startswith("/") and p.strip()
                            for p in prefixes)):
             return None
+        kind = entity.get("kind", "url")
+        if kind not in ("url", "handler"):
+            return None
+        if kind == "handler" and not callable(entity.get("alive")):
+            return None
         for slot in ("patrol_s", "probe_timeout_s", "obs_ttl_s"):
             v = entity.get(slot)
             if v is not None:
                 if isinstance(v, bool) or not isinstance(v, (int, float)) or v <= 0:
                     return None
-        return dict(entity, target=target.strip(), route_prefixes=list(prefixes))
+        return dict(entity, target=target.strip(), route_prefixes=list(prefixes),
+                    kind=kind)
     except Exception:
         return None
 
@@ -235,10 +275,25 @@ def register_gate(gate_key, entity):
                        "first (re-specify = close+re-add path)" % gate_key)
             _gate_close(gate_key, "re-specified")   # 账亡原子随 close 内联
         _DOORS[gate_key] = {"target": ent["target"], "prefixes": ent["route_prefixes"],
+                            "kind": ent["kind"],
                             "patrol_s": ent["patrol_s"],
                             "probe_timeout_s": ent["probe_timeout_s"],
                             "obs_ttl_s": ent["obs_ttl_s"],
                             "open": False}
+        if ent["kind"] == "handler":
+            # callable/loop 面键只在册携带＝门判定腿与分发腿消费＝不进快照
+            # （door_roster 只出可序列化面＝只读面零破坏）＝随迁键闭集三枚：
+            # alive（存活探针＝判定腿）／handler（工作请求门面＝分发腿＝缺位
+            # ＝内核侧 502 一行归因）／loop（常驻环＝stream/upgrade 腿）
+            for k in ("alive", "handler", "loop"):
+                if callable(ent.get(k)) or (k == "loop"
+                                            and isinstance(ent.get(k),
+                                                           asyncio.AbstractEventLoop)):
+                    _DOORS[gate_key][k] = ent[k]
+            _attribute("gate %r registered: kind=handler prefixes=%s (closed "
+                       "until the alive probe says otherwise)" % (gate_key,
+                                                                  ent["route_prefixes"]))
+            return True
         _attribute("gate %r registered: target=%r prefixes=%s (closed until "
                    "the health gate says otherwise)" % (gate_key, ent["target"],
                                                         ent["route_prefixes"]))
@@ -399,6 +454,11 @@ def _gate_open(gate_key):
         if d is None or d["open"]:
             return
         d["open"] = True
+        if d.get("kind") == "handler":
+            # 进程内门＝开态由 alive 探针判定（文案事实化＝机制零动）
+            _attribute("gate %r opened (the in-process runtime answered the "
+                       "alive probe) — one line per flip" % gate_key)
+            return
         _attribute("gate %r opened (target=%r answered the TCP probe) — one "
                    "line per flip" % (gate_key, d["target"]))
     except Exception as exc:
@@ -482,15 +542,16 @@ async def door_patrol(sess=None, want=None, prof=None, cycle_s=None):
 async def patrol_once(sess=None, want=None, prof=None, cycle_s=None):
     """巡检一拍（patrol 环体对位＝守卫册与消费侧单次驱动共用同一差分路）.
 
-    差分 → 逐门探活（TCP 层＝_probe_tcp＝开闭即翻转一行归因）→ TTL 读数腿
-    派发（probe-gated; open door only）→ 周期腿派发 → 卸载观察位零触（其
-    派发点在中间件命中段＝对位＝内核问讯腿 free_obs 派发）。
+    差分 → 逐门探活（按 kind 分派＝"url" 门＝TCP 层 _probe_tcp 现腿逐字
+    不动；"handler" 门＝开态判定＝alive() 返回真值＝探针自身异常＝视闭
+    ＋一行归因＝永不 raise 律随迁＝S-1 进程内门）→ 开闭即翻转一行归因 →
+    TTL 读数腿派发（probe-gated; open door only）→ 周期腿派发 → 卸载观察位
+    零触（其派发点在中间件命中段＝对位＝内核问讯腿 free_obs 派发）。
     """
     try:
         await ensure_gates(want, prof)
         for gk, d in list(_DOORS.items()):
-            live, _ms = _probe_tcp(_target_url(d["target"]),
-                                   timeout=d["probe_timeout_s"])
+            live = _door_live(gk, d)
             if live and not d["open"]:
                 _gate_open(gk)
             elif not live and d["open"]:
@@ -554,10 +615,16 @@ def door_hit(path):
 
 def door_roster():
     """门表现势快照（横幅/观察面只读消费·内核族内）→
-    {gate_key: {"target","prefixes","open"}}；永不 raise（坏形＝空册）。"""
+    {gate_key: {"target","prefixes","kind","open"}}；永不 raise（坏形＝空册）.
+
+    S-1＝快照随携 kind（"url"/"handler"）＝只读面零破坏（新增键＝既有消费
+    面按键取值不受影响＝横幅腿现读 v['prefixes'] 零触）；alive callable
+    不入快照＝快照面保持可序列化.
+    """
     try:
         return {k: {"target": d["target"], "prefixes": list(d["prefixes"]),
-                    "open": d["open"]} for k, d in _DOORS.items()}
+                    "kind": d.get("kind", "url"), "open": d["open"]}
+                for k, d in _DOORS.items()}
     except Exception:
         return {}
 

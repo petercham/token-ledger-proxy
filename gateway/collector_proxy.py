@@ -50,13 +50,16 @@ the old script-injection watcher is removed. /ext.js is kept only as a retired
 shim for pages that still carry the old line. Local routes never reach the
 upstream and never create ledger rows.
 """
+import asyncio
 import base64
 import collections
 import gzip
+import hashlib
 import json
 import os
 import re
 import socket
+import struct
 import sys
 import threading
 import time
@@ -133,6 +136,127 @@ def _gate_query(path):
               "(fail-soft, never breaks the surface)"
               % (type(e).__name__, e), flush=True)
         return None
+
+
+# ---- B-UNIGW-8188-HANDLER-20261215 S-1: handler 门进程内桥接机构面 ----
+# 三要件桥接形状＝tests/spike_ws_bridge.py 已过闸验证件的产码移植（S-3 闸绿
+# 四跑零翻格＝跨线程流/中途断开零泄漏/ws 握手帧编解码三格白纸）：
+#   ① 跨线程流＝ThreadingHTTPServer 工作线程 ⇄ 常驻 asyncio 环线程
+#      （run_coroutine_threadsafe＋环内 Queue）逐片回流 chunked 写；
+#   ② 中途断开＝写腿 10054/断管按形状退＋环侧 pump 精确 cancel 零泄漏
+#      （教训 a＝10054 捕获落 chunked 逐片写处；教训 b＝ACTIVE_PUMPS 式
+#      在册表＋call_soon_threadsafe 精确取消＝不扫全环不误伤他腿）；
+#   ③ ws 升级＝do_GET 命中 handler 门见 Upgrade → 内核完成 RFC6455 握手
+#      （101＋Sec-WebSocket-Accept 按 GUID 现算）→ 裸套接字交环线程
+#      （connect_accepted_socket）→ 帧编解码腿（_ws_read_frame/_ws_frame
+#      ＝内核 ws 实现面自此在场＝此前实现面零＝票 §一坐实清单在册）.
+# 门实体 handler 面键位（S-1 定义＝S-2 bootstrap 装载腿按此挂接）：
+#   kind="handler"（注册闸）／alive=零参 callable 存活探针（注册闸＝门表开态
+#   判定腿）／handler=一参 callable(req)->resp（分发闸＝缺位＝502 一行归因
+#   ＝default-deny 语义不放宽）／loop=asyncio 环（stream/upgrade 分发闸）.
+#   req = {"method","path"(含 query),"headers"(清洗后 dict),"body"(bytes|None)}
+#   resp 闭集三形状：fixed={"kind":"fixed","status","headers","body"} /
+#   stream={"kind":"stream","status","headers","agen_factory"(异步可迭代
+#   工厂)} / upgrade={"kind":"upgrade","session"(环侧协程工厂
+#   session(reader,transport))}.
+_WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"    # RFC6455 §1.3
+
+_GATE_STREAM_PUMPS = set()   # 教训 b 在册表＝只有环线程增删＝零泄漏判据面
+
+
+async def _ws_read_frame(reader):
+    """解一帧 → (opcode, 解码后 payload)（掩码帧就地解掩码；126/127 扩展
+    长度腿随迁＝spike 验证件形制逐字对位）；帧断裂 raise（调用侧收）."""
+    b0, b1 = await reader.readexactly(2)
+    opcode = b0 & 0x0F
+    masked = bool(b1 & 0x80)
+    ln = b1 & 0x7F
+    if ln == 126:
+        ln = struct.unpack("!H", await reader.readexactly(2))[0]
+    elif ln == 127:
+        ln = struct.unpack("!Q", await reader.readexactly(8))[0]
+    mask = await reader.readexactly(4) if masked else b""
+    data = await reader.readexactly(ln)
+    if masked:
+        data = bytes(b ^ mask[i % 4] for i, b in enumerate(data))
+    return opcode, data
+
+
+def _ws_frame(opcode, payload, masked=False):
+    """编一个 FIN 帧（客户端腿必掩码；服务端腿不掩码＝spike 形制对位）."""
+    out = bytearray([0x80 | opcode])
+    n = len(payload)
+    if n < 126:
+        out.append((0x80 if masked else 0) | n)
+    elif n < 65536:
+        out.append((0x80 if masked else 0) | 126)
+        out += struct.pack("!H", n)
+    else:
+        out.append((0x80 if masked else 0) | 127)
+        out += struct.pack("!Q", n)
+    if masked:
+        mask = b"\x24\x2b\x2f\x31"
+        out += mask + bytes(b ^ mask[i % 4] for i, b in enumerate(payload))
+    else:
+        out += payload
+    return bytes(out)
+
+
+async def _ws_serve_socket(sock, session):
+    """裸套接字交环线程后的内核腿：attach StreamReader→调 session 协程
+    （S-2 适配器＝aiohttp 语义腿居那侧）→ 收口 close transport."""
+    loop = asyncio.get_running_loop()
+    reader = asyncio.StreamReader()
+    protocol = asyncio.StreamReaderProtocol(reader)
+    transport, _ = await loop.connect_accepted_socket(lambda: protocol, sock)
+    try:
+        await session(reader, transport)
+    finally:
+        transport.close()
+
+
+def _bridge_iter(agen_factory, loop, pump_box):
+    """跨线程桥（spike bridge_iter 形制对位）＝同步侧从环线程逐片取回.
+
+    pump_box＝单元素 list＝[spawn Future]；.result() 拿环内 pump Task＝
+    断开腿经 _cancel_pump_box 精确取消（不扫全环＝教训 b）.
+    """
+    q = asyncio.Queue(maxsize=8)
+
+    async def _pump():
+        try:
+            async for part in agen_factory():
+                await q.put(part)
+            await q.put(None)           # 末哨＝正常收尾
+        finally:
+            _GATE_STREAM_PUMPS.discard(asyncio.current_task())
+
+    async def _spawn():
+        task = loop.create_task(_pump())
+        _GATE_STREAM_PUMPS.add(task)    # 在册登记＝只在环线程发生
+        return task
+
+    fut = asyncio.run_coroutine_threadsafe(_spawn(), loop)
+    pump_box.append(fut)
+    while True:
+        item = asyncio.run_coroutine_threadsafe(q.get(), loop).result(timeout=1800)
+        if item is None:
+            break
+        yield item
+
+
+def _cancel_pump_box(pump_box, loop):
+    """教训 b 落点＝经环线程对在册 pump Task 精确 cancel（幂等＝已完成
+    task cancel＝no-op；永不 raise）."""
+    for fut in pump_box:
+        try:
+            task = fut.result(timeout=5)
+        except Exception:
+            continue
+        try:
+            loop.call_soon_threadsafe(task.cancel)
+        except RuntimeError:
+            pass
 
 
 def _hook_query(hook_id, args):
@@ -1789,6 +1913,117 @@ class Handler(BaseHTTPRequestHandler):
             # patrol closes doors on upstream death; this is the race tail only
             self._send_fixed(502, {}, b'{"error": "door_upstream_unreachable"}')
 
+    def _gate_dispatch(self, door, body=None):
+        """B-UNIGW-8188-HANDLER-20261215 S-1 命中腿 handler 门分派.
+
+        内核把工作请求（method／path+query／头／已读 body）交给门实体
+        handler 门面（进程内调用＝零网络腿）＝method/path+query/头/body 零
+        字节改写＝_forward_headers/_clean_headers 透传形状随迁不变；响应
+        闭集三形状按票面：①fixed（status+headers+body bytes＝_send_fixed
+        同款整响应）②stream（逐段 bytes 分片＋收口＝chunked 逐片写＝桥接
+        三要件①②移植）③upgrade（101＋Sec-WebSocket-Accept 内核现算→裸
+        套接字交环线程＝三要件③移植）。handler/loop 缺位＝502 一行归因
+        ＝default-deny 语义不放宽；任何异常＝吞一行归因＋responded 判已
+        答面（永不二次应答＝沿 _gate_relay 收口律）。永不 raise。
+        """
+        handler = door.get("handler")
+        if not callable(handler):
+            print("[gateway] gate %r hit but handler face missing -> 502 "
+                  "(closed-face delegation stays zero)" % door.get("target"),
+                  flush=True)
+            self._send_fixed(502, {}, b'{"error": "door_handler_missing"}')
+            return
+        hdrs = self._forward_headers()
+        if not any(k.lower() == "upgrade" for k in hdrs):
+            u = (self.headers.get("Upgrade") or "").strip()
+            if u:
+                hdrs["Upgrade"] = u
+        req = {"method": self.command, "path": self.path,
+               "headers": hdrs, "body": body}
+        responded = False
+        try:
+            resp = handler(req)
+            if not isinstance(resp, dict):
+                self._send_fixed(502, {}, b'{"error": "door_handler_bad_response"}')
+                return
+            kind = resp.get("kind")
+            if kind == "fixed":
+                self._send_fixed(int(resp.get("status", 200)),
+                                 resp.get("headers") or {},
+                                 resp.get("body") or b"")
+            elif kind == "stream":
+                # ②流式＝逐段 bytes 分片＋收口＝宿主 chunked 逐片写（三要件①
+                # 跨线程流＝spike bridge_iter 形制；教训 a＝写腿 10054/断管
+                # 捕获落逐片写处＝按形状退；教训 b＝环侧 pump 经在册表
+                # call_soon_threadsafe 精确 cancel＝零泄漏）
+                loop = door.get("loop")
+                if loop is None:
+                    self._send_fixed(502, {}, b'{"error": "door_handler_no_loop"}')
+                    return
+                ctype = ""
+                for k, v in (resp.get("headers") or {}).items():
+                    if k.lower() == "content-type":
+                        ctype = v
+                        break
+                self.send_response(int(resp.get("status", 200)))
+                self.send_header("Content-Type",
+                                 ctype or "text/event-stream; charset=utf-8")
+                self.send_header("Cache-Control", "no-cache, no-transform")
+                self.send_header("X-Accel-Buffering", "no")
+                self.send_header("Transfer-Encoding", "chunked")
+                self.end_headers()
+                responded = True
+                pump_box = []
+                try:
+                    for part in _bridge_iter(resp["agen_factory"], loop, pump_box):
+                        self.wfile.write(b"%x\r\n" % len(part) + part + b"\r\n")
+                        self.wfile.flush()
+                    self.wfile.write(b"0\r\n\r\n")
+                    self.wfile.flush()
+                except (ConnectionResetError, BrokenPipeError, OSError) as exc:
+                    # 教训 a＝写腿撞 RST＝按形状退＝阻断 keep-alive 续读
+                    # ＝不给 socketserver 留第二次 readline 撞 RST 的噪音腿
+                    _cancel_pump_box(pump_box, loop)
+                    self.close_connection = True
+                    print("[gateway] handler stream write leg %s (client "
+                          "dropped mid-stream; loop pump cancelled "
+                          "precisely)" % type(exc).__name__, flush=True)
+                except Exception as exc:
+                    _cancel_pump_box(pump_box, loop)
+                    self.close_connection = True
+                    print("[gateway] handler stream leg raised %s (never "
+                          "raises; stream ends without trailer)"
+                          % type(exc).__name__, flush=True)
+            elif kind == "upgrade":
+                # ③升级＝ws：本腿完成 RFC6455 握手（101＋Accept 现算＝内核
+                # 握手面自此在场＝spike 形状③）→裸套接字交环线程＝帧编解码
+                # 与会话语义居环侧 session（S-2 适配器＝aiohttp 语义腿居那侧
+                # ＝本票零接线）
+                loop = door.get("loop")
+                key = self.headers.get("Sec-WebSocket-Key")
+                if loop is None or not key:
+                    self.close_connection = True
+                    return
+                accept = base64.b64encode(hashlib.sha1(
+                    (key + _WS_GUID).encode()).digest()).decode()
+                self.send_response(101, "Switching Protocols")
+                self.send_header("Upgrade", "websocket")
+                self.send_header("Sec-WebSocket-Accept", accept)
+                self.end_headers()
+                self.wfile.flush()
+                self.close_connection = True   # 腿已交环＝阻断续读
+                responded = True
+                fut = asyncio.run_coroutine_threadsafe(
+                    _ws_serve_socket(self.connection, resp["session"]), loop)
+                fut.result(timeout=1800)       # 工作线程同步等往返＝防框架层早关已交腿
+            else:
+                self._send_fixed(502, {}, b'{"error": "door_handler_bad_response"}')
+        except Exception:
+            if responded:
+                self.close_connection = True   # never append a 2nd response to a live stream
+                return
+            self._send_fixed(502, {}, b'{"error": "door_handler_failed"}')
+
     def _read_body(self):
         """Honor both Content-Length and chunked request bodies. A client that
         sends TE: chunked used to be read as zero bytes, silently losing the
@@ -2044,6 +2279,9 @@ class Handler(BaseHTTPRequestHandler):
             _gd = _gate_query(path)
             if _gd is not None:
                 _gate_registry.free_obs_dispatch(_gd["target"])
+                # S-1 分派支＝kind=handler 走进程内分发（url 门＝现腿零改）
+                if _gd.get("kind") == "handler":
+                    return self._gate_dispatch(_gd, body)
                 return self._gate_relay(_gd["target"], body)
             return self._pass_post(body)
         kind = "anthropic" if path.startswith("/v1/messages") else "openai"
@@ -2405,6 +2643,11 @@ class Handler(BaseHTTPRequestHandler):
         _gd = _gate_query(gpath)
         if _gd is not None:
             _gate_registry.free_obs_dispatch(_gd["target"])
+            # S-1 分派支＝kind=handler 走进程内分发（含 ws upgrade 腿＝
+            # do_GET 见 Upgrade 的 101 握手在 _gate_dispatch 内完成＝
+            # spike 三要件③形制；url 门＝现腿零改）
+            if _gd.get("kind") == "handler":
+                return self._gate_dispatch(_gd)
             return self._gate_relay(_gd["target"])
         req = urlreq.Request(cfg["upstream"].rstrip("/") + self.path, method="GET",
                              headers=self._forward_headers())
@@ -2646,6 +2889,10 @@ def main():
             super().handle_error(request, client_address)
 
         _rst_noise_at = {}   # type name -> last printed monotonic ts
+        # 跨线程共享面＝ThreadingHTTPServer 每连接一工作线程＝此 dict 被多
+        # 工作线程读写（B-1 白纸）＝无锁容忍竞态：读旧值/写新值最坏＝同型
+        # 噪音 60s 节流窗偶尔多打/少打一行＝只影响日志节流不影响任何语义面
+        # （handle_error 噪音腿＝纯观测面＝加锁收益零＝刻意不加）.
 
     srv = _Server((host, int(port)), Handler)
     _append_line(os.path.join(out, "ledger-service.log"),

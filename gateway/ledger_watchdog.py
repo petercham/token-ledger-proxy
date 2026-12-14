@@ -596,6 +596,8 @@ def launch_guarded(svc, log_fn):
         "stdin": subprocess.DEVNULL,
         "close_fds": True,
     }
+    logf = None   # W-1＝显式初始化（原＝windowed 臂不绑 logf＝收尾靠 NameError
+                  # 兜底＝异常当控制流＝改判空＝语义零变＝窗臂恒 None 不关）
     if svc.get("windowless"):
         logf = open(os.path.join(LOG_DIR, "guard-%s.log" % svc["name"]),
                     "a", encoding="utf-8", errors="replace")
@@ -624,8 +626,9 @@ def launch_guarded(svc, log_fn):
     popen_kwargs["env"] = _child_env()   # GBK 崩溃链根治腿＝见 _child_env 注
     proc = subprocess.Popen(svc["cmd"], **popen_kwargs)
     try:
-        logf.close()   # parent must not leak the handle it handed to the child
-    except NameError:
+        if logf is not None:
+            logf.close()   # parent must not leak the handle it handed to the child
+    except Exception:
         pass
     log_fn("guard[%s] relaunch issued: pid=%d svc=%r"
            % (svc["name"], proc.pid, svc["cmd"]))
