@@ -62,11 +62,15 @@ SCRATCH = os.path.join(ROOT, ".scratch", "TK-UNIGW-CONSUME-20261214-1", "guard")
 RESULTS = []
 
 # C8 零回改钉＝票面起笔现钉 blob／行数（施工窗现读＝与票面引用真源段同值）
+# OBSFIX 随修钉（TK-UNIGW-OBSFIX-20261214-1 随修枚）＝observability_container
+# 钉随该票载荷滚更（8c88699＝归因去重合法改码）＝零回改承诺对象＝改前基线
+# a7a86fda/110＝载荷后现值合法滚更非弱化（blob＋行数恒等校验本体零触＝
+# 形制沿 CONSUME T4 随修注口径）；其余四枚钉零触。
 ZERO_TOUCH = (
     ("gateway/gate_registry.py", "bdf906524fa7dae85b324bb6140d883a426af801", 567),
     ("gateway/plugin_registry.py", "324e91c515b3ea38e4d98ddb6ced1fef245d83fd", 212),
     ("gateway/hook_registry.py", "d66a46bd59729eb19dfccecf73358d7798c83cc2", 111),
-    ("gateway/observability_container.py", "a7a86fda51c3fd990df51fb5cb1e9e4d48b56811", 110),
+    ("gateway/observability_container.py", "a7a335aca85c8ece8107c206b3c5332578d2055e", 129),
     ("gateway/collector_proxy.py", "feb2e9c9bf583de417ff35b465d7bb8c3719c713", 2651),
 )
 
