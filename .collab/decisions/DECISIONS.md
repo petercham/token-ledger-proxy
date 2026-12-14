@@ -858,3 +858,4 @@ TK-UNIGW-VRAMDOM-20261214-1（架构席开票 784997a·draft 191 行·设计先�
 - 自检读数 PASS＝短命起停 1.31s 起腿→无 key /system_stats 401 三段体→带 key 200（comfyui 0.44.2 实读）→metering 404（缺省关）→/ports routable:false→树杀端口释放零残留＝key 种籽 scratch 临时用毕清（非真实 key）。
 - 跨刀硬登记（消费入 CT 接线射程）＝服务腿 key 闸 default-deny 全矩阵＝**8080 relay 转发腿须携 key header** 否则接线后 MMD 读面必 401（R1 直证闸在岗）→S-1/S-2 租约任务单要领写入。
 - 子刀账＝M-A..M-F 六刀全闭（工序①③面＝转递四刀＋服务腿编译刀）＝余＝CT 接线码（S-1/S-2/S-4/S-5）＋config 滚键＋换码窗＋G4/G7 验收＝主票工序②④⑤射程。
+- CTKEYS 租约豁免签发笔（主理裁决＝工程席交集闸求助包三择一采 a）＝lease-issuer overlap_waiver 放行落账（lease hash 50ada976…·path_globs＝plugin_registry＋plugin_bootstrap＋tests/**）＝理由三钉＝J-2 落值在册＋MMDINT 工程窗无在途实例（M-F 验收闭 4f75443）＋OPS-1214-NEEDLE 先例；形制勘正一条＝path-glob 须 `tests/**` 字面对齐 seat-permissions 行（`tests/` 越写域行拒）。
