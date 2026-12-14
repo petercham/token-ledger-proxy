@@ -812,6 +812,15 @@ WebUI「最近请求」「全部」此前＝引擎环形缓冲（12 条）空操
 不变项：`gateway/hook_registry.py`/`plugin_registry.py` 整件 diff 空；GS-2 engine_live 行键集零反转＝NAS B 区字节契约在场直证；`config.json`/`config.json.example` 零改（缺省零注册态＝backend_plugins 键施工收口时点零在场·备份 archive/config-bak/config.json.pre-p5reg 直证）；A 契约面零触碰；仓根受版本文件 11 恒等。灰度＝in-process 装载链装载前后 engine_live 读数 json 逐字节等值直证；装载腿随下次换码重启起效（与 rev17x 换码窗同窗）。
 
 
+### 2.55 TK-UNIGW-GATE-20261214-1：路由门禁＝门机制族吸收（K-7 抽取枝·内核五件②落件）＝gate_registry 五段骨架容器新建＋collector_proxy 问讯/转发腿插段（2026-12-14 · 开发票·内核五件收官·工程席 · GATEWAY_VERSION bump rev17x→rev17y · 仓根受版本文件 11 恒等）
+
+- 新建 `gateway/gate_registry.py`（567 行·blob 现钉见施工笔）＝五段骨架＝门注册（register_gate/unregister_gate/doors_of_profile＝G-1 甲两参·GATE_KEY_RE 沿 PLUGIN_ID_RE 同族·数值槽全注入）／开闭差分 ensure_gates 一条路（开新·撤亡·换线＋死亡派发）／探活 _probe_tcp（raw TCP 层在场性＝与 C2 供体段 ast 恒等）／TTL _GATE_READS＋monotonic 时效戳（G-3 甲·is-None 判缺）／门亡账亡三挂点内联原子＋挂腿注册面 register_leg/clear_legs（四空册缺省＝机制段自足＝禁预埋值面＝G-2 甲）＋patrol_once 一拍（零新环零新线程律随迁＝常驻权归消费侧）＋词表纯度＋import ⊆ stdlib。
+- `gateway/collector_proxy.py` insert-only 四插＋一枚版本针 replace＝_gate_query 问讯腿（fail-soft 滚用 _hook_query 形制）＋_gate_relay 命中腿（target 透传＝上游失联恰一 502 door_upstream_unreachable）＋两问讯点位（POST 顶闸后分流前／GET 兜底闸后 relay 前＝闸后＝default-deny 不破）＋free_obs_dispatch 派发位；rev17x→rev17y。
+- 新建 `tests/selftest_gate_registry.py`（614 行·T1-T8 八格免真机 in-process＝8/8 两环境）＋`data-defs/gate-mechanism-note.md` 机制面注记。
+- 供物体＝C2 P6 拆刀 EXT-2026-12-14-K7-SUPPLYOBJ-C2-v1（19 枚闭集六格＝inbox 归档）；跨域直呼三枚处置＝want 参入口/doors_of_profile 对位/消费侧挂点重挂；ws fail-soft＝桥体不搬＝升级请求落穿现路径（宿主前置具名）。
+- 不变项＝Gate 排队闸族/keyauth 族/_AUTH_ALLOW 族/401 报文/ledger/monitor/status 面/plugin_registry/hook_registry 全字节零动（G7＝0 直证）；缺省零注册＝现势逐字节对等＝A 侧零换窗。
+- 后继＝门转发腿生效窗＝C2 插件门注册在岗（载体①接线＝消费腿接线票下一刀）。
+
 ## 三、如实登记：代码分叉
 
 这套脚本与 5090 工具包里的 `skill-token-ledger/scripts/collector_proxy.py`（母本，260 行）**不是同一份文件**：

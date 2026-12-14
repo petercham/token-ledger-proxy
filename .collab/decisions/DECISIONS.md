@@ -613,3 +613,11 @@ QA 票前复核＝红0黄2放行（Y1 merge 行锚 :997→:996／Y2 排序键 fa
 - 候裁①②③对 C1 具名落裁对位＝①挂点接收形制＝G-1 甲终值在册（内核族显式调用载体①＝四空册注入位在 C1 侧消费面＝import 期 vs run-time 细节归施工窗按 G-1 甲落）②卸载观察腿内核侧对位＝C1 实现权（G-2 甲挂点回调射程内＝届时 S-1/S-2 面裁＝不另开写枚）③ws fail-soft 确认权归 C1＝施工窗按格⑥现面值裁（BaseHTTPRequestHandler 宿主形制差＝转发宿主细节＝S-2 实现权白纸在册）。
 - 票面随修登记级两枚＝G6 钉值 10→**11**（DAYPROC bat 入册后现势＝机检期望随动）；ANCHOR/collector_proxy 锚随施工笔起笔现读覆写沿票面纪律（现势＝rev17x 后 96b5479f/2562）。
 - 排刀＝**即时开工**（硬前置解除＝租约即启；GATE×SUBLEGSW 同文件串行＝SUBLEGSW 候口令不在飞＝让位在册；GATE×LLMPROBE 同文件＝LLMPROBE 已收口＝ANCHOR 重取随上条）。
+
+## DEC-HOST-2026-12-14-GATE-CLOSED（2026-12-14 GATE 票九节点收口登记笔）
+
+TK-UNIGW-GATE-20261214-1 全链闭：租约 8915358b（有效架构席新实例）→施工笔 59b2432（gate_registry 567 行五段骨架＋collector_proxy insert 四＋版本针 replace rev17x→rev17y＋守卫册 8/8＋data-defs 注记）→host 清算笔 1271e7a（MANIFEST 编码先验红即清）→节点4 放行（绿·红0黄0备注4·qa-gate-accept 新实例亲手现跑）。
+- 关键直证入册＝闸后位置 AST 行位（default-deny 不破）／_probe_tcp 与供体段 ast 恒等／禁预埋值面 AST 值面直证／注释勿剥律九段在场／命中腿恰一 502＋/ledger-* 三面不被劫持／G7 四词号 0／G6 钉 11。
+- 备注四枚＝mw 段头中文对位块（判定面不判红）／watchdog .venv 47/48 环境 flake（零触两枚 diff 0＝清算另案沿 #27）／_peer_is_loopback 入容器零调用登记级／G2 以施工笔六枚为准。
+- **内核五件全部收口**（REG/OBS/ENVFACT/SUBLEG/SEQLEG＋②GATE）＝架构书 §六 唯一未开件行收敛；门转发腿生效窗＝C2 插件门注册在岗＝消费腿接线票＝下一刀（现即可开＝我侧排程）。
+- 教训沿册＝host 登记笔写 md 须 noBOM+CRLF（本轮起 python 写后统一 CRLF 归一＋守卫复跑＝94/94 直证）。
