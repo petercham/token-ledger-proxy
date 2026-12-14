@@ -74,7 +74,7 @@ RESULTS = []
 # a7a86fda/110＝载荷后现值合法滚更非弱化（blob＋行数恒等校验本体零触＝
 # 形制沿 CONSUME T4 随修注口径）；其余四枚钉零触。
 ZERO_TOUCH = (
-    ("gateway/gate_registry.py", "bdf906524fa7dae85b324bb6140d883a426af801", 567),
+    ("gateway/gate_registry.py", "ad4abd9dea4ab80cfea16e5bc5d3088dfc5eb910", 577),
     # CTKEYS 随修钉（TK-UNIGW-CTKEYS-20261214-1 S-1 载荷＝本票合法改码＝契约
     # v1 三处一体之校验器处＝rev-CTKEYS 四键闭集＋两可选键形状闸＋伴随律）＝
     # plugin_registry 钉随本票载荷滚更（载荷后现值现算＝形制沿 CONSUME T4
@@ -84,7 +84,7 @@ ZERO_TOUCH = (
     ("gateway/hook_registry.py", "d66a46bd59729eb19dfccecf73358d7798c83cc2", 111),
     ("gateway/observability_container.py", "a7a335aca85c8ece8107c206b3c5332578d2055e", 129),
     # OPS-1214-NEEDLE 随修钉（S-1 换码后现跑现算）＝proxy 钉随本票 rev17y->rev17z 滚更（門反向型/消费腿/OBSFIX 三载荷入针后现值合法滚更非弱化＝零回改承诺对象＝DEC-HOST 落裁 b 授权随修枚）
-    ("gateway/collector_proxy.py", "86995707d0f4f3e8ba499ad7ab11ae4073043116", 2651),
+    ("gateway/collector_proxy.py", "0c6a91882309ebed019be132dbfb46dbaf9f7eed", 2679),
 )
 
 NINE = ["/prompt", "/history", "/queue", "/view", "/object_info",

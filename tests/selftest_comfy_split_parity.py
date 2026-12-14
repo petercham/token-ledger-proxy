@@ -58,11 +58,11 @@ PINNED = {
     "gateway_tiers.yaml":         ("4fb235333ca13db7535ebc8356874aa59faa9211", "M-C"),
     "gateway_weights.yaml":       ("f7f73f8e907f39da0221425879b98b0b196da069", "M-C"),
     "gateway_safety_lines.yaml":  ("bf8a4b890fb27ef15b25a3a950e875f312cd17d1", "M-C"),
-    "plugin_declaration.py":      ("deb2788648c3f35765b1855e6a726ecfe4edd399", "M-D"),
+    "plugin_declaration.py":      ("12dfc578ef52a2bbfb30c694190fada606a856f0", "M-D"),
     "plugin_declaration.json":    ("eac93545888e093c2600cae3a7ffa91c187f1bfe", "M-D"),
     "keyauth.py":                 ("4d39522632a034904942068779fa8595ebdc30c6", "M-D"),
     "facade_keys.example.json":   ("a400b2cc14116374e5ea1b4786b857e1e80872b9", "M-D"),
-    "comfy_gateway.py":           ("fc0336326fcca356a0023b0c251e69ee3bb94074", "M-E"),
+    "comfy_gateway.py":           ("e0108b99fc8a317842411375f0646fcb3882e71c", "M-E"),
 }
 BLADE_ORDER = ["M-B", "M-C", "M-D", "M-E"]
 STAGE = 4  # 终态＝本 commit 覆盖至 M-E＝P0 恰 15 枚转递清单

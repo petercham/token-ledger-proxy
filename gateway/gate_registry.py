@@ -552,6 +552,16 @@ def door_hit(path):
         return None
 
 
+def door_roster():
+    """门表现势快照（横幅/观察面只读消费·内核族内）→
+    {gate_key: {"target","prefixes","open"}}；永不 raise（坏形＝空册）。"""
+    try:
+        return {k: {"target": d["target"], "prefixes": list(d["prefixes"]),
+                    "open": d["open"]} for k, d in _DOORS.items()}
+    except Exception:
+        return {}
+
+
 def free_obs_dispatch(target):
     """卸载观察位派发（供体段 _FREE_OBS_HOOKS.append(_hot_clear_by_url) 语义
     对位＝native-path hit only（path face, zero body parsing）＝腿本体归

@@ -2627,6 +2627,26 @@ def main():
                     pass
             super().server_bind()
 
+        def handle_error(self, request, client_address):
+            # 客户端中途断连（探活腿/浏览器预连/取消的请求都会 RST）是
+            # 常态噪音：默认 socketserver 打整段 stdlib traceback，淹掉
+            # 有效日志。此处＝一行归因＋节流（同型 60s 一枚）；其余异常
+            # 仍走默认 traceback（真缺陷不灭声）。
+            exc = sys.exc_info()[1]
+            if isinstance(exc, (ConnectionResetError, BrokenPipeError,
+                                ConnectionAbortedError)):
+                now = time.monotonic()
+                last = _Server._rst_noise_at.get(type(exc).__name__, 0.0)
+                if now - last >= 60.0:
+                    _Server._rst_noise_at[type(exc).__name__] = now
+                    print(f"[proxy] client dropped mid-request from "
+                          f"{client_address[0]} ({type(exc).__name__}; "
+                          f"same-type lines throttled 60s)", flush=True)
+                return
+            super().handle_error(request, client_address)
+
+        _rst_noise_at = {}   # type name -> last printed monotonic ts
+
     srv = _Server((host, int(port)), Handler)
     _append_line(os.path.join(out, "ledger-service.log"),
                  f"[{datetime.now():%Y-%m-%d %H:%M:%S}] ledger service started; "
@@ -2642,7 +2662,15 @@ def main():
             monitor_on = _monitor_ext.start(cfg) is not None
         except Exception:
             monitor_on = False
-    print(f"[proxy] {listen} -> {cfg['upstream']}  records in {out}")
+    # 横幅＝整合网关形态自报：默认(native)路＝upstream；注册门＝业务插件
+    # 门路（门表此刻未开态属正常＝巡检拍开门，门键先列全）。
+    _doors = _gate_registry.door_roster()
+    print(f"[proxy] unified gateway on {listen}  "
+          f"native -> {cfg['upstream']}"
+          + "".join(f"  |  gate {k} [{','.join(v['prefixes'][:4])}"
+                    f"{'…' if len(v['prefixes']) > 4 else ''}]"
+                    for k, v in _doors.items())
+          + f"  records in {out}")
     print(f"[proxy] hardware monitor merged: {'on (open /monitor; /ext.json feeds it)' if monitor_on else 'unavailable'}")
     srv.serve_forever()
 
