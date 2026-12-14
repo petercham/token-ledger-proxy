@@ -744,3 +744,13 @@ TK-UNIGW-VRAMDOM-20261214-1（架构席开票 784997a·draft 191 行·设计先�
 - 工序内蕴顺序入案（票面硬钉）＝①先接消费腿（申报过双闸并入看护花名册）→②对拍现网端口探活一致（A/B/V6 三实例守到位）→③才删顶层 comfy 手填四枚＝顺序违＝裸奔窗口。gate-comfy-split 整条摘除沿 METERGATE 同批前裁（8188 退役工序②）。
 - 顶层 guard_services 目标态＝只留网关本体直守对象（llm-basalt／llm-strata 等 LLM 家族）＝ComfyUI 家族全部经插件申报。
 - 状态＝裁定入账＝消费腿接线票（候办 SUBLEGSW 位）由此裁成形＝开票候用户口令。
+
+## DEC-HOST-2026-12-14-C4FAM-ACK（2026-12-14 A3 四族复测故障格来件消费＝三格核后处置态入账）
+
+- 来件＝EXT-A3-C4FAM-FAULTS-v1（A 主理窗·审查审计类·人递）→intake-register 登记 INTK-0085（sha256 e925f242…）＝原件落 .collab/ledger/intk-20261214-c4fam-faults-a3-input.md。
+- N1 判词＝非 C 缺陷＝准入闸按设计拒发＋缺枚具名已回（minimax_h3_fl2v_turbo_8step_v1.1_768p_comfyui_bf16.safetensors）＝该枚族册未在册（册内近似两枚＝v1.0 8step／v1.0 4step768p）＋磁盘 models/loras 不存在＝A 图引未交付权重。路径二择归 A＝改在册枚即放／或报具名枚走 C 落册登记（热改零重启）。
+- N2 判词＝在修＝任务 ae99f0a7…（与 A pid 逐字对号）已过权重闸→1101 full 腿 1.7s error＝起步层失败（OOM 排除）；归因空档坦白＝宿主 history 查无该 pid（passthrough pid 差）；现册唯一执行错误样本＝UnifiedVoiceDesignerNode TTS 套件运行时缺失＝候 A 回图具名节点族对号定修。音乐正规模板三枚权重全在册在盘＝模板位非此故障面。
+- Y2 判词＝坐实真缺陷＝双因＝①生图模板 EmptyLatentImage 硬编码 1024x1024（image_qwen_image_2_1 直读）②业务门透传纪律「内核不改字节」＝A 的 size 入参从未注入图＝实出 1024＝模板缺省非覆写＝开修票候用户口令（size→latent 注入腿）；临时绕行＝A 生图走 passthrough 自组图。
+- 回执出件＝.collab/outbox/EXT-2026-12-14-C-A3-C4FAM-FAULTS-REPLY-v1.md（三格处置态＋汇总格表＋纪律行）。
+- 候用户口令新增＝Y2 size 注入腿修票；N2 候 A 回图再定修票；N1 候 A 择路（若择②＝落册登记运维窗笔）。
+- 状态＝已登记（已投递归决策者人递窗回注）。
