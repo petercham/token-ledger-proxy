@@ -696,3 +696,11 @@ OPS-1214-NEEDLE（架构席开票 e1569e6·draft 73 行）→QA 票前复核**�
 - 备注四枚沿判词（N1 G6 归换码窗／N2 proxy 钉归 NEEDLE／N3 port-preflight 环境碰撞沿 flaky 先例／N4 名册精度缺口）。
 - MANIFEST 2.58 节随本笔入册；收口登记件＋节点4 判词件＋票前复核两件＋施工回执两件同笔入仓。
 - 后继＝NEEDLE 节点4 在跑（qa-needle-accept）＝其收口笔带其判词；VRAMDOM draft 候 architect-vramdom。
+
+## DEC-HOST-2026-12-14-NEEDLE-CLOSED（2026-12-14 版本针票收口登记＝节点4 红0黄1备注5 放行）
+
+- 链闭环＝开票 e1569e6→复核绿→rev-1 ecdf0e8（V0 宽窗 N=12）→转正 e5d349e→租约 b6492c2（efb0b4e8＝--allow-overlap 豁免明细在册）→施工 7929ea3（rev17z 落针＝numstat 1/1 单行硬闸＋随修枚落裁(b)）→节点4 放行（qa-needle-accept）。
+- CONSUME-BUMPADJ 挂账（落裁1b 版本针另笔义务）至此**全闭**＝rev17z 一次带 CONSUME＋OBSFIX＋NEEDLE 三载荷＝换码窗只开一次。
+- host 清算两枚随收口笔＝consume_legs 单枚 CRLF 滚回 LF＋MANIFEST 2.57 节题数字对齐（N1）。
+- 换码窗工序待执行＝用户重启 8080 后三载荷现网对读（门 opened 保持＋obs 归因首拍一行后续零刷＋/capabilities 自报 rev17z）＝G6/N4 尾目同窗闭。
+- 后继＝VRAMDOM 票前复核在跑（候裁四枚候直裁）；SUBLEGSW 仍候用户口令。
