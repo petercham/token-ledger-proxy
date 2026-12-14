@@ -807,3 +807,12 @@ TK-UNIGW-VRAMDOM-20261214-1（架构席开票 784997a·draft 191 行·设计先�
 - 票面对位更正（如实呈＝票面笔权在架构席＝本笔登记候随修）＝配置面 6 枚→现跑闭包直证 5 枚＝keys_pull.py 不入转递面（本体 import 全列 grep 零引用＝C2 时代 key 拉取腿＝内核 keyauth 单源在岗＝并入即混面）。
 - intake 步不适用如实登记＝来件六类闭集无内部转递类型＝M-A 收文登记以本 DECISIONS 节＋出件入 git 兑现（P6 收文 INTK-0552 系外域来件通道＝形制差异如实注）。
 - 排刀＝M-A 已闭→M-B/M-C/M-D 三叶可并发（写集互不交叠＝gateway/plugins/comfy_split/** 分叶＋parity 册开册归 M-B）→M-E 本体刀（parity 开册后随）→M-F 服务腿 launch 面（config gitignore 运行态＋bat YAGNI 候裁沿票）。
+
+## DEC-HOST-2026-12-14-MMDINT-MBME（2026-12-14 工序①转递四刀 M-B..M-E 完工＝主理节点4 独立验收入账）
+
+- 四笔＝c605512(M-B)/9c53874(M-C)/0a629f8(M-D)/1cdb9af(M-E)＝主仓本地链零 push＝写集 exact＝`git diff --name-only 61c08be..HEAD` 现跑＝恰 16 枚（comfy_split/** 15＋parity 册 1）零越界。
+- 主理独立复跑＝parity 册 **51/51 全绿 exit 0**（GPY 解释器）＝P0 目录闭集恰 15 枚＋P1 逐枚 blob 恒等 15/15（本体 fc033632 恒等现算直证）＋P2 import 闭包 AST 直证＋P3 行为基线（py_compile×10＋yaml/json 装载×5＋本体 -h exit 0）。
+- 禁动面八枚 blob 恒等现跑在案（gate_registry/collector_proxy/plugin_bootstrap/ledger_watchdog 等）＝插件仓零写（HEAD 复读同值）＝冻结源 1d3f407 在插件仓 HEAD 祖先链＋gateway/ 面零漂移＝SUPPLYOBJ 钉全中。
+- 六格⑥具名锚随迁在场（h_ws :3150-3151／门 ws 代理 :4434／bridge supervisor :2251）＝行号与票面值恒等。
+- 归位＝「本体进主仓成 C 业务插件模块」＝裁二兑现至码面＝**装载未通**（8080 MMD 前缀仍 404＝target 未接）＝后续＝CT 扩键票→S-1/S-2 接线码→M-F 服务腿→换码窗→G4/G5 对读→⑤末棒余格（comfy 手填四枚随消费腿退役）。
+- 知会面补件＝C2 侧接入契约知会件出件（两模式两级＋gate_target/gate_serve 扩键预告＋L2 服务腿形制＋冻结纪律＋行为等价套件口径）＝人递窗投递＝出件见 outbox。
