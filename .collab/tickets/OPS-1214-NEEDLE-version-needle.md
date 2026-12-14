@@ -84,3 +84,17 @@
 - **O3 登记一行判定不变**＝编号自查命中面漂移＝OBSFIX-ADJ 入账致 DECISIONS NEEDLE 命中 3→5 行＝全沿册点名行＝零票面在前判定不变＝开工 ANCHOR 覆写条款覆盖。
 - **O4 登记归位一行**＝V0 第二句（收口登记命名件在盘对拍）人检面＝开工回执具名读数＋节点4 独立验收复跑消费＝两处在场即闭。
 - QA 直证两枚入案＝①闸现跑呈不在场＝排刀前置未满足自洽（OBSFIX 施工笔未合链＝V0 现跑应停手＝闸在岗直证）；②滚更目标与现断言逐位自洽＋全册带引号 rev17y 钉恰两枚（:2674/:3224）＝随钉面闭集恰覆盖零漏钉。
+
+## rev-2（append·节点5 租约签注笔登记·2026-12-14·正文不回改）
+
+- **签注已出＝lease-issuer.py 实例化笔在岗**（架构席 countersign 唯一生产权履行·leases.jsonl 只经该件生产禁手写补录沿册）。
+- 租约现势末行读数（.collab/ledger/leases.jsonl 现跑 tail 直证·gitignore 域不入 commit 沿册）：
+      ts＝2026-12-14T04:11:21Z／ticket_id＝OPS-1214-NEEDLE／seat_id＝engineer
+      path_globs＝["gateway/collector_proxy.py", "tests/**", "CHANGELOG.md", "MANIFEST.md"]
+      lease hash＝efb0b4e8285805f94bfd6ae0165e7d73c42433fa8a55d90bd934fd82de64aebd
+      countersign＝architect:d9e6277ce46b2d72（§五 呈报含后缀值＝对钉✓）
+- **path_globs 实例化形制随修登记（沿 OBSFIX rev-2 同款处置）**＝票面 §五 exact 四枚中 tests/selftest_proxy.py 单枚再触 engineer 写域行拒签（写域子集校验 REJECT exit 2 首跑试针直证＝该面写域行＝tests/** 通配行）＝实例化沿二十一票先例形制 tests/**＝票面 exact 语义由 **V2 验收臂（diff 恰四枚 exact）承束**＝B5 写侧仍逐票校「路径∉当票租约」＝弱化零。
+- **交集闸处置登记（本席显式互斥签注＝可审面随笔入账）**＝签发首跑 REJECT＝冲突两目＝tests/** 与在飞 OBSFIX 租约目交集＋seat engineer 同席并存（在飞分母 1 笔＝OBSFIX 未收口）＝经 --allow-overlap 显式互斥签注放行（豁免归签注席＝本席裁量理由＝两票排程互斥白纸在册＝V0 闸束开工必晚于 OBSFIX 施工笔合链＝两施工窗机械不同时开＝租约并存面 harmless）＝overlap_waiver 签注串＋overlap_waiver_detail 冲突对明细（TK-UNIGW-OBSFIX-20261214-1×tests/**＋SEAT 对）已随笔入本账可审。
+- **排程注记一行**＝本租约施工窗**开工受票面 V0 闸束**＝OBSFIX 施工笔未合链前不得开工（宽窗回溯 N=12 主判据＋收口登记命名件并列判据＝rev-1 形制）；**签注窗不受此束**（签注≠开工＝本笔合规）。
+- deny 面对表一行＝派工「deny 面含 observability_container」要求与 §五 呈报行（:62 已含 gateway/observability_container.py＝开票时即在册）对位吻合＝OBSFIX 载荷互斥白纸在位＝V4 禁动面臂内含＝零补写。
+- 签注轮 ANCHOR＝e5d349e（转正笔＝链顶现读）；票面 blob 39675041 对钉✓；施工席＝engineer 新实例（待主理派发）。
