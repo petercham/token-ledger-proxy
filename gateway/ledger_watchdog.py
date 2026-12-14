@@ -372,6 +372,114 @@ def read_guard_services(config_path):
     return out
 
 
+# ---- two-level guard consumption leg (TK-UNIGW-MMDINT-20261214-1 S-6;
+# user rulings DEC-HOST-2026-12-14-GUARDDECL + MMDINT-ADJ 裁三) ----
+# Plugin-declared guard entries (config.json "backend_plugins[*].guard_entries"
+# = contract backend-plugin/v1 interface 3b) join the SAME roster as the
+# top-level "guard_services" face. Two-level contract:
+#   * engine mode (top-level single-port entries, e.g. the LLM backends):
+#     parsed by read_guard_services exactly as before - this leg never
+#     touches, re-sorts or re-validates them (零触);
+#   * plugin mode (a bundled group of ports): the plugin owns the order of
+#     its own members. The declaration order IS the pin: each group is
+#     appended verbatim, in declaration order, with no sort anywhere here.
+# Ordering BETWEEN plugin-level entries stays with the gateway (top-level
+# roster order); ordering INSIDE a plugin group stays with the plugin.
+# Virtual admin-port identity (business_gate side of a declaration) is NEVER
+# a guard target: this leg reads only guard_entries[].port, never the gate
+# keys, so a virtual identity can never be probed or launched as if it were
+# a real service port (裁三 white paper: the virtual port has no real
+# listener). Zero port literals in this leg - it reads keys, not ports.
+# Collision law (零双守, first-come): the roster is built first-come-first-
+# served. A declared entry whose name OR port already sits in the roster -
+# a hand-filled top-level entry during the GUARDDECL transition window, or
+# an earlier declaration - is DECLINED, never double-guarded (shape family =
+# plugin_registry.load_declarations "later duplicate dropped" precedent).
+# Once the hand-filled copies leave the top-level face (host window), the
+# declared entries take over in their declaration order.
+# The watch_url HTTP hand-off is dropped for declared entries: per GUARDDECL
+# the merged roster IS the family list; the old cross-process watchlist
+# endpoint is a detour for own plugins and this leg never depends on it.
+# Declaration SHAPE stays owned by plugin_registry (kernel loader leg);
+# this consumption leg only reads the key and hands every element to
+# _validate_guard_item (guard-side deep gate) - two layers, no crossover.
+
+def read_declared_guard_groups(config_path):
+    """Read config.json "backend_plugins[*].guard_entries" (declaration face).
+
+    Returns one (plugin_id, [validated entries]) group per declaration that
+    carries guard_entries, groups and entries verbatim in declaration order.
+    A declaration without a guard_entries list (engine-mode style) adds no
+    group. Any read/JSON failure returns [] - the top-level roster is never
+    disturbed, and nothing here ever raises.
+    """
+    try:
+        with open(config_path, encoding="utf-8") as f:
+            cfg = json.load(f)
+    except (OSError, ValueError, TypeError, AttributeError):
+        return []
+    if not isinstance(cfg, dict):
+        return []
+    plugins = cfg.get("backend_plugins")
+    if not isinstance(plugins, list):
+        return []
+    config_dir = os.path.dirname(os.path.abspath(config_path))
+    groups = []
+    for decl in plugins:
+        if not isinstance(decl, dict):
+            continue
+        entries = decl.get("guard_entries")
+        if not isinstance(entries, list) or not entries:
+            continue
+        owner = str(decl.get("plugin_id") or "?")
+        validated = []
+        for item in entries:
+            ent = _validate_guard_item(item, config_dir)
+            if ent:
+                ent["watch_url"] = None   # HTTP hand-off bypassed (GUARDDECL)
+                validated.append(ent)
+        if validated:
+            groups.append((owner, validated))
+    return groups
+
+
+def merge_declared_guard_entries(services, config_path):
+    """Append plugin-declared entries after the top-level roster (S-6).
+
+    Returns (merged, declined). merged = the top-level list verbatim, then
+    each declaration group verbatim in declaration order (顺序钉＝零重排).
+    declined = [(owner, name, port, reason)] for entries refused by the
+    first-come collision law (reason "name" or "port" = already guarded).
+    """
+    merged = list(services)
+    taken_names = {s["name"] for s in merged}
+    taken_ports = {s["port"] for s in merged}
+    declined = []
+    for owner, entries in read_declared_guard_groups(config_path):
+        for ent in entries:
+            if ent["name"] in taken_names:
+                declined.append((owner, ent["name"], ent["port"], "name"))
+                continue
+            if ent["port"] in taken_ports:
+                declined.append((owner, ent["name"], ent["port"], "port"))
+                continue
+            taken_names.add(ent["name"])
+            taken_ports.add(ent["port"])
+            merged.append(ent)
+    return merged, declined
+
+
+def read_guard_roster(config_path):
+    """Whole two-level roster: top-level face + declared groups (S-6).
+
+    Byte-identical to read_guard_services whenever no declaration carries
+    guard_entries (现势对等＝guard_entries 缺位臂). Never raises.
+    """
+    merged, _ = merge_declared_guard_entries(
+        read_guard_services(config_path), config_path)
+    return merged
+
+
 WATCHLIST_REFRESH_S = 60.0
 _last_watchlist_err = [0.0]
 
@@ -860,11 +968,12 @@ def main():
                f"probe={LEDGER_HOST}:{eport0} (from upstream); grace={grace0:g}s")
     else:
         log_fn("engine guard off (guard_engine not true in config)")
-    services0 = read_guard_services(args.config)
+    services0 = read_guard_roster(args.config)
     states = {}
     watch_cache = {}
     config_dir = os.path.dirname(args.config)
     last_guard_names = None
+    last_declined = None
     if services0:
         log_fn("guard_services: " + ", ".join(
             "%s:%d[%s%s%s]" % (s["name"], s["port"], s.get("use") or "-",
@@ -961,9 +1070,21 @@ def main():
         except Exception:
             log_fn(f"engine guard ERROR: {traceback.format_exc()}")
         # ---- guard_services (rev17c): every entry probed and relaunched
-        # through its OWN launch script; config read fresh every cycle ----
+        # through its OWN launch script; config read fresh every cycle.
+        # S-6 two-level roster: the top-level face stays first-come; plugin
+        # declarations (backend_plugins[*].guard_entries) are merged behind
+        # it in declaration order (order pin = no resort), and entries that
+        # collide by name or port with an already-guarded entry are declined
+        # (零双守 first-come, GUARDDECL transition window). ----
         try:
-            services = read_guard_services(args.config)
+            services, declined = merge_declared_guard_entries(
+                read_guard_services(args.config), args.config)
+            if declined != last_declined:
+                for owner, name, port, why in declined:
+                    log_fn("guard-decl: %s (%s) declined: %s %s:%d already "
+                           "guarded (first-come, zero double-guard)"
+                           % (name, owner, why, LEDGER_HOST, port))
+                last_declined = declined
             # ---- watchlist hand-off (OPS-1123-HOSTSUP rev2): doors that
             # publish watch_url hand the watchdog THEIR family list.
             noww = time.monotonic()

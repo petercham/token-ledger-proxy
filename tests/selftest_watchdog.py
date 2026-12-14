@@ -131,6 +131,159 @@ def main():
     rec("comfyui entry never waits for another comfyui entry",
         svc[0]["wait_for"] is None)
 
+    print("=== two-level guard consumption leg (S-6/G6, MMDINT-20261214-1) ===")
+    # Contract: DEC-HOST-2026-12-14-GUARDDECL + MMDINT-ADJ 裁三 (票 §①′).
+    # Top-level guard_services = engine mode (unchanged face); plugin
+    # declarations backend_plugins[*].guard_entries = plugin mode, merged
+    # BEHIND the top-level roster in declaration order (order pin = zero
+    # resort inside a plugin group); first-come collision law = a declared
+    # entry colliding by name or port with an already-guarded entry is
+    # declined (zero double-guard, GUARDDECL transition window).
+    def _g(name, port, extra=None):
+        e = {"name": name, "port": port,
+             "launch": {"cmd": [sys.executable, "-c", "pass"], "cwd": tmp},
+             "family": "comfyui", "enabled": 1}
+        if extra:
+            e.update(extra)
+        return e
+
+    def _decl(pid, entries, gate=None):
+        d = {"plugin_id": pid, "guard_entries": entries}
+        if gate:
+            d["business_gate"] = gate
+        return d
+
+    GATE8188 = {"route_prefixes": ["/history"], "method_scope": "x",
+                "gate_target": "http://127.0.0.1:8188",
+                "gate_serve": "http://127.0.0.1:8189"}
+
+    # --- 申报顺序钉直证: within one plugin group and across groups the
+    #     merged order is verbatim declaration order (no sort anywhere). ---
+    write_cfg(guard_services=[],
+              backend_plugins=[_decl("p-alpha",
+                                     [_g("comfy-V6", 3001), _g("comfy-A", 1101),
+                                      _g("comfy-B", 2001)]),
+                               _decl("p-beta", [_g("comfy-Z", 4101)])])
+    merged, declined = wd.merge_declared_guard_entries([], cfg)
+    rec("declaration order is the pin: group kept verbatim (V6,A,B)",
+        [e["name"] for e in merged] == ["comfy-V6", "comfy-A", "comfy-B",
+                                        "comfy-Z"] and declined == [],
+        str([(e["name"], e["port"]) for e in merged]))
+    rec("group between-order = plugin declaration order (alpha then beta)",
+        [e["port"] for e in merged[:3]] == [3001, 1101, 2001]
+        and merged[3]["port"] == 4101)
+
+    # --- 引擎模式条目零触直证: top-level entries pass through untouched
+    #     (same objects order/values), declared groups land strictly behind. ---
+    write_cfg(guard_services=[{"name": "llm-basalt", "port": 18787,
+                               "launch": {"cmd": [sys.executable, "-c", "pass"],
+                                          "cwd": tmp},
+                               "family": "llm", "enabled": 1},
+                              {"name": "llm-strata", "port": 18788,
+                               "launch": {"cmd": [sys.executable, "-c", "pass"],
+                                          "cwd": tmp},
+                               "family": "llm", "enabled": 0}],
+              backend_plugins=[_decl("p-alpha", [_g("comfy-A", 11101)])])
+    top0 = wd.read_guard_services(cfg)
+    merged, declined = wd.merge_declared_guard_entries(top0, cfg)
+    rec("engine-mode entries byte-zero-touch (same order/values, no rewrite)",
+        [(e["name"], e["port"], e["enabled"]) for e in merged[:2]]
+        == [("llm-basalt", 18787, True), ("llm-strata", 18788, False)]
+        and merged[2]["name"] == "comfy-A",
+        str([(e["name"], e["port"]) for e in merged]))
+
+    # --- guard_entries 缺位＝现势对等格: no declaration carries
+    #     guard_entries -> roster == read_guard_services byte-identical. ---
+    write_cfg(guard_services=[{"name": "llm-basalt", "port": 18787,
+                               "launch": {"cmd": [sys.executable, "-c", "pass"],
+                                          "cwd": tmp},
+                               "family": "llm", "enabled": 1}],
+              backend_plugins=[{"plugin_id": "no-guard-face",
+                                "business_gate": {"route_prefixes": ["/x"]}}])
+    rec("no guard_entries -> roster identical to top-level face (现势对等)",
+        wd.read_guard_roster(cfg) == wd.read_guard_services(cfg),
+        str([e["name"] for e in wd.read_guard_roster(cfg)]))
+    write_cfg(guard_services=[{"name": "llm-basalt", "port": 18787,
+                               "launch": {"cmd": [sys.executable, "-c", "pass"],
+                                          "cwd": tmp},
+                               "family": "llm", "enabled": 1}])
+    rec("no backend_plugins key at all -> identical (缺位对等)",
+        wd.read_guard_roster(cfg) == wd.read_guard_services(cfg))
+
+    # --- 撞名处置白纸（先到先得＝顶层手填在岗窗口拒并入＝零双守）:
+    #     same name AND same port collisions both declined, first-come keeps
+    #     the earlier roster entry; after the hand-filled copy leaves the
+    #     top-level face the declared entry takes over (对拍→删手填 order). ---
+    write_cfg(guard_services=[{"name": "comfy-A", "port": 11101,
+                               "launch": {"cmd": [sys.executable, "-c", "pass"],
+                                          "cwd": tmp},
+                               "family": "comfyui", "enabled": 1}],
+              backend_plugins=[_decl("p-alpha",
+                                     [_g("comfy-A", 11101), _g("comfy-N", 11101)])])
+    merged, declined = wd.merge_declared_guard_entries(
+        wd.read_guard_services(cfg), cfg)
+    rec("collision law (first-come): same-name declared entry declined",
+        len(merged) == 1 and merged[0]["name"] == "comfy-A"
+        and ("p-alpha", "comfy-A", 11101, "name") in declined,
+        str(declined))
+    rec("collision law: same-port different-name declined too (零双守)",
+        ("p-alpha", "comfy-N", 11101, "port") in declined
+        and len(merged) == 1, str(declined))
+    write_cfg(guard_services=[],
+              backend_plugins=[_decl("p-alpha", [_g("comfy-A", 11101)])])
+    merged, declined = wd.merge_declared_guard_entries([], cfg)
+    rec("after hand-filled face removed, declared entry takes over",
+        len(merged) == 1 and merged[0]["name"] == "comfy-A" and not declined)
+
+    # --- 8188 虚拟口禁探活直证: business_gate carries gate_target 8188 +
+    #     gate_serve 8189, but the consumption leg reads ONLY
+    #     guard_entries[].port - the roster never gains an entry on either
+    #     gate port (virtual identity = bookkeeping, no probe/launch). ---
+    write_cfg(guard_services=[],
+              backend_plugins=[_decl("comfy-split-facade",
+                                     [_g("comfy-A", 12101)], gate=GATE8188)])
+    merged, declined = wd.merge_declared_guard_entries([], cfg)
+    rec("gate_target/gate_serve ports never enter the guard roster (禁探活)",
+        [e["port"] for e in merged] == [12101]
+        and 8188 not in [e["port"] for e in merged]
+        and 8189 not in [e["port"] for e in merged])
+    src = open(WD_SCRIPT, encoding="utf-8").read()
+    rec("code-face pin: no 8188/8189 port literal in watchdog",
+        "8188" not in src and "8189" not in src)
+    rec("code-face pin: consumption leg never reads gate keys",
+        "gate_target" not in src and "gate_serve" not in src)
+
+    # --- declared watch_url stripped (GUARDDECL: HTTP hand-off detour dead
+    #     for own plugins; roster entry must not carry a hand-off URL). ---
+    write_cfg(guard_services=[],
+              backend_plugins=[_decl("p-alpha",
+                                     [_g("comfy-A", 13101,
+                                         {"watch_url": "http://127.0.0.1:13101"})])])
+    merged, _ = wd.merge_declared_guard_entries([], cfg)
+    rec("declared entry watch_url neutralised (申报组进册零 HTTP 交棒)",
+        len(merged) == 1 and merged[0]["watch_url"] is None)
+
+    # --- broken element: deep-gate drop per element (_validate_guard_item),
+    #     never the whole group, never raises (两层各持不互侵). ---
+    write_cfg(guard_services=[],
+              backend_plugins=[_decl("p-alpha",
+                                     [{"name": "bad-no-launch", "port": 14101},
+                                      _g("comfy-OK", 14102)])])
+    merged, _ = wd.merge_declared_guard_entries([], cfg)
+    rec("bad declared element dropped alone, group survives (深度闸)",
+        [e["name"] for e in merged] == ["comfy-OK"])
+    write_cfg(guard_services=[], backend_plugins="not-a-list")
+    rec("backend_plugins broken shape -> [] , roster undisturbed, no raise",
+        wd.read_declared_guard_groups(cfg) == [])
+    write_cfg(guard_services=[{"name": "llm-basalt", "port": 18787,
+                               "launch": {"cmd": [sys.executable, "-c", "pass"],
+                                          "cwd": tmp},
+                               "family": "llm", "enabled": 1}],
+              backend_plugins="not-a-list")
+    rec("broken declarations never disturb top-level roster (现势不破)",
+        [e["name"] for e in wd.read_guard_roster(cfg)] == ["llm-basalt"])
+
+
     print("=== engine guard unit checks (rev17) ===")
     write_cfg()
     g = wd.read_engine_settings(cfg)
