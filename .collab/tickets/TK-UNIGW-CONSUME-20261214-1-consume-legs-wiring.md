@@ -1,6 +1,6 @@
 # TK-UNIGW-CONSUME-20261214-1 开发票草稿（开发·申报消费腿接线＝插件申报面→内核消费面·comfy-split-facade 首件消费）：内核装载面增申报→门实体接线腿（载体①＝沿 plugin_bootstrap 先例）＋门机制族节拍启动落名＝门转发腿生效窗开启；GATE 票产物只消费零回改；缺省/校验红＝零门注册＝现势对等
 
-- Status: **drafting**（未开票、未签注租约、未施工；转正/放行归主理拍，候裁三枚归主理；本席不自裁候裁点）。
+- Status: **正式**（主理转正 2026-12-14·QA 票前复核绿放行红0黄0观察4→搬桶 tickets/·候裁三枚主理直裁见文末主理终裁笔）。
 - 票型＝开发（九类取一·施工票通道）
 - 起草席位＝architect（修票权＝架构）
 - 开端读数（起笔当轮现读·施工笔起笔另现读覆写）：ANCHOR＝`d480a8f`（main＝origin 齐平）；`git status --porcelain`＝两枚未跟踪件＝`archive/config-bak/config.json.pre-p5reg`＋`archive/config-bak/config.json.pre-subtoken-20261214`（P5 誊入前备份＝含本机私有 config 面值＝DECISIONS P5-C1STROKE 节白纸「不 commit·非脏债」＝如实登记沿册）。
@@ -132,3 +132,12 @@ CHANGELOG.md                       ← S-3 随册登记（版本针 bump 若落�
 **不挂候裁面（点名勿呈）**＝GATE 产物零回改（已裁沿册）／契约四键零触碰（已裁沿册）／config.json 零改（运行树权属已裁）／词表纯度（K-6＋§七已裁）／看护侧 guard_entries 接线与 hook absorb 接线（射程外点名）／watch_url（已裁 (c)）／版本针 bump 随册义务（先例已裁＝目标值施工窗现读）。
 
 （草稿态：未开票、未签注租约、未施工；转正/放行归主理拍，候裁三枚归主理落字。本票开票笔随出 C2 知会交接件＝DEC-HOST-2026-12-14-P5STROKE-ACK 知会义务履行笔。）
+
+## 主理终裁（append·2026-12-14·DEC-HOST-2026-12-14-CONSUME-ADJ 誊录指针）
+
+呈拍自检＝三枚各枝均不越硬约束（GATE 产物零回改／契约四键零触／config.json 零改／写域闭集）＝手段级直裁不呈拍：
+- **G-C1＝甲**（扩 `plugin_bootstrap.py` 同件加申报→门实体接线段）＝载体①同族且挂载行 :2597 现成＝零新写枚零新挂载行；乙＝plugin_wiring 新枚在首件接线量下＝写枚＋1＋collector_proxy 再挂一行＝改动面反而更厚＝驳回（沿 LLMPROBE P-2 ①甲同款判）。
+- **G-C2＝甲-1**（仅门接线＋节拍启动＋target＝内核现 `upstream` 面值 127.0.0.1:8787）＝门转发＝relay 等价＝变沿最小面直裁；甲-2 分段投门＝target 逐门派生属 C2 业务语义（申报面现无逐门 target 键＝host 随动＋C2 另笔在前）＝不采＝丙留路「甲-2 随 C2 申报扩键另票」在册；乙（guard_entries→看护面）＝同值双账并轨前置未裁（DECISIONS 在册）驳回沿册；丙（absorb hook 族）＝现无插件供值＝YAGNI 沿册。
+- **G-C3＝甲**（沿 GATE/REG/HOOK 三先例缺省律＝fail-soft＋申报缺位/校验红＝零门注册现势对等；热重挂归后续票白纸）。
+- QA 观察 O1 采一行＝G5 邻面册随租约签注补 `selftest_monitor`（.venv 口径沿 INTK-0082）一枚＝GATE G5 曾含沿例。
+- 转正＝drafting→**正式**（搬桶）；排刀＝即时开工（无外部真闸；SUBLEGSW 候口令让位在册；GATE 产物只读消费）。
