@@ -8,7 +8,15 @@
 - 裁定依据：主理人裁定开发目标＝"ComfyUI 分段以纯插件形态挂在整合网关内，
   不出现第二个真实网关服务"；用户裁定语＝"明知道有问题还问我要不要改"
   ＝本票直开、不再呈问。
-- 状态＝draft（候票前复核→转正→租约→施工）
+- 状态＝**转正生效·S-1 放行**（主理裁定 2026-12-15＝重写票面转正生效，
+  工程席按 §二 S-1 段施工＝gate_registry kind/alive 形状＋collector_proxy
+  分发分支＋C8 钉对位滚；契约 v2 判词认可＝S-2 时随三处一体走）
+- 薄刀并入登记（主理裁定 2026-12-15 回执在册）：WINLESS W-1（logf
+  NameError 兜底）＋BANNER B-1（_rst_noise_at 跨线程白纸）并入本票 S-1
+  租约面；CONTRACTID C-1（三钉一致性机检）＋C-2（内核注释面值滚 v1）＋
+  WDDEDUP D-2（重复启动一行 LOG）并入 S-2 契约三处一体票；WDDEDUP D-1
+  （看护单点缓解＝计划任务拉起 console.bat）＝**暂缓呈拍挂账**＝涉用户
+  环境自启面＝用户在场再裁＝本票及 RETRO 票均不动。
 
 ## 一、病灶与白纸对位（全部现读直证，行号＝2026-12-15 现势）
 
@@ -105,7 +113,7 @@ S-3 现跑状态登记：三格 PASS（工程席正按同款"主理人亲笔作�
   **`gate_kind: "url" | "handler"`（缺省 "url"＝v1 申报逐字合法）＝契约
   v1→v2**（向后兼容超集＝沿 CTKEYS v0→v1 先例形制＝三处一体＝契约文档＋
   内核校验器 plugin_registry＋插件自校验器 plugin_declaration.py 三钉同
-  滚，禁再漏钉＝见补立票 OPS-1215-DECLSELF3）。handler 模式申报件**删除
+  滚，禁再漏钉＝见补立票 OPS-1215-CONTRACTID-RETRO）。handler 模式申报件**删除
   gate_serve 键**（回退链现成＝现契约 :26/:60 已合法，不动形状律）＝
   gate_target 保留＝虚拟口身份不变。gate_serve 语义不另解释＝handler
   模式下该键缺位即终态，不保留历史面值。
