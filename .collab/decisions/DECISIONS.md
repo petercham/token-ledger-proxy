@@ -632,3 +632,9 @@ TK-UNIGW-CONSUME-20261214-1（架构席开票 0a14a03·drafts 134 行）→QA �
 - 落裁1＝**采 1b**＝本票零 bump（collector_proxy 硬钉原样）＝bump 改挂另笔薄票 **OPS-1214-NEEDLE**（collector_proxy:162 一行 replace＋selftest_proxy 两 rec 随钉＝CONSUME 收口后换码窗前另起租约）＝版本针＝运维识别面非功能面晚一拍无害。
 - 落裁2＝**授权 T4 随修**（tests/** 租约域内随动枚）＝负锁滚更为「plugin_bootstrap 非 stdlib import 根 ⊆ {hook_registry, plugin_registry, gate_registry} 闭集」＝机械可判性不弱化；backend_plugins 字样负锁保留（接线腿零键名字面仍成立）；语义随修注一行具名。
 - 票面缺陷归因登记级＝架构席起草时「bump 随拍」句与「写集不含 collector_proxy」自相矛盾＝开票笔复核窗 QA 未逮（票前复核清单第 6 项对 bump 律出处核了但互斥未核）＝随修入 QA 复核清单先例口径＝「版本针赋值面∈写集否」今后为票前复核点名项（登记入册）。
+
+## DEC-HOST-2026-12-14-KEYMIG-401（2026-12-14 换码窗后 401 直连故障＝根因钉死＋直修闭环）
+
+用户主根窗自主重启 8080（11:21:08·PID 43892）＝rev17y 换码窗落地。重启后原自持 key 直连报 `401 missing or wrong API key`（用户报障）。取证链：401 报文源＝collector_proxy `_AUTH_401_BODY` 认证闸（非上游引擎）→rejects-2026-12-14.jsonl 抓一行（key label 机主·fp 514c6a7e·127.0.0.1·route /v1/chat/completions）→根因＝**本机 `data/auth-keys.json` 长期为明文 key 列表 `{"keys":[{key,label}]}` 形制，现码 `load_keybook` 唯一认指纹平铺册 `{"fp8":"label"}`（OPS-1211-KEYSYM ②枝甲）**＝旧进程内存缓存掩盖欠账、一重启即显形＝`key_ring` 空→fail-closed 全拒。config.json 前后逐字段对读＝本故障零因果关系（只五枚 key_snapshot 新键）＝认证面 diff 0 的既有直证成立。
+- 直修＝审计直修双轨档（成文判据＝用户报障∧真根因钉死∧零契约变更）＝明文册备份 `archive/config-bak/auth-keys.json.pre-fp-migration-20261214`（gitignore 数据域不入仓）→滚为指纹册（四枚 fp 9eb6250d/31acd3ee/b21d2552/514c6a7e＋_usage 注）＝**raw key 落盘面清零**（指纹不可逆）→`key_ring` 热读 mtime 守卫即生效零重启→**实测直连 POST 200**（model qwen3.8-flash-next-iq3_s）。
+- 后续＝长期遗留的明文册未入册欠账由此闭；零换码需求（热读）。教训入册＝旧进程内存缓存可掩盖账本形制欠账＝换码窗后必做 key_ring 现读探针（守卫册增加项登记级）。
