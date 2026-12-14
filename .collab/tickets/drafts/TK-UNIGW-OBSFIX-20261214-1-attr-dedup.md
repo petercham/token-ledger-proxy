@@ -73,3 +73,10 @@
 **不挂候裁面（点名勿呈）**＝采样拍频度（射程外白纸＝④条二）；版本针（归 OPS-1214-NEEDLE）；申报面值本身是否应扩 COMPONENTS（comfy-split-facade 七段用卡不在闭集＝**申报面整改归 C2 插件侧另案**＝本票只治刷屏不治拒收＝观察缺失不阻塞沿 OBS fail-soft 设计白纸）。
 
 （票体完）
+
+## rev-1（append·转正前随修笔·2026-12-14·正文不回改）
+
+- 票前复核判词＝红0黄1绿放行（qa-obsfix-prev 在册）。
+- **J-1 落裁＝采甲**（当拍签名集整体替换记忆＝transition 天然零老化）＝主理直裁在册；:71 四句硬钉（首见必打一行／同款复拍必零打／修复再犯必重新可打／守卫册三拍直证同断言面）沿册不变。
+- **Y1 随修＝③G5 点名行滚更说明一行**＝原行册名「selftest_plugin_bootstrap（INTK 在册册）」＝全仓零命中＝不存在册名＝滚更为 **tests/selftest_llm_probe.py**（plugin_bootstrap 面现势守卫本体＝:51 BOOT_FILE 指 plugin_bootstrap＋T4 段 :311/:320/:330 import 根闭集格在岗＝CONSUME 随修枚 6 格在册可判）＝滚更性质＝点名精度修正·册名实存性现跑坐实（ls tests 直证四册在场＝selftest_llm_probe／selftest_plugin_registry／selftest_gate_registry／selftest_gateway_status＝G5 其余三点名册零触）。
+- 观察四枚处置登记（不随修·归施工窗）＝O1 记忆面属性直触形制（如 _ATTR_SEEN 字样读法沿 prg._DECL_CACHE 先例）归施工席落字；O2 加项三拍间隙禁触 reset_state＝S-2.1 纪律覆盖照施；O3 去重闸只罩容器三处归因（REG 族归因射程外）白纸沿票面边界；O4 G6 现网对读归节点4。
