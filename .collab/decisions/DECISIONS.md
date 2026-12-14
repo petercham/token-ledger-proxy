@@ -816,3 +816,14 @@ TK-UNIGW-VRAMDOM-20261214-1（架构席开票 784997a·draft 191 行·设计先�
 - 六格⑥具名锚随迁在场（h_ws :3150-3151／门 ws 代理 :4434／bridge supervisor :2251）＝行号与票面值恒等。
 - 归位＝「本体进主仓成 C 业务插件模块」＝裁二兑现至码面＝**装载未通**（8080 MMD 前缀仍 404＝target 未接）＝后续＝CT 扩键票→S-1/S-2 接线码→M-F 服务腿→换码窗→G4/G5 对读→⑤末棒余格（comfy 手填四枚随消费腿退役）。
 - 知会面补件＝C2 侧接入契约知会件出件（两模式两级＋gate_target/gate_serve 扩键预告＋L2 服务腿形制＋冻结纪律＋行为等价套件口径）＝人递窗投递＝出件见 outbox。
+
+## DEC-HOST-2026-12-14-C3PICKET-RECEIPT（2026-12-14 C2 跨面工单收文对表笔·本仓 GitHub issue #2＝机制首单·INTK-0086）
+
+- 来件通道＝本仓 GitHub issue #2（跨面工单机制 git issues＝用户裁 22:5x 首单兑现）＝件 EXT-2026-12-14-C3PICKET-CONSOLIDATED-v1（三格单件制）＝intake 登记 INTK-0086（class 询问·四字段照登·原件落 .collab/ledger/intk-20261214-c3picket-issue2-input.md）＝收文镜像落 .collab/inbox/EXT-2026-12-14-C3PICKET-CONSOLIDATED-v1.md。
+- 三枚附件 blob 钉逐枚等值复核✓＝151117ad（ACK 106 行）／64ee20c6（MFLAUNCH 供料 104 行）／0389674b（BODYMAP 72 行）＝C2 仓现面 hash-object 现跑恒等。
+- ①ACK 消费＝冻结纪律双侧对咬（C2 HEAD diff 空＝comfy_gateway 索引钉 fc033632/5128 恒等＝parity P1 钉对咬）；/ws 姿势差答复入账＝A 侧仅 post-and-poll 则零增＋GET /ws key 闸 default-deny 内（闸注入归 C 侧射程登记项）＋事件词汇＝网关合成族非上游原生。
+- ②M-F 供料收讫即闭＝launch 面值链直接可编译（bat env 键面值 GPY=C://Work//ComfyUI-cu130//python//python.exe／解释器 3.13.11＋aiohttp 3.13.3＋PyYAML 6.0.3＝parity P3 解释器口径咬合；env.py 必配键 COMFY_ROOT/GATEWAY_WORK/GATEWAY_PROFILE 面值＋档案指纹 268f753a19098016bc4bd18a；key 文件只路径＋sha256 前 16 指纹零明文＝凭据纪律对咬；BOM utf-8-sig 工具链口径在册）。套件独立性直证入账＝facade_* 20 枚真依赖门面进程 0 枚（18 枚 selftest 自起自清）＝等价臂可直接对主仓随迁副本跑；防误红两枚具名＝facade_keys_pull_guard_selftest 不适用（keys_pull 不入转递面）／smoke_check 窗面端口重排归我方按 gate_serve 回环口裁。
+- ③BODYMAP 挂起通报收讫＝P8-P15 拆刀链挂起与我方整包随迁（M-E 5128 行整体逐字）互证成立＝拆刀链与整包转递互斥＝挂起为正确处置非欠账；丙段 S18 计量出口五枚消解另票归 C2 域＝其 GATEWAY_METER_EXIT 读腿面值随 F-1/F-3 已到＝METERGATE 张力裁定后若开账门＝服务腿 env 一键 GATEWAY_METER_EXIT=1 即对位（登记级预钉）。
+- 接点账刷新＝C2 白纸「CT 扩键票知会到料→申报件对位滚两键＝一票快刀」与 D-20261214-mmdint-duty-split 两票并行形制对咬＝我方 CT 票＝内核席第一刀（写集＝contract＋门腿＝零插件写域互踩）；主仓随迁 plugin_declaration 副本两键滚更＝插件席票射程（非 C2 冻结面＝C2 其仓申报面随其自决对位）。
+- 回账＝issue #2 评论一行（收讫 INTK-0086＋三格销账＋接点知会）＝收讫认定机制兑现。
+- 状态＝已登记（回账已落 issue）。
