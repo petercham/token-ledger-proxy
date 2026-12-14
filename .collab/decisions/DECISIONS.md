@@ -638,3 +638,14 @@ TK-UNIGW-CONSUME-20261214-1（架构席开票 0a14a03·drafts 134 行）→QA �
 用户主根窗自主重启 8080（11:21:08·PID 43892）＝rev17y 换码窗落地。重启后原自持 key 直连报 `401 missing or wrong API key`（用户报障）。取证链：401 报文源＝collector_proxy `_AUTH_401_BODY` 认证闸（非上游引擎）→rejects-2026-12-14.jsonl 抓一行（key label 机主·fp 514c6a7e·127.0.0.1·route /v1/chat/completions）→根因＝**本机 `data/auth-keys.json` 长期为明文 key 列表 `{"keys":[{key,label}]}` 形制，现码 `load_keybook` 唯一认指纹平铺册 `{"fp8":"label"}`（OPS-1211-KEYSYM ②枝甲）**＝旧进程内存缓存掩盖欠账、一重启即显形＝`key_ring` 空→fail-closed 全拒。config.json 前后逐字段对读＝本故障零因果关系（只五枚 key_snapshot 新键）＝认证面 diff 0 的既有直证成立。
 - 直修＝审计直修双轨档（成文判据＝用户报障∧真根因钉死∧零契约变更）＝明文册备份 `archive/config-bak/auth-keys.json.pre-fp-migration-20261214`（gitignore 数据域不入仓）→滚为指纹册（四枚 fp 9eb6250d/31acd3ee/b21d2552/514c6a7e＋_usage 注）＝**raw key 落盘面清零**（指纹不可逆）→`key_ring` 热读 mtime 守卫即生效零重启→**实测直连 POST 200**（model qwen3.8-flash-next-iq3_s）。
 - 后续＝长期遗留的明文册未入册欠账由此闭；零换码需求（热读）。教训入册＝旧进程内存缓存可掩盖账本形制欠账＝换码窗后必做 key_ring 现读探针（守卫册增加项登记级）。
+
+## DEC-HOST-2026-12-14-DUALPATH-AUTH（用户裁定 11:26＝两条鉴权路径定位澄清·fg 归 NAS / 明文 key 归直连·两路并存不得互相取代）
+- 用户原话逐字＝⟦指纹，是和 NAS 通讯的避免明文 key 传递暴露的接入路径，要通过 NAS 的 token 做鉴权，并只认 fg。我们之前的上游 key 直连路径仍然需要保留和兼容，这是两套完全不同的场景，没有多算力终端的局域网算力池资源的用户，直接面对本网关，一定也只能是 key 直连路径。⟧
+- 裁定语义蒸馏（两路闭集定义·不得合并）：
+  - 路径一「指纹 / fg 路径」＝与 NAS 通讯的接入路径；目的＝避免明文 key 在传递中暴露；鉴权＝通过 NAS 的 token（C1 侧载体＝key_snapshot_token / X-Subscribe-Token 拉取面）；凭据形制＝**只认 fg**（sha256(raw)[:8]）；适用场景＝有多算力终端的局域网算力池。
+  - 路径二「key 直连路径」＝上游 key 直连；**必须保留和兼容**；适用场景＝无多算力终端局域网算力池资源的用户直接面对本网关；客户端持明文 key 直连。
+  - 两路＝完全不同的场景；fg 化不得侵蚀/取代直连路径，直连路径的保留是硬约束。
+- 与 KEYMIG-401 的认知张力修正（本笔核心）：上一轮把 `data/auth-keys.json`（直连路径服务端册）从明文册滚成 fp 册、登记语「raw key 落盘面清零＝安全向上」被表述为**全系统统一 fp 册形制**＝按本裁定修正：fp/fg 册形制是**NAS 指纹路径**的凭据形制；直连路径的「key 直连」指**客户端发明文 key 直连、服务端 hash 查册**＝功能上保留且兼容（KEYMIG-401 实测直连 POST 200 为证）。认知偏差入册＝把「服务端册形制 fp 化」误读成「直连路径被取代」＝本裁定澄清两路并存。
+- 现势核对（当轮现读·零改码零改配置）：auth_ok_decide（keyauth.py:271-288）＝单一判定路 raw_key→sha256→fp∈key_ring(auth_key_files)·不按接入面分叉（face_of 只喂标签归因）；auth_key_files=[data/auth-keys.json]（fp 册·四 fp 在场）；key_snapshot_file=data/key-snapshot.json（fp 册·快照只喂标签不喂鉴权环）；key_snapshot_token 走 X-Subscribe-Token 拉取面。结论＝直连路径在岗（明文 key 直连 200）；fg 定位＝快照拉取＋标签归因＋fp 册形制；两路并存现状成立。
+- 边界点（明确不擅动·留待用户点名）：①服务端**直连册**是否要恢复明文形制（即是否收回 KEY-SYMMETRY「裸 key 不落盘」在直连一路的适用）＝本裁定未裁·本笔零改；本裁定只读「客户端明文 key 直连保留」为已满足。②fg 路径「通过 NAS token 做鉴权」若要从**拉取侧 token**扩展到**转发流量鉴权**＝涉 A 侧 NAS 契约面（写权在 A）＋C1 鉴权核心分叉＝另票另窗，本笔不动。
+- 后继＝两路并存为后续算力池换岗接口（资源探测/VRAM 独占域）的鉴权前提在册；任何「全系统单一 fp 册」的下一步动作以本裁定为闸＝须显式不伤直连路径。
