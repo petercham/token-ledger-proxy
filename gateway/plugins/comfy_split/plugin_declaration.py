@@ -44,6 +44,12 @@ DEP_TIMEOUT_ACTIONS = ("hold", "launch")
 # face_values 节四枚报文面值名分（票 §二-T3 白纸附加面）
 FACE_VALUE_KEYS = ("engine", "domain_value", "facade_kind", "bench_id")
 
+# business_gate 键闭集＝契约 v1（rev-CTKEYS 四枚＝route_prefixes/method_scope 必填
+# ＋gate_target/gate_serve 可选；与内核主钉 plugin_registry.BG_KEYS_CLOSED 同势＝
+# J-1 甲插件侧辅钉随迁＝形状闸/伴随律主钉归内核装载腿＝本面只查键闭集形状）
+BG_KEYS_CLOSED = frozenset(
+    ("route_prefixes", "method_scope", "gate_target", "gate_serve"))
+
 _DECL_LOCK = threading.Lock()   # 本装载面 last-good _holder 锁（装载腿专属；
                                 # 事件账写入锁归 event_writer 侧＝零共锁沿三锁各族律）
 _LAST_GOOD = None               # (path, (mtime_ns, size), decl|None)
@@ -83,19 +89,24 @@ def check_shape(decl):
     # engine 引擎级具名＝非空字符串（禁查词表＝词表自洽归插件自持）
     if not _nonempty_str(decl.get("engine")):
         errors.append("engine 应非空具名字符串，得 %r" % decl.get("engine"))
-    # business_gate 两键闭集
+    # business_gate 四键闭集（契约 v1＝rev-CTKEYS＝与内核主钉 plugin_registry
+    # .BG_KEYS_CLOSED 同势＝J-1 甲插件侧随迁；两可选键形状律/伴随律主钉归内核
+    # 装载腿＝本装载器自限只查闭集＋非空＝禁查 URL 形制＝零扩面）
     bg = decl.get("business_gate")
     if not isinstance(bg, dict):
         errors.append("business_gate 应对象")
     else:
-        if set(bg) != {"route_prefixes", "method_scope"}:
-            errors.append("business_gate 键闭集应 {route_prefixes,method_scope}，"
-                          "得 %s" % sorted(bg))
+        if set(bg) - BG_KEYS_CLOSED:
+            errors.append("business_gate 键闭集应 ⊆ {route_prefixes,method_scope,"
+                          "gate_target,gate_serve}，得 %s" % sorted(bg))
         rp = bg.get("route_prefixes")
         if not (isinstance(rp, list) and rp and all(_nonempty_str(x) for x in rp)):
             errors.append("route_prefixes 应非空字符串数组")
         if not _nonempty_str(bg.get("method_scope")):
             errors.append("method_scope 应非空字符串")
+        for k in ("gate_target", "gate_serve"):
+            if k in bg and not _nonempty_str(bg[k]):
+                errors.append("business_gate.%s 在场应非空字符串" % k)
     # observability 段（section_id 唯一＋source/render_hint 非空＋
     # shape_policy_ref 可缺省＝契约 rev-CHECKOUT K-3 增补段）
     ob = decl.get("observability")
