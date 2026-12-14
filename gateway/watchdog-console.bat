@@ -20,4 +20,4 @@ echo   服务没在跑会自动启动; 日志: ledger-watchdog.log 与 guard-*.log
 echo   关闭此窗口 = 停止看护, 下次开机自动再起
 echo.
 "%PY%" "%~dp0watchdog-launcher.py"
-pause
+if errorlevel 1 pause

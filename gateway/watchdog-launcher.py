@@ -10,9 +10,10 @@ from that list; instance order inside the list is advisory and stripped.
 The only sequencing the watchdog holds is type-level safe boot: LLM family
 first, ComfyUI family after (user rulings 2026-11-23, OPS-1123-HOSTSUP rev2).
 
-Window behavior (human request 2026-11-22): boot & manual bat both show the
-live watchdog log. If the watchdog is already running (lock 43176 busy), this
-window tails the log instead of starting a second copy.
+Window behavior (2026-12-15 dedupe): exactly ONE watchdog console. If the
+watchdog is already running (lock 43176 busy), a duplicate launch prints a
+short note and exits (the bat does not pause on rc 0), so no extra windows
+ever pile up.
 """
 import os
 import socket
@@ -39,32 +40,20 @@ def lock_busy(port):
         s.close()
 
 
-def tail_log():
-    """Tail the live log, but watch the lock: if the owner dies, take over.
+def already_running():
+    """DEDUPE (2026-12-15, user called out stacked watchdog windows).
 
-    Gap found 2026-11-23: the 15:54 console window entered tail mode while
-    pid 18548 still held the lock; 18548 died ~90s later and nothing ever
-    relaunched the watchdog (log silent 15:52->22:03, facade 8188 left down).
-    Tailing must not be blind: poll the lock, exec the real watchdog the
-    moment it frees.
+    43176 already allowed only ONE watchdog BODY, but every extra launch
+    while it was held opened another titled window (tail mode), and on owner
+    death they all raced to adopt -> window pile-up with identical titles.
+    A duplicate launch now prints a short note and exits 0; the bat pauses
+    only on non-zero rc, so the duplicate window closes itself and exactly
+    one watchdog console remains.
     """
-    print("=== live watchdog log (closing this window does NOT stop it) ===",
-          flush=True)
-    print("=== this window also adopts the watchdog role if the owner dies ===",
-          flush=True)
-    with open(LOG, "r", encoding="utf-8", errors="replace") as f:
-        f.seek(0, os.SEEK_END)
-        while True:
-            line = f.readline()
-            if line:
-                print(line, end="", flush=True)
-            else:
-                time.sleep(0.4)
-            if not lock_busy(LOCK):
-                print("=== lock freed: resident watchdog died -> taking over ===",
-                      flush=True)
-                os.chdir(ROOT)
-                os.execv(PY, [PY, WD, "--lock-wait", "86400"])
+    print("=== watchdog already running (lock %d busy) ===" % LOCK, flush=True)
+    print("=== this duplicate window closes itself; the resident one keeps "
+          "guarding ===", flush=True)
+    time.sleep(3)
 
 
 if __name__ == "__main__":
@@ -72,6 +61,7 @@ if __name__ == "__main__":
         print("starting single list-driven watchdog "
               "(proxy 8080 + engine 8787 + guard_services)", flush=True)
         os.chdir(ROOT)
-        os.execv(PY, [PY, WD, "--lock-wait", "86400"])
+        os.execv(PY, [PY, WD])
     else:
-        tail_log()
+        already_running()
+        sys.exit(0)
