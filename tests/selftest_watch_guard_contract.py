@@ -60,10 +60,13 @@ def load_watchdog():
 # Closed key set as returned by _validate_guard_item on the ANCHOR face
 # (cc342d7, 现读 :299-341). Code-side drift = this assertion goes red,
 # which is exactly the ticket §S-3 T1 intent (三处一体 change discipline).
+# 16->17 键注源滚更＝OPS-1215-WINLESS-RETRO §⑤ 裁决（甲案扩键进闭集＝
+# windowless＝条目级载体形制事实＝缺省 0 现势零变＝三处一体之测试断言面；
+# 文档照录行同票随滚＝docs/watch-guard-contract.md §2）.
 GUARD_ITEM_KEYS = {
     "name", "port", "cmd", "cwd", "grace_s", "cooldown_s", "wait_for",
     "stabilize_s", "wait_timeout_s", "dep_timeout_action", "family",
-    "watch_url", "enabled", "use", "role", "model",
+    "watch_url", "enabled", "use", "role", "model", "windowless",
 }
 
 ABS_SHAPE = re.compile(r"^(?:[A-Za-z]:[\\/]|\\\\)")

@@ -33,6 +33,9 @@ WATCH-ZONE 在册论据三条（随引不回放）＝①看护本体 import 清�
 | `use` | 统一标签（NAS/终端同词表·看护不解析只回显） | 缺省 `None` |
 | `role` | 本实例身份（main/standby/facade/dit/…·语义在字段不从名字解析） | 缺省 `None` |
 | `model` | 后端实载模型标签 | 缺省 `None` |
+| windowless | 无窗服务臂开关（0/1 制同 enabled：0/false/"0"/"false"/"off"＝关） | 缺省 0（现势带标题窗零变）；开＝headless：std 追加 logs/guard-<name>.log＋CREATE_NO_WINDOW 臂（OPS-1215-WINLESS-RETRO 票） |
+
+誊入注＝上表新增照录行誊自 OPS-1215-WINLESS-RETRO §⑤（架构席已具文＝docs/ 红线经主理代写通道誊入＝三处一体之文档照录面；watch-guard/v0 不滚版本）；申报面镜像（`plugin_declaration.py` GUARD_KEYS）零动＝架构席连带判词 YAGNI 不预扩（同票 §⑤ 白纸）。
 
 **三条件白纸**（注册一条目即须满足）：
 
