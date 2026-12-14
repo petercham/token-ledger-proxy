@@ -868,3 +868,13 @@ TK-UNIGW-VRAMDOM-20261214-1（架构席开票 784997a·draft 191 行·设计先�
 - 下一刀＝插件席票＝主仓随迁 plugin_declaration.json 两键对位滚（aebab42d→新 blob＝parity P1 随钉重编译沿滚更制）＋config 运行态滚 gate_target/gate_serve（面值 M-F 编译件 8188 虚拟/8189 实口）→换码窗重启 8080→G4 对读＋G7 端口零监听直证＝主票收口。
 - CTKEYS 状态机登记如实呈＝state-transition 建立态成功（state=1 需求·ledger_hash 137e4267）＝1→2 需产品交付签＋架构PRD接收签＋QA可验收性签三枚＝本票＝契约整改票（架构起票无产品席）＝三签不齐＝不伪造签字强推＝沿 MMDINT/SIZEINJ 同族先例（该两票 states.json 零入册＝账＝DECISIONS＋git 链）＝本票留 state=1 建立态＋收口走 DECISIONS 白纸。
 - 知会通道勘正笔（用户戳破·append）＝C→C2 契约 v1 知会误按「跨面转递＝对面开新 issue」另起 C2 仓 issue #2＝实情＝该知会＝C2 来线程（我仓 issue #2「后续接点」格白纸的 CT 知会兑现）＝同链跟进正位＝我仓 issue #2 comment 7705159364＝C2 仓误开 issue 已贴重定向注（comment 7705159988）＋关闭＝机制口径补条＝**同单已白纸接点＝跟进随线程回注；对面新 issue＝仅新链工单用**。
+## DEC-WIN-2026-12-14-CTKEYS-WINDOW（换码窗主理自执行＝8080 MMD 路由真通＝G4 路由格/G7 直证）
+
+- 工序④验收＝节点4 独立复跑三册全绿（parity 51/51＋plugreg 33/33＋consume 12/12）＋两枚滚后钉对表（8100b05a/139＋deb27886/445＝:92 闸解冻随滚四键闭集）＋本体 fc033632 恒等＝commit 41bd4da。
+- 登记级两裁＝①申报 contract 字段滚 v1（申报带 v1 专属键标 v0＝自相矛盾）＝快刀 eng-p4b 已派；②config 运行态滚键＝主理当轮直改（备份 archive/config-bak/config.json.pre-ctkeys-roll-20261214）＝business_gate 加 gate_target=http://127.0.0.1:8188＋gate_serve=http://127.0.0.1:8189＋contract→v1。
+- 换码窗自执行（扩条二）＝py_compile 三件预检→服务腿 DETACHED 起跑（pid 17180·编译件面值·8189 监听起）→taskkill 旧 8080（16512 树）→看门狗 8 秒按新码拉起（52004·anaconda 解释器·--config 现面）＝日志近段 BOM 错＝mtime 判旧＝12-06 陈旧笔不作判据（如实呈）。
+- G4 路由格＝带 key 四路 200（/system_stats comfyui 0.44.2 实读＋/history {}＋/queue 空队＋/object_info KSampler 在场）＝三级链首臂 gate_serve 8189 真通直证＝**8080 MMD 断供已复**。
+- key 面如实呈＝内核 auth-keys.json＝指纹制台账（raw key 不在盘）＝G4 种测试指纹 355d4460（阅后即焚已验证摘后 401）＋服务侧 data/comfy-split-leg/facade_keys.json 种同指纹＝**A 侧真 key 台账同步至服务腿台账目录＝待供料项登记**（插件仓 .work/facade_keys.json 现指纹 f6350c85b5a9e061 在 C2 仓＝其滚更申报随其）。
+- G7＝8188 零监听✓（裁三白纸兑现＝虚拟口无真实服务端口）。
+- 行为格挂账＝SIZEINJ 256 端到端（POST /prompt 真任务）＝GPU 现被 LLM 两单占用＝候 GPU 空闲窗随窗＝路由格不破该挂账。
+- 看护缺口登记＝服务腿 17180 现无看护条目（gate-comfy-split 已摘＝插件级条目进册归 S-6/S-7 消费腿射程）＝MMDINT 收口前该腿崩不自动拉＝如实挂账。
