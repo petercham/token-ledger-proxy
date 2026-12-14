@@ -1,0 +1,222 @@
+#!/usr/bin/env python3
+r"""Parity guard for the transferred MMD body (TK-UNIGW-MMDINT-20261214-1 工序①).
+
+转递防漂移守卫册（G8 载体·票 §③）＝M-B 开册、M-C/M-D/M-E 随刀扩钉（STAGE 常量滚）。
+被检面＝gateway/plugins/comfy_split/ 现面（MMD 本体追加供物体 15 枚＝
+SUPPLYOBJ-MMD-BODY-v1 格一转递源闭集·插件仓冻结钉 1d3f407 blob 真源）。
+
+格子（自具判定·exit 0/1 形制沿仓内 selftest_* 先例）：
+  P0 目录闭集格＝comfy_split/ 现面文件集 == 本刀应到集（终态 STAGE=4＝恰 15 枚
+     转递清单＝多一枚少一枚皆红；中间刀＝按 BLADE_ORDER 前缀应到集）；
+  P1 逐枚 blob 恒等格＝每枚现算 git blob sha1（sha1("blob <len>\0"+内容)）
+     与件内钉值对表＝全枚逐一断言。钉值＝SUPPLYOBJ-MMD-BODY-v1 格一短哈希
+     全量展开（＝插件仓 HEAD 1d3f407 现读 blob＝本票开工轮 15/15 对表在场）。
+     CRLF 双态并收：raw 与 CRLF→LF 归一态任一命中＝绿（本仓 core.autocrlf=true
+     ＝工作面可能 CRLF 而入库 blob 恒 LF＝钉的是 blob 面）；
+  P2 import 闭包格（随迁面＝本格只查随迁面＝内核消费面反向归 G8 另一臂）＝
+     每枚 .py AST 级 import 根 ⊆ stdlib ∪ {aiohttp,yaml} ∪ 随迁兄弟叶名＝
+     零命中内核名册（collector_proxy/plugin_registry/plugin_bootstrap/
+     gate_registry/hook_registry/ledger_watchdog/observability_container/
+     keys_pull/monitor/env_profile/env_probe/switch_proxy/paths）；
+     附带文本腿＝import 语句形（"import keys_pull"/"from keys_pull"/
+     "import monitor"/"from monitor"）零命中＝本体 :2588 注释面 prose 提及
+     keys_pull 非引用＝AST 面直证零引用（防混白纸＝申报面 plugin_declaration
+     与内核 plugin_registry 消费面两层各持＝CONSUME 契约沿册＝本腿零互 import）；
+  P3 行为等价基线格＝随迁 .py 全部 py_compile 绿＋yaml/json 配置面装载解析绿
+     ＋终态（STAGE=4）本体 import 面拉起直证＋`comfy_gateway.py -h` argparse
+     面 exit 0 直证（main() 有 argparse＝:5026 直证）。解释器＝
+     C:/Work/ComfyUI-cu130/python/python.exe（aiohttp/yaml 在岗环境＝SUPPLYOBJ
+     格二 L2 服务腿解释器白纸＝bat GPY 同款）＝COMFY_SPLIT_PY env 可覆写；
+     解释器缺位＝格红如实呈（环境白纸在岗＝不降级跳过）。
+     子进程环境钉＝GATEWAY_WORK/GATEWAY_PROFILE/COMFY_ROOT 全指系统 temp＝
+     零仓内落盘零 repo 污染（scratch 纪律沿 selftest_plugin_registry 先例）＝
+     且证明 env 层 env 键覆盖腿在岗（服务腿 launch 面值依赖此语义）。
+
+Run:  python tests/selftest_comfy_split_parity.py
+"""
+import ast
+import hashlib
+import json
+import os
+import subprocess
+import sys
+import tempfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # tests/ -> repo root
+PKG = os.path.join(ROOT, "gateway", "plugins", "comfy_split")
+PASS, FAIL = [], []
+
+# ---- 转递闭集钉＝SUPPLYOBJ-MMD-BODY-v1 格一（name -> (git blob sha1, blade)） ----
+PINNED = {
+    "env.py":                     ("b01a7843156dcedf1cc8f0b3489c08529aee44ce", "M-B"),
+    "profile.py":                 ("ee1cc9e87f0f69ca8b80ef5c1f6aa8502fcad1c9", "M-B"),
+    "stage_timing.py":            ("82121a0158af494e1a1d1a88b5431851d1393afa", "M-B"),
+    "cond_split.py":              ("7ad97257a3484bae9024ac7d7b57855d50735b68", "M-C"),
+    "split_graphs.py":            ("884ff9230d45497764430039f2cc2bcf2724d749", "M-C"),
+    "split_rules.py":             ("795d8e06fb0b797f16a7c21cc4712f28aab0714a", "M-C"),
+    "safety_lines.py":            ("b6078682badecf06f503a3393ce82eaaaf84e1f5", "M-C"),
+    "gateway_tiers.yaml":         ("4fb235333ca13db7535ebc8356874aa59faa9211", "M-C"),
+    "gateway_weights.yaml":       ("f7f73f8e907f39da0221425879b98b0b196da069", "M-C"),
+    "gateway_safety_lines.yaml":  ("bf8a4b890fb27ef15b25a3a950e875f312cd17d1", "M-C"),
+    "plugin_declaration.py":      ("9dba5a815c39c16e55b440d14b6d403abe8ac648", "M-D"),
+    "plugin_declaration.json":    ("aebab42d0190c1ffc11507f5844506a6c429b6f5", "M-D"),
+    "keyauth.py":                 ("4d39522632a034904942068779fa8595ebdc30c6", "M-D"),
+    "facade_keys.example.json":   ("a400b2cc14116374e5ea1b4786b857e1e80872b9", "M-D"),
+    "comfy_gateway.py":           ("fc0336326fcca356a0023b0c251e69ee3bb94074", "M-E"),
+}
+BLADE_ORDER = ["M-B", "M-C", "M-D", "M-E"]
+STAGE = 1  # 随刀扩＝本 commit 覆盖至 M-B（M-E 终态＝4＝P0 恰 15 枚）
+
+SIBLING_LEAVES = {n[:-3] for n in PINNED if n.endswith(".py")}
+THIRD_PARTY_ALLOWED = {"aiohttp", "yaml"}  # 格二白纸＝aiohttp 直依赖＋yaml 惰性
+KERNEL_BANNED = {
+    "collector_proxy", "plugin_registry", "plugin_bootstrap", "gate_registry",
+    "hook_registry", "ledger_watchdog", "observability_container", "keys_pull",
+    "monitor", "monitor_ext", "env_profile", "env_probe", "switch_proxy", "paths",
+}
+IMPORT_TOKENS_FORBIDDEN = (
+    "import keys_pull", "from keys_pull", "import monitor", "from monitor",
+)
+
+
+def expected_now():
+    up_to = set(BLADE_ORDER[:STAGE])
+    return {n for n, (_, b) in PINNED.items() if b in up_to}
+
+
+def rec(name, ok, detail=""):
+    (PASS if ok else FAIL).append(name)
+    print("  %-4s %-64s %s" % ("PASS" if ok else "FAIL", name, detail))
+
+
+def git_blob_sha1(raw):
+    return hashlib.sha1(b"blob %d\x00" % len(raw) + raw).hexdigest()
+
+
+def parity_py():
+    return os.environ.get(
+        "COMFY_SPLIT_PY", r"C:\Work\ComfyUI-cu130\python\python.exe")
+
+
+def guarded_env(tmp):
+    env = os.environ.copy()
+    env["COMFY_SPLIT_GUARD"] = "1"
+    env["GATEWAY_WORK"] = tmp
+    env["GATEWAY_PROFILE"] = os.path.join(tmp, "no_such_profile.json")
+    env["COMFY_ROOT"] = tmp  # 路径组成腿即可（comfy_out/input 不验存在＝os.path.join 直组）
+    return env
+
+
+def p0_dir_closure():
+    if not os.path.isdir(PKG):
+        rec("P0 comfy_split dir present", False, PKG)
+        return
+    present = {n for n in os.listdir(PKG)
+               if os.path.isfile(os.path.join(PKG, n)) and not n.startswith(".")}
+    exp = expected_now()
+    rec("P0 closed-set exact (stage=%d, expect %d files)" % (STAGE, len(exp)),
+        present == exp,
+        "missing=%s extra=%s" % (sorted(exp - present) or "-", sorted(present - exp) or "-"))
+
+
+def p1_blob_pins():
+    for name in sorted(expected_now()):
+        path = os.path.join(PKG, name)
+        pin = PINNED[name][0]
+        if not os.path.isfile(path):
+            rec("P1 blob pin %s" % name, False, "absent")
+            continue
+        with open(path, "rb") as f:
+            raw = f.read()
+        h_raw = git_blob_sha1(raw)
+        h_norm = git_blob_sha1(raw.replace(b"\r\n", b"\n"))
+        rec("P1 blob pin %s" % name, h_raw == pin or h_norm == pin,
+            pin[:8] if (h_raw == pin or h_norm == pin) else "got %s/%s" % (h_raw[:8], h_norm[:8]))
+
+
+def p2_import_closure():
+    allowed = set(getattr(sys, "stdlib_module_names", set())) | THIRD_PARTY_ALLOWED | SIBLING_LEAVES
+    for name in sorted(expected_now()):
+        if not name.endswith(".py"):
+            continue
+        path = os.path.join(PKG, name)
+        src = open(path, encoding="utf-8-sig").read()
+        tree = ast.parse(src, filename=name)
+        roots = set()
+        for n in ast.walk(tree):
+            if isinstance(n, ast.Import):
+                roots.update(a.name.split(".")[0] for a in n.names)
+            elif isinstance(n, ast.ImportFrom) and n.module and n.level == 0:
+                roots.add(n.module.split(".")[0])
+        off = sorted(roots - allowed)
+        rec("P2 import roots closed %s" % name, not off, "offlist=%s" % (off or "-"))
+        hits = sorted(roots & KERNEL_BANNED)
+        rec("P2 zero kernel ref %s" % name, not hits, "hits=%s" % (hits or "-"))
+        tlines = [ln.strip() for ln in src.splitlines()
+                  if any(tok in ln for tok in IMPORT_TOKENS_FORBIDDEN)]
+        rec("P2 zero forbidden import token %s" % name, not tlines,
+            "lines=%s" % (tlines or "-"))
+
+
+def p3_behaviour_baseline():
+    py = parity_py()
+    if not os.path.isfile(py):
+        rec("P3 interpreter present (%s)" % py, False,
+            "COMFY_SPLIT_PY 可覆写＝aiohttp/yaml 在岗环境白纸在岗＝缺位不降级")
+        return
+    rec("P3 interpreter present (%s)" % py, True)
+    tmp = tempfile.mkdtemp(prefix="parity_comfy_split_")
+    exp = expected_now()
+    pys = sorted(n for n in exp if n.endswith(".py"))
+    cfgs = sorted(n for n in exp if n.endswith((".yaml", ".json")))
+    r = subprocess.run(
+        [py, "-B", "-c",
+         "import py_compile,sys,os\n"
+         "tmp=sys.argv[1]\n"
+         "for f in sys.argv[2:]:\n"
+         "    py_compile.compile(f, cfile=os.path.join(tmp, os.path.basename(f)+'.c'), doraise=True)\n",
+         tmp] + pys,
+        cwd=PKG, capture_output=True, text=True)
+    rec("P3a py_compile all (.py x%d)" % len(pys), r.returncode == 0,
+        (r.stderr or "").strip()[-200:] or "exit 0")
+    if cfgs:
+        r = subprocess.run(
+            [py, "-B", "-c",
+             "import json,sys,yaml\n"
+             "for f in sys.argv[1:]:\n"
+             "    d=yaml.safe_load(open(f,encoding='utf-8')) if f.endswith('.yaml') else json.load(open(f,encoding='utf-8-sig'))\n"
+             "    assert d is not None, f\n",
+             ] + cfgs,
+            cwd=PKG, capture_output=True, text=True)
+        rec("P3b config load parse (yaml/json x%d)" % len(cfgs), r.returncode == 0,
+            (r.stderr or "").strip()[-200:] or "exit 0")
+    if STAGE >= 4 and "comfy_gateway.py" in exp:
+        env = guarded_env(tmp)
+        r = subprocess.run([py, "-B", "-c", "import comfy_gateway; print('IMPORT_OK')"],
+                           cwd=PKG, env=env, capture_output=True, text=True)
+        rec("P3c body import face (module-level load_required+env legs)",
+            r.returncode == 0, (r.stderr or "").strip()[-200:] or (r.stdout or "").strip())
+        r = subprocess.run([py, "-B", "comfy_gateway.py", "-h"],
+                           cwd=PKG, env=env, capture_output=True, text=True)
+        rec("P3d body argparse -h exit 0", r.returncode == 0,
+            (r.stderr or "").strip()[-200:] or "exit 0")
+    finally_cleanup = tmp
+    del finally_cleanup  # temp 居系统 temp＝不清（scratch 纪律＝零仓内落盘）
+
+
+def main():
+    print("comfy_split parity guard (stage=%d of %d, transfer set=15)" % (STAGE, len(BLADE_ORDER)))
+    p0_dir_closure()
+    p1_blob_pins()
+    p2_import_closure()
+    p3_behaviour_baseline()
+    print("\nRESULT: %d passed, %d failed" % (len(PASS), len(FAIL)))
+    if FAIL:
+        for name in FAIL:
+            print("  FAILED: %s" % name)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
