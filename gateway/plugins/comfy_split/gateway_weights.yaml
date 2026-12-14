@@ -1,0 +1,103 @@
+# gateway_weights.yaml — 权重族册（准入白名单真源·TK-ARCH-20261202-2 域乙）
+# git-tracked 声明文件（沿 tiers/safety_lines 两制先例：GATEWAY_WEIGHTS env
+# 取档→缺省 HERE＋os.stat guard＋形状校验＋print-once＝热改即生效零重启）。
+# 语义真源＝用户裁定 08:40（族册一等公民·节奏二分）＋08:53（在册白名单拒放：
+# 查不到＝不可用，不可用仅限该权重）＋追加裁定五（族册整体缺失＝含权重提交
+# 全部拒放·拒准入不拒启动）＋追加裁定六（非标准装载器＝校验口径加宽薄处理）。
+# 条目闭集＝{file（键＝权重文件名面值，与图内 loader 输入面值逐字对）,
+#   family, arch?, kind?（五 kind 词汇 unet/clip/lora/checkpoint/vae，经
+#   _MODEL_KIND 七 class_type 键映射；非标 loader＝kind 缺位不猜）,
+#   ⚠ kind＝登记/对账面面值（播种时该枚挂名的 loader class_type），**不证明
+#   运行时实际装载出口**——非标装载族（如 drama3 两枚：播种自 UNETLoader/
+#   VAELoader 键但核心拒载，实装载走 fork 节点 Drama3Loader，直证见
+#   docs/weight-load-profile-20261206.md 教义注/§三-6）kind 值仅作功能归段
+#   面值保留，判装载路一律以剖面册/节点码现读为准，禁按 kind 直读。
+#   model_id?, dest?（08:40 裁文"目的段/实例档位"承载位＝声明/对账面，
+#   不驱动选路——追加裁定七：直驱不成立）}。
+# 登记动作＝放行动作：新增权重正确工序＝往本册登记一行（热改即生效），
+# 零档案重编译、零重启、零门扰动。
+# 播种源＝档案 model_manifest 段（49 枚派生缓存）∪ 在册工作流引用枚
+# （example_txt2img.json 的 YOUR_CHECKPOINT.safetensors 占位枚不登记＝
+# 该示例图携占位权重拒放＝白名单语义本体）。
+weights:
+  - {file: "H3_Combat_V2.safetensors", family: misc, kind: lora}
+  - {file: "H3_Fight_Flow_V1.safetensors", family: misc, kind: lora}
+  - {file: "Motion_Repair_V2.safetensors", family: misc, kind: lora}
+  - {file: "MysticXXX_MMH3-V1.safetensors", family: misc, kind: lora}
+  - {file: "Restore_Enhance_Improve_rank16_v1_H3-lora.safetensors", family: misc, kind: lora}
+  - {file: "ace_1.5_vae.safetensors", family: ace-step, kind: vae}
+  - {file: "ace_step_v1_3.5b.safetensors", family: ace-step, kind: checkpoint}
+  - {file: "acestep_v1.5_turbo.safetensors", family: ace-step, kind: unet}
+  - {file: "ae.safetensors", family: flux1, kind: vae}
+  - {file: "birefnet.safetensors", family: birefnet}
+  - {file: "boogu_image_base_fp8_scaled.safetensors", family: boogu, kind: unet}
+  - {file: "boogu_image_edit_int8_convrot.safetensors", family: boogu, kind: unet}
+  - {file: "boogu_image_turbo_hotfix_int8_convrot.safetensors", family: boogu, kind: unet}
+  - {file: "boogu_image_turbo_hotfix_lora_rank_128_bf16.safetensors", family: boogu, kind: lora}
+  - {file: "dmad_minimax_h3_4step_full_critic_comfyui.safetensors", family: minimax-h3, kind: lora}
+  - {file: "drama3_codec.safetensors", family: drama3, kind: vae}
+  - {file: "drama3_int8experts_bf16.safetensors", family: drama3, kind: unet}
+  - {file: "flux-2-klein-9b-kv-fp8.safetensors", family: flux2, kind: unet}
+  - {file: "flux1_vae_bf16.safetensors", family: flux1, kind: vae}
+  - {file: "flux2-vae.safetensors", family: flux2, kind: vae}
+  - {file: "flux3-image-klein-int8-convrot.safetensors", family: flux3, kind: unet}
+  - {file: "flux3-vae.safetensors", family: flux3, kind: vae}
+  - {file: "gemma-3-12b-it-heretic-v2_nvfp4.safetensors", family: misc, kind: clip}
+  - {file: "gemma_3_12B_it_fp4_mixed.safetensors", family: misc, kind: clip}
+  - {file: "krea2_raw_int8_convrot.safetensors", family: krea2, kind: unet}
+  - {file: "krea2_turbo_int8_convrot.safetensors", family: krea2, kind: unet}
+  - {file: "minimax_h3_audio_vae_fp32.safetensors", family: minimax-h3, kind: vae}
+  - {file: "minimax_h3_fl2v_turbo_4step_v1.0_768p_comfyui_bf16.safetensors", family: minimax-h3, kind: lora}
+  - {file: "minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors", family: minimax-h3, kind: lora}
+  - {file: "minimax_h3_fl2va_int8_convrot.safetensors", family: minimax-h3, kind: unet}
+  - {file: "minimax_h3_fl2va_pruned_int8_convrot.safetensors", family: minimax-h3, kind: unet}
+  - {file: "minimax_h3_fl2va_pruned_w6a8.safetensors", family: minimax-h3, kind: unet}
+  - {file: "minimax_h3_hybrid_fl2va_ref2va_b25-49-int8.safetensors", family: minimax-h3, kind: unet}
+  - {file: "minimax_h3_hybrid_fl2va_ref2va_b25-49_int8_convrot.safetensors", family: minimax-h3, kind: unet}
+  - {file: "minimax_h3_latent_upscaler_3d_fp16.safetensors", family: minimax-h3}
+  - {file: "minimax_h3_ref2v_turbo_4step_v0.1_comfyui_bf16.safetensors", family: minimax-h3, kind: lora}
+  - {file: "minimax_h3_ref2v_turbo_8step_v1.0_768p_comfyui_bf16.safetensors", family: minimax-h3, kind: lora}
+  - {file: "minimax_h3_ref2va_pruned_int8_convrot.safetensors", family: minimax-h3, kind: unet}
+  - {file: "minimax_h3_ref2va_pruned_w6a8.safetensors", family: minimax-h3, kind: unet}
+  - {file: "minimax_h3_t2va_veda_8nfe_600step_preview_fp8.safetensors", family: minimax-h3}
+  - {file: "minimax_h3_video_vae_fp16.safetensors", family: minimax-h3, kind: vae}
+  - {file: "minimax_h3_video_vae_int8_convrot.safetensors", family: minimax-h3, kind: vae}
+  - {file: "minimax_music3_dav.safetensors", family: minimax-music3, kind: vae}
+  - {file: "minimax_music3_dit_fp16.safetensors", family: minimax-music3, kind: unet}
+  - {file: "minimax_music3_dit_int8_convrot.safetensors", family: minimax-music3, kind: unet}
+  - {file: "minimax_music3_text_encoder_pruned_int8_convrot.safetensors", family: minimax-music3, kind: clip}
+  - {file: "minimaxh3_art_is_explosion.safetensors", family: minimax-h3}
+  - {file: "motion_speed_slider_mmh3_v1.1.safetensors", family: misc, kind: lora}
+  - {file: "p-h3-image_int8_convrot.safetensors", family: p-h3-image, kind: unet}
+  - {file: "p-h3-image_prompt_upsampler_int8_convrot.safetensors", family: p-h3-image, kind: clip}
+  - {file: "p-h3-image_text_encoder_int8_convrot.safetensors", family: p-h3-image, kind: clip}
+  - {file: "p-h3-image_vae_int8_convrot.safetensors", family: p-h3-image, kind: vae}
+  - {file: "photomaker-v2.bin", family: misc}
+  - {file: "qwen3.5_9b_flux3_prompt_upsampler_w4a8.safetensors", family: flux3, kind: clip}
+  - {file: "qwen3vl_32b_minimax_h3_int8_convrot.safetensors", family: minimax-h3, kind: clip}
+  - {file: "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors", family: minimax-h3, kind: clip}
+  - {file: "qwen3vl_4b_fp8_scaled.safetensors", family: qwen3vl, kind: clip}
+  - {file: "qwen3vl_4b_int8_convrot.safetensors", family: qwen3vl, kind: clip}
+  - {file: "qwen3vl_8b_fp8_scaled.safetensors", family: qwen3vl, kind: clip}
+  - {file: "qwen3vl_8b_int8_convrot.safetensors", family: qwen3vl, kind: clip}
+  - {file: "qwen3vl_8b_nvfp4.safetensors", family: qwen3vl, kind: clip}
+  - {file: "qwen_0.6b_ace15.safetensors", family: ace-step, kind: clip}
+  - {file: "qwen_2.5_vl_7b_fp8_scaled.safetensors", family: qwen25vl, kind: clip}
+  - {file: "qwen_3_4b.safetensors", family: qwen3, kind: clip}
+  - {file: "qwen_3_4b_fp4_mixed.safetensors", family: qwen3, kind: clip}
+  - {file: "qwen_3_4b_fp8_mixed.safetensors", family: qwen3, kind: clip}
+  - {file: "qwen_4b_ace15.safetensors", family: ace-step, kind: clip}
+  - {file: "qwen_image_2.1_int8_convrot.safetensors", family: qwen-image, kind: unet}
+  - {file: "qwen_image_2.1_turbo_lora_avg_rank_178_bf16.safetensors", family: qwen-image, kind: lora}
+  - {file: "qwen_image_2.1_vae_bf16.safetensors", family: qwen-image, kind: vae}
+  - {file: "qwen_image_vae.safetensors", family: qwen-image, kind: vae}
+  - {file: "realvisxlV40_v40Bakedvae.safetensors", family: misc, kind: checkpoint}
+  - {file: "sam3.1_multiplex_fp16.safetensors", family: sam3, kind: checkpoint}
+  - {file: "sdxl_vae.safetensors", family: misc, kind: vae}
+  - {file: "seedvr2_7b_int8_convrot.safetensors", family: seedvr2, kind: unet}
+  - {file: "seedvr2_ema_vae_fp16.safetensors", family: seedvr2, kind: vae}
+  - {file: "yoloe-26s-seg.pt", family: misc}
+  - {file: "yue2_3b_bf16.safetensors", family: yue2, kind: checkpoint}
+  - {file: "yue2_3b_int8_convrot.safetensors", family: yue2, kind: checkpoint}
+  - {file: "z_image_int8_convrot.safetensors", family: z-image, kind: unet}
+  - {file: "z_image_turbo_int8_convrot.safetensors", family: z-image, kind: unet}

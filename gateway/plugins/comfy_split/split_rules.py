@@ -1,0 +1,544 @@
+# -*- coding: utf-8 -*-
+"""split_rules.py — 运行面拆分规则自洽件（TK-F-20261126-3 S2·新建）.
+
+依据＝STRUCTURE.md 结构纪律 §一「运行面代码实体在仓根 gateway/，不依赖技能包」
+——编译面件（skills/split-strategy/scripts/derive_probe.py / split_cache.py）
+本体零改动（技能票射程），本件是其在运行面的自含子集：结构签名（与编译面
+split_cache.structure_signature 同算法·参数值零入签名）＋配方缓存读写（JSON
+形制与 RECIPE_VERSION=1 同源互操作·.work/split_recipes/ 单一落点）＋通用判定
+＋规则推导＋A/B apply 回放（derive_probe 在册语义运行面子集自含）。
+
+红线三条（票面 §三 S2）：结构签名零含参数值；配方文件零入对外报文；
+.work 单一落点零第二变体（env.work_dir() 统一解析）。
+
+FR-01 三段式链（federation §五 在册链·本件承载运行面腿）：
+  ①结构签名命中配方缓存 → 已登记拆法回放（零推导常态路径）；
+  ②未命中 → 结构判定＋规则推导（切点＝执行采样器输出·EXEC_SAMPLERS 同族口径；
+     桥家族查找＝已登记缓存类对 av/img；家族不可表达＝规则不可表达）；
+  ③推导产出配方 → 零悬空静态校验门（split_graphs.validate 语义镜像）→
+     固化入 .work/split_recipes/；
+  ④任何环节 miss／校验不过 → None（调用方＝提交态 passthrough 中性兜底腿：
+     识别失败不升级错误、不申报「不认识」、不向消费方索取补充信息——
+     会签件 §一 兜底条款逐字）。
+
+D-2 两态分离（rev2 定形）：classify()＝判定态（提交时刻 h_prompt 消费·
+结构命中＝执行采样器在场＋切点推导可达 ⇒ kind="split"）；resolve_recipe()
+＝提交态（执行面·任何 miss＝整图 passthrough 兜底·kind 标签不撤销）。
+
+识别面边界约束四条（会签件 §一 逐字入落笔注释面）：
+①不解析节点类名/参数取值的业务语义、不据图内容推断或申报模型需求；
+②不管理模型位置/型号/权重与依赖（模型环境归实例侧自有事项·沿 13:0x）；
+③不向任何输入对象索取依赖清单/就绪度/合同面（沿 13:09）；
+④识别读到的内容零上报——切点/配方只落网关内部路由账，禁入一切对外报文
+（沿 11:4x 措辞律）。
+缺依赖报错维持原生式红＝实例侧环境自有事项，识别面零新增依赖校验/就绪度
+询问/申报面。
+"""
+import copy
+import hashlib
+import json
+import os
+import re
+
+import env
+
+RECIPE_VERSION = 1
+
+# H3 签名快速通道别名（facade L156 SPLIT_MARKERS 退位承接·不再是闸）：
+# 已登记拆法的 H3 模板锚字面·仅参与「H3 旧账三段腿」分派查找，
+# 出界图一律走上面的通用链。
+H3_MARKER_ANCHORS = ("125", "136", "138", "92")
+
+# 过盘桥家族（在册两枚·derive_probe CACHE_CLASSES 同源·载荷型声明换代
+# TK-F-20261126-4 §一.1）：每家族声明 save 输入载荷型字面——
+# img＝核心 Save/LoadLatent（原生 SaveLatent 吃 LATENT·nodes.py 现读）；
+# av＝Spark H3 专属定制节点（H3 专属缓存载荷·实例侧定制类型字面·
+# 「av＝Spark H3 专属定制节点」自注自此参与选型否决＝补 -5 归因 2
+# 「注释只声明不否决」缺口）。
+# 音频专用桥补齐＝实例侧自有事项（13:09 先例）；注释勘正（票 §一.5）＝
+# 原「本家族表不因此新增字段」语义换代为「字段闭集＝save/load/save_payload
+# 三键固定，家族行按注册增补」——未来实例侧注册 LATENT 兼容的 AV 形桥＝
+# 家族表增行＋载荷型声明，闸自动放行（扩展位登记·零新增候裁）。
+CACHE_CLASSES = {
+    "av": {"save": "SaveMiniMaxH3AVLatentCache",
+           "load": "LoadMiniMaxH3AVLatentCache",
+           "save_payload": "MINIMAX_H3_AV_LATENT"},
+    "img": {"save": "SaveLatent", "load": "LoadLatent",
+            "save_payload": "LATENT"},
+}
+
+# 切点载荷型＝单流缺省值（TK-D-20261201-5 §二 语义换代注记）：原「通用链
+# 切点恒＝LATENT」改「缺省＝LATENT，双流由 detect_cut_payload 推导」——
+# 通用链切点恒＝执行采样器（is_sampler 自注在册）不变；推导值只入配方内部
+# 面，零上报（红线：识别读到的内容零上报沿册·边界约束④）。
+CUT_PAYLOAD = "LATENT"
+AV_CUT_PAYLOAD = "MINIMAX_H3_AV_LATENT"   # 双流推导值＝与 av 家族声明同名对拍
+
+# 在册双流 latent 面值闭集三表（TK-D-20261201-5 票 §二＋AMEND 修订注①
+# 三信号面·探测器真源）：类面值匹配沿 find_by_class/H3_MARKER_ANCHORS
+# 先例，零读参数值（边界约束①不破）。
+# ①上游源侧：采样器 latent_image 入边上游类∈此表＝双流产出器在场；
+# ②采样器侧：采样器类∈此表＝类即宣告双流产出；
+# ③切点下游消费者侧（AMEND 注①新增）：切点 slot0 直接输出消费者类∈此表。
+# 消费者侧不收 VAEDecodeAudio（票修订注①域裁＝现册音频三枚负控采样器
+# slot0 消费者＝VAEDecodeAudio、现桥 img——收之＝纯音频链误进 H3 专属
+# av 桥＝违零位移律；守卫 g) 钉死该裁）。
+NESTED_AV_LATENT_SOURCES = frozenset({
+    "MiniMaxH3UnifiedToVideo", "MiniMaxH3ImageToVideo",
+    "MiniMaxH3ReferenceToVideo", "EmptyMiniMaxH3LatentAV",
+    "LoadMiniMaxH3AVLatentCache", "LTXVConcatAVLatent",
+})
+NESTED_AV_SAMPLER_CLASSES = frozenset({"SelfLiftH3Sampler"})
+NESTED_AV_CUT_CONSUMERS = frozenset({"LTXVSeparateAVLatent"})
+
+EXEC_SAMPLERS = {"KSampler", "KSamplerAdvanced", "SamplerCustom",
+                 "SamplerCustomAdvanced", "SamplerDPM", "RARS", "DDIM"}
+
+
+def is_sampler(ct):
+    """执行采样器（吃 latent 出 latent 的那一步）。
+    KSamplerSelect / *SamplerSelect 是采样器工厂（只产 sampler 对象），
+    不是切点（derive_probe is_sampler 现成口径逐字承接）。"""
+    if ct.endswith("Select"):
+        return False
+    return ct in EXEC_SAMPLERS or ("Sampler" in ct and "Select" not in ct)
+
+
+def edges_of(g):
+    """node -> [(src, out_index, input_key)]"""
+    out = {}
+    for nid, node in g.items():
+        for k, v in (node.get("inputs") or {}).items():
+            if isinstance(v, list) and len(v) >= 2:
+                out.setdefault(nid, []).append((str(v[0]), v[1], k))
+    return out
+
+
+def consumers_of(g, nid):
+    """谁吃 nid 的输出：[(dst, input_key, out_index)]"""
+    res = []
+    for d, node in g.items():
+        for k, v in (node.get("inputs") or {}).items():
+            if isinstance(v, list) and len(v) >= 2 and str(v[0]) == str(nid):
+                res.append((str(d), k, v[1]))
+    return res
+
+
+def ancestors(g, seed, block=()):
+    block = set(map(str, block))
+    seen, stack = set(), [str(seed)]
+    while stack:
+        n = stack.pop()
+        if n in seen or n not in g or n in block:
+            continue
+        seen.add(n)
+        for src, _oi, _k in edges_of(g).get(n, []):
+            stack.append(src)
+    return seen
+
+
+def descendants(g, seed):
+    seen, stack = set(), [str(seed)]
+    while stack:
+        n = stack.pop()
+        if n in seen:
+            continue
+        seen.add(n)
+        for dst, _k, _oi in consumers_of(g, n):
+            stack.append(dst)
+    return seen
+
+
+def find_samplers(g):
+    return [nid for nid, node in g.items()
+            if is_sampler(node.get("class_type", ""))]
+
+
+def detect_cut_payload(g, sampler):
+    """切点载荷型推导（TK-D-20261201-5 票 §二＋AMEND 修订注①·具名纯函数
+    零 mutation）：三信号面任一命中＝AV_CUT_PAYLOAD——
+    ①采样器 latent_image 入边上游类∈NESTED_AV_LATENT_SOURCES；
+    ②采样器类∈NESTED_AV_SAMPLER_CLASSES；
+    ③切点 slot0 直接输出消费者类∈NESTED_AV_CUT_CONSUMERS。
+    三面全缺省/表外＝CUT_PAYLOAD（缺省保全律＝现状逐字·表外不猜）。
+    类面值匹配沿 find_by_class 先例＝零读参数值（边界约束①）；结果只入
+    配方内部面（边界约束④）。"""
+    node = g.get(str(sampler)) or {}
+    li = (node.get("inputs") or {}).get("latent_image")
+    if isinstance(li, list) and len(li) >= 2:
+        up = g.get(str(li[0])) or {}
+        if up.get("class_type") in NESTED_AV_LATENT_SOURCES:
+            return AV_CUT_PAYLOAD
+    if node.get("class_type") in NESTED_AV_SAMPLER_CLASSES:
+        return AV_CUT_PAYLOAD
+    for d, _k, oi in consumers_of(g, sampler):
+        if oi == 0 and (g.get(str(d)) or {}).get("class_type") \
+                in NESTED_AV_CUT_CONSUMERS:
+            return AV_CUT_PAYLOAD
+    return CUT_PAYLOAD
+
+
+def find_bridge(cut_payload):
+    """选过盘桥家族（TK-F-20261128-7 §一.1 选型换代＋TK-D-20261201-5
+    AMEND 修订注⑤ 单参定形＝选型入参＝detect_cut_payload 推导值）。
+    判据＝家族表声明面值与切点载荷面值字面等值对拍：候选集＝CACHE_CLASSES
+    中 save_payload == cut_payload 的家族行；择一＝家族表登记序首个命中
+    （dict 插入序确定性·零裁量）；无命中（无家族声明该载荷型）＝桥不可
+    表达＝None→derive 落 None→passthrough 兜底（缺位不造·兜底中性沿册）。
+    零读图内容（g/sampler 消费归 detect_cut_payload 本体＝选型函数不消费
+    图·设计 §四注记③）——旧「Audio 字样启发」废于三枚（票 §一.2）维持。
+    签名换代登记（-7 QA 签 M3→本票随动）＝零参→选型入参单参。"""
+    for fam, spec in CACHE_CLASSES.items():
+        if spec["save_payload"] == cut_payload:
+            return fam
+    return None
+
+
+def _family(save_class):
+    """家族表按 save_class 面值反查（机械面·存在性辨认零业务语义）。
+    缺位（未知 save_class）→ None（票 §一.3 缓存命中路反查面）。"""
+    for fam, spec in CACHE_CLASSES.items():
+        if spec["save"] == save_class:
+            return fam
+    return None
+
+
+def payload_gate(recipe):
+    """载荷选型闸（票 §一.2/§一.3·resolve_recipe 两路共用·防「derive
+    独闸」漏孔）＝任何来源配方回放前必过载荷选型闸。判定＝家族表面值反查
+    ＋save_payload 与**配方所记 cut_payload** 字面等值对拍（机械面禁语义
+    解析·边界约束①）。TK-D-20261201-5 §二 换代＝比对右值由常量 CUT_PAYLOAD
+    改 `recipe.get("cut_payload", CUT_PAYLOAD)`＝旧配方（无字段）缺省
+    LATENT＝对拍语义逐字节向后兼容（RECIPE_VERSION 不升·候裁项 1 (b) 案
+    在册）；毒配方拦截语义只紧不松。家族缺位（未知 save_class）或载荷型
+    不合＝不可表达＝返 False。
+    derive 侧拒绝原因＝"bridge-payload-incompatible"（内部诊断面文本·
+    零入对外报文·边界约束④）。"""
+    r = recipe.get("cut") or {}
+    fam = _family(r.get("save_class"))
+    if fam is None:
+        return False
+    return CACHE_CLASSES[fam]["save_payload"] == \
+        recipe.get("cut_payload", CUT_PAYLOAD)
+
+
+def cut_payload_stale(g, rec):
+    """在册旧配方失效腿（TK-D-20261201-5 AMEND 修订注②·设计 §四注记②
+    具名纯函数·零 mutation）：resolve_recipe 缓存命中路前置比对＝现形图
+    detect_cut_payload(g, 切点采样器) 与 rec.get("cut_payload",
+    CUT_PAYLOAD) 字面不等＝该配方不回放→落既有 derive→store 同 sig 覆写
+    腿（os.replace 原子形制在册·沿 -7 §一.3/§四-1 eb9af024… 自然替换
+    非删除先例逐字·零第二清理面）。
+    可达路径口径（QA 回签附注①）＝本件只在 resolve_recipe 命中路消费＝
+    markers 命中族（h3 三段腿）与 SelfLift 系锚链模板运行期不经此路＝
+    零位移声称按运行期可达面成立；禁全册离线 stale 扫描口径入判据。
+    判定面：rec["cut"]["cut_node"] 面值定位切点节点（图现读）；切点节点
+    缺位/采样器类不合形＝无法现形推导＝不判失效（照走现腿语义＝保守回放
+    或既有闸处置，不猜律）。"""
+    r = rec.get("cut") or {}
+    nid = str(r.get("cut_node") or "")
+    if nid not in g or not is_sampler(
+            (g[nid] or {}).get("class_type", "")):
+        return False
+    return detect_cut_payload(g, nid) != \
+        rec.get("cut_payload", CUT_PAYLOAD)
+
+
+def derive(g):
+    """从任意图推导 Recipe（derive_probe.derive 在册语义运行面承接）；
+    推导失败给出原因（原因＝内部诊断面文本·零入对外报文·边界约束④）。"""
+    samplers = find_samplers(g)
+    if not samplers:
+        return None, "no-exec-sampler"
+    if len(samplers) > 1:
+        return None, "multi-sampler-cut-ambiguous"
+    s = samplers[0]
+    a_set = ancestors(g, s) | {s}
+    b_core = descendants(g, s) - {s}          # 切点下游闭包（解码/封装）
+    if not b_core:
+        return None, "cut-has-no-downstream"
+    # B 侧＝下游闭包＋其上游依赖（撞切点即止）。与 A 共享的装载节点两侧各自
+    # 保留——等价于既有 split_graphs 的 {119,120,181,182} 双留＋DECODE_SIDE
+    # 仅 B 的形态。
+    b_keep = set(b_core)
+    for n in b_core:
+        b_keep |= ancestors(g, n, block={s})
+    b_keep |= b_core
+    # 选型＝推导值入参→纯家族表面值对拍（-7 §一.1 换代＋-5 AMEND 三信号面）
+    cut_payload = detect_cut_payload(g, s)
+    bridge = find_bridge(cut_payload)
+    if bridge is None:
+        # 无家族声明切点载荷型＝桥不可表达（票 §一.1）＝None＋内部诊断原因
+        # （拒因面值 bridge-payload-incompatible 逐字零改·零入对外报文·
+        # 约束④）→ resolve_recipe None→passthrough 兜底腿保全（现腿零动）。
+        # 旧「derive 路点验闸」语义并入选型返回（票 §一.3 调用腿随动定形）。
+        return None, "bridge-payload-incompatible"
+    fam = CACHE_CLASSES[bridge]
+    save_cls, load_cls = fam["save"], fam["load"]
+    # A 图摘除清单＝仅 B 侧的节点（共享装载不摘）
+    a_strip = sorted(b_keep - a_set, key=lambda x: (len(x), x))
+    # 重接：所有吃切点输出的 B 侧输入线
+    rewire = [{"node": d, "input": k, "index": oi}
+              for d, k, oi in consumers_of(g, s) if str(d) in b_keep]
+    cut_outputs = len(set(oi for _d, _k, oi in consumers_of(g, s)))
+    recipe = {
+        "recipe_version": RECIPE_VERSION,
+        "cut_payload": cut_payload,      # 面值字段入册（-5 §二·gate 比对右值）
+        "a_strip": a_strip,
+        "b_keep": sorted(b_keep, key=lambda x: (len(x), x)),
+        "device_nodes": [],
+        "save_id": "9001",
+        "load_id": "9002",
+        "cut": {"cut_node": str(s), "cut_index": 0,
+                "save_class": save_cls, "save_input": "samples",
+                "load_class": load_cls,
+                "load_input": "cache_path" if bridge == "av" else "latent",
+                "save_path_input": "cache_path" if bridge == "av"
+                else "filename_prefix"},
+        "rewire": rewire,
+        "_diag": {"sampler": s, "sampler_class": g[s]["class_type"],
+                  "A": len(a_set), "B": len(b_keep),
+                  "bridge": bridge, "cut_fanout": cut_outputs},
+    }
+    return recipe, "ok"
+
+
+# ---------- 结构签名（编译面 split_cache.structure_signature 同算法） ----------
+
+def structure_signature(graph):
+    """拓扑签名：节点 ID + class_type + 连线（源节点,输出索引）。
+    参数值一律不入签名（红线：签名零含参数值）。"""
+    items = []
+    for nid in sorted(graph, key=str):
+        node = graph[nid]
+        edges = []
+        for k, v in sorted((node.get("inputs") or {}).items()):
+            if isinstance(v, list) and len(v) >= 2:
+                edges.append("%s<-%s:%s" % (k, v[0], v[1]))
+        items.append("%s|%s|%s" % (nid, node.get("class_type", ""),
+                                   ",".join(edges)))
+    blob = "\n".join(items)
+    return hashlib.sha256(blob.encode("utf-8")).hexdigest()[:16]
+
+
+# ---------- 配方存取（文件固化·.work/split_recipes/ 单一落点） ----------
+
+def recipes_dir():
+    d = os.path.join(env.work_dir(), "split_recipes")
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
+def lookup(sig):
+    """签名 → 配方（命中返回 dict，未命中/版本不合返回 None）。"""
+    p = os.path.join(recipes_dir(), "%s.json" % sig)
+    if not os.path.exists(p):
+        return None
+    try:
+        rec = json.load(open(p, encoding="utf-8"))
+    except Exception:
+        return None
+    if rec.get("recipe_version") != RECIPE_VERSION:
+        return None
+    return rec
+
+
+# ---------- 配方的确定性回放（split_cache apply_a/apply_b 语义承接） ----------
+
+def _strip(graph, ids):
+    g = copy.deepcopy(graph)
+    gone = set(map(str, ids))
+    for nid in ids:
+        g.pop(str(nid), None)
+    for node in g.values():
+        ins = node.get("inputs") or {}
+        for k, v in list(ins.items()):
+            if isinstance(v, list) and v and str(v[0]) in gone:
+                ins.pop(k, None)
+    return g
+
+
+# ---------- 架构分档节点类名按目标宿主架构改写（TK-F-20261128-6 §一） ----------
+
+# 后缀族机械辨认＝票面字面正则族 `^.*SM\d{2,3}$`（前缀基名段含尾缀 SM 字面＋
+# 2~3 位架构数字段）；改写＝纯后缀字面机械面（与 _family 面值反查同族·边界
+# 约束①＝零业务语义解析·零存在性点验·零 object_info 对拍——存在性判定需读
+# 目标实例面＝13:0x 明令禁域·有意不做＝票 §三 登记界）。改写只触段图提交体
+# ＝网关内部面（零对外报文新增·11:4x-a 消费者面无感律）；落层＝DiT 腿提交前
+# 每运行面动作，不落配方体（配方签名面零扰动·票 §一 红线沿册）。
+_ARCH_SUFFIX_RE = re.compile(r"^(.*SM)(\d{2,3})$")
+
+
+def rewrite_arch_suffix(graph, sm):
+    r"""架构分档节点 class_type 按目标 DiT 宿主声明架构改写家族后缀（具名纯
+    函数·票 §一 建议名沿用）。sm＝probe 编译面小写 sm 前缀键值面值（形如
+    sm89/sm120·bench_gateway.py L85 先例形制）；改写＝前缀基名＋"SM"+数字段
+    ＝与包注册类名面值逐字对得上；后缀已等值＝该节点零触（恒等改写＝字节零
+    变化）；sm 缺位/空/不合面值形制（非 ^sm\d{2,3}$）＝整图原样返回＝现状保全
+    （缺位不造律）。输入图零突变（零触节点原对象引用·改写节点 deepcopy·
+    无任何改写＝原图直返）。"""
+    if not isinstance(sm, str):
+        return graph
+    m = re.match(r"^sm(\d{2,3})$", sm)
+    if not m:
+        return graph                        # 缺位/不合形＝不改写＝现状保全
+    digits = m.group(1)
+    out = {}
+    changed = False
+    for nid, node in graph.items():
+        ct = node.get("class_type", "") if isinstance(node, dict) else ""
+        mm = _ARCH_SUFFIX_RE.match(ct)
+        if mm is not None and mm.group(2) != digits:
+            n2 = copy.deepcopy(node)
+            n2["class_type"] = mm.group(1) + digits
+            out[nid] = n2
+            changed = True
+        else:
+            out[nid] = node                 # 零触＝原对象引用（字节面零变化）
+    return out if changed else graph
+
+
+def apply_a(graph, recipe, cache_path):
+    """A/采样图：摘解码侧＋注入 save-cache 节点吃切点。"""
+    r = recipe["cut"]
+    g = _strip(graph, recipe.get("a_strip") or [])
+    g[recipe["save_id"]] = {
+        "class_type": r["save_class"],
+        "inputs": {r["save_input"]: [str(r["cut_node"]), r["cut_index"]],
+                   r.get("save_path_input", "cache_path"): cache_path},
+        "_meta": {"title": "A: save latent cache"},
+    }
+    return g
+
+
+def apply_b(graph, recipe, cache_path):
+    """B/解码图：保留白名单＋注入 load-cache 节点＋按 rewire 重接。"""
+    keep = set(map(str, recipe.get("b_keep") or []))
+    g = {k: copy.deepcopy(v) for k, v in graph.items() if str(k) in keep}
+    for nid in recipe.get("device_nodes", []):
+        if str(nid) in g:
+            g[str(nid)]["inputs"]["device"] = "gpu:0"
+    r = recipe["cut"]
+    g[recipe["load_id"]] = {
+        "class_type": r["load_class"],
+        "inputs": {r.get("load_input", "cache_path"): cache_path},
+        "_meta": {"title": "B: load latent cache"},
+    }
+    for e in recipe.get("rewire", []):
+        nid = str(e["node"])
+        if nid in g:
+            g[nid]["inputs"][e["input"]] = [recipe["load_id"],
+                                            e.get("index", 0)]
+    return g
+
+
+def validate_quiet(g):
+    """零悬空引用检查（split_graphs.validate 语义镜像·静默形：返回坏引用
+    清单而非 SystemExit——校验拒＝兜底腿，不中断进程）。"""
+    ids = set(g)
+    bad = []
+    for nid, node in g.items():
+        for k, v in (node.get("inputs") or {}).items():
+            if isinstance(v, list) and len(v) >= 2 and str(v[0]) not in ids:
+                bad.append("%s.%s->%s" % (nid, k, v[0]))
+    return bad
+
+
+def replayable(graph, recipe):
+    """静态校验门（federation §五 ④：A/B 图零悬空引用才允许回放/入缓存）。
+    门＝存在性机械证面：任何来源（缓存命中含手工固化、推导新产出）的配方
+    都必须过门，不过＝该配方不回放＝调用方落提交态中性兜底。"""
+    if not isinstance(recipe, dict) or "cut" not in recipe:
+        return False
+    try:
+        a = apply_a(graph, recipe, "<probe>")
+        b = apply_b(graph, recipe, "<probe>")
+    except Exception:
+        return False
+    return not validate_quiet(a) and not validate_quiet(b)
+
+
+def store(sig, recipe, graph):
+    """校验门后入缓存：先对原图回放 A/B 并零悬空校验，过门才落盘
+    （tmp＋os.replace 原子形制·split_cache.store 同源）。"""
+    if not replayable(graph, recipe):
+        return False
+    recipe = dict(recipe)
+    recipe["source"] = recipe.get("source", "runtime:derive")
+    recipe["sig"] = sig
+    p = os.path.join(recipes_dir(), "%s.json" % sig)
+    tmp = p + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(recipe, f, ensure_ascii=False, indent=1)
+    os.replace(tmp, p)
+    return True
+
+
+# ---------- 判定态／提交态入口（D-2 两态分离） ----------
+
+def classify(graph):
+    """判定态（h_prompt 提交时刻消费·rev2 D-2）：结构判定命中＝执行采样器
+    在场（EXEC_SAMPLERS 同族口径·采样器工厂除外）＋切点推导可达
+    （采样器有下游消费段·切点唯一）⇒ "split"；出界族（无执行采样器＝结构
+    判定不可表达）⇒ "passthrough"（两态同值）。kind 只落诊断面 jobs 现键内
+    ＝消费者面无感律（11:4x-a）。"""
+    if not isinstance(graph, dict) or not graph:
+        return "passthrough"
+    samplers = find_samplers(graph)
+    if len(samplers) != 1:
+        return "passthrough"
+    cut = samplers[0]
+    if not (descendants(graph, cut) - {cut}):
+        return "passthrough"
+    return "split"
+
+
+def h3_markers_in(graph):
+    """H3 签名快速通道别名查找（已登记拆法的 H3 模板锚字面·仅参与配方注册
+    查找，不再是闸）。"""
+    return all(k in graph for k in H3_MARKER_ANCHORS)
+
+
+def resolve_recipe(graph):
+    """提交态（执行面·FR-01 链 ①→③＋校验门）：
+    ①签名命中缓存→过零悬空门→回放；②未命中→规则推导；
+    ③推导产出→过门→固化入 .work/split_recipes/；
+    ④任何环节 miss／校验不过→None＝调用方走整图 passthrough 兜底
+    （识别失败不升级错误、不申报「不认识」、不向消费方索取补充信息）。"""
+    sig = structure_signature(graph)
+    rec = lookup(sig)
+    if rec is not None:
+        # 命中路前置失效腿（-5 AMEND 修订注②·判定居 payload_gate/replayable
+        # 两现腿之前）：现形推导值 vs 配方所记 cut_payload 字面不等＝该配方
+        # 不回放→落下方 derive→store 同 sig 覆写（沿 eb9af024 自然替换先例
+        # 同款形制·os.replace 原子·零第二清理面）。三枚受影响签名
+        # （i2v/i2v_continuation/t2i 现册 img 配方）经此路换代＝覆写后
+        # cut_payload 面值入册＝结构性防同族再固化。受控偏离登记（沿 -7
+        # §一.3 同款·回执随链）＝本分支触 resolve_recipe 本体，与票 §三
+        # 「零触清单」措辞互斥＝设计 §四注记② 明示写面仍 split_rules＋tests。
+        if cut_payload_stale(graph, rec):
+            pass                        # 失效腿＝不回放→落下方 derive 覆写
+        # 缓存命中路前置点验（§一.3 两路共用闸·落点择一＝本处）：配方
+        # cut.save_class 面值反查家族表——家族缺位或载荷型不合＝不回放。
+        # 毒配方可经固化面/手工面在册（现势 eb9af024… bridge=av 活例）＝
+        # 闸在回放前拦截＝不落删自失效（§一.4·零第二清理面）。
+        elif not payload_gate(rec):
+            # 载荷选型闸拒＝该配方不回放（内部诊断零外报）。毒配方处置＝
+            # TK-F-20261128-7 §一.3/§四-1 定形：不落删、零清理面，落下方
+            # derive 新选型腿→store 同 sig 覆写（os.replace 原子形制在册）
+            # ＝合法新配方自然替换旧配方（非删除工序）。derive 路无候选时
+            # 仍 None→passthrough 兜底（现腿零动·拒因面值零改）。
+            # 受控偏离登记（回执随链）＝本分支触 resolve_recipe 本体，与
+            # 票 §一.3「resolve_recipe 字节零触」条款互斥（票 §一.3/§三 F-9/
+            # §四-1＋QA 签审点3-5 覆写预期同段并存＝候裁已呈主理·沿 (b) 落）。
+            pass
+        elif replayable(graph, rec):
+            return rec
+        else:
+            return None                 # 缓存面手工/陈旧违例配方＝不回放·兜底
+    rec, _why = derive(graph)
+    if rec is None:
+        return None
+    if not store(sig, rec, graph):
+        return None
+    return rec

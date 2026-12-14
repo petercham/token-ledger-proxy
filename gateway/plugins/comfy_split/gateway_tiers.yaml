@@ -1,0 +1,50 @@
+# gateway_tiers.yaml — machine role tier table（facade-contract §5.3 层＝未建层新建）。
+# git-tracked：换代史可回退（与 gitignore 的 gateway_profile.json 两制单列，§三 S2）。
+# 形制键闭集（§三 b＝契约 §5.3 L211-229 现读为形制真源）：
+#   顶层 machine_id / listen_port /
+#   profiles{<role>:{command, cwd, instances[{vport, comfy_port, gpu, engine}], last_good}}
+#   （原「档位表 env 名」形制键随 TK-KEYWL-20261213-1 Y6 裁删除＝admin 族退役）
+# 口径注记（§五 前置申明＋§三 b 三枚随契约登记）：
+#   listen_port 键值＝主门端口（16:50 裁「不开 29002」覆契约 yaml 例 29001）；
+#   machine_id＝档位表自述键，报文 machine_id 源＝_machine_id() 现成件不变；
+#   instances[].vport: null＝该实例不生成虚拟门（＝契约 A6「该端生成虚拟端口集
+#   ＝空」语义在档位表声明面的镜像；见 local-split）。
+machine_id: AI-Space002
+listen_port: 8188
+profiles:
+  gen-image:
+    # 真机两门全链（增补 16:45 行 149-167：{1101,2001} 各绑一卡·每卡一套独立
+    # 全链；8188 缩回环仅 127.0.0.1）。门牌真值逐枚＝增补 16:43 历史门牌裁定＋
+    # N3 口径修正（vport 号经运行时数据流入，不落代码行＝本文件为豁免真值面）。
+    command: "拉起 facade 本体（start_comfy_gateway.bat·既有运维通道）"
+    cwd: C:/Work/Projects/comfy-split-gateway
+    instances:
+      - {vport: 1101, comfy_port: 1101, gpu: "GPU-32e1a01e-0bf0-63f6-6b92-8bbf16b32da8", engine: comfyui}
+      # rev user ruling (2026-11-25 08:0x): 2001 = AUXILIARY-role instance.
+      # It shares the Pro5000 72GB card with the Basalt instance and may only
+      # use Basalt idle VRAM, so it is auxiliary by design: DiT-segment
+      # workflows must never be dispatched to it, and non-DiT instances are
+      # not exposed through gateway door ports to NAS or other domain
+      # endpoints. Therefore vport: null (no door = invisible to routing and
+      # registration; admission list + host watch still cover it - "hit the
+      # admission list => can be launched" and "door face = exposure" stay
+      # two independent systems per the 22:26 ruling). Auxiliary T/V-segment
+      # duties are reserved for a future ticket (dispatch-side role filter).
+      - {vport: null, comfy_port: 2001, gpu: "GPU-885ea2f3-310c-da44-3ac1-a9ee5f4302e7", engine: comfyui}
+      # rev4 user ruling (22:26): admission list = {1101, 2001, 1001};
+      # 1001 = second PRO 5000 instance (launch chain = Blackwell package
+      # venv_cu130_sm120 script, repo-external authority; watchdog picks which
+      # processes to guard independently - hitting this list is enough).
+      # User ruling 2026-11-25 08:0x: 1001 stays DiT-class with door exposure.
+      - {vport: 1001, comfy_port: 1001, gpu: "GPU-885ea2f3-310c-da44-3ac1-a9ee5f4302e7", engine: comfyui}
+    last_good: true
+  local-split:
+    # 本地拆段调试形态＝换形前现档案形制（hosts A(D)/B(T+V)）。
+    # vport null 两枚＝doors 空语义在册＝对 NAS 整机下线（§5.4 漂移即重注册：
+    # 虚拟口集空→A 探测环自动摘行；非第三态）。拆段流水语义本体零改动，
+    # 17:4x 分层收口：看门狗/watchlist 管实例，档位表只声明门牌与角色。
+    command: "拉起 facade 本体（start_comfy_gateway.bat·既有运维通道）"
+    cwd: C:/Work/Projects/comfy-split-gateway
+    instances:
+      - {vport: null, comfy_port: 1101, gpu: "GPU-32e1a01e-0bf0-63f6-6b92-8bbf16b32da8", engine: comfyui}
+      - {vport: null, comfy_port: 2001, gpu: "GPU-885ea2f3-310c-da44-3ac1-a9ee5f4302e7", engine: comfyui}

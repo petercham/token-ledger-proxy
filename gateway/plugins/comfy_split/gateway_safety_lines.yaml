@@ -1,0 +1,187 @@
+# gateway/gateway_safety_lines.yaml — 资源安全线配置单（裁决面投影·TK-RAM-20261201-32）
+# 真源＝docs/architecture/{solution-space.md §11-§15, memory-contract.md,
+#        adr-heterogeneous-tiering.md} ＋ .collab/decisions/D-20261201-ram-floor-relax.md
+# 纪律（设计正文 §1.4 入单头）：
+#   1. 每条常数带出处锚＋可证伪锚。anchor 三段形制（修票③定形·票 §三-2）＝
+#      {file 文件, section 节定位器（§节号/节题标签，非逐字 locator）,
+#       label 转述标签}；守卫 B 族判定＝§节号定位→该节节内行范围断言数值
+#      面值出现；豁免枚闭集两枚入守卫注释（d_floor_mib＝代码锚＋PRD GR-2
+#      语义反查；v768_activation_safe_mib＝定位 §14.5 勘误节＋contract §2.4，
+#      不锚 ADR:108 笔误数值）；
+#   2. 单内任何数值变更＝docs 裁决先行（对应节 append 裁决笔→单随动），
+#      守卫 B 族＝docs↔单双向机械闸（docs 改单未随＝红；单改 docs 未随＝红）；
+#   3. 网关对单只读零写回零自演化（08:1x-b 规划通道律：唯一改单通道＝人编辑）；
+#      装载失败＝fail closed 拒启动（无第三态、无静默退回缺省值腿）；
+#   4. 单位：GB＝GiB 台账口径（2^30，§15.0 勘定）；MiB＝二进制；
+#   5. 可证伪判据触发（§15.5 (i-a)/(i-b)/(ii-a)/(ii-b)/(iii-*)）＝常数笔重开
+#      ＝docs 笔＋单笔同票；
+#   6. C-4 漂移语义：Basalt WS 读数越带 [18.1,22.9]→合同"待重编译"＋全部
+#      派生准入常数冻结续用（§12.3 C-4）；OS 地板残差 ∉ [16.5,19.5]→重编译笔
+#      候锚点重采（§13.2 行 439＋§14.1 实录 11.53 已在册）。
+# 取档语义＝GATEWAY_SAFETY_LINES env 优先→缺省本文件（TIERS_PATH 先例逐字）。
+version: 1
+schemata: {ticket: TK-RAM-20261201-32, guard: tests/ram_safety_lines_guard_selftest.py}
+
+ram_floor:            # §15 双档地板（运行时预留＝预估底目标）。性质＝架构席工程选项承接 §15 在册语义。
+  origin_note: "两值出处＝用户配置指令（参照 Basalt/Strata 官方默认预留）·D-20261201 追加澄清节；非政策裁决。
+    档带语义（band=hard、P1/P2 前置）性质＝准入闸机械守卫设计选项（架构席工程选项承接 §15 在册语义）。"
+  safe_mb:
+    value: 2048
+    unit: MiB
+    anchor:
+      - {file: .collab/decisions/D-20261201-ram-floor-relax.md, section: "追加澄清", label: "用户配置指令（参照 Basalt/Strata 官方默认预留）·D-20261201 追加澄清节"}
+      - {file: docs/architecture/solution-space.md, section: "§15.0", label: "单位读法勘定（MiB 二进制）"}
+    falsify: "§15.5 (i-a)/(ii-a) 双档口径"
+    status: active
+  hard_mb:
+    value: 1024
+    unit: MiB
+    anchor:
+      - {file: .collab/decisions/D-20261201-ram-floor-relax.md, section: "追加澄清", label: "用户配置指令（参照 Basalt/Strata 官方默认预留）·D-20261201 追加澄清节"}
+      - {file: docs/architecture/solution-space.md, section: "§15.0", label: "单位读法勘定（1024MiB＝1.0 GiB）"}
+    falsify: "§15.5 (ii-b)：执行窗任一 avail 采样 <1024MB＝击穿事故条（事后读数判，非预估底判）"
+    status: active
+
+# ram_admission_lines: 段整段退册（TK-RAM-20261209-45·教义外遗留闸）——
+#   四线 15.8/14.8/13.9/12.9＋band_hard_prechecks＋demand_d gross/anchor/status
+#   全段删除，非降线非置 inactive（教义＝不存在独立于装载形态的水位闸·勘正注②
+#   第 1 条旧账口径已被定线制取代）。起跑唯一常量＝ram_floor.safe_mb.value
+#   （2048MiB＝PAD 起跑垫·单源真源，消费面见 safety_lines.judge_ram_admission
+#   收口式）。历史账（facade_admission.jsonl 含 15.8 四败行 E48）零回改零迁移。
+
+ram_context_fingerprint:   # 语境判定输入＝2001 装载态指纹（机械可判，§13.1）
+  caliber: "K32 GetProcessMemoryInfo.PagefileUsage（§14.0 口径律＋memory-contract §1 行 12 真源；禁 Get-Process 直读——priv≈0 采样伪影在册）"
+  resident_priv4_gb: 18.5     # 驻定态锚（matrix S4 口径）
+  idle_priv4_gb: [3.3, 4.2]   # 空载锚（28 与矩阵两侧读数天然可分）
+  split_threshold_gb: 10.0    # 判定线（架构席定形·主理裁可·票 §六-1）：≥10＝TE 在场归 B
+  anchor:
+    - {file: docs/architecture/solution-space.md, section: "§13.1", label: "驻定态 priv4≈18.5／空载 priv4≈3.3-4.2"}
+    - {file: docs/architecture/solution-space.md, section: "§14.0", label: "复采须回 K32 PagefileUsage 口径（priv≈0 采样伪影在册）", mode: semantic}
+    - {file: docs/architecture/solution-space.md, section: "§15.2", label: "02:2x 实录 priv4 20.06→12.55（第三态分居依据）", mode: semantic}
+    - {file: .collab/tickets/TK-RAM-20261201-32-ram-safety-lines-config-manifest.md, section: "候裁枚数", label: "split_threshold_gb=10.0（主理裁可·票 §六-1）"}
+  status: active
+  open_note: "第三态缺口＝收缩归位态 priv4≈12.55-13.4（§14.4 S3 预估带/§15.3 现场注记）：
+    docs 未给该态语境指纹读数；按判定线归 B（TE 在场 pin 已释）＝主理已裁可（票 §六-1 候裁一枚）"
+
+ram_queue:
+  limit_s: 60
+  band_s: [45, 60]
+  anchor:
+    - {file: docs/architecture/solution-space.md, section: "§13.5", label: "排队上限重锚 120s→60s（353.6×15%＝53.0；备用带 [45,60]；原 120 自纠）"}
+  falsify: "§15.5 (iii-c)：排队 60s 内让路梯级从未使 avail 净增→退即拒改形态另裁"
+  status: registered_inactive   # 生产消费面未落地＝候刀；T 腿已落地、D/V 腿不在册（§13.3/§15.2）
+
+ram_identity_c1:   # C-1 三层账恒等式常数（memory-contract §2.4 append 供数面）
+  formula: "Σ(合同门 WS)＋Basalt WS＋OS 地板＋Δ待载段物理需求峰值上界 ≤ 63.1；不满足即准入必败，不得以页入硬挤冒充可行"
+  anchor:
+    - {file: docs/architecture/solution-space.md, section: "§13.2", label: "恒等式落值文案（供 append）", mode: semantic}
+  basalt_ws_gb:
+    value: 20.9
+    c4_band_gb: [18.1, 22.9]   # 不对称带（§14.5 勘正：下沿＝压力可缩实测底，上沿＝20.9＋2）
+    drift_rule: "越带＝C-4 合同降级『待重编译』＋全部派生准入常数冻结续用（§12.3 C-4）"
+    anchor:
+      - {file: docs/architecture/solution-space.md, section: "§13.2", label: "Basalt 物理 RAM 冲突面按 WS 20.9GB（稳态带）"}
+      - {file: docs/architecture/solution-space.md, section: "§14.5", label: "C-4 带措辞勘误＝不对称带 [18.1, 22.9]"}
+    note_only_commit_ledger: "提交账 87.1GB＝页文件面注记，禁入 RAM 恒等式（§13.2 KN⑫）"
+    status: active
+  os_floor_gb:
+    value: 18.0
+    tol_band_gb: [16.5, 19.5]   # ±1.5；恒等式残差复算越带＝机械重编译触发（不依赖构成归因）
+    anchor:
+      - {file: docs/architecture/solution-space.md, section: "§13.2", label: "落值＝18.0GB，容差带 [16.5,19.5]（五锚点复算）"}
+    status: active_awaiting_recompile   # §14.1 实录：残差 11.53 ∉ 带＝待重编译已触发，候三门停锚点重采
+  door_bands:   # 三门 WS/priv 稳态带（WS＝物理冲突面入恒等式；priv−WS 差额＝提交面观察）
+    door_1101: {priv_resident: 23.34, ws_resident: 9.58, priv_idle: 3.4, ws_idle: 1.19}
+    door_2001: {priv_resident: 18.52, ws_resident: 14.84, priv_idle: 3.32, ws_idle: 0.22}
+    door_3001: {priv_resident: 8.58, ws_resident: 3.1}
+    unit: GB
+    anchor:
+      - {file: docs/architecture/solution-space.md, section: "§13.2", label: "三门稳态带表（WS/priv 双列）"}
+    status: active   # 观测/恒等式输入面，非准入闸直接消费
+  wddm_host_mirror:
+    value: null   # ≈1:1 随驻留量变——系数未定值，候锚点重采后落常数（C-1 append 建议）
+    anchor:
+      - {file: docs/architecture/solution-space.md, section: "§14.2", label: "连带发现（C-1 append 建议）", mode: semantic}
+      - {file: docs/architecture/solution-space.md, section: "§14.5", label: "C-1 append 建议（候锚点重采后落 memory-contract）", mode: semantic}
+    status: pending_fill
+
+vram_lines:
+  d_floor_mib:
+    value: 16384
+    unit: MiB
+    anchor:
+      - {file: gateway/comfy_gateway.py, section: null, label: "代码锚·收编后单读取点（_d_floor_mib 经本单）"}
+      - {file: docs/product/prd-resource-governance.md, section: "护栏条款", label: "GR-2（显存水位红线 · 双账准入）语义反查（GR 条款在 §四 护栏条款节内）", mode: semantic}
+    falsify: "docs 面无数值行锚（登记出入六）——B 族该枚退化为代码锚＋PRD GR-2 反查（豁免枚·守卫注释在册）"
+    status: active   # 收编后现码零残留（守卫 C 族静态扫描判据）
+  danger_waterline_mib:
+    value: 71367
+    unit: MiB
+    ctx: "Pro5000 危险水位/门拒发线（＝73415−2048）"
+    anchor:
+      - {file: docs/architecture/memory-contract.md, section: "§2.4", label: "Pro5000 危险水位 used ≥ 71367MB（行 61）"}
+      - {file: docs/architecture/solution-space.md, section: "§14.5", label: "F2 线算术笔（两线语义分账为准）"}
+    status: active
+  v768_activation_safe_mib:
+    value: 68367
+    unit: MiB
+    ctx: "768p V 段激活安全线（S2 平台 65566＋激活账 ~2801，vonly 66571 佐证）"
+    anchor:
+      - {file: docs/architecture/solution-space.md, section: "§14.5", label: "68367＝768p V 段激活安全线（分账真源；ADR:108 算术笔误不入锚）", mode: semantic}
+      - {file: docs/architecture/memory-contract.md, section: "§2.4", label: "危险水位行 61 参照（豁免枚·数值不锚 ADR 笔误行）", mode: semantic}
+    status: active
+  f2_falsification:
+    line_mib: 68367
+    reading_def: "线附近出现 OOM/换出＝F2 证伪（现 68956 越线未证伪＝§14.1 在册；越线实效＝768p V 段激活余量不足）"
+    anchor:
+      - {file: docs/architecture/adr-heterogeneous-tiering.md, section: "§5", label: "F2 证伪读数定义（行 108：68367MB 附近出现 OOM/换出）"}
+      - {file: docs/architecture/solution-space.md, section: "§14.1", label: "F2 线已越的语义", mode: semantic}
+    status: note_only   # 证伪对（线＋读数定义），非闸消费常数
+  f4_s0_basalt_mib:
+    value: 61615
+    unit: MiB
+    tol_mib: 300
+    trigger: "S0 g5000 ≠ 61615±300MB → 判据表重编译（显存侧漂移自证，C-4 同构）"
+    anchor:
+      - {file: docs/architecture/adr-heterogeneous-tiering.md, section: "§5", label: "F4（行 110：S0 g5000≠61615±300MB→判据表数值全部重编译）"}
+      - {file: docs/architecture/memory-contract.md, section: "§2.4", label: "Basalt 常驻实测 S0 61615±300MB（行 60）"}
+    status: active   # 重采窗＝下次 2001 换码或三门停（§14.2 F4 现证据不可判，如实登记）
+
+legacy:
+  ram_free_th:
+    value: 10.0
+    unit: GB
+    anchor:
+      - {file: gateway_profile.json, section: null, label: "profile 顶层（probe 编译面）"}
+      - {file: docs/architecture/memory-contract.md, section: "§2.4", label: "全机 avail 准入行 62（准入措辞与现码消费面出入在册·出入一）"}
+    semantics_ruling: "现码消费＝pipe3/pipe3_matrix TE 卸载触发＋facade machine_notes 展示；不是准入线"
+    guard: "单值==profile.ram_free_th 相等断言（防两真相源）；下线归另票"
+    status: active_legacy
+
+pending_fill:   # 留白项＝登记不入常数（§15.6＋§13.4 逐项列名）
+  oe_pin_cap:
+    value: null
+    why: "1101 驻留态 pin 池 census 补采单未回（§13.4），配比未知落值＝盲裁"
+    anchor:
+      - {file: docs/architecture/solution-space.md, section: "§13.4", label: "O-E pin cap 读数缺口补采单（落值＝盲裁）", mode: semantic}
+    status: pending_fill
+  mirror_768p:
+    value: null
+    why: "768p 单独镜像增量未采；语境暂按毛上界入账（条款存续）"
+    anchor:
+      - {file: docs/architecture/solution-space.md, section: "§13.7", label: "④ 768p 单独镜像增量未采", mode: semantic}
+      - {file: docs/architecture/solution-space.md, section: "§15.6", label: "3. 768p 镜像项（§13.7 ④）仍挂未闭", mode: semantic}
+    status: pending_fill
+  census_on_yield_gain:
+    values_coexisting: [6.63, 7.435, 7.58]   # 矩阵 S4 census／14.0 复采／02:2x 实测 avail 增益
+    landed_value_kept: 14.1                  # 让路后供给落值维持，正式重锚候薄刀票⑦队清顺采
+    anchor:
+      - {file: docs/architecture/solution-space.md, section: "§15.6", label: "2. census-on-让路增益常数三数并存待锚"}
+    status: pending_fill
+  runtime_guard_gate:
+    soft_gb_proposed: 2.3
+    hard_mb: 1024
+    why: "候裁数不落值；生产复探闸＝另票，票成前硬底档按 P1/P2 现前置运行"
+    anchor:
+      - {file: docs/architecture/solution-space.md, section: "§15.6", label: "1. 执行窗复探治理闸（软 2.3 候裁数不落值、硬闸 1024MB）"}
+    status: pending_fill
