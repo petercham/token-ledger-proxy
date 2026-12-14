@@ -736,3 +736,11 @@ TK-UNIGW-VRAMDOM-20261214-1（架构席开票 784997a·draft 191 行·设计先�
 - 张力候裁＝A 纪律「零持直连 key」vs 账门只认 key 族。候补两路＝(a) 发账门专用只读 key（一 fp 进册·只喂 GET /ledger-metering）／(b) 扩免凭据闭集＋IP 白名单（破坏路由代码钉死纪律＝另票＝不推荐）。凭据发放＝决策者专属（L0）＝C 侧零代发零擅发。
 - 回执出件＝.collab/outbox/EXT-2026-12-14-C-A2-METERGATE-CONFIRM-REPLY-v1.md（三问具名读数＋坦白格＋时序四步＝裁张力→C 开关键→A 开键→首拍探针）。
 - 状态＝已登记（已投递归决策者人递窗回注）。
+
+## DEC-HOST-2026-12-14-GUARDDECL（2026-12-14 用户裁定＝ComfyUI 看护档案归插件内部配置·顶层手填段退役·消费腿＝申报-消费契约非 HTTP 交棒）
+
+- 用户裁定＝comfy-1101／comfy-2001／comfy-3001 等 ComfyUI 实例看护条目**不应再人肉填顶层 config**＝应配置于 ComfyUI 分段插件内部（backend_plugins.guard_entries 申报面）＝网关经与插件的契约取册。「端口契约」语义在合并态落为**申报-消费契约**＝声明闭集字段＋plugin_registry 形状闸＋_validate_guard_item 深度闸两层各持（沿 CONSUME 契约「两层各持不互侵」白纸）；旧 watch_url→GET /watchlist 跨进程 HTTP 交棒腿对自家插件属绕路＝合并后不再依赖。
+- 差距对码入账＝看护环现只读顶层 guard_services（read_guard_services :344-372）＝comfy 四枚（1101/2001/3001/1001）系手填遗存；申报段三枚（comfy-A/B/V6）CONSUME 收口时只登形制零消费＝接线另一半未写（挂账候办即此票）。
+- 工序内蕴顺序入案（票面硬钉）＝①先接消费腿（申报过双闸并入看护花名册）→②对拍现网端口探活一致（A/B/V6 三实例守到位）→③才删顶层 comfy 手填四枚＝顺序违＝裸奔窗口。gate-comfy-split 整条摘除沿 METERGATE 同批前裁（8188 退役工序②）。
+- 顶层 guard_services 目标态＝只留网关本体直守对象（llm-basalt／llm-strata 等 LLM 家族）＝ComfyUI 家族全部经插件申报。
+- 状态＝裁定入账＝消费腿接线票（候办 SUBLEGSW 位）由此裁成形＝开票候用户口令。
