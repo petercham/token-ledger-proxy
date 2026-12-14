@@ -827,3 +827,4 @@ TK-UNIGW-VRAMDOM-20261214-1（架构席开票 784997a·draft 191 行·设计先�
 - 接点账刷新＝C2 白纸「CT 扩键票知会到料→申报件对位滚两键＝一票快刀」与 D-20261214-mmdint-duty-split 两票并行形制对咬＝我方 CT 票＝内核席第一刀（写集＝contract＋门腿＝零插件写域互踩）；主仓随迁 plugin_declaration 副本两键滚更＝插件席票射程（非 C2 冻结面＝C2 其仓申报面随其自决对位）。
 - 回账＝issue #2 评论一行（收讫 INTK-0086＋三格销账＋接点知会）＝收讫认定机制兑现。
 - 状态＝已登记（回账已落 issue）。
+- 回账通道勘正（本笔 append·上节「回账已落 issue」措辞随之滚正）＝issue #2 评论 REST 直发两次均 401＝credential manager 存量 token＝`github_pat_*` 细粒度 PAT 对 REST `/user` 报 Bad credentials（疑仅 git 域 scope／不含 issues:write）＝不建重试环（推送重试禁令同族）＝回账正文落 .collab/outbox/ISSUE2-REPLY-C3PICKET-RECEIPT-v1.md 候人递窗贴入＝收讫认定未闭＝如实挂账。
