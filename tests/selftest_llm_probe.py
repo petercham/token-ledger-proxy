@@ -326,7 +326,13 @@ def t4():
         elif isinstance(n, ast.ImportFrom) and n.module:
             plugin_imports.append(n.module + ("" if not n.names else ""))
     static_plugin = [m for m in plugin_imports if m.split(".")[0] == "plugins"]
-    if static_plugin != ["plugins.llm_probe"]:
+    # 【随修注 B-UNIGW-8188-HANDLER-20261215 S-2·主理批复选型一在册＝装载腿
+    # handler 臂静态显式两枚（comfy_split 申报面＋runtime 面）＝白名单唯一一枚
+    # 滚三枚＝沿 CONSUME 随修注口径＝合法扩非弱化＝零动态装载语义不变；
+    # selftest_consume_legs C7 同名针同笔滚＝两册镜像一致性随票收口】
+    if static_plugin != ["plugins.comfy_split.plugin_declaration",
+                         "plugins.comfy_split.comfy_gateway",
+                         "plugins.llm_probe"]:
         fails.append("T4 plugin_bootstrap.py static plugin import whitelist "
                      "drift: %s" % static_plugin)
     # 名册查表负锁＝装载腿代码面零配置键读取（文档自述字样居 docstring＝不入

@@ -87,6 +87,91 @@ PATROL_THREAD_NAME = "gate-registry-patrol"                # 线程名＝在岗�
 _PATROL_THREAD = None                                      # 起线程后在岗＝None＝未起拍（现势对等面）
 _PATROL_LOCK = threading.Lock()                            # 重复接线不重起线程＝单次起挂闸
 
+# rev-BHANDLER S-2 装载腿＝插件运行时在岗柄（单装载收口＝重复接线幂等复用）
+_RUNTIME_HANDLE = None
+_STOP_HOOK_ON = False
+_STOP_HOOK_LOCK = threading.Lock()
+
+
+def _stop_hook():
+    """内核退出腿（atexit＝正常退出收口＝stop_runtime 幂等永不 raise）."""
+    global _RUNTIME_HANDLE
+    h = _RUNTIME_HANDLE
+    if h is None:
+        return
+    try:
+        h["stop"]()
+    except Exception as e:
+        print("[plugin-bootstrap] runtime stop hook failed (%s: %s) -> "
+              "kernel exits (fail-soft, never raises)"
+              % (type(e).__name__, e), flush=True)
+
+
+def _install_stop_hook_once():
+    global _STOP_HOOK_ON
+    try:
+        with _STOP_HOOK_LOCK:
+            if _STOP_HOOK_ON:
+                return
+            import atexit
+            atexit.register(_stop_hook)
+            _STOP_HOOK_ON = True
+    except Exception:
+        pass
+
+
+def _load_plugin_runtime():
+    """插件运行时进程内装载（rev-BHANDLER S-2 装载腿主体）→ handle dict 或 None.
+
+    形制＝LLMPROBE 静态显式 import 先例沿册（白名单枚举＝守卫册 C7 两枚随滚）
+    ＋选型 1 主理批形（2026-12-15）＝运行环境事实插件自持：先 import 插件申报
+    件读 RUNTIME_ENV/RUNTIME_ARGS（插件自申报面＝内核零解释零路径字面）→
+    os.environ.setdefault 注入（已在场值不覆＝夹具/env 覆写腿在岗）→插件目录
+    上 sys.path 首＝其兄弟叶 import（env/profile/cond_split/…）在位解析
+    ＝独立启动形制同款路径语义（零动态装载＝静态 import 语句不变）；同名叶
+    keyauth 遮蔽白纸＝内核侧 keyauth 已随 collector_proxy 模块绑引用（_keyauth
+    ＝模块对象直绑＝改册零触已绑引用），插件运行时 import keyauth 须命中插件
+    自持 fp8 账本叶＝按 __file__ 目录判在册叶归属＝非插件叶则摘册重解析。
+    →import 插件运行时（其 env 层 import 时冷读＝注入先行）→start_runtime
+    (RUNTIME_ARGS 直递)＝环线程＋siteless AppRunner＋车道线程就位＝插件独立
+    进程退场。任何失败（ImportError/yaml 缺/start_runtime raise）＝一行归因＋
+    None＝该门零注册（fail-soft＝F-4 族＝内核主链零中断＝门永不开＝default-
+    deny）。幂等＝已装载复用现 handle（重复接线不重起环）。永不 raise。
+    """
+    global _RUNTIME_HANDLE
+    try:
+        if _RUNTIME_HANDLE is not None:
+            return _RUNTIME_HANDLE
+        import plugins.comfy_split.plugin_declaration as _plugin_decl_face
+        for key, val in (_plugin_decl_face.RUNTIME_ENV or {}).items():
+            os.environ.setdefault(key, str(val))
+        pkg_dir = os.path.dirname(os.path.abspath(_plugin_decl_face.__file__))
+        if pkg_dir not in sys.path:
+            sys.path.insert(0, pkg_dir)                   # 插件兄弟叶解析面＝独立形制对位
+        _leaf = sys.modules.get("keyauth")
+        if _leaf is not None and os.path.dirname(
+                os.path.abspath(getattr(_leaf, "__file__", "") or "")) != pkg_dir:
+            del sys.modules["keyauth"]                    # 同名叶遮蔽（见册头白纸＝内核已绑引用零触）
+        import plugins.comfy_split.comfy_gateway as _plugin_runtime
+        handle = _plugin_runtime.start_runtime(
+            dict(_plugin_decl_face.RUNTIME_ARGS or {}))
+        _RUNTIME_HANDLE = {
+            "loop": handle["loop"],
+            "alive": _plugin_runtime.runtime_alive,
+            "handler": _plugin_runtime.handle_request,
+            "stop": _plugin_runtime.stop_runtime,
+        }
+        _install_stop_hook_once()
+        print("[plugin-bootstrap] plugin runtime loaded in-process "
+              "(kind=handler door face armed, standalone process form retired)",
+              flush=True)
+        return _RUNTIME_HANDLE
+    except Exception as e:
+        print("[plugin-bootstrap] plugin runtime load failed (%s: %s) -> "
+              "zero handler gate, kernel default path (fail-soft, never raises)"
+              % (type(e).__name__, e), flush=True)
+        return None
+
 
 def bootstrap_hooks():
     """装载腿主体（票 §②S-2）→ 注册数（0/1）；永不 raise.
@@ -188,6 +273,21 @@ def bootstrap_gates(config_path=None):
     面值（懒读单源＝`_config_target_face` 本体零改）＝派生面值缺位＝该申报跳过
     ＝现势对等（零两键＋无 upstream＝零注册）。
     四空册零触＝禁预埋值面＝读数腿/周期腿归消费侧按需重挂（GATE G-2 甲律滚用）。
+
+    rev-BHANDLER S-2 装载腿扩段（B-UNIGW-8188-HANDLER-20261215＝契约 v2
+    gate_kind）＝business_gate.gate_kind == "handler" 的申报＝进程内门＝
+    三级链自然派生 target（handler 申报件零 gate_serve＝回退臂＝gate_target
+    面值＝虚拟口身份载体）＋register_gate 实体携 kind/alive/handler/loop 四键
+    （S-1 §⑤ 键位白纸＝gate_registry 注册闸 alive／分发闸 handler/loop）。
+    运行时装载＝_load_plugin_runtime()＝插件自持运行环境注入（RUNTIME_ENV
+    setdefault＝选型 1 主理批形 2026-12-15＝插件自申报环境事实＝内核零解释）
+    →静态显式 import 插件运行时→start_runtime(RUNTIME_ARGS 直递)＝插件独立
+    进程退场（8189 TCPSite 随申报不启用退场＝runtime 形制零监听）。装载失败
+    （ImportError 族/start_runtime raise）＝一行归因＋零注册该门＝现势对等
+    （fail-soft＝F-4 族＝内核主链零中断）。内核退出腿＝atexit 挂
+    stop_runtime（装载腿自带＝collector_proxy 主链零改＝正常退出收口干净；
+    被杀进程走门表 alive 闭态路＝非退出腿射程）。kind 缺省/"url" 臂＝现腿
+    逐字零改（向后兼容＝契约 v2 超集律）。
     """
     try:
         decls = _plugin_registry.load_declarations(config_path)
@@ -200,6 +300,7 @@ def bootstrap_gates(config_path=None):
         for pid in sorted(decls):
             gate_face = decls[pid].get("business_gate") or {}
             prefixes = list(gate_face.get("route_prefixes") or [])
+            kind = gate_face.get("gate_kind", "url")
             # 三级链＝读键解键零二次防御（形状合法性＝校验器唯一收口＝孤立
             # serve/坏形已 drop＝本腿只见合法值＝双闸漂移＝两真源违例＝禁）。
             gt = gate_face.get("gate_target")
@@ -219,6 +320,20 @@ def bootstrap_gates(config_path=None):
                     print("[plugin-bootstrap] declaration wiring: no usable kernel "
                           "target face -> zero gate registration, patrol stays off, "
                           "kernel default path (fail-soft, never raises)", flush=True)
+                continue
+            if kind == "handler":
+                # rev-BHANDLER 装载腿＝进程内门＝运行时先行（alive 探针＝装载
+                # 成功才挂＝装载失败零注册＝零假开门）＝失败一行归因续下一申报
+                handle = _load_plugin_runtime()
+                if handle is None:
+                    continue
+                entity = {"target": target, "route_prefixes": prefixes,
+                          "kind": "handler",
+                          "alive": handle["alive"],
+                          "handler": handle["handler"],
+                          "loop": handle["loop"]}
+                if _gate_registry.register_gate(pid, entity):
+                    n += 1
                 continue
             if _gate_registry.register_gate(pid, {"target": target,
                                                   "route_prefixes": prefixes}):

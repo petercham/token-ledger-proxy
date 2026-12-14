@@ -1,13 +1,13 @@
 {
-  "contract": "backend-plugin/v1",
+  "contract": "backend-plugin/v2",
   "plugin_id": "comfy-split-facade",
   "domain": "mmd",
   "engine": "comfyui",
   "business_gate": {
     "route_prefixes": ["/prompt", "/history", "/queue", "/view", "/object_info", "/system_stats", "/free", "/interrupt", "/ws"],
     "method_scope": "透传形状声明＝use_custom_size 派生腿窄注入（qwen 合并档 t2i 形制滚 468.switch 一字段）·其余内核不改字节",
-    "gate_target": "http://127.0.0.1:8188",
-    "gate_serve": "http://127.0.0.1:8189"
+    "gate_kind": "handler",
+    "gate_target": "http://127.0.0.1:8188"
   },
   "observability": [
     {

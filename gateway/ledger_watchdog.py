@@ -1015,7 +1015,8 @@ def main():
         except OSError:
             candidate.close()
             if time.monotonic() >= deadline:
-                log_fn("another watchdog already runs, nothing to do")
+                log_fn(f"duplicate launch rejected (lock {args.lock_port} busy): "
+                       f"another watchdog already runs, nothing to do pid={os.getpid()}")
                 return 0
             time.sleep(0.25)
 

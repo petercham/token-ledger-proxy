@@ -1,12 +1,13 @@
-# 插件注册契约 v1（backend-plugin/v1·正式文档）
+# 插件注册契约 v2（backend-plugin/v2·正式文档）
 
 - Status＝**正式**（转正笔 2026-12-13·用户令 DEC-HOST-20261213-CONTRACT-FINAL＝落字闸达成＋双侧账平点名转正）。落位说明＝本稿经主理「docs/转正代写」通道自 `.collab/designs/TK-UNIGW-PLUGIN-CONTRACT-20261213-draft.md` 转正落位（沿 watch-guard/v0 先例）；转正前钉 836165a5…／85 行＝rev-CHECKOUT 现势。**rev-CTKEYS 滚更（2026-12-14·票＝TK-UNIGW-CTKEYS-20261214-1·J-两模式/J-gate_target 已裁在册）**＝§一 business_gate 闭集扩 `gate_target`＋`gate_serve` 两**可选键**＋§二 增接线腿 target 派生律一行＋§五 版本行滚＝**版本 v0→v1**（向后兼容超集＝只增可选键·零删改·v0 形制申报继续合法）；三处一体随动＝本契约＋`gateway/plugin_registry.py` 校验器（S-1）＋守卫册两枚（S-4 plugreg／S-5 consume_legs）＝落形经主理代写通道随转正笔。
+- **rev-BHANDLER 滚更（2026-12-15·票＝B-UNIGW-8188-HANDLER-20261215 S-2·架构票面 §二 契约判词已裁在册）**＝§一 business_gate 闭集扩第五**可选键** `gate_kind: "url" | "handler"`（缺省 "url"＝v1 形制申报逐字继续合法）＋handler 模式申报件**删除 gate_serve 键**（gate_target 保留＝虚拟口身份不变；回退链现契约 :26/:60 已合法＝gate_serve 缺位即终态＝语义不另解释不保留历史面值）＋§二 增「门载体按 gate_kind 分派」律一行＋§五 版本行滚＝**版本 v1→v2**（向后兼容超集＝只增可选键·零删改·沿 CTKEYS v0→v1 先例形制）；三处一体＝本契约＋`gateway/plugin_registry.py` 校验器（BG_KEYS_CLOSED 扩 gate_kind＋面值闭集二值形状闸＋gate_serve 伴随律随滚：kind=handler 时 gate_serve 在场＝drop）＋插件侧自校验器 `plugins/comfy_split/plugin_declaration.py`（CONTRACT_ID v2＋BG_KEYS_CLOSED 同势＋gate_kind 二值自辅钉）＝三钉禁漏第三钉（CONTRACTID C-1 三钉同源机检入 tests/＝OPS-1215-CONTRACTID-RETRO 整改腿随本票并入）。
 - 核读链（落字闸＝已达成）＝委托件 EXT-2026-12-13-PLUGIN-CONTRACT-C2-CHECKOUT-v1 → C2 核读回执（inbox／81 行·七枚判定）→ 勘补全采 rev-CHECKOUT → 修订知会 EXT-2026-12-13-CONTRACT-REV-CHECKOUT-C2-v1（附录 A/B 转录 hash 双侧互证）→ C2 收讫＋K-5 转正 ACK（inbox／48 行）＝CHECKOUT 链双侧账平闭。
 - rev-CTKEYS 核读面＝C2 ONBOARD ACK（blob 钉 `151117ad`／106）白纸受扩两键＝申报件冻结枚（`aebab42d`）不擅改＝候本契约知会对位滚键＝C2 侧一票快刀＝时序全归 C 主链（接点白纸在册＝见 §七）。
 
 - 编号族＝TK-UNIGW-PLUGIN-CONTRACT-20261213（设计件·非施工票·不落代码）；rev-CTKEYS 契约整改票＝TK-UNIGW-CTKEYS-20261214-1（CT 系＝契约面整改＋随票接线码面白纸）
 - 依据＝§八 SKELETON 定案（内核五件＋体外两件＋插件 N 件）＋§九 分工三件制＋DECISIONS 口径链（PLUGIN-FACE 三接口闭集／MONITOR-ZONE／WATCH-ZONE／ENVPROF 系／MATRIX-C2-ACK 三拆四钉／DIVISION 三修正）＋rev-CTKEYS 增＝DECISIONS DEC-HOST-2026-12-14-MMDINT-ADJ 裁三（注册两模式＋看护两级）＋DEC-HOST-2026-12-14-CONSUME-ADJ（G-C2 甲-1 target 单源现势）＋DEC-DISP-2026-12-14-CTMF（内核席 CT 票派工）
-- 效力＝**正式契约**（v1）。字段增删必经票＝三处一体（本契约文档＋注册校验器＋守卫册）沿 §五。既有切缝四枚按既入册约束直接入契约不重议。既有切缝四枚按既入册约束直接入契约不重议。
+- 效力＝**正式契约**（v2）。字段增删必经票＝三处一体（本契约文档＋注册校验器＋守卫册）沿 §五。既有切缝四枚按既入册约束直接入契约不重议。既有切缝四枚按既入册约束直接入契约不重议。
 - 层级纪律（DEC-HOST-20261213-LEVELS 用户口径）＝类级与引擎级两层分立：类级＝llm／mmd（多模态生成类缩写·与 llm 同形制对称）；引擎级＝Basalt·Strata·vLLM·SGLang·Llama.cpp ／ **ComfyUI＝通用多模态生成类后端引擎**（该类专业实例，与 Basalt 对位同为引擎级）·tela 等。初版 domain 枚举 llm|comfyui 混列（类名与引擎名并置）＝已勘正＝domain 只选类、engine 标具体后端（对位花名册 model 字段；花名册 use 系流量性质标签口径不重议）。
 - 类级命名对称律（LEVELS rev·用户口径「llm 对称的应是 mmd」）＝类级枚举值禁缩写与全词混排＝llm|mmd 同形制；mmd 两仓现码零占用直证（无冲突窗）；mmd＝multimodal-generation 缩写白纸入册。
 - 字段命名纪律（LEVELS3 全面扫描登记·本席自检＋rev-CHECKOUT 顺带② 镜像补条）＝①**异名同实禁＋同名异实禁（镜像双向）**＝异名同实＝契约 engine 与 guard_entry.model 指同一事实（引擎级具名）＝双写须同值（校验器机检钉），watch-guard/v0 闭集已裁 model 名不动、契约侧对位钉同值律；同名异实＝C2 顺带② 实质发现补入扫描项：本仓 profile hosts[].launch（拉起参数列表）与 guard_entries.launch（{cmd,cwd} 对象）同名异实＝处置走白纸装载映射枝（profile.launch 旗标数组拼入 launch.cmd argv），插件重构后近身撞名窗已点名；②**同域同后缀制**＝本契约 id 族统一 `_id` 后缀（plugin_id/section_id/row_schema_id/shape_policy_ref 指针随册具名）；③**分层三字段制沿册不重开**＝花名册 use（流量性质）/role（岗位）/model（引擎）三标签各持一层＝LEVELS 两层制在花名册侧的既有实现（花名册 use=comfyui 系历史流量性质值＝运维册面词汇，契约 domain 枚举不沿用＝两本册两个词表各归其面，册间翻译只在对位表白纸）；④版本号形制族＝`域/vN`（watch-guard/v0·backend-plugin/v1·unified-status/v0）同制已对称。
@@ -19,12 +20,13 @@
   "domain": "llm | mmd",                      // 类级选择器＝行制语义族按类走（见三·LEVELS 层级纪律·mmd＝多模态生成类）
   "engine": "引擎级具名",                      // 类下具体后端＝basalt/strata/vllm/sglang/llamacpp | comfyui/tela/…（对位花名册 model 字段）
   // 同值律（LEVELS3）＝engine 与 guard_entry.model 同事实双写＝校验器机检强制同值，禁漂移；watch-guard 闭集不裁 model 字段
-  "business_gate": {                           // 接口①业务门（rev-CTKEYS＝键闭集四枚＝{route_prefixes, method_scope, gate_target, gate_serve}）
+  "business_gate": {                           // 接口①业务门（rev-CTKEYS＝四键；rev-BHANDLER 滚五键闭集＝{route_prefixes, method_scope, gate_target, gate_serve, gate_kind}）
     "route_prefixes": ["/v1/...", "..."],      // 鉴权放行后内核转交的门前缀闭集
     "method_scope": "透传形状声明＝内核不改字节",
+    "gate_kind": "url | handler",              // 可选（rev-BHANDLER）＝门载体判别键＝缺省 "url"（＝v1 形制逐字合法）；面值闭集二值＝出集＝该申报条目 drop（形状闸沿 gate_target 同势＝内核零解释＝只查 ∈ {url,handler}）；"handler"＝门承载＝内核装载腿启动的插件进程内运行时（零真实回环监听口＝零新监听套接字＝gate_registry C1 宿主形制白纸兑现）
     "gate_target": "http://127.0.0.1:<虚拟口>", // 可选（rev-CTKEYS）＝插件虚拟管理口身份 URL＝记账/路由语义挂点（插件模式·裁三＝虚拟口无真实监听口断言）；在场＝非空字符串（strip 后非空）·URL 面值带 scheme；内核零解释（不查端口值域/不查 host 白名单/不解析端口语义＝K-6 禁词表律镜像＝内核不持端口名册）；坏形（非字符串/空串/纯空白）＝drop 单条（K-6 主钉同面＝永不 raise）
-    "gate_serve": "http://127.0.0.1:<实回环口>" // 可选（rev-CTKEYS）＝服务腿真实回环监听口 URL；形状律同 gate_target；**伴随律＝gate_serve 在场要求 gate_target 在场**（身份锚缺位＝孤立承载键无语义＝形状违规＝drop 单条）
-    // 未知键拒斥律（rev-CTKEYS 滚四键·J-1 甲落值）＝集外键＝拒斥＝插件侧严格闸现码在岗沿册（plugin_declaration.py :92）＝内核侧同势严格（四处一体＝校验器收口）
+    "gate_serve": "http://127.0.0.1:<实回环口>" // 可选（rev-CTKEYS）＝服务腿真实回环监听口 URL；形状律同 gate_target；**伴随律（rev-BHANDLER 随滚）＝gate_serve 在场要求 gate_target 在场 AND gate_kind ≠ "handler"**（handler 模式下该键缺位即终态＝出现＝孤立承载键无语义＝形状违规＝drop 单条；url 模式伴随律不变）
+    // 未知键拒斥律（rev-BHANDLER 滚五键＝J-1 甲落值不变）＝集外键＝拒斥＝插件侧严格闸现码在岗沿册（plugin_declaration.py :92）＝内核侧同势严格（三处一体＝校验器收口）
   },
   "observability": [                            // 接口②观察窗插入段
     { "section_id": "具名", "source": "内存实时读数", "render_hint": "内核 UI 组件名枚举",
@@ -58,6 +60,7 @@
 - 门机制族（§九 例外）＝内核件吸收目标：多门听受/开闭差分/探活门/TTL/门亡账亡——机制层现行载体在 C2（Y1/钉①直证），抽取或重写枝归该件开票时裁；回环谓词留内核、报文形状策略随插件申报走（钉①半刀）。
 - 401 报文形制/unified-status/v0 壳＝A 契约面零触碰沿册。
 - **门 target 派生三级链（rev-CTKEYS 落字）**＝逐申报：`gate_target` 在场→解析至 `gate_serve` 面值（缺 `gate_serve` 则回退 `gate_target` 面值直用＝现势对等律变体）→两键俱缺→回退内核 config `upstream` 面值（现腿 `_config_target_face` 零改＝现势逐字节对等）＝**target 单源律升级不扩源**＝回退源唯一＝config `upstream`＝内核只「读键解键」＝零 MMD 端口名册零端口字面入码面（守卫钉＝写面 grep 数字字面零命中）＝虚拟→真实解析腿语义真源＝DECISIONS MMDINT-ADJ 裁三＋MMDINT 票 §①′ 条 4。
+- **门载体按 `gate_kind` 分派（rev-BHANDLER 落字）**＝缺省/`"url"`＝三级链派生 target＋TCP 探活＋relay 转发＝上述全部现腿逐字零变；`"handler"`＝target 沿上述三级链自然派生（handler 申报件零 gate_serve＝回退臂生效＝target＝`gate_target` 面值＝虚拟口身份载体＝无真实监听口解析）＋TCP 探活退场＝开态判定＝门实体 `alive` 零参 callable 探针（gate_registry S-1 形状闸白纸＝缺 alive＝坏形 drop）＋转发退场＝命中走内核 `_gate_dispatch` 进程内分发（S-1 响应闭集三形状＝fixed/stream/upgrade）；装载腿＝`plugin_bootstrap`＝申报 kind=handler 时 import 插件运行时＋`start_runtime`（随册挂 alive/handler/loop 三门键）＝插件独立进程退场。default-deny 闭态零委托律随迁不变（kind 两值同律）。
 
 ## 三、接口③记账行制语义（容器统一·语义插件化）
 
@@ -76,7 +79,7 @@
 ## 五、注册生命周期与变更纪律
 
 - 注册表＝内核侧声明件（形制候票面裁：config 键热读律＝Q5 甲缺省）；插件装载＝形状预检＋装载＋last-good 保旧（F-4 族·漂移降格不阻塞服务）。
-- 契约版本＝**backend-plugin/v1**（v0→v1＝rev-CTKEYS＝business_gate 扩两可选键＝向后兼容超集＝v0 形制申报继续合法·零滚更义务）；字段增删必经票＝三处一体（契约文档＋注册校验器＋守卫册），沿 watch-guard/v0 先例形制。
+- 契约版本＝**backend-plugin/v2**（v0→v1＝rev-CTKEYS＝business_gate 扩两可选键；v1→v2＝rev-BHANDLER＝business_gate 扩一可选键 gate_kind＋handler 模式申报件 gate_serve 缺位律＝向后兼容超集＝v0/v1 形制申报继续合法·零滚更义务）；字段增删必经票＝三处一体（契约文档＋注册校验器＋守卫册），沿 watch-guard/v0 先例形制。
 - **申报附挂节 `contract` 键值＝内核零消费**（现码零读直证＝plugin_registry 面）＝其面值随契约版本滚否＝插件侧自洽动作（插件席票射程）＝本契约零辖·不列必填。
 - **两模式注册面白纸（rev-CTKEYS 引裁三）**＝引擎模式＝顶层 `guard_services` 条目制（唯一端口·看护优先级排序归网关＝GUARDPRIO priority 键在岗）＝**零 gate_target/gate_serve 合法**（llm-basalt 现形制不破·零触零滚更义务）；插件模式＝一组端口打包注册（申报面 `guard_entries` 承载）＋虚拟管理口身份（`gate_target`）＋服务腿真实回环口（`gate_serve`）＝不存在真实虚拟口服务端口；看护两级排序（插件级之间归网关·插件内部级归插件＝申报顺序钉）真源＝DECISIONS MMDINT-ADJ 裁三＋MMDINT 票 §①′＝消费腿归该票 S-6/S-7 射程不入本契约正文。
 - **同值律校验落点（rev-CHECKOUT K-6 采纳 C2 点名）**＝主钉＝**内核注册校验器**（申报流向上唯一收口点；插件自检＝可选 fail-early 辅钉，不改变权威钉位置）。**校验器只查字符串等同（engine == guard_entries[i].model）＋非空＋闭集形状，禁查引擎词表合法性**——内核持引擎词表＝违「内核不解释语义册内容」律（§一 注沿册）；词表自洽归插件自持。**rev-CTKEYS 镜像律**＝两键形状合法性同样只在校验器收口（坏形＝整条 drop）＝接线腿（消费侧）禁二次防御＝双闸漂移＝两真源违例。
@@ -112,3 +115,20 @@
 **C2 接点账**＝ONBOARD ACK（`151117ad`/106）白纸「扩两键＝申报件冻结枚不擅改·候 CT 知会对位滚键」＝本契约落形＝知会触发点＝C2 其仓申报面滚两键＝一票快刀·零等待项；仓内转递副本（`plugin_declaration.py` `9dba5a81`/434＋`plugin_declaration.json` `aebab42d`/137）两键对位滚＋config 运行态滚键＝**分段业务插件席票射程**（内核席本票零写＝两票并行＝接口＝本节形状＝内核出形制·插件填值）；M-F 供料（`64ee20c6`/104）与 BODYMAP 挂起（`0389674b`/72）以 blob 钉指认·不复写正文。
 
 （v1 全文完·转正笔 2026-12-14＝主理代写通道＝票前复核 qa-ctkeys 五格绿绿黄绿绿＋黄点闭合笔随本转正＝§六 消费笔引文按 v0 钉 878c3212 原文逐字复原）
+
+## 八、rev-BHANDLER 落笔登记（2026-12-15·append 节·B-UNIGW-8188-HANDLER-20261215 S-2）
+
+> **契约扩键一枚＝gate_kind（business_gate 段可选键）＋handler 模式 gate_serve 缺位律**＝B 案票面 §二「契约判词（架构席裁）」落形兑现（三处一体＝禁再漏第三钉＝OPS-1215-CONTRACTID-RETRO C-1 三钉同源机检随本票并入 tests/）。§七 为 v0→v1 历史登记节原文零改（append 节制沿先例）；§一 闭集行／§二 分派律／§五 版本行＝现行面值已随滚。
+
+**形状闸规格表（三处一体＝契约本节＋plugin_registry 校验器＋插件自校验器＋守卫册）**：
+
+| 键 | 必填性 | 类型/形状 | 缺省与回退 | 坏形处置 |
+|---|---|---|---|---|
+| `gate_kind` | 可选 | 面值闭集二值 ∈ {"url","handler"}（内核只查 ∈ 集＝零解释） | 缺省＝"url"＝v1 形制逐字合法（TCP 探活＋relay 现腿零变） | 出集值＝drop 单条申报·永不 raise |
+| `gate_serve` | 可选（rev-BHANDLER 伴随律随滚＝伴随 gate_target AND kind≠"handler"） | 形状律不变（非空字符串·URL 面值带 scheme） | 缺位＝回退 gate_target 面值（url 模式现势对等律不变）；handler 模式缺位＝终态（无回退臂需求） | handler 模式在场＝drop 单条（孤立承载键＝形状违规）；url 模式伴随律沿 v1 不变 |
+
+**验收格对照（守卫册加项具名）**＝Y1 两键在场 kind=url 过闸（＝X1 现势对等）／Y2 kind=handler 零 gate_serve 过闸（虚拟口身份保留＝gate_target 在场）／Y3 kind=handler 携 gate_serve drop（缺位律）／Y4 gate_kind 出集值 drop（" Handler"/"inproc" 两臂）／Y5 零 gate_kind v1 形制过闸（向后兼容＝现势对等）；装载腿 W5 kind=handler→register_gate 实体携 kind/alive/handler/loop 四键＋target＝三级链自然派生（handler 申报件零 serve＝回退臂生效＝gate_target 面值＝虚拟口身份载体）／W6 装载 fail-soft＝import/start_runtime 失败＝零注册零门＝内核现势对等。gate_kind 两值＝形状闸只查 ∈ 闭集＝内核零解释（kind=handler 缺 gate_target＝形状面合法＝派生落 config upstream 面值＝载体语义归装载腿＝校验器禁二次防御沿 K-6 镜像律）。
+
+**现势对等硬钉**＝引擎模式条目＋url 形制插件申报（零 gate_kind）＝缺省派生＝装载链逐字节现势＝gate_registry/collector_proxy 两命中位 kind 分派支 url 臂逐字零改（S-1 已验收）。
+
+（v2 全文完·落笔 2026-12-15＝B-UNIGW-8188-HANDLER-20261215 S-2 租约面＝工程席施工笔＝三钉＝本契约＋plugin_registry＋plugin_declaration.py＋守卫册 tests/selftest_plugin_registry.py X/Y 臂）

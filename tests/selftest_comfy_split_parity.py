@@ -58,11 +58,19 @@ PINNED = {
     "gateway_tiers.yaml":         ("4fb235333ca13db7535ebc8356874aa59faa9211", "M-C"),
     "gateway_weights.yaml":       ("f7f73f8e907f39da0221425879b98b0b196da069", "M-C"),
     "gateway_safety_lines.yaml":  ("bf8a4b890fb27ef15b25a3a950e875f312cd17d1", "M-C"),
-    "plugin_declaration.py":      ("12dfc578ef52a2bbfb30c694190fada606a856f0", "M-D"),
-    "plugin_declaration.json":    ("eac93545888e093c2600cae3a7ffa91c187f1bfe", "M-D"),
+    # B-UNIGW-8188-HANDLER-20261215 S-2 随修钉＝契约 v2 三处一体之插件自校验处滚
+    # （CONTRACT_ID→v2＋BG_KEYS_CLOSED 五键＋gate_kind 两值闸＋handler 携 serve 拒绝
+    # ＋RUNTIME_ENV/RUNTIME_ARGS 插件自持装载面＝主理批复选型一）＝本票合法改码＝
+    # 载荷后现值现算滚更＝沿 S-1/consume_legs 随修注口径＝合法改码非弱化
+    "plugin_declaration.py":      ("612295a64337cd3081315b6ead6c4d4182ee9d6f", "M-D"),
+    "plugin_declaration.json":    ("14df6515e0930ff852073b1b429c0fc0e4d2a3e9", "M-D"),
     "keyauth.py":                 ("4d39522632a034904942068779fa8595ebdc30c6", "M-D"),
     "facade_keys.example.json":   ("a400b2cc14116374e5ea1b4786b857e1e80872b9", "M-D"),
-    "comfy_gateway.py":           ("e0108b99fc8a317842411375f0646fcb3882e71c", "M-E"),
+    # B-UNIGW-8188-HANDLER-20261215 S-2 随修钉＝runtime 形状面滚（main() 拆
+    # _build_app＋start_runtime/stop_runtime 生命周期＋siteless AppRunner 零监听＋
+    # mocked-request 适配器＋_RuntimeWs 帧 shim＝5129 语义腿零重写＝只开 runtime 出口）
+    # ＝本票合法改码＝载荷后现值现算滚更＝同上随修注口径＝合法改码非弱化
+    "comfy_gateway.py":           ("e7f51f8f92170ee9dcd83831300441590c7fded5", "M-E"),
 }
 BLADE_ORDER = ["M-B", "M-C", "M-D", "M-E"]
 STAGE = 4  # 终态＝本 commit 覆盖至 M-E＝P0 恰 15 枚转递清单

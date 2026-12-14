@@ -1,5 +1,13 @@
 #!/usr/bin/env python3
-"""backend-plugin/v0 registry ground (TK-UNIGW-REG-20261213-1 S-1).
+"""backend-plugin registry ground (TK-UNIGW-REG-20261213-1 S-1).
+
+rev-BHANDLER（B-UNIGW-8188-HANDLER-20261215 S-2 码面）＝契约 v1→v2 随动（三处
+一体之校验器处）＝business_gate 段滚五键闭集 {route_prefixes, method_scope,
+gate_target, gate_serve, gate_kind}＋gate_kind 面值闭集二值形状闸（∈ {"url",
+"handler"}＝缺省 "url"＝出集＝该申报条目 drop＝内核只查 ∈ 集零解释）＋伴随律
+随滚＝gate_serve 在场要求 gate_target 在场 AND gate_kind ≠ "handler"（handler
+模式携 serve＝孤立承载键＝drop 单条；url 模式伴随律逐字不变）。零 gate_kind＝
+v1 形制继续合法（v2＝向后兼容超集＝现势逐字节对等）。
 
 rev-CTKEYS（CT 扩键票 S-1 码面）＝契约 v0→v1 随动（三处一体之校验器处）＝
 business_gate 段滚四键闭集 {route_prefixes, method_scope, gate_target,
@@ -54,16 +62,20 @@ if HERE not in sys.path:
     sys.path.insert(0, HERE)                               # find paths.py (同目录小件)
 import paths                                               # noqa: E402
 
-CONFIG_KEY = "backend_plugins"      # 票 §六 终裁甲＝与契约名族 backend-plugin/v0 对称
+CONTRACT_FACE = "backend-plugin/v2"   # 内核装载面认的契约面值（C-1 三钉同源机检第二钉＝OPS-1215-CONTRACTID-RETRO 整改腿＝内核零消费沿 §五 附挂节律＝面值只随三处一体票滚）
+CONFIG_KEY = "backend_plugins"      # 票 §六 终裁甲＝与契约名族 backend-plugin/ 域前缀对称（C-2 面值滚正＝契约名族随版本滚＝域前缀不变）
 DEFAULT_CONFIG_PATH = os.path.join(paths.PKG_DIR, "config.json")
 
 PLUGIN_ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")         # 形状非名册
 DOMAIN_CLOSED_SET = ("llm", "mmd")  # 类级选择器＝契约 §一 枚举行制＝形状闭集（非引擎名判定）
 
-# rev-CTKEYS（CT 扩键票 S-1）＝business_gate 键闭集滚四枚（契约 §一 闭集行＝
-# J-1 甲＝内核侧与插件侧严格闸同势＝集外未知键＝该申报条目 drop）。
+GATE_KIND_CLOSED = frozenset(("url", "handler"))   # rev-BHANDLER＝gate_kind 面值闭集二值（内核只查 ∈ 集＝零解释沿 K-6 镜像律）
+
+# rev-CTKEYS（CT 扩键票 S-1）＝business_gate 键闭集滚四枚＋rev-BHANDLER（S-2）
+# 滚五枚（契约 §一 闭集行＝J-1 甲＝内核侧与插件侧严格闸同势＝集外未知键＝该申报
+# 条目 drop）。
 BG_KEYS_CLOSED = frozenset(
-    ("route_prefixes", "method_scope", "gate_target", "gate_serve"))
+    ("route_prefixes", "method_scope", "gate_target", "gate_serve", "gate_kind"))
 # 形状层只查 scheme 前缀＋"://" 后非空白＝内核零解释（不查端口值域/不查 host
 # 白名单/不解析端口语义＝K-6 禁查词表律镜像＝内核不持端口名册）。
 URL_SCHEME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9+.\-]*://[^\s]+$")
@@ -88,7 +100,7 @@ def _string_list(value, allow_empty=True):
 
 
 def validate_plugin_declaration(decl):
-    """Shape check of ONE backend-plugin/v0 declaration (契约 §一 最小集).
+    """Shape check of ONE backend-plugin declaration (契约 §一 最小集).
 
     逐字段闭集形状＝顶层映射／plugin_id 非空字符串小写连字符形状／domain ∈
     闭集（契约枚举＝形状闭集）／engine 非空字符串／business_gate.route_prefixes
@@ -119,7 +131,13 @@ def validate_plugin_declaration(decl):
     # rev-CTKEYS＝四键闭集严格闸（J-1 甲＝与插件侧 plugin_declaration.py :92
     # 同款整拒＝集外未知键＝该条目 drop＝永不 raise）＋两可选键形状闸＋伴随律
     # （gate_serve 在场要求 gate_target 在场＝孤立承载键＝形状违规＝drop 单条）。
+    # rev-BHANDLER＝闭集滚五枚＋gate_kind 面值二值闸（∈{"url","handler"}＝缺省
+    # "url"＝出集 drop）＋伴随律随滚（kind="handler" 时 gate_serve 在场＝drop＝
+    # handler 模式 serve 缺位即终态；url/缺省臂逐字不变）。
     if set(gate) - BG_KEYS_CLOSED:
+        return None
+    kind = gate.get("gate_kind", "url")
+    if kind not in GATE_KIND_CLOSED:
         return None
     gt_present = "gate_target" in gate
     sv_present = "gate_serve" in gate
@@ -127,6 +145,8 @@ def validate_plugin_declaration(decl):
         return None
     if sv_present:
         if not gt_present:                              # 伴随律＝孤立 gate_serve
+            return None
+        if kind == "handler":                           # rev-BHANDLER＝handler 模式携 serve＝孤立承载键
             return None
         if not _url_face(gate.get("gate_serve")):
             return None

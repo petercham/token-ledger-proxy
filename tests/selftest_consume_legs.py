@@ -85,7 +85,11 @@ ZERO_TOUCH = (
     # plugin_registry 钉随本票载荷滚更（载荷后现值现算＝形制沿 CONSUME T4
     # 随修注/OBSFIX/NEEDLE 同款＝合法改码非弱化＝零回改承诺对象＝blob＋行数
     # 恒等校验本体零触＝其余四枚钉零触＝禁动面 gate_registry 照钉恒等）
-    ("gateway/plugin_registry.py", "ac2878858cb0bc83ae5ad23bf7c4b919fcb80ed9", 253),
+    # B-UNIGW-8188-HANDLER-20261215 S-2 再随修（契约 v2 三处一体之校验器处＝
+    # gate_kind 两值闭集闸＋handler 携 serve 伴随律滚＋CONTRACT_FACE 三钉第二钉＝
+    # 本票合法改码＝载荷后现值现算滚更＝形制沿 CTKEYS/S-1 随修注同款＝合法改码
+    # 非弱化＝零回改承诺对象＝blob＋行数恒等校验本体零触）
+    ("gateway/plugin_registry.py", "17529754be259e9a60cfc8812e09e2bb58d44351", 273),
     ("gateway/hook_registry.py", "d66a46bd59729eb19dfccecf73358d7798c83cc2", 111),
     ("gateway/observability_container.py", "a7a335aca85c8ece8107c206b3c5332578d2055e", 129),
     # OPS-1214-NEEDLE 随修钉（S-1 换码后现跑现算）＝proxy 钉随本票 rev17y->rev17z 滚更（門反向型/消费腿/OBSFIX 三载荷入针后现值合法滚更非弱化＝零回改承诺对象＝DEC-HOST 落裁 b 授权随修枚）
@@ -554,7 +558,12 @@ def c7():
         elif isinstance(n, ast.ImportFrom) and n.module:
             static_plugin.append(n.module)
     static_plugin = [m for m in static_plugin if m.split(".")[0] == "plugins"]
-    if static_plugin != ["plugins.llm_probe"]:
+    # B-UNIGW-8188-HANDLER S-2 白名单滚更（装载腿 handler 臂＝主理批复选型一在册）：
+    # plugins.llm_probe 唯一一枚 → 三枚（comfy_split 申报面＋runtime 面＝静态显式
+    # 仍零动态装载）；次序＝ast.walk 现序现读＝合法扩非弱化
+    if static_plugin != ["plugins.comfy_split.plugin_declaration",
+                         "plugins.comfy_split.comfy_gateway",
+                         "plugins.llm_probe"]:
         fails.append("C7 plugin_bootstrap static plugin import whitelist drift: %s"
                      % static_plugin)
     if "collector_proxy" in roots:

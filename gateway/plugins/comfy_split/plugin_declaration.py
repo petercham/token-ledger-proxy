@@ -25,7 +25,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 DECLARATION_PATH = os.environ.get(
     "GATEWAY_DECLARATION", os.path.join(HERE, "plugin_declaration.json"))
 
-CONTRACT_ID = "backend-plugin/v1"  # 三处一体补第三处＝CTKEYS 转正只滚契约+内核两钉＝本钉漏滚致自拒（2026-12-15 补）
+CONTRACT_ID = "backend-plugin/v2"  # 三处一体第三钉（rev-BHANDLER 2026-12-15＝契约 v1→v2＝business_gate 扩可选键 gate_kind＋handler 模式 gate_serve 缺位律；三钉同源机检＝tests/selftest_plugin_registry.py G-C1 格＝OPS-1215-CONTRACTID-RETRO C-1 整改腿）
 
 # 顶层闭集白名单＝契约八字段＋白纸附挂节四枚（随修注① 黄①）
 REQUIRED_FIELDS = ("plugin_id", "domain", "engine", "business_gate",
@@ -44,11 +44,29 @@ DEP_TIMEOUT_ACTIONS = ("hold", "launch")
 # face_values 节四枚报文面值名分（票 §二-T3 白纸附加面）
 FACE_VALUE_KEYS = ("engine", "domain_value", "facade_kind", "bench_id")
 
-# business_gate 键闭集＝契约 v1（rev-CTKEYS 四枚＝route_prefixes/method_scope 必填
-# ＋gate_target/gate_serve 可选；与内核主钉 plugin_registry.BG_KEYS_CLOSED 同势＝
-# J-1 甲插件侧辅钉随迁＝形状闸/伴随律主钉归内核装载腿＝本面只查键闭集形状）
+# business_gate 键闭集＝契约 v2（rev-CTKEYS 四枚＋rev-BHANDLER 滚五枚＝
+# route_prefixes/method_scope 必填＋gate_target/gate_serve/gate_kind 可选；
+# 与内核主钉 plugin_registry.BG_KEYS_CLOSED 同势＝J-1 甲插件侧辅钉随迁＝
+# 形状闸/伴随律主钉归内核装载腿＝本面只查键闭集形状＋gate_kind 二值辅钉）
 BG_KEYS_CLOSED = frozenset(
-    ("route_prefixes", "method_scope", "gate_target", "gate_serve"))
+    ("route_prefixes", "method_scope", "gate_target", "gate_serve", "gate_kind"))
+GATE_KIND_CLOSED = ("url", "handler")   # 面值二值辅钉（fail-early＝主钉归内核）
+
+# ---- rev-BHANDLER S-2 装载腿运行环境自申报面（选型 1 主理批形 2026-12-15）----
+# 插件运行时（comfy_gateway start_runtime）import 时冷读 env.py 三键＋启动参数＝
+# 插件自持环境事实（值归插件＝内核装载腿零解释＝只 setdefault 注入＋直递
+# start_runtime）＝不落契约申报 JSON（契约 v2 只加 gate_kind＝票面白纸）＝不落
+# config 键（内核零第二参数源）。形制＝模块常量＝插件侧改环境＝改本件随票滚。
+RUNTIME_ENV = {
+    "COMFY_ROOT": "C:/Work/ComfyUI-cu130/ComfyUI",
+    "GATEWAY_WORK": "C:/Work/Projects/token-ledger-proxy/data/comfy-split-leg",
+    "GATEWAY_PROFILE": ("C:/Work/Projects/token-ledger-proxy/data/"
+                        "comfy-split-leg/gateway_profile.json"),
+    "PYTHONUNBUFFERED": "1",
+}
+RUNTIME_ARGS = {"host": "127.0.0.1", "port": None, "role": "local-split"}
+# port None＝runtime 形制不建 TCPSite＝端口键无绑定对象＝虚拟口身份归申报
+# gate_target（内核门表面值）＝零真实监听口＝B 案裁语面值载体。
 
 _DECL_LOCK = threading.Lock()   # 本装载面 last-good _holder 锁（装载腿专属；
                                 # 事件账写入锁归 event_writer 侧＝零共锁沿三锁各族律）
@@ -89,16 +107,17 @@ def check_shape(decl):
     # engine 引擎级具名＝非空字符串（禁查词表＝词表自洽归插件自持）
     if not _nonempty_str(decl.get("engine")):
         errors.append("engine 应非空具名字符串，得 %r" % decl.get("engine"))
-    # business_gate 四键闭集（契约 v1＝rev-CTKEYS＝与内核主钉 plugin_registry
-    # .BG_KEYS_CLOSED 同势＝J-1 甲插件侧随迁；两可选键形状律/伴随律主钉归内核
-    # 装载腿＝本装载器自限只查闭集＋非空＝禁查 URL 形制＝零扩面）
+    # business_gate 五键闭集（契约 v2＝rev-CTKEYS＋rev-BHANDLER＝与内核主钉
+    # plugin_registry.BG_KEYS_CLOSED 同势＝J-1 甲插件侧随迁；可选键形状律/
+    # 伴随律主钉归内核装载腿＝本装载器自限只查闭集＋非空＋gate_kind 二值辅钉＝
+    # 禁查 URL 形制＝零扩面）
     bg = decl.get("business_gate")
     if not isinstance(bg, dict):
         errors.append("business_gate 应对象")
     else:
         if set(bg) - BG_KEYS_CLOSED:
             errors.append("business_gate 键闭集应 ⊆ {route_prefixes,method_scope,"
-                          "gate_target,gate_serve}，得 %s" % sorted(bg))
+                          "gate_target,gate_serve,gate_kind}，得 %s" % sorted(bg))
         rp = bg.get("route_prefixes")
         if not (isinstance(rp, list) and rp and all(_nonempty_str(x) for x in rp)):
             errors.append("route_prefixes 应非空字符串数组")
@@ -107,6 +126,12 @@ def check_shape(decl):
         for k in ("gate_target", "gate_serve"):
             if k in bg and not _nonempty_str(bg[k]):
                 errors.append("business_gate.%s 在场应非空字符串" % k)
+        if "gate_kind" in bg and bg["gate_kind"] not in GATE_KIND_CLOSED:
+            errors.append("business_gate.gate_kind 应 ∈ {url,handler}，得 %r"
+                          % (bg["gate_kind"],))
+        if bg.get("gate_kind") == "handler" and "gate_serve" in bg:
+            errors.append("business_gate.gate_serve 在 gate_kind=handler 模式"
+                          "缺位即终态（携键＝孤立承载键＝rev-BHANDLER 伴随律）")
     # observability 段（section_id 唯一＋source/render_hint 非空＋
     # shape_policy_ref 可缺省＝契约 rev-CHECKOUT K-3 增补段）
     ob = decl.get("observability")

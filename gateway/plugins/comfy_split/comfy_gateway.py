@@ -34,11 +34,13 @@ Order in the list is advisory only.
 """
 import argparse
 import asyncio
+import functools
 import hashlib
 import json
 import os
 import shutil
 import socket
+import struct
 import subprocess
 import sys
 import threading
@@ -5014,35 +5016,13 @@ async def h_facade_status(request):
     return web.json_response(payload)
 
 
-def main():
-    global LOOP, _SERVE_HOST, _SERVE_PORT, _REPORT_ROLE
-    if "--fp" in sys.argv:
-        # offline tool leg — vendor 单源（TK-KEYAUTH-20261211）：语义逐字同款（the collector_proxy --fp precedent, verbatim
-        # semantics）: print the 8-hex fingerprint of a key to fill
-        # .work/facade_keys.json; the raw key stays on the process
-        # argument face only — zero logging, zero ledger write.
-        _keyauth.fp_tool_leg(sys.argv)
-        return
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--port", type=int, default=8188)
-    ap.add_argument("--host", default="0.0.0.0",
-                    help="bind address: 0.0.0.0 = LAN door, 127.0.0.1 = local only")
-    ap.add_argument("--role", default=None,
-                    help="machine role tier name for /facade/report "
-                         "(J-3 甲: launch arg or profile value, "
-                         "no source -> key absent)")
-    args = ap.parse_args()
-    _SERVE_PORT = args.port
-    _SERVE_HOST = args.host
-    _REPORT_ROLE = args.role
+def _build_app():
+    """B-UNIGW-8188-HANDLER-20261215 S-2＝main() 路由册段原样抽取（语义零重写）.
 
-    # T1 装载挂点（票 §二-3）＝启动段挂 load_declaration()：fail-open＝申报
-    # 缺位/拒收→_DECL None→现腿照跑＝天然回退面＋漂移 print-once（装载器内
-    # 载）。夹具面（不走 main）零装载＝_DECL None＝回退面在岗＝报文零变。
-    _declaration_refresh()
-
-    threading.Thread(target=worker, daemon=True).start()
-
+    main() 独立启动形制与内核装载 runtime 形制共用同一 app 构面＝middlewares／
+    on_startup／路由闭集逐字随迁（4-C g 注册序＝auth outermost→profile refresh→
+    door routing innermost＝闸先于路由沿 blade 1）。
+    """
     app = web.Application(
         middlewares=[auth_key_middleware,
                      profile_refresh_middleware,
@@ -5078,10 +5058,373 @@ def main():
     app.router.add_get("/v1/capabilities", h_capabilities)
     app.router.add_get("/capabilities", h_capabilities)
     app.router.add_get("/ws", h_ws)
+    return app
+
+
+# ===========================================================================
+# B-UNIGW-8188-HANDLER-20261215 S-2＝runtime 形制出口（facade 折进内核进程内）
+#
+# 票 §二 S-2＝start_runtime(cfg) -> handle／stop_runtime(handle)：环线程＋路由册
+# ＋车道状态＝现势模块级状态原样随迁（5129 行语义腿零重写）；TCPSite 绑定腿退场
+# ＝runtime 形制 AppRunner 无 site 在岗（setup 不绑任何监听套接字＝零新监听＝
+# gate_registry C1 宿主形制白纸「门开态＝注册表内健康标志＝零新监听套接字」兑现）。
+# handler 适配器＝handle_request(req)：内核工作请求（method/path+query/头/body）
+# 喂 aiohttp router（app._handle＝middlewares 全在岗＝key 闸/刷新/门路由语义腿
+# 零重写）；aiohttp Response 折回 S-1 响应闭集＝fixed（整响应）；/ws 折回
+# upgrade（session＝环侧协程工厂＝裸套接字帧 shim 对接 WS_CLIENTS 广播语义腿
+# ＝h_ws 之外的池/推送腿复用零重写）。stream 臂＝门面现势零 SSE 路＝缺位如实
+# （对位判据＝8189 直连现值两跑同形＝见回执 G-B4）。
+# _door_patrol 不随 runtime 起＝该腿操作 TCPSite 开闭（profile doors/tier 虚拟门
+# ＝监听套接字载体）＝runtime 形制零 site＝起之必撞绑口违例；其 queue-read 腿
+# 现势即缺位对等（8189 现进程 patrol 对 1101 门常年 open failed＝引擎腿持口）。
+# _bridge_supervisor（F1-D per-host WS 桥＝WS_CLIENTS 事件源）随 runtime 起＝
+# /ws 服务端推送序对位的上游腿。
+# ===========================================================================
+
+
+def _runtime_payload(body):
+    """内核工作请求 body(bytes|None) → aiohttp StreamReader 载荷（make_mocked
+    _request 同款喂法＝payload 注入＝can_read_body/read()/json() 语义腿在岗）."""
+    from aiohttp.streams import StreamReader
+    sr = StreamReader(None, limit=2 ** 16)
+    sr.feed_data(body if isinstance(body, (bytes, bytearray)) else b"")
+    sr.feed_eof()
+    return sr
+
+
+class _RuntimeWs:
+    """裸套接字 ws shim＝对接 WS_CLIENTS 广播语义腿的最小会话面（服务端腿）.
+
+    内核 S-1 已完成 RFC6455 握手（101＋Sec-WebSocket-Accept）并交 reader/
+    transport；本 shim 只承担帧编解码与会话语义：send_json/send_str→文本帧、
+    __aiter__ 消费入帧直至 close、ping→pong、close 帧回 1000 收口。掩码腿＝
+    客户端→服务端必掩码（解掩码在 _rt_read_frame）；服务端→客户端不掩码。
+    形制真源＝tests/spike_ws_bridge.py W3（已过闸）＋内核 collector_proxy
+    _ws_read_frame/_ws_frame（S-1 在册）＝本件独立实现零跨仓 import（P2 纯度）。
+    """
+
+    _CLOSE = 0x8
+    _PING = 0x9
+    _PONG = 0xA
+
+    def __init__(self, reader, transport):
+        self._reader = reader
+        self._transport = transport
+        self._q = asyncio.Queue()
+        self.closed = False
+
+    @staticmethod
+    def _frame(opcode, payload, masked=False):
+        out = bytearray([0x80 | opcode])
+        n = len(payload)
+        if n < 126:
+            out.append((0x80 if masked else 0) | n)
+        elif n < 65536:
+            out.append((0x80 if masked else 0) | 126)
+            out += struct.pack("!H", n)
+        else:
+            out.append((0x80 if masked else 0) | 127)
+            out += struct.pack("!Q", n)
+        if masked:
+            mask = b"\x24\x2b\x2f\x31"
+            out += mask + bytes(b ^ mask[i % 4] for i, b in enumerate(payload))
+        else:
+            out += payload
+        return bytes(out)
+
+    async def _read_frame(self):
+        b0, b1 = await self._reader.readexactly(2)
+        opcode = b0 & 0x0F
+        masked = bool(b1 & 0x80)
+        ln = b1 & 0x7F
+        if ln == 126:
+            ln = struct.unpack("!H", await self._reader.readexactly(2))[0]
+        elif ln == 127:
+            ln = struct.unpack("!Q", await self._reader.readexactly(8))[0]
+        mask = await self._reader.readexactly(4) if masked else b""
+        data = await self._reader.readexactly(ln)
+        if masked:
+            data = bytes(b ^ mask[i % 4] for i, b in enumerate(data))
+        return opcode, data
+
+    async def _read_loop(self):
+        """入帧泵＝text/binary 喂会话队列；ping 回 pong；close 回 close 收口；
+        任何读断＝哨收口（会话 async for 结束＝finally 摘池沿 h_ws 现律）."""
+        try:
+            while True:
+                opcode, data = await self._read_frame()
+                if opcode == self._CLOSE:
+                    if not self.closed:
+                        try:
+                            self._transport.write(
+                                self._frame(self._CLOSE, struct.pack("!H", 1000)))
+                        except Exception:
+                            pass
+                        self.closed = True
+                        break
+                elif opcode == self._PING:
+                    self._transport.write(self._frame(self._PONG, data))
+                elif opcode in (0x1, 0x2):
+                    await self._q.put(data)
+                # 其余（continuation/pong）＝消费不转发（h_ws 消费腿 `async for _`
+                # 从不解析入帧内容＝对位 aiohttp 消费语义）
+        except (asyncio.IncompleteReadError, ConnectionResetError,
+                asyncio.LimitOverrunError, ValueError):
+            pass
+        finally:
+            self.closed = True
+            await self._q.put(None)     # 末哨＝async for 收口
+
+    async def __aiter__(self):
+        while True:
+            item = await self._q.get()
+            if item is None:
+                return
+            yield item
+
+    async def send_str(self, data):
+        if self.closed:
+            raise ConnectionResetError("runtime ws closed")
+        self._transport.write(self._frame(0x1, data.encode("utf-8")))
+
+    async def send_bytes(self, data):
+        if self.closed:
+            raise ConnectionResetError("runtime ws closed")
+        self._transport.write(self._frame(0x2, data))
+
+    async def send_json(self, obj):
+        await self.send_str(json.dumps(obj))
+
+    async def close(self):
+        if not self.closed:
+            try:
+                self._transport.write(
+                    self._frame(self._CLOSE, struct.pack("!H", 1000)))
+            except Exception:
+                pass
+            self.closed = True
+
+
+async def _runtime_ws_session(reader, transport, client_id):
+    """upgrade 臂＝环侧 session 协程（内核 _ws_serve_socket 调 session(reader,
+    transport)＝partial 补 client_id）＝h_ws 会话语义逐段对位：注册 WS_CLIENTS
+    （clientId 缺位＝None＝全广播兼容沿 §三 d）→status 首帧（queue_remaining
+    面值同款）→消费入帧直至 close→finally 摘池。广播腿 _send_ws/_deliver/
+    _conn_targets（job 定向推）＝现势语义腿零重写。"""
+    ws = _RuntimeWs(reader, transport)
+    WS_CLIENTS[ws] = client_id
+    pump = asyncio.ensure_future(ws._read_loop())
+    try:
+        await ws.send_json({"type": "status", "data": {
+            "status": {"exec_info": {"queue_remaining": len(QUEUE)}}}})
+        async for _ in ws:
+            pass
+    finally:
+        WS_CLIENTS.pop(ws, None)
+        ws.closed = True
+        pump.cancel()
+
+
+_RUNTIME = None      # start_runtime 在岗 handle＝{"loop","runner","app","stopped"}
+
+
+def start_runtime(cfg=None):
+    """内核装载腿入口＝环线程＋AppRunner(setup 无 site)＋路由册＋车道线程.
+
+    cfg＝插件自申报 RUNTIME_ARGS 直递（选型 1 主理批形）＝{"host","port","role"}；
+    port 键在 runtime 形制无绑定对象＝缺位/None＝_SERVE_PORT 面值不动（虚拟口
+    身份归申报 gate_target＝内核门表面值）。fail-soft 归装载腿（bootstrap）＝
+    本函数可 raise（ImportError 族之外＝setup 失败＝调用侧一行归因零注册）。
+    """
+    global LOOP, _RUNNER, _SERVE_HOST, _REPORT_ROLE, _RUNTIME
+    cfg = cfg or {}
+    host = cfg.get("host") or "127.0.0.1"
+    _SERVE_HOST = host
+    role = cfg.get("role")
+    if role:
+        _REPORT_ROLE = role
+
+    # T1 装载挂点随迁（申报装载与 main 形制同源＝fail-open 现腿照跑律不变）
+    _declaration_refresh()
+
+    threading.Thread(target=worker, daemon=True).start()
+
+    app = _build_app()
+    LOOP = asyncio.new_event_loop()
+
+    def _loop_boot():
+        asyncio.set_event_loop(LOOP)
+        LOOP.run_forever()
+
+    th = threading.Thread(target=_loop_boot, name="comfy-runtime-loop",
+                          daemon=True)
+    th.start()
+
+    runner = web.AppRunner(app, handle_signals=False)
+    fut = asyncio.run_coroutine_threadsafe(runner.setup(), LOOP)
+    fut.result(timeout=30)                # on_startup＝_make_session 就位
+    async def _spawn_bridge():
+        # 任务必须在 LOOP 上下文内建＝run_coroutine_threadsafe 只收协程＝
+        # 直接 ensure_future 建 Task 再投＝TypeError（S-2 现场探针咬现）
+        return asyncio.ensure_future(_bridge_supervisor(app))
+    fut = asyncio.run_coroutine_threadsafe(_spawn_bridge(), LOOP)
+    bridge_task = fut.result(timeout=10)  # WS 事件源腿（per-host 桥）随 runtime 起
+    _RUNNER = runner
+    _RUNTIME = {"loop": LOOP, "runner": runner, "app": app,
+                "thread": th, "stopped": False, "bridge": bridge_task}
+    print("[facade] runtime in-process: no TCPSite, zero listener "
+          "(virtual door face = kernel gate registry table; bind face %s "
+          "-> A=%s (D) B=%s (T,V))" % (host, A_URL, B_URL), flush=True)
+    return _RUNTIME
+
+
+def runtime_alive(handle=None):
+    """alive 探针真源（门表开态判定腿＝零参 callable 由 bootstrap 包装）."""
+    h = handle or _RUNTIME
+    try:
+        return bool(h and not h["stopped"] and h["loop"].is_running()
+                    and h["thread"].is_alive())
+    except Exception:
+        return False
+
+
+def stop_runtime(handle=None):
+    """内核退出腿＝cleanup（on_cleanup 关 sess）→取消残 task→环停→环闭.
+
+    永不 raise（退出面收口＝一行归因）；重复调用幂等（stopped 旗先置）。"""
+    global _RUNTIME
+    h = handle or _RUNTIME
+    if h is None or h["stopped"]:
+        return
+    h["stopped"] = True
+    loop, runner = h["loop"], h["runner"]
+
+    async def _teardown():
+        bridge = h.get("bridge")
+        if bridge is not None:
+            bridge.cancel()
+            await asyncio.gather(bridge, return_exceptions=True)
+        await runner.cleanup()
+
+    try:
+        fut = asyncio.run_coroutine_threadsafe(_teardown(), loop)
+        fut.result(timeout=30)
+    except Exception as exc:
+        print("[facade] runtime cleanup failed: %s" % type(exc).__name__,
+              flush=True)
+    try:
+        loop.call_soon_threadsafe(loop.stop)
+        h["thread"].join(timeout=10)
+    except Exception:
+        pass
+    try:
+        loop.close()
+    except Exception:
+        pass
+
+
+async def _runtime_fixed_async(req):
+    """工作请求 → aiohttp router（app._handle＝middlewares 全在岗）→ fixed 折回.
+
+    请求构形＝make_mocked_request 形制（aiohttp 正式公开模块＝payload/loop 注入
+    两版 API 探针直证：3.8.5 内核谱系＋3.13.3 门面谱系同跑绿）＝method/path+
+    query/头/body 零字节改写＝透传形状声明随迁；door_routing 腿见 URL 无 host
+    →port None→零命中＝正确（内核已命中＝门面门表语义不二次判定）。
+    """
+    from aiohttp.test_utils import make_mocked_request
+    loop = asyncio.get_running_loop()
+    headers = [(k, v) for k, v in (req.get("headers") or {}).items()]
+    mr = make_mocked_request(
+        req["method"], req["path"], headers=headers,
+        app=_RUNTIME["app"], payload=_runtime_payload(req.get("body")),
+        loop=loop)
+    resp = await _RUNTIME["app"]._handle(mr)
+    if isinstance(resp, web.WebSocketResponse):
+        # /ws 已在 handle_request 顶部拦＝此臂＝路由册漂移防御＝折 502 具名
+        # （不可把未握手 ws 藏进 fixed＝缺位不猜）
+        return {"kind": "fixed", "status": 502, "headers": {},
+                "body": b'{"error": "runtime_ws_route_drift"}'}
+    hdrs = {}
+    for k, v in resp.headers.items():
+        lk = k.lower()
+        if lk in ("transfer-encoding", "connection", "keep-alive", "upgrade",
+                  "content-length"):
+            continue
+        if lk in hdrs:
+            hdrs[lk] = hdrs[lk] + ", " + v
+        else:
+            hdrs[lk] = v
+    body = resp.body if isinstance(resp, web.Response) else b""
+    return {"kind": "fixed", "status": int(resp.status),
+            "headers": hdrs, "body": body or b""}
+
+
+def handle_request(req):
+    """内核分发门面（S-1 门实体 handler 键＝一参 callable(req)->resp）.
+
+    同步调用自内核工作线程＝run_coroutine_threadsafe 交环＝.result() 等待
+    （超时沿内核 relay 律 1800s）；任何异常＝502 具名 fixed（对位 _door_forward
+    502 语义＝永不 raise＝default-deny 不放宽）。ws 升级判定＝申报闭集内 /ws
+    面值精确路径＋GET＝upgrade 臂（clientId query 自 path 解析＝partial 补进
+    session＝内核完成 101 后交裸套接字）。
+    """
+    try:
+        path = req.get("path") or ""
+        gpath = path.split("?", 1)[0]
+        if req.get("method") == "GET" and gpath == "/ws":
+            from urllib.parse import urlparse, parse_qs
+            qs = parse_qs(urlparse(path).query)
+            cid = (qs.get("clientId") or [None])[0]
+            return {"kind": "upgrade",
+                    "session": functools.partial(_runtime_ws_session,
+                                                 client_id=cid)}
+        fut = asyncio.run_coroutine_threadsafe(_runtime_fixed_async(req), LOOP)
+        return fut.result(timeout=1800)
+    except Exception as exc:
+        print("[facade] runtime handler failed: %s: %s"
+              % (type(exc).__name__, str(exc)[:200]), flush=True)
+        return {"kind": "fixed", "status": 502, "headers": {},
+                "body": json.dumps(
+                    {"error": {"message": "runtime handler failed",
+                               "type": "runtime_error",
+                               "code": "runtime_handler_failed"}
+                     }).encode()}
+
+
+def main():
+    global LOOP, _SERVE_HOST, _SERVE_PORT, _REPORT_ROLE
+    if "--fp" in sys.argv:
+        # offline tool leg — vendor 单源（TK-KEYAUTH-20261211）：语义逐字同款（the collector_proxy --fp precedent, verbatim
+        # semantics）: print the 8-hex fingerprint of a key to fill
+        # .work/facade_keys.json; the raw key stays on the process
+        # argument face only — zero logging, zero ledger write.
+        _keyauth.fp_tool_leg(sys.argv)
+        return
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--port", type=int, default=8188)
+    ap.add_argument("--host", default="0.0.0.0",
+                    help="bind address: 0.0.0.0 = LAN door, 127.0.0.1 = local only")
+    ap.add_argument("--role", default=None,
+                    help="machine role tier name for /facade/report "
+                         "(J-3 甲: launch arg or profile value, "
+                         "no source -> key absent)")
+    args = ap.parse_args()
+    _SERVE_PORT = args.port
+    _SERVE_HOST = args.host
+    _REPORT_ROLE = args.role
+
+    # T1 装载挂点（票 §二-3）＝启动段挂 load_declaration()：fail-open＝申报
+    # 缺位/拒收→_DECL None→现腿照跑＝天然回退面＋漂移 print-once（装载器内
+    # 载）。夹具面（不走 main）零装载＝_DECL None＝回退面在岗＝报文零变。
+    _declaration_refresh()
+
+    threading.Thread(target=worker, daemon=True).start()
+
+    app = _build_app()
 
     LOOP = asyncio.new_event_loop()
-    print("[facade] serve socket %d bind %s -> A=%s (D) B=%s (T,V)"
-          "  (gate_serve 真实腿口; 虚拟口 8188 在 kernel 门表, B 案后本行退场)"
+    print("[facade] standalone serve socket %d bind %s -> A=%s (D) B=%s (T,V)"
+          "  (独立启动形制＝申报不启用＝现场终态走内核 runtime＝零监听)"
           % (_SERVE_PORT, _SERVE_HOST, A_URL, B_URL), flush=True)
 
     # blade 4-A b): web.run_app -> AppRunner + explicit TCPSite set. The main

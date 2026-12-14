@@ -292,6 +292,111 @@ def main():
         "keys=%s raised=%r" % (sorted(eff_x) if raised_x is None else "-",
                                raised_x))
 
+    # ---- rev-BHANDLER Y1-Y5（B-UNIGW-8188-HANDLER-20261215 S-2＝契约 §八
+    # 验收格对照＝gate_kind 面值二值闸＋handler 模式 gate_serve 缺位律）----
+    print("=== Y1-Y5 gate_kind shape arms (contract v2, rev-BHANDLER) ===")
+    y1 = good_decl(pid="y1-url-explicit",
+                   business_gate=bg_with(gate_target=gt_face, gate_serve=sv_face,
+                                         gate_kind="url"))
+    rec("Y1 gate_kind=\"url\" explicit + both keys -> passes (url face unchanged)",
+        prg.validate_plugin_declaration(y1) is not None)
+    y2 = good_decl(pid="y2-handler-no-serve",
+                   business_gate=bg_with(gate_target=gt_face, gate_kind="handler"))
+    rec("Y2 gate_kind=\"handler\" without gate_serve -> passes (virtual door kept)",
+        prg.validate_plugin_declaration(y2) is not None)
+    y3 = good_decl(pid="y3-handler-with-serve",
+                   business_gate=bg_with(gate_target=gt_face, gate_serve=sv_face,
+                                         gate_kind="handler"))
+    rec("Y3 gate_kind=\"handler\" WITH gate_serve -> drop (缺位即终态)",
+        prg.validate_plugin_declaration(y3) is None)
+    y4_arms = {
+        "gate_kind \" Handler\"": good_decl(
+            pid="y4-kind-space", business_gate=bg_with(gate_target=gt_face,
+                                                      gate_kind=" Handler")),
+        "gate_kind \"inproc\"": good_decl(
+            pid="y4-kind-inproc", business_gate=bg_with(gate_target=gt_face,
+                                                       gate_kind="inproc")),
+    }
+    for label, decl in y4_arms.items():
+        rec("Y4 drop-single: gate_kind outside closed set: %s" % label,
+            prg.validate_plugin_declaration(decl) is None)
+    y5 = good_decl(pid="y5-v1-shape")   # 夹具缺省 business_gate＝零 gate_kind v1 形制
+    rec("Y5 zero gate_kind (v1 shape) -> passes (backward compatible)",
+        prg.validate_plugin_declaration(y5) is not None)
+    raised_y = None
+    try:
+        write_cfg(cfg, {"backend_plugins": [y1, y2, y5, y3]
+                              + list(y4_arms.values())}, 1700000022)
+        reset_state(prg)
+        eff_y = prg.load_declarations(cfg)
+    except Exception as exc:
+        raised_y = exc
+    rec("Y arms never raise + survivors y1/y2/y5 in effective set",
+        raised_y is None and set(eff_y) == {"y1-url-explicit", "y2-handler-no-serve",
+                                            "y5-v1-shape"},
+        "keys=%s raised=%r" % (sorted(eff_y) if raised_y is None else "-",
+                               raised_y))
+
+    # ---- G-C1 三钉一致性机检（OPS-1215-CONTRACTID-RETRO C-1 整改腿＝
+    # B-UNIGW-8188-HANDLER-20261215 §A-5＝契约文档版本行＝内核认值＝插件侧
+    # CONTRACT_ID 三钉同源＝任一不等＝红）----
+    print("=== G-C1 three-pin contract-version equality ===")
+    with open(CONTRACT, encoding="utf-8") as f:
+        ctext = f.read()
+    m_head = re.search(r"契约 v(\d+)（backend-plugin/v(\d+)·正式文档）", ctext)
+    m_ver = re.search(r"契约版本＝\*\*backend-plugin/v(\d+)\*\*", ctext)
+    doc_face = None
+    if m_head and m_ver and m_head.group(1) == m_head.group(2) == m_ver.group(1):
+        doc_face = "backend-plugin/v%s" % m_ver.group(1)
+    kernel_face = getattr(prg, "CONTRACT_FACE", None)
+    # 插件侧自校验器＝独立装载（零内核依赖＝plugin_declaration 纯 stdlib）
+    decl_mod = None
+    try:
+        _dspec = importlib.util.spec_from_file_location(
+            "pdecl_selftest",
+            os.path.join(ROOT, "gateway", "plugins", "comfy_split",
+                         "plugin_declaration.py"))
+        decl_mod = importlib.util.module_from_spec(_dspec)
+        _dspec.loader.exec_module(decl_mod)
+    except Exception as exc:
+        rec("G-C1 plugin_declaration.py importable for pin read", False, repr(exc))
+    plugin_face = getattr(decl_mod, "CONTRACT_ID", None) if decl_mod else None
+    # 申报附挂节现读＝第四读面（申报件 contract 键面值随三钉滚）
+    with open(os.path.join(ROOT, "gateway", "plugins", "comfy_split",
+                           "plugin_declaration.json"), encoding="utf-8") as f:
+        decl_face = json.load(f).get("contract")
+    rec("G-C1 three-pin equality: contract-doc == kernel CONTRACT_FACE == plugin CONTRACT_ID",
+        doc_face is not None and doc_face == kernel_face == plugin_face,
+        "doc=%r kernel=%r plugin=%r" % (doc_face, kernel_face, plugin_face))
+    rec("G-C1 declaration face tracks the pin (plugin_declaration.json contract)",
+        decl_face == plugin_face, "decl=%r plugin=%r" % (decl_face, plugin_face))
+    # G-C2＝申报判定一致（内核 validate 与插件 check_shape 对同一现网申报同 PASS）
+    with open(os.path.join(ROOT, "gateway", "plugins", "comfy_split",
+                           "plugin_declaration.json"), encoding="utf-8") as f:
+        live_decl = json.load(f)
+    kern_pass = prg.validate_plugin_declaration(live_decl) is not None
+    plug_errors = decl_mod.check_shape(live_decl) if decl_mod else ["<no mod>"]
+    rec("G-C2 kernel validate and plugin check_shape agree on the live declaration (both PASS)",
+        kern_pass and plug_errors == [],
+        "kernel_pass=%s plugin_errors=%s" % (kern_pass, plug_errors[:2]))
+    # handler 形制申报＝两侧同判定（handler 面＝本票现场申报形制＝Y2 同形）
+    handler_decl = json.loads(json.dumps(live_decl))
+    handler_decl["plugin_id"] = "g-c2-handler-shape"
+    kern_h = prg.validate_plugin_declaration(handler_decl) is not None
+    plug_h = decl_mod.check_shape(handler_decl) if decl_mod else ["<no mod>"]
+    rec("G-C2b handler-shape declaration agrees (kernel PASS == plugin PASS)",
+        kern_h and plug_h == [],
+        "kernel_pass=%s plugin_errors=%s" % (kern_h, plug_h[:2]))
+    # handler+serve 混形＝两侧同拒（插件侧辅钉＝fail-early 同势）
+    mixed_decl = json.loads(json.dumps(live_decl))
+    mixed_decl["plugin_id"] = "g-c2-mixed"
+    mixed_decl["business_gate"]["gate_serve"] = "http://loopback-serve.invalid"
+    kern_m = prg.validate_plugin_declaration(mixed_decl) is None
+    plug_m = bool(decl_mod.check_shape(mixed_decl)) if decl_mod else True
+    rec("G-C2c handler+serve mixed shape agrees (both REJECT)",
+        kern_m and plug_m,
+        "kernel_drop=%s plugin_reject=%s" % (kern_m, plug_m))
+
     print("\nRESULT: %d passed, %d failed" % (len(PASS), len(FAIL)))
     if FAIL:
         for name in FAIL:
