@@ -1,0 +1,73 @@
+# OPS-1214-NEEDLE 维护票（薄票）：版本针滚更 rev17y→rev17z——补 CONSUME 落裁1b 挂账的 bump 欠账（一次带上 CONSUME＋OBSFIX 两载荷）
+
+- Status: **draft**（架构席开票 2026-12-14·候票前复核＋转正·**排刀前置＝OBSFIX 施工笔合链**＝见 ④条一）。
+- 票型＝**维护票（薄票·微档）**——落裁挂账义务票＝DECISIONS DEC-HOST-2026-12-14-CONSUME-BUMPADJ 落裁1（采 1b＝CONSUME 零 bump＝bump 改挂另笔薄票 OPS-1214-NEEDLE＝collector_proxy:162 一行 replace＋selftest_proxy 两 rec 随钉＝CONSUME 收口后换码窗前另起租约）＋CONSUME-CLOSED 后继点名行（DECISIONS:660）。
+- 起草席位／修票权席位＝architect
+- 止痛归因声明＝不适用（非缺陷票·维护挂账兑现）。
+- 三问可答字段＝**豁免申报一行**（维护微票豁免通道·仅在场性）＝机制本体真源＝DECISIONS DEC-HOST-2026-12-14-CONSUME-BUMPADJ 落裁1 行＋CONSUME 收口登记备注②（接线腿 DEFAULT_CONFIG_PATH 副作用＝OPS-1214-NEEDLE/换码窗工序注记在册）。
+- 三域归属＝运维识别面（/capabilities 自报版本＝非功能面·版本针随册律）。
+- 威胁实例背书＝推演面两枚＝①rev17y 针与链上载荷脱节＝换码窗对读无从确认 CONSUME/OBSFIX 载荷在场（版本识别面失真）；②换码窗只开一次承诺落空＝rev17z 一次带两载荷＝若本票先行单独合链＝rev17z 只带 CONSUME＝OBSFIX 再 bump＝两窗＝排程白纸封堵（④条一＋V0）。
+- 产品闸状态＝判定件指向＝DECISIONS DEC-HOST-2026-12-14-CONSUME-BUMPADJ 落裁1（bump 义务本体在册＝本票即兑现）。
+- 产品符合性确认＝零功能行为变化＝GATEWAY_VERSION 仅 /capabilities 自报字符串滚更（:939 读取腿零触）＋selftest_proxy 两 rec 针值随 bump 滚（断言结构零变）＋CHANGELOG/MANIFEST 登记面。
+- 前端三闸输入声明＝不适用（非前端类·申报一行）。
+- 编号自查＝tickets／drafts／DECISIONS／MANIFEST 四路现跑 grep NEEDLE＝命中全为 CONSUME-BUMPADJ/CONSUME-CLOSED 沿册点名行（DECISIONS:632/657/660＋收口登记＋CHANGELOG:3/6＋MANIFEST:824＋OBSFIX draft 沿册三处）＝无 OPS-1214-NEEDLE 票面在前＝票号可用。
+- 开端读数（起笔当轮现读·覆写 host 11:50 采集值）：ANCHOR（开票轮）＝ab7a9ef（HEAD＝OBSFIX draft 笔后）；**开工 ANCHOR＝开工当轮现读覆写**（白纸＝OBSFIX 施工笔合链后的 HEAD＝V0 前置断言现跑）；靶面四枚＝gateway/collector_proxy.py blob feb2e9c9／**2651 行**／:162 GATEWAY_VERSION = "rev17y" 现读在位（:939 读取腿在场零触）；tests/selftest_proxy.py blob 2db6ee25／**3265 行**／:2673-2674 〔_kneed〕 两针行＋:2684 断言段＋:2664-2672 注释链＝第一 rec（④-8 族）；:3224-3228 〔_vneed〕＋rec 描述行＝第二 rec（③-8 族）；CHANGELOG.md blob 1926fb86／444 行（BOM+CRLF 形制＝③-7 编码守卫在册）；MANIFEST.md blob f6ef16bc／864 行（noBOM+CRLF＝2.56 节顶格在册）。
+- countersign 呈报值＝族体 sha256("OPS-1214-NEEDLE")[:16]＝**30c33db8a3d9e468**；含顺位后缀现算 sha256("OPS-1214-NEEDLE-1")[:16]＝**d9e6277ce46b2d72**
+
+## ① 目标
+
+兑现 CONSUME 落裁1b 挂账的版本针 bump 义务＝GATEWAY_VERSION rev17y→rev17z 单行滚更＋selftest_proxy 两 rec 随钉滚更＋CHANGELOG/MANIFEST 登记面；**合链必须晚于 OBSFIX 施工笔**＝rev17z 一次带上 CONSUME＋OBSFIX 两载荷＝换码窗只开一次。
+
+## ② 规格（写集闭集 exact·四枚）
+
+    gateway/collector_proxy.py        ← S-1 :162 一行 replace（值滚 rev17z＋行尾注释随例追加）
+    tests/selftest_proxy.py           ← S-2 两 rec 随钉（:2673-2684 族＋:3224-3228 族）
+    CHANGELOG.md                      ← S-3 登记条目（BOM+CRLF 形制保持）
+    MANIFEST.md                       ← S-4 登记节（noBOM+CRLF 形制保持）
+
+- **S-1**＝:162 一行 replace＝GATEWAY_VERSION = "rev17z"＋行尾注释沿该行现注形制追加一段（TK-UNIGW-CONSUME-20261214-1 族针随册 rev17y->rev17z＝消费腿接线载荷入针＝1b 落裁挂账兑现＝OPS-1214-NEEDLE 另笔）；除该行外全字节零动（单行性＝V4 numstat 1/1 坐实）；:939 读取腿与其余面零触。
+- **S-2**（两 rec 随钉＝断言结构零变＝只滚针值＋注释链追加句）：
+  1. 第一 rec（④-8 keyauth law-verbatim 族·:2673-2674）：〔_kneed〕 现两针行 "rev17s" 计数期望 0／"rev17y" 计数期望 1 → 滚为 **旧针退场一格**＝"rev17y" 计数期望 **0**＋"rev17z" 计数期望 **1**；:2684 断言段随滚（_kneed["rev17y"] == 0 and _kneed["rev17z"] == 1）；:2664-2672 注释链追加一行（OPS-1214-NEEDLE 版本针薄票＝族针随册 bump rev17y -> rev17z＝同先例白纸＝本 needle 随 bump 再改钉）。
+  2. 第二 rec（③-8 keydist 族·:3224-3228）：〔_vneed〕 现 rev17t 期望 0／rev17y 期望 1／fam（GATEWAY_VERSION = "rev17 族计数）期望 1 → 滚为 rev17y 期望 **0**／rev17z 期望 **1**／fam 期望 **1**（族计数形制零变）；rec 描述行沿该 rec 自身「needle follows the bump」先例句式追加随登句（OPS-1214-NEEDLE bump rev17y->rev17z）。
+  3. 两 rec 格名与 selftest_proxy 总格数 **94 零变**（本票＝随钉非加格）；③-7／③-7 编码守卫零触＝CHANGELOG BOM+CRLF／MANIFEST noBOM+CRLF 形制由 V1 内含直证。
+- **S-3**＝CHANGELOG 顶格新增 OPS-1214-NEEDLE 条目（一行摘要＋载荷对读行＝rev17z＝CONSUME 落裁1b 挂账兑现＋OBSFIX 归因去重两载荷入针＝换码窗工序注记一行＝rev17z 生效＝用户重启 8080 时点＝ops 面白纸非本票施工面）；文件形制 BOM+CRLF 保持（③-7 编码守卫＝V1 内含）。
+- **S-4**＝MANIFEST 尾追新节（编号沿 2.56 后续格＝开工当轮现读落号）；文件形制 noBOM+CRLF 保持（沿 host 清算笔 1271e7a 教训＝禁破编码守卫）。
+- 票本体 OPS-1214-NEEDLE-version-needle.md 登记面**不计验收 diff**（沿例）。
+
+**禁动面**＝gateway/collector_proxy.py 除 :162 行外全字节（hash 会变＝以 V4 单行性坐实非 blob 恒等）／gateway/gate_registry.py／gateway/plugin_bootstrap.py／gateway/plugin_registry.py／gateway/hook_registry.py／gateway/observability_container.py（OBSFIX 载荷＝开工 ANCHOR 时点已含＝本票 diff 零触）／gateway/keyauth 族／gateway/env 族／gateway/watchdog 族／keys_pull／monitor/**／config.json*／data/**／data-defs/**／docs/**／tests 其余各册／.collab/**（票面枚除外）。
+
+## ③ 验收标准（全机械可判）
+
+- **V0 排程前置断言（开工当轮现跑）**＝git log --oneline ANCHOR^..ANCHOR 段内〔TK-UNIGW-OBSFIX-20261214-1〕施工笔在场＝**不在场＝停手呈报不合链**（排程白纸＝④条一）＋OBSFIX 收口登记或节点4 绿读数在册呈报对拍；
+- **V1 主验收臂**＝python tests/selftest_proxy.py exit 0＝**94/94**（新针 rev17z＝两随钉 rec 绿＝旧针退场计数 0 直证）；
+- V2 git diff --name-only ANCHOR..HEAD＝恰四枚 ⊆ S-1..S-4（exact；票本体笔另计登记面）；
+- V3 git diff --numstat ANCHOR..HEAD -- gateway/collector_proxy.py＝**1 1**（单行性）＋git diff 该件 hunk 只含 GATEWAY_VERSION 一行；
+- V4 禁动面 diff 空＝git diff ANCHOR..HEAD -- gateway/gate_registry.py gateway/plugin_bootstrap.py gateway/plugin_registry.py gateway/observability_container.py gateway/keyauth.py monitor/ config.json data/ data-defs/ 输出**空**＋四件 blob 恒等现跑（bdf90652／c6dad5dc／324e91c5／a7a86fda 或其 OBSFIX 施工后新值＝开工 ANCHOR 现钉为准）；
+- V5 邻面回归不回退＝selftest_observability_container（OBSFIX 加项后全格）／selftest_consume_legs 8／selftest_gate_registry 8 补跑全绿；
+- V6 仓根受版本文件计数恒等＝11（沿 G6 先例钉值）。
+
+**灰度判据（票内声明字段）**＝版本针＝运维识别面零功能变免灰（V1 内含＋V3 单行性直证）；**换码窗工序注记一行**＝rev17z 生效＝用户重启 8080 时点（ops 面白纸非本票施工面）＝届时门转发腿＋消费腿＋OBSFIX 归因去重三载荷同窗对读。
+**证伪条件（票级）**＝V0 不满足＝停手呈报不合链；V1 红＝回退修票；V2 越枚或 V3 非 1/1＝越界＝回退；V4 非空＝回退。
+
+## ④ 边界约束
+
+- **条一 排程白纸（硬）**＝本票**合并必须晚于 OBSFIX 施工笔合链**＝rev17z 一次带上 CONSUME＋OBSFIX 两载荷＝换码窗只开一次；若 OBSFIX 未合而本票先行＝**停手呈报**（V0 前置断言机械在场）；
+- 版本针＝运维识别面非功能面（落裁1 原文在册）＝本票禁夹带任何功能改动；
+- selftest_proxy 两 rec 只随钉＝断言本体结构零变＝禁加格禁删格（94 计数钉）；
+- commit subject 前缀 〔OPS-1214-NEEDLE〕＋禁 at＋不 push（主理冻结）＋Refs 三钉（DECISIONS CONSUME-BUMPADJ 落裁1 · CONSUME-CLOSED 后继点名行 · countersign 对钉行）。
+
+## 五、租约＋countersign（呈报字段）
+
+- seat=engineer；path_globs＝gateway/collector_proxy.py·tests/selftest_proxy.py·CHANGELOG.md·MANIFEST.md（exact 四枚）；
+- deny_globs＝gateway/gate_registry.py·gateway/plugin_bootstrap.py·gateway/plugin_registry.py·gateway/observability_container.py·gateway/keyauth.py·monitor/**·config.json*·data/**·data-defs/**·docs/**·tests/selftest_observability_container.py·tests 其余各册·.collab/decisions/**；
+- countersign 呈报＝30c33db8a3d9e468（族体）／d9e6277ce46b2d72（含后缀照登）；租约候架构签注后实例化（**签注窗口可在 OBSFIX 合链前＝排刀与合链受 V0 约束**）；
+- 架构席本票笔写域＝.collab/tickets/drafts/ 票面一枚＝零越界。
+- claim 登记表零引用＝投递前对账槽行不适用＝如实申报。
+
+## 六、候裁面
+
+**候裁 0 枚**（形制全沿先例：针滚形制＝GATE/DAYPROC/SEQLEG/METEREXIT/KEYPULL 五先例句式；登记面＝CONSUME/GATE S-5 先例；排程＝落裁1 白纸）。
+
+**不挂候裁面（点名勿呈）**＝换码窗时点（ops 面白纸＝用户重启 8080＝非本票施工面）；OBSFIX 载荷本体（归 OBSFIX 票链）；MANIFEST 节号（开工当轮现读落号＝机械）。
+
+（票体完）
