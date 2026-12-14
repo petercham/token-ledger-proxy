@@ -112,6 +112,7 @@ WAKE_POLL_S = 0.25               # how often the interruptible wait checks the f
 # Windows process-creation flags; on non-Windows platforms they stay 0.
 _DETACHED_PROCESS = 0x00000008
 _CREATE_NEW_PROCESS_GROUP = 0x00000200
+_CREATE_NO_WINDOW = 0x08000000   # hidden console: std handles stay valid
 # 2026-12-06 console-title ruling: relaunches use CREATE_NEW_CONSOLE instead
 # of DETACHED_PROCESS. Under DETACHED the bat's `title` command runs on a
 # console-less cmd and is a no-op; the console only materializes later for the
@@ -600,7 +601,12 @@ def launch_guarded(svc, log_fn):
         popen_kwargs["stdout"] = logf
         popen_kwargs["stderr"] = subprocess.STDOUT
         if os.name == "nt":
-            popen_kwargs["creationflags"] = (_DETACHED_PROCESS
+            # CREATE_NO_WINDOW (hidden console) NOT DETACHED_PROCESS:
+            # verified 2026-12-15 — under DETACHED the cmd.exe chain's
+            # grandchild python loses the inherited std handles, so the
+            # facade's prints vanish (guard log 0 bytes while the port
+            # answers). NO_WINDOW keeps inheritance AND shows no window.
+            popen_kwargs["creationflags"] = (_CREATE_NO_WINDOW
                                              | _CREATE_NEW_PROCESS_GROUP)
         else:
             popen_kwargs["start_new_session"] = True
