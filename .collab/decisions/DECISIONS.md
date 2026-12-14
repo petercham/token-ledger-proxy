@@ -625,3 +625,10 @@ TK-UNIGW-GATE-20261214-1 全链闭：租约 8915358b（有效架构席新实例�
 ## DEC-HOST-2026-12-14-CONSUME-ADJ（2026-12-14 消费腿接线票候裁主理直裁＋转正）
 
 TK-UNIGW-CONSUME-20261214-1（架构席开票 0a14a03·drafts 134 行）→QA 票前复核**绿放行**（红0黄0观察4·读数十五枚逐枚等值·关键直证「patrol 内核零调用＝只注册不开拍门永闭」独立复核成立·countersign 两值复算同码·编号二签）。呈拍自检＝三枚手段级直裁：**G-C1 甲**（扩 plugin_bootstrap＝载体①同族·挂载行现成·零新写枚；乙新枚改动面更厚驳回）／**G-C2 甲-1**（仅门接线＋节拍启动＋target＝内核现 upstream 面值＝relay 等价变沿最小；甲-2 分段投门＝C2 业务语义在前＝丙留路随申报扩键另票；乙 guard_entries＝同值双账并轨前置未裁沿册驳回；丙 absorb＝现无供值 YAGNI）／**G-C3 甲**（沿三先例缺省律＝fail-soft＋零门注册现势对等＋热重挂归后续票）。O1 采＝G5 补 monitor（.venv 口径）。排刀即时＝租约候架构签注。＝GATE 门转发腿生效窗开启之刀＝全线装配最后一根线（换码后生效）。
+
+## DEC-HOST-2026-12-14-CONSUME-BUMPADJ（2026-12-14 CONSUME 施工窗两阻塞点主理落裁笔）
+
+工程席开工即呈四字段求助包（不硬闯＝合规）＝两枚票面级互斥直证成立：①版本针 bump 无授权落点（GATEWAY_VERSION 唯一赋值行＝collector_proxy:162＝本票租约三枚写域不含＋G3 枚举零动＝三重封死；GATE/DAYPROC bump 顺落先例不同构＝其写集本含该文件）②selftest_llm_probe T4 负锁「装载腿零 plugin_registry import」语义前提被 G-C1 甲（申报消费必 import plugin_registry）直接推翻＝邻面随修票面未白纸。
+- 落裁1＝**采 1b**＝本票零 bump（collector_proxy 硬钉原样）＝bump 改挂另笔薄票 **OPS-1214-NEEDLE**（collector_proxy:162 一行 replace＋selftest_proxy 两 rec 随钉＝CONSUME 收口后换码窗前另起租约）＝版本针＝运维识别面非功能面晚一拍无害。
+- 落裁2＝**授权 T4 随修**（tests/** 租约域内随动枚）＝负锁滚更为「plugin_bootstrap 非 stdlib import 根 ⊆ {hook_registry, plugin_registry, gate_registry} 闭集」＝机械可判性不弱化；backend_plugins 字样负锁保留（接线腿零键名字面仍成立）；语义随修注一行具名。
+- 票面缺陷归因登记级＝架构席起草时「bump 随拍」句与「写集不含 collector_proxy」自相矛盾＝开票笔复核窗 QA 未逮（票前复核清单第 6 项对 bump 律出处核了但互斥未核）＝随修入 QA 复核清单先例口径＝「版本针赋值面∈写集否」今后为票前复核点名项（登记入册）。
