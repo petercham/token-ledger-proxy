@@ -1,0 +1,137 @@
+{
+  "contract": "backend-plugin/v0",
+  "plugin_id": "comfy-split-facade",
+  "domain": "mmd",
+  "engine": "comfyui",
+  "business_gate": {
+    "route_prefixes": ["/prompt", "/history", "/queue", "/view", "/object_info", "/system_stats", "/free", "/interrupt", "/ws"],
+    "method_scope": "透传形状声明＝use_custom_size 派生腿窄注入（qwen 合并档 t2i 形制滚 468.switch 一字段）·其余内核不改字节"
+  },
+  "observability": [
+    {
+      "section_id": "status-ports",
+      "source": "内存实时读数",
+      "render_hint": "ports_table",
+      "shape_policy_ref": "dit-only-filter/v0"
+    },
+    {
+      "section_id": "status-capability",
+      "source": "内存实时读数",
+      "render_hint": "capability_cards"
+    },
+    {
+      "section_id": "status-unified",
+      "source": "内存实时读数",
+      "render_hint": "unified_ports_table"
+    },
+    {
+      "section_id": "status-hosts",
+      "source": "内存实时读数",
+      "render_hint": "hosts_table"
+    },
+    {
+      "section_id": "lanes-diag",
+      "source": "内存实时读数",
+      "render_hint": "lanes_panel",
+      "shape_policy_ref": "lanes-diag/v0"
+    },
+    {
+      "section_id": "report-tenants",
+      "source": "内存实时读数",
+      "render_hint": "report_rows"
+    },
+    {
+      "section_id": "ws-events",
+      "source": "内存实时读数",
+      "render_hint": "event_stream"
+    }
+  ],
+  "metering": {
+    "row_schema_id": "mmd-comfyui-task-metering/v0",
+    "row_semantics": {
+      "stages": ["submit", "close"],
+      "outcomes": ["done", "error", "rejected"],
+      "families": ["T", "D", "V", "A", "B", "full"],
+      "laws": "两阶段 append（提交相一行＋收口相一行＝prompt_id 键配对）；词汇全部取现面值＝零另造名目；fail-open 写死＝记账异常该发缺行＋一行 print 归因＝零扰动业务路；不轮转不设上限（comfy_gateway.py :604-635 头注词汇登记面＝描述性登记不落行为＝票 §一-1.5）"
+    }
+  },
+  "guard_entries": [
+    {
+      "name": "comfy-A",
+      "port": 1101,
+      "launch": {
+        "cmd": ["C:\\WINDOWS\\system32\\cmd.exe", "/c", "C://Work//ComfyUI-cu130//start_comfyui.bat", "--no-pause"],
+        "cwd": "C://Work//ComfyUI-cu130"
+      },
+      "grace_s": 600,
+      "cooldown_s": 30,
+      "wait_for": null,
+      "stabilize_s": 0.0,
+      "wait_timeout_s": 600.0,
+      "dep_timeout_action": "hold",
+      "family": "comfyui",
+      "watch_url": "http://127.0.0.1:1101",
+      "enabled": 1,
+      "use": "generation",
+      "role": "D",
+      "model": "comfyui"
+    },
+    {
+      "name": "comfy-B",
+      "port": 2001,
+      "launch": {
+        "cmd": ["C:\\WINDOWS\\system32\\cmd.exe", "/c", "C://Work//ComfyUI-cu130//start_comfyui_tv.bat", "--no-pause"],
+        "cwd": "C://Work//ComfyUI-cu130"
+      },
+      "grace_s": 300,
+      "cooldown_s": 30,
+      "wait_for": null,
+      "stabilize_s": 0.0,
+      "wait_timeout_s": 600.0,
+      "dep_timeout_action": "hold",
+      "family": "comfyui",
+      "watch_url": "http://127.0.0.1:2001",
+      "enabled": 1,
+      "use": "generation",
+      "role": "T",
+      "model": "comfyui"
+    },
+    {
+      "name": "comfy-V6",
+      "port": 3001,
+      "launch": {
+        "cmd": ["C:\\WINDOWS\\system32\\cmd.exe", "/c", "C://Work//ComfyUI-cu130//start_comfyui_vae.bat", "--no-pause"],
+        "cwd": "C://Work//ComfyUI-cu130"
+      },
+      "grace_s": 300,
+      "cooldown_s": 30,
+      "wait_for": null,
+      "stabilize_s": 0.0,
+      "wait_timeout_s": 600.0,
+      "dep_timeout_action": "hold",
+      "family": "comfyui",
+      "watch_url": "http://127.0.0.1:3001",
+      "enabled": 1,
+      "use": "generation",
+      "role": "V",
+      "model": "comfyui"
+    }
+  ],
+  "env_profile_deps": ["gpus", "hosts", "doors", "ram_total_gb", "comfyui_version", "layouts", "surge_gate"],
+  "strategy_refs": {
+    "policy_books": ["gateway_tiers.yaml", "gateway_weights.yaml", "gateway_safety_lines.yaml"],
+    "door_semantics": "want-face 梯级算门（_want_door_lines 声明半＋gateway_tiers.yaml）＝门语义类＝门机制件射程＝随刀六联动收编（票 §一-1.2 归属钉＝本刀只登记名分零移动）",
+    "shape_policies": ["dit-only-filter/v0", "lanes-diag/v0"]
+  },
+  "face_values": {
+    "engine": "comfyui",
+    "domain_value": "comfy",
+    "facade_kind": "comfyui-split-facade",
+    "bench_id": "bench_gateway/v1"
+  },
+  "launch_flags_mirror": {
+    "comfy-A": ["--preview-method", "auto", "--cuda-malloc", "--use-ck-attention"],
+    "comfy-B": ["--preview-method", "auto", "--cuda-malloc", "--use-ck-attention", "--vram-headroom", "2"],
+    "comfy-V6": ["--preview-method", "auto", "--cuda-malloc", "--use-ck-attention", "--highvram"]
+  }
+}

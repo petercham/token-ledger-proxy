@@ -65,7 +65,7 @@ PINNED = {
     "comfy_gateway.py":           ("fc0336326fcca356a0023b0c251e69ee3bb94074", "M-E"),
 }
 BLADE_ORDER = ["M-B", "M-C", "M-D", "M-E"]
-STAGE = 2  # 随刀扩＝本 commit 覆盖至 M-C（M-E 终态＝4＝P0 恰 15 枚）
+STAGE = 3  # 随刀扩＝本 commit 覆盖至 M-D（M-E 终态＝4＝P0 恰 15 枚）
 
 SIBLING_LEAVES = {n[:-3] for n in PINNED if n.endswith(".py")}
 THIRD_PARTY_ALLOWED = {"aiohttp", "yaml"}  # 格二白纸＝aiohttp 直依赖＋yaml 惰性

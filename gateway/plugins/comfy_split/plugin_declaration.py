@@ -1,0 +1,434 @@
+# -*- coding: utf-8 -*-
+"""plugin_declaration.py — backend-plugin/v0 申报件装载器（TK-UNIGW-20261213-P1-PLUGIN 刀体②）.
+
+沿 profile.py 分面装载先例形制＝形状预检（失配整拒）＋装载＋last-good 保旧
+（契约 §五 F-4 族＝漂移降格不阻塞服务）＋漂移归因 print-once＋归因账随账复用
+facade_profile_events.jsonl（复用现成账＝禁第二本账·票 §二-2）。
+
+形状律＝契约 §一 最小集八字段（plugin_id/domain/engine/business_gate/
+observability/metering/guard_entries/env_profile_deps）＋白纸附挂节四枚顶层
+白名单（contract/strategy_refs/face_values/launch_flags_mirror＝随修注① 黄①
+定形＝白名单之外即野键）＋guard_entries[i] 严格 16 键闭集（watch-guard/v0 §2
+引用制照登＝随修注① 黄④＝launch_flags_mirror 不在段内）。同值律辅钉
+（engine == guard_entries[i].model＝插件侧 fail-early 辅钉＝主钉归 C1 注册
+校验器沿契约 §五 K-6＝本装载器只查字符串等同＋非空＋闭集形状，禁查引擎词表）。
+
+漂移校验（port 对表/enabled 映射等价律/六键对 watch 段合成分）＝降格不阻塞＝
+只归因（print-once＋事件行），现腿保服务。
+"""
+import json
+import os
+import threading
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+DECLARATION_PATH = os.environ.get(
+    "GATEWAY_DECLARATION", os.path.join(HERE, "plugin_declaration.json"))
+
+CONTRACT_ID = "backend-plugin/v0"
+
+# 顶层闭集白名单＝契约八字段＋白纸附挂节四枚（随修注① 黄①）
+REQUIRED_FIELDS = ("plugin_id", "domain", "engine", "business_gate",
+                   "observability", "metering", "guard_entries",
+                   "env_profile_deps")
+DECLARATION_ATTACHMENTS = ("contract", "strategy_refs", "face_values",
+                           "launch_flags_mirror")
+TOP_CLOSED_SET = frozenset(REQUIRED_FIELDS + DECLARATION_ATTACHMENTS)
+
+# guard_entries[i] 16 键闭集＝watch-guard/v0 §2 引用制照登（不缩列不重列）
+GUARD_KEYS = ("name", "port", "launch", "grace_s", "cooldown_s", "wait_for",
+              "stabilize_s", "wait_timeout_s", "dep_timeout_action",
+              "family", "watch_url", "enabled", "use", "role", "model")
+DEP_TIMEOUT_ACTIONS = ("hold", "launch")
+
+# face_values 节四枚报文面值名分（票 §二-T3 白纸附加面）
+FACE_VALUE_KEYS = ("engine", "domain_value", "facade_kind", "bench_id")
+
+_DECL_LOCK = threading.Lock()   # 本装载面 last-good _holder 锁（装载腿专属；
+                                # 事件账写入锁归 event_writer 侧＝零共锁沿三锁各族律）
+_LAST_GOOD = None               # (path, (mtime_ns, size), decl|None)
+_DRIFT_STAMP = None             # print-once 族沿 _DEGRADE_STAMP 先例形制
+
+
+class DeclarationShapeError(ValueError):
+    pass
+
+
+def _nonempty_str(v):
+    return isinstance(v, str) and v.strip() != ""
+
+
+def check_shape(decl):
+    """契约闭集形状律＝J1 断言族（落件整拒面）＋同值律辅钉。
+
+    返回 errors: list[str]＝空＝形状过关。只查字符串等同/枚举域内/闭集/非空/
+    `_id` 后缀制字段形制，禁查引擎词表合法性（契约 §五 K-6 校验器纪律）。
+    """
+    errors = []
+    if not isinstance(decl, dict):
+        return ["申报件顶层不是对象"]
+    # 顶层闭集零野键（白名单＝八字段＋四附挂节）
+    wild = set(decl) - TOP_CLOSED_SET
+    if wild:
+        errors.append("顶层野键 %s" % sorted(wild))
+    for f in REQUIRED_FIELDS:
+        if f not in decl:
+            errors.append("缺契约字段 %s" % f)
+    if "contract" in decl and decl["contract"] != CONTRACT_ID:
+        errors.append("contract 附挂节面值应 %s，得 %r"
+                      % (CONTRACT_ID, decl.get("contract")))
+    # domain 类级枚举（LEVELS 两层律＝类级只 llm|mmd）
+    if decl.get("domain") not in ("llm", "mmd"):
+        errors.append("domain 应 ∈ {llm,mmd}，得 %r" % decl.get("domain"))
+    # engine 引擎级具名＝非空字符串（禁查词表＝词表自洽归插件自持）
+    if not _nonempty_str(decl.get("engine")):
+        errors.append("engine 应非空具名字符串，得 %r" % decl.get("engine"))
+    # business_gate 两键闭集
+    bg = decl.get("business_gate")
+    if not isinstance(bg, dict):
+        errors.append("business_gate 应对象")
+    else:
+        if set(bg) != {"route_prefixes", "method_scope"}:
+            errors.append("business_gate 键闭集应 {route_prefixes,method_scope}，"
+                          "得 %s" % sorted(bg))
+        rp = bg.get("route_prefixes")
+        if not (isinstance(rp, list) and rp and all(_nonempty_str(x) for x in rp)):
+            errors.append("route_prefixes 应非空字符串数组")
+        if not _nonempty_str(bg.get("method_scope")):
+            errors.append("method_scope 应非空字符串")
+    # observability 段（section_id 唯一＋source/render_hint 非空＋
+    # shape_policy_ref 可缺省＝契约 rev-CHECKOUT K-3 增补段）
+    ob = decl.get("observability")
+    seen_sections = set()
+    if not isinstance(ob, list) or not ob:
+        errors.append("observability 应非空数组")
+    else:
+        for i, sec in enumerate(ob):
+            if not isinstance(sec, dict):
+                errors.append("observability[%d] 应对象" % i)
+                continue
+            sec_keys = set(sec) - {"section_id", "source", "render_hint",
+                                   "shape_policy_ref"}
+            if sec_keys:
+                errors.append("observability[%d] 野键 %s" % (i, sorted(sec_keys)))
+            for k in ("section_id", "source", "render_hint"):
+                if not _nonempty_str(sec.get(k)):
+                    errors.append("observability[%d].%s 应非空字符串" % (i, k))
+            if "shape_policy_ref" in sec and not _nonempty_str(
+                    sec["shape_policy_ref"]):
+                errors.append("observability[%d].shape_policy_ref 缺省则不携键、"
+                              "携则非空" % i)
+            sid = sec.get("section_id")
+            if _nonempty_str(sid):
+                if sid in seen_sections:
+                    errors.append("section_id 重复 %r" % sid)
+                seen_sections.add(sid)
+    # metering 接口③a＝行制语义册具名指针（row_semantics＝描述性附挂节＝
+    # 票 §一-1.5 词汇登记面不落行为）
+    mt = decl.get("metering")
+    if not isinstance(mt, dict):
+        errors.append("metering 应对象")
+    else:
+        if not _nonempty_str(mt.get("row_schema_id")):
+            errors.append("metering.row_schema_id 应非空具名")
+        mt_wild = set(mt) - {"row_schema_id", "row_semantics"}
+        if mt_wild:
+            errors.append("metering 段野键 %s" % sorted(mt_wild))
+        if "row_semantics" in mt and not isinstance(mt["row_semantics"], dict):
+            errors.append("metering.row_semantics 应描述性对象")
+    # guard_entries 复数数组（契约 K-1①）逐条 16 键闭集（黄④＝段内零附加字段）
+    ge = decl.get("guard_entries")
+    if not isinstance(ge, list) or not ge:
+        errors.append("guard_entries 应非空数组（复数＝一插件多受守实例）")
+    else:
+        for i, g in enumerate(ge):
+            if not isinstance(g, dict):
+                errors.append("guard_entries[%d] 应对象" % i)
+                continue
+            if set(g) != set(GUARD_KEYS):
+                errors.append("guard_entries[%d] 应严格 16 键闭集，缺 %s 野 %s"
+                              % (i, sorted(set(GUARD_KEYS) - set(g)),
+                                 sorted(set(g) - set(GUARD_KEYS))))
+                continue
+            if not _nonempty_str(g.get("name")):
+                errors.append("guard_entries[%d].name 必填非空（外部拉方账键禁漂）" % i)
+            port = g.get("port")
+            if not (isinstance(port, int) and 1 <= port <= 65535):
+                errors.append("guard_entries[%d].port 应 int 1-65535" % i)
+            launch = g.get("launch")
+            if not (isinstance(launch, dict)
+                    and set(launch) == {"cmd", "cwd"}
+                    and isinstance(launch.get("cmd"), list) and launch["cmd"]
+                    and all(_nonempty_str(x) for x in launch["cmd"])
+                    and _nonempty_str(launch.get("cwd"))):
+                errors.append("guard_entries[%d].launch 应 {cmd:非空字符串数组,"
+                              "cwd:非空字符串}" % i)
+            if not (isinstance(g.get("grace_s"), (int, float))
+                    and 1.0 <= g["grace_s"] <= 3600.0):
+                errors.append("guard_entries[%d].grace_s 应 1.0-3600.0" % i)
+            if not (isinstance(g.get("cooldown_s"), (int, float))
+                    and 1.0 <= g["cooldown_s"] <= 3600.0):
+                errors.append("guard_entries[%d].cooldown_s 应 1.0-3600.0" % i)
+            if g.get("wait_for") is not None and not (
+                    isinstance(g["wait_for"], int) and 1 <= g["wait_for"] <= 65535):
+                errors.append("guard_entries[%d].wait_for 应缺位 None 或 int"
+                              " 1-65535" % i)
+            if not (isinstance(g.get("stabilize_s"), (int, float))
+                    and 0.0 <= g["stabilize_s"] <= 3600.0):
+                errors.append("guard_entries[%d].stabilize_s 应 0.0-3600.0" % i)
+            if not (isinstance(g.get("wait_timeout_s"), (int, float))
+                    and 1.0 <= g["wait_timeout_s"] <= 3600.0):
+                errors.append("guard_entries[%d].wait_timeout_s 应 1.0-3600.0" % i)
+            if g.get("dep_timeout_action") not in DEP_TIMEOUT_ACTIONS:
+                errors.append("guard_entries[%d].dep_timeout_action 闭集 hold/"
+                              "launch" % i)
+            for k in ("family", "watch_url", "use", "role", "model"):
+                if g.get(k) is not None and not _nonempty_str(g[k]):
+                    errors.append("guard_entries[%d].%s 应缺位 None 或非空字符串"
+                                  % (i, k))
+            if g.get("enabled") not in (0, 1):
+                errors.append("guard_entries[%d].enabled 应 0/1（映射等价律沿"
+                              "契约 K-1①注）" % i)
+            # 同值律辅钉（K-6 插件侧 fail-early＝只查字符串等同）
+            if g.get("model") is not None and g.get("model") != decl.get("engine"):
+                errors.append("guard_entries[%d] 同值律破＝engine %r != model %r"
+                              % (i, decl.get("engine"), g.get("model")))
+        # name 唯一（注册表/账键面＝自持命名空间禁漂）
+        names = [g.get("name") for g in ge if isinstance(g, dict)]
+        if len(names) != len(set(names)):
+            errors.append("guard_entries name 重复")
+    # env_profile_deps 字符串数组（只读引用档案键名）
+    ed = decl.get("env_profile_deps")
+    if not (isinstance(ed, list) and ed and all(_nonempty_str(x) for x in ed)):
+        errors.append("env_profile_deps 应非空字符串数组")
+    # 附挂节形状（描述性＝不落行为）
+    if "face_values" in decl:
+        fv = decl["face_values"]
+        if not isinstance(fv, dict) or not all(
+                _nonempty_str(fv.get(k)) for k in FACE_VALUE_KEYS):
+            errors.append("face_values 节应对象且含四枚非空面值 %s"
+                          % list(FACE_VALUE_KEYS))
+    if "launch_flags_mirror" in decl:
+        lm = decl["launch_flags_mirror"]
+        if not isinstance(lm, dict) or not all(
+                isinstance(v, list) and all(_nonempty_str(x) for x in v)
+                for v in lm.values()):
+            errors.append("launch_flags_mirror 节应 {name: 旗标字符串数组}")
+    if not _nonempty_str(decl.get("plugin_id")):
+        errors.append("plugin_id 应非空具名小写连字符")
+    return errors
+
+
+def load_declaration(hosts=None, event_writer=None):
+    """装载＝形状预检＋装载＋last-good 保旧（F-4 族）＋漂移归因（降格不阻塞）。
+
+    返回 (decl, drifts)：shape 失配＝整拒＝(last_good, drifts 含形状归因)；
+    文件缺位＝(last_good, ["申报件缺位"])；形状过关＝装载（漂移只入 drifts）。
+    hosts＝档案 hosts 列表（port 对表/enabled 映射等价律的漂移校验对象；
+    缺位＝只跑形状面＝对表校验缺位不猜）。
+    event_writer＝归因账写入回调（门面侧传 _profile_events_write＝复用现成账
+    facade_profile_events.jsonl＝禁第二本账；缺省＝本装载器直写同文件自带锁）。
+    """
+    global _LAST_GOOD, _DRIFT_STAMP
+    path = DECLARATION_PATH
+    try:
+        st = os.stat(path)
+        guard = (st.st_mtime_ns, st.st_size)
+    except Exception:
+        guard = None
+    cache = _LAST_GOOD
+    if cache is not None and cache[0] == path and cache[1] == guard:
+        return cache[2], (cache[3] or [])
+    drifts = []
+    decl = None
+    try:
+        with open(path, encoding="utf-8") as f:
+            raw = json.load(f)
+    except Exception as exc:
+        drifts.append("申报件装载失败: %s" % str(exc)[:200])
+        raw = None
+    if raw is not None:
+        shape_errors = check_shape(raw)
+        if shape_errors:
+            drifts.append("申报件形状被拒: %s" % "; ".join(shape_errors)[:300])
+        else:
+            decl = raw
+            drifts.extend(check_guard_face(raw, hosts, full=True))
+    if decl is None and cache is not None:
+        decl = cache[2]      # last-good 保旧（F-4＝漂移/拒收不撤已装面）
+    _LAST_GOOD = (path, guard, decl, drifts or None)
+    if drifts and _DRIFT_STAMP != (path, guard, tuple(drifts)):
+        print("[facade] plugin declaration degraded %s: %s -- last-good kept, "
+              "现腿照跑（F-4 降格不阻塞）" % (path, "; ".join(drifts)[:300]),
+              flush=True)
+        rec = {"ts": int(time.time()), "event": "plugin_declaration_drift",
+               "path": path, "drifts": [d[:300] for d in drifts],
+               "declared": bool(decl), "unlock_ref": "declaration_fix"}
+        if event_writer is not None:
+            event_writer(rec)
+        else:
+            _default_event_write(rec)
+        _DRIFT_STAMP = (path, guard, tuple(drifts))
+    elif not drifts:
+        _DRIFT_STAMP = None
+    return decl, drifts
+
+
+_DEFAULT_EVENTS_LOCK = threading.Lock()
+
+
+def _default_event_write(rec):
+    """装载器独立运行面（测试/CLI）＝直写现成账 facade_profile_events.jsonl
+    ＝复用文件不新建账；门面运行面由 event_writer 回调走门面侧锁。"""
+    try:
+        import env
+        with _DEFAULT_EVENTS_LOCK:
+            with open(os.path.join(env.work_dir(),
+                                   "facade_profile_events.jsonl"),
+                      "a", encoding="utf-8") as f:
+                f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+    except Exception as exc:
+        print("[facade] declaration drift ledger write failed: %s" % exc,
+              flush=True)
+
+
+def _port_of(url, default=0):
+    try:
+        from urllib.parse import urlparse
+        return urlparse(url).port or default
+    except Exception:
+        return default
+
+
+def _decl_enabled(g):
+    return g.get("enabled") not in (0, False, "0", "false", "off")
+
+
+def check_guard_face(decl, hosts, full=False):
+    """漂移校验面（票 §五 装载映射枝的机检腿）＝只归因不阻塞：
+
+    ①port 对表＝申报 port ↔ 档案 hosts[].url port（缺位不猜＝无对表宿主＝漂移）；
+    ②enabled 映射等价律（契约 K-1①注白纸＝enabled=0 ↔ watch.script 缺位整行
+      不出）＝双向对表：申报 enabled=1 而档案 script 缺位＝漂移；申报 enabled=0
+      而档案 script 在场＝漂移；
+    ③六键对 watch 段合成分（full=True 时装载期直证＝name/port/launch.cmd/
+      launch.cwd/grace_s/cooldown_s 与现腿合成分毫不差；缺位＝不猜＝漂移）。
+    """
+    drifts = []
+    if not isinstance(decl, dict) or hosts is None:
+        return drifts           # 对表面缺位＝不猜＝不产漂移（装载期如实标注）
+    by_port = {}
+    for h in hosts or []:
+        if isinstance(h, dict):
+            by_port.setdefault(_port_of(h.get("url", "")), h)
+    for g in decl.get("guard_entries", []):
+        name, port = g.get("name"), g.get("port")
+        h = by_port.get(port)
+        if h is None:
+            drifts.append("申报条目 %s(port=%s) 档案无对表宿主" % (name, port))
+            continue
+        w = h.get("watch") or {}
+        script = w.get("script")
+        if _decl_enabled(g) and not script:
+            drifts.append("条目 %s 申报 enabled=1 而档案 watch.script 缺位"
+                          "（映射等价律＝应 enabled=0）" % name)
+        if not _decl_enabled(g) and script:
+            drifts.append("条目 %s 申报 enabled=0 而档案 watch.script 在场"
+                          "（映射等价律反向）" % name)
+        if full and script:
+            expect = _compose_watch_row(h, w, port)
+            got = _decl_watch_row(g)
+            if got is not None and got != expect:
+                drifts.append("条目 %s 申报六键与现腿合成分不咬合" % name)
+    declared_ports = {g.get("port") for g in decl.get("guard_entries", [])
+                      if isinstance(g, dict)}
+    for port, h in by_port.items():
+        w = h.get("watch") or {}
+        if w.get("script") and port not in declared_ports:
+            drifts.append("档案宿主 %s(port=%s) watch.script 在场而申报条目缺位"
+                          % (h.get("name"), port))
+    return drifts
+
+
+def _compose_watch_row(h, w, port):
+    """现腿合成分复演（形制沿 comfy_gateway.h_watchlist 现腿 :4334-4342 逐字节，
+    含 ComSpec 缺省字面 `C://Windows//System32//cmd.exe` 的双斜杠面值原样）＝
+    只读漂移校验用，不改现腿本体。"""
+    cmd = [os.environ.get("ComSpec", r"C://Windows//System32//cmd.exe"),
+           "/c", w.get("script")] + list(w.get("args", []))
+    return {
+        "name": "comfy-%s" % h.get("name"),
+        "port": port,
+        "launch": {"cmd": cmd,
+                   "cwd": w.get("cwd") or os.path.dirname(w.get("script") or "")},
+        "grace_s": w.get("grace_s", 300),
+        "cooldown_s": w.get("cooldown_s", 30),
+    }
+
+
+def _decl_watch_row(g):
+    """申报条目 → watchlist 载荷六键行（其余十字段不入载荷＝载荷键集现册不变＝
+    切缝②/J4-b 钉＝watchlist 载荷归看护申报面、十字段随刀五上账）。"""
+    if not isinstance(g, dict) or set(g) != set(GUARD_KEYS):
+        return None
+    launch = g.get("launch") or {}
+    if not isinstance(launch.get("cmd"), list) or not launch["cmd"]:
+        return None
+    return {
+        "name": g["name"],
+        "port": g["port"],
+        "launch": {"cmd": list(launch["cmd"]), "cwd": launch.get("cwd")},
+        "grace_s": g["grace_s"],
+        "cooldown_s": g["cooldown_s"],
+    }
+
+
+def watchlist_rows(decl, hosts):
+    """T2 申报回读腿＝按档案 hosts 序逐宿主回读申报六键行。
+
+    载荷字节等价律硬闸＝逐条与现腿合成分对表，任一不咬合（含申报条目缺位/
+    enabled 映射失配）＝该条回退现腿行（＝字节等价＝J3 判据构造性成立）；
+    有守护宿主而申报条目零咬合＝申报面与本档案整体失配＝整面回退现腿
+    （返回 None＝调用侧现腿照跑＝「申报缺位/漂移时现腿照跑」票 §二-3 T2 语义）。
+    返回 (rows|None, drifts)：rows＝与现腿同行序同键集；None＝整面回退信号。
+    """
+    rows, drifts = [], []
+    if not isinstance(decl, dict):
+        return None, ["申报面缺位"]
+    by_port = {g.get("port"): g for g in decl.get("guard_entries", [])
+               if isinstance(g, dict)}
+    matched = 0
+    for h in hosts or []:
+        w = h.get("watch") or {}
+        port = _port_of(h.get("url", ""))
+        script = w.get("script")
+        if not (script and port):
+            continue            # 现腿缺位律沿册（enabled=0 ↔ script 缺位等价）
+        expect = _compose_watch_row(h, w, port)
+        g = by_port.get(port)
+        got = _decl_watch_row(g) if (g and _decl_enabled(g)) else None
+        if got is not None and got == expect:
+            rows.append(got)    # 申报回读（字节对等＝申报面在场持值）
+            matched += 1
+        else:
+            rows.append(expect)  # 回退腿在场＝现腿合成分照跑
+            drifts.append("条目 %s 申报回读与现腿不咬合＝回退现腿"
+                          % expect["name"])
+    if rows and matched == 0:
+        return None, drifts     # 整体失配＝申报面与本档案无交＝整面回退
+    return rows, drifts
+
+
+def face_value(decl, key, fallback=None):
+    """T3 容器面域字面→申报回读（face_values 节＝白纸附加面）。"""
+    if not isinstance(decl, dict):
+        return fallback
+    fv = decl.get("face_values") or {}
+    v = fv.get(key)
+    return v if _nonempty_str(v) else fallback
+
+
+if __name__ == "__main__":
+    d, dr = load_declaration()
+    print("declaration:", "LOADED" if d else "ABSENT/REJECTED")
+    print("drifts:", dr)
