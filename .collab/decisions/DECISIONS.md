@@ -850,3 +850,11 @@ TK-UNIGW-VRAMDOM-20261214-1（架构席开票 784997a·draft 191 行·设计先�
 - 接点触发＝契约 v1 落形＝C2 知会义务窗开＝C2 仓 issue 知会件（一票快刀滚其申报面两键＝其仓自决）＝本笔同回合出。
 - 施工派发＝S-1/S-2/S-4/S-5 归工程席＝eng-mmdint-mf 在岗实例串行续派（同席单实例纪律＝禁开第二工程席）＝租约经 lease-issuer 以 CTKEYS 票号签发。
 - C2 知会窗兑现（本笔随转正笔）＝契约 v1 落形知会已经 **C2 仓 GitHub issue #2** 投递（EXT-2026-12-14-C-CONTRACTV1-ONBOARD-C2-v1＝跨面工单机制沿册）＝两键形状＋伴随律＋三级链＋其侧一票快刀动作面＋「滚与不滚均不破现网」对等钉白纸。
+## DEC-MF-2026-12-14-MFCOMPLETE（M-F 服务腿刀完工＝节点4 主理独立验收通过）
+
+- 工程席 eng-mmdint-mf 完工回传（回流完成型＝回执 .collab/returns/engineer/TK-UNIGW-MMDINT1-MF-施工回执-v1.md＋编译件 .collab/drafts/MFLAUNCH-COMPILE-TK-UNIGW-MMDINT-20261214-1-v1.md）＝租约先跑（leases.jsonl 笔 20e5f78e…·countersign d9dd11e6ab8683f1·窄面 drafts/returns）。
+- 节点4 独立复跑＝parity 册 **51/51 exit 0**（随迁 15 枚含本体 fc033632 逐枚 blob 恒等）＋`git status -- gateway/ tests/ docs/` 工作面空＝防漂移直证；插件仓 diff 空（其 HEAD 前进＝C2 他席笔非本席）。
+- 关键面值入账＝回环实口 **8189**（全避让现跑核＋selftest_proxy 固定端口族自加钉排除）／GATEWAY_WORK＝主仓侧 data/comfy-split-leg（gitignore 域＝与插件仓 .work 分家）／GATEWAY_PROFILE＝随迁副本待落盘（doors 摘除后 sha 前 16 db2350ba253b4f1c＝配方随件）／起跑档 `--role local-split`（vport 俱 null＝GPU 读腿构造性零触发＝与零触卡硬约束咬合＝档位表冻结枚零改）／两键预编译面值 gate_target=8188 虚拟身份＋gate_serve=8189（契约 v1 伴随律对表过）／bat 裁词不立项（launch 面值＝config 运行态消费形制）。
+- 自检读数 PASS＝短命起停 1.31s 起腿→无 key /system_stats 401 三段体→带 key 200（comfyui 0.44.2 实读）→metering 404（缺省关）→/ports routable:false→树杀端口释放零残留＝key 种籽 scratch 临时用毕清（非真实 key）。
+- 跨刀硬登记（消费入 CT 接线射程）＝服务腿 key 闸 default-deny 全矩阵＝**8080 relay 转发腿须携 key header** 否则接线后 MMD 读面必 401（R1 直证闸在岗）→S-1/S-2 租约任务单要领写入。
+- 子刀账＝M-A..M-F 六刀全闭（工序①③面＝转递四刀＋服务腿编译刀）＝余＝CT 接线码（S-1/S-2/S-4/S-5）＋config 滚键＋换码窗＋G4/G7 验收＝主票工序②④⑤射程。
