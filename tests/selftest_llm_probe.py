@@ -329,10 +329,18 @@ def t4():
     if static_plugin != ["plugins.llm_probe"]:
         fails.append("T4 plugin_bootstrap.py static plugin import whitelist "
                      "drift: %s" % static_plugin)
-    # 名册查表负锁＝装载腿代码面零 plugin_registry import 零配置键读取
-    # （文档自述字样居 docstring＝不入机检判定面＝沿 bzone T5 注口径）
-    if "import plugin_registry" in src2:
-        fails.append("T4 plugin_bootstrap.py imports the roster face")
+    # 名册查表负锁＝装载腿代码面零配置键读取（文档自述字样居 docstring＝不入
+    # 机检判定面＝沿 bzone T5 注口径）。
+    # 【随修注 TK-UNIGW-CONSUME-20261214-1·主理授权＝import plugin_registry
+    # 全文字样负锁滚更为非 stdlib import 根闭集钉＝T4 原语义前提＝装载腿零申报
+    # 消费＝被本票 G-C1 甲（接线段落本件＝只经 load_declarations 公开 API）推翻
+    # ＝负锁按新闭集滚更＝非弱化＝闭集仍机械可判；plugins 根归上方静态白名单针
+    # 恰一枚管＝backend_plugins 字样负锁保留不动＝接线腿零键名字面＝该锁仍成立】
+    _nonstd = sorted(r for r in roots2 if r not in sys.stdlib_module_names)
+    if set(_nonstd) - {"hook_registry", "plugin_registry", "gate_registry",
+                       "plugins"}:
+        fails.append("T4 plugin_bootstrap.py import roots outside kernel-family "
+                     "closed set: %s" % _nonstd)
     nd_consts = _non_docstring_consts(tree2)
     if any("backend_plugins" in s for s in nd_consts):
         fails.append("T4 plugin_bootstrap.py code face references "

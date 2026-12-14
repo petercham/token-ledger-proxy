@@ -1,0 +1,484 @@
+#!/usr/bin/env python3
+"""TK-UNIGW-CONSUME-20261214-1 守卫册：申报消费腿接线（C1–C8·exit≠0 即红）.
+
+判据真源＝票 §②S-2 C1-C8＋§③ G1；三裁落值在册＝G-C1 甲（接线段全落
+plugin_bootstrap 扩段＝零新写枚）／G-C2 甲-1（仅门接线＋节拍启动＋target＝
+内核 config upstream 面值＝relay 等价）／G-C3 甲（fail-soft＋申报缺位/校验红/
+装载失败＝零门注册不起拍＝现势对等＋热更不重接线白纸）。
+
+免真机 in-process 形制（沿 selftest_gate_registry/selftest_llm_probe 先例＝
+loopback listen 探活夹具＋一次性夹具 config＝跑毕关停自清）。
+临时件＝仓根 .scratch/TK-UNIGW-CONSUME-20261214-1/guard/（沿 SCRATCH 制）。
+
+C1 接线正格钉＝合成有效集（plugin_id＋business_gate 九前缀形制夹具）→接线→
+   _DOORS 注册目对形＝门键 plugin_id 直用钉＋route_prefixes 申报面值直传零筛补
+   钉＋target＝config upstream 面值钉＋数值槽＝register_gate 缺省值面钉；
+C2 校验红臂＝engine≠model 漂移申报→装载器 drop→接线腿零注册（K-6 链路贯穿）；
+C3 缺省零注册钉＝键缺位/空列表/装载失败/target 缺位四臂＝问讯腿恒缺位＋不起拍
+   ＝零线程在岗＝现势对等（G4 组互锁）；
+C4 幂等臂＝二次接线＝重指定路一行归因＝注册目不倍增＋节拍线程不重起（计数＝1）；
+C5 节拍在岗钉＝夹具 target 起 loopback listen→接线起拍（单 daemon 线程 door_patrol
+   环）→门开态可达→door_hit 前缀命中；撤 listen→下一拍门闭＋门亡账亡（GATE T
+   系滚用）；零申报零线程钉在 C3；
+C6 fail-soft 独立臂＝装载面/注册面抛异常→吞一行归因→零注册→现路径不变＝
+   永不 raise；
+C7 词表纯度＋import 纯度 AST 钉＝接线腿件非 docstring 字符串常量零路径前缀
+   字面量零引擎词表零 backend_plugins 键名＋import 根 ⊆ stdlib ∪ 内核三件＋
+   零动态装载字样＋禁预埋值面钉（零 register_leg/clear_legs 调用位）；
+C8 零回改钉＝GATE/REG/HOOK/OBS/collector_proxy 五件 blob＋行数恒等对钉
+   （票面起笔现钉值＝import 只读直证）。
+
+exit≠0 即红。
+"""
+import ast
+import io
+import json
+import os
+import shutil
+import socket
+import subprocess
+import sys
+import threading
+import time
+from contextlib import redirect_stdout
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+sys.path.insert(0, os.path.join(ROOT, "gateway"))
+# Bash sessions carry HTTP_PROXY, which answers 127.0.0.1 urllib calls with a
+# fake 502. The production process never has it; strip it for this run too
+# (selftest_proxy harness precedent :1061-1064).
+for _pk in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY",
+            "http_proxy", "https_proxy", "all_proxy"):
+    os.environ.pop(_pk, None)
+os.environ["NO_PROXY"] = "127.0.0.1,localhost"
+import collector_proxy as cp          # noqa: E402  (import-safe: main() guarded·问讯腿对读面)
+import gate_registry as gr            # noqa: E402
+import plugin_bootstrap as pb         # noqa: E402
+import plugin_registry as pr          # noqa: E402
+
+BOOT_FILE = os.path.join(ROOT, "gateway", "plugin_bootstrap.py")
+SCRATCH = os.path.join(ROOT, ".scratch", "TK-UNIGW-CONSUME-20261214-1", "guard")
+RESULTS = []
+
+# C8 零回改钉＝票面起笔现钉 blob／行数（施工窗现读＝与票面引用真源段同值）
+ZERO_TOUCH = (
+    ("gateway/gate_registry.py", "bdf906524fa7dae85b324bb6140d883a426af801", 567),
+    ("gateway/plugin_registry.py", "324e91c515b3ea38e4d98ddb6ced1fef245d83fd", 212),
+    ("gateway/hook_registry.py", "d66a46bd59729eb19dfccecf73358d7798c83cc2", 111),
+    ("gateway/observability_container.py", "a7a86fda51c3fd990df51fb5cb1e9e4d48b56811", 110),
+    ("gateway/collector_proxy.py", "feb2e9c9bf583de417ff35b465d7bb8c3719c713", 2651),
+)
+
+NINE = ["/prompt", "/history", "/queue", "/view", "/object_info",
+        "/system_stats", "/free", "/interrupt", "/ws"]   # 夹具申报面值（九前缀形制＝票面现势申报同值）
+
+
+def rec(name, ok, detail=""):
+    RESULTS.append((name, bool(ok), detail))
+    print(("PASS  " if ok else "FAIL  ") + name + ("" if ok else "  :: " + detail))
+
+
+def _decl(pid="comfy-split-facade", prefixes=None, engine="comfyui", entries=None):
+    """合成有效申报（契约 §一 最小集形状＝过 validate 闸正格形制）."""
+    return {
+        "plugin_id": pid,
+        "contract": "backend-plugin/v0",
+        "domain": "mmd",
+        "engine": engine,
+        "business_gate": {"route_prefixes": list(NINE if prefixes is None else prefixes)},
+        "observability": [],
+        "metering": {"row_schema_id": "mmd-comfyui-task-metering/v0"},
+        "guard_entries": [] if entries is None else entries,
+        "env_profile_deps": [],
+    }
+
+
+def _cfg(name, plugins, upstream):
+    """一次性夹具 config（运行树 config.json 零触＝scratch 具名件）."""
+    path = os.path.join(SCRATCH, name)
+    body = {"upstream": upstream}
+    if plugins is not None:
+        body["backend_plugins"] = plugins
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(body, fh, ensure_ascii=False)
+    return path
+
+
+def _listen():
+    """一次性 loopback listen 夹具（探活活臂＝accept 泵排空 backlog）＝(srv, port)."""
+    srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    srv.bind(("127.0.0.1", 0))
+    srv.listen(16)
+
+    def _pump():
+        while True:
+            try:
+                c, _ = srv.accept()
+                c.close()
+            except OSError:
+                return
+    threading.Thread(target=_pump, daemon=True).start()
+    return srv, srv.getsockname()[1]
+
+
+def _patrol_threads():
+    return [t for t in threading.enumerate() if t.name == pb.PATROL_THREAD_NAME]
+
+
+def _reset_registry_state():
+    """测试复位腿＝装载器缓存面（_DECL_CACHE/_LAST_GOOD/_LAST_BAD_MARK）＋
+    门容器全清；节拍线程为 daemon 常驻＝以门容器清空＋线程计数判读隔离."""
+    pr._DECL_CACHE = None
+    pr._LAST_GOOD = None
+    pr._LAST_BAD_MARK = None
+    gr.clear_gates()
+
+
+# ---------------------------------------------------------------- C3 缺省零注册
+def c3():
+    """缺省四臂＝键缺位/空列表/装载失败/target 缺位＝零门注册＋不起拍＋零线程.
+
+    本格先跑＝节拍线程尚未在岗＝「零申报零线程」直证窗口（C5 起拍后不可复现）。
+    """
+    fails = []
+    _reset_registry_state()
+    if pb.patrol_thread() is not None or _patrol_threads():
+        fails.append("C3 pre-state: patrol thread already on")
+    # 臂一＝backend_plugins 键缺位
+    p1 = _cfg("c3-absent.json", None, "http://127.0.0.1:1")
+    # 臂二＝键空列表
+    p2 = _cfg("c3-empty.json", [], "http://127.0.0.1:1")
+    # 臂三＝装载失败（JSON 坏＝last-good 复位后＝有效集空）
+    p3 = os.path.join(SCRATCH, "c3-broken.json")
+    with open(p3, "w", encoding="utf-8") as fh:
+        fh.write("{ this is not json")
+    # 臂四＝target 缺位（config 无 upstream 键＝申报在岗亦零注册不起拍）
+    p4 = _cfg("c3-notarget.json", [_decl()], None)
+    for tag, path in (("absent", p1), ("empty", p2), ("broken", p3), ("notarget", p4)):
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            n = pb.bootstrap_gates(path)
+        if n != 0:
+            fails.append("C3 %s arm registered %d gate(s)" % (tag, n))
+        if gr._DOORS:
+            fails.append("C3 %s arm: gate face not empty: %r" % (tag, list(gr._DOORS)))
+    # 问讯腿恒缺位＝现势对等（GATE T6 滚用）
+    for path_face in NINE + ["/v1/chat/completions", "/"]:
+        if gr.door_hit(path_face) is not None or cp._gate_query(path_face) is not None:
+            fails.append("C3 query leg hit on %r with empty registry" % path_face)
+    # 不起拍＝零线程在岗
+    if pb.patrol_thread() is not None or _patrol_threads():
+        fails.append("C3 zero-declaration arms started patrol thread")
+    return fails
+
+
+# ---------------------------------------------------------------- C1 接线正格
+def c1():
+    fails = []
+    _reset_registry_state()
+    srv, port = _listen()
+    try:
+        target = "http://127.0.0.1:%d" % port
+        path = _cfg("c1-valid.json", [_decl()], target)
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            n = pb.bootstrap_gates(path)
+        if n != 1:
+            fails.append("C1 registration count: %r" % n)
+        if list(gr._DOORS) != ["comfy-split-facade"]:
+            fails.append("C1 gate key != plugin_id direct-use: %r" % list(gr._DOORS))
+        d = gr._DOORS.get("comfy-split-facade")
+        if d is None:
+            return fails
+        if list(d["prefixes"]) != NINE:
+            fails.append("C1 route_prefixes not verbatim from declaration: %r" % list(d["prefixes"]))
+        if d["target"] != target:
+            fails.append("C1 target != config upstream face: %r want %r" % (d["target"], target))
+        if (d["patrol_s"], d["probe_timeout_s"], d["obs_ttl_s"]) != (gr.GUARD_CYCLE_S, 0.35, 5.0):
+            fails.append("C1 numeric slots not register_gate defaults: %r" % d)
+        if d["open"]:
+            fails.append("C1 gate open at registration (health gate only opens by patrol)")
+        attrs = [L for L in buf.getvalue().splitlines() if L.startswith("[gate-registry]")]
+        if not any("registered" in L for L in attrs):
+            fails.append("C1 registration attribution missing: %r" % attrs)
+    finally:
+        srv.close()
+    return fails
+
+
+# ---------------------------------------------------------------- C4 幂等臂
+def c4():
+    fails = []
+    _reset_registry_state()
+    path = _cfg("c4-idem.json", [_decl()], "http://127.0.0.1:1")
+    buf = io.StringIO()
+    with redirect_stdout(buf):
+        n1 = pb.bootstrap_gates(path)
+        n2 = pb.bootstrap_gates(path)
+    if n1 != 1 or n2 != 1:
+        fails.append("C4 double wiring counts: %r/%r" % (n1, n2))
+    if len(gr._DOORS) != 1:
+        fails.append("C4 registration face multiplied: %r" % list(gr._DOORS))
+    attrs = [L for L in buf.getvalue().splitlines() if L.startswith("[gate-registry]")]
+    if not any("re-registered" in L for L in attrs):
+        fails.append("C4 re-specify path attribution missing: %r" % attrs)
+    th = _patrol_threads()
+    if len(th) != 1:
+        fails.append("C4 patrol thread count after double wiring: %d (want 1)" % len(th))
+    return fails
+
+
+# ---------------------------------------------------------------- C2 校验红臂
+def c2():
+    fails = []
+    _reset_registry_state()
+    drift = _decl(entries=[{"name": "comfy-A", "port": 1101,
+                            "launch": {"cmd": ["python", "x.py"], "cwd": "."},
+                            "model": "other-engine"}], engine="comfyui")
+    path = _cfg("c2-drift.json", [drift], "http://127.0.0.1:1")
+    buf = io.StringIO()
+    with redirect_stdout(buf):
+        n = pb.bootstrap_gates(path)
+    if n != 0 or gr._DOORS:
+        fails.append("C2 K-6 drift arm registered: n=%r doors=%r" % (n, list(gr._DOORS)))
+    out = buf.getvalue()
+    if "dropped declaration index" not in out:
+        fails.append("C2 loader drop attribution missing (K-6 chain): %r" % out[:300])
+    return fails
+
+
+# ---------------------------------------------------------------- C5 节拍在岗
+def c5():
+    fails = []
+    _reset_registry_state()
+    srv, port = _listen()
+    try:
+        target = "http://127.0.0.1:%d" % port
+        path = _cfg("c5-beat.json", [_decl()], target)
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            n = pb.bootstrap_gates(path)
+        if n != 1:
+            fails.append("C5 wiring count: %r" % n)
+            return fails
+        th = _patrol_threads()
+        if len(th) != 1 or not th[0].is_alive():
+            fails.append("C5 patrol thread not on: %r" % [t.name for t in th])
+            return fails
+        # 节拍驱动门开态可达（cycle 1.0s＝等待窗 4s 上限）＝线程归因行随
+        # redirect 窗口捕获（threads share sys.stdout＝沿 gate 册翻转行口径）
+        buf2 = io.StringIO()
+        with redirect_stdout(buf2):
+            opened = _wait(
+                lambda: gr._DOORS.get("comfy-split-facade", {}).get("open"), 4.0)
+            if not opened:
+                fails.append("C5 gate not opened by patrol beat within window")
+            else:
+                hit = gr.door_hit("/prompt")
+                if hit is None or hit["target"] != target:
+                    fails.append("C5 door_hit face: %r" % hit)
+                if gr.door_hit("/v1/chat/completions") is not None:
+                    fails.append("C5 door_hit hit outside declared prefixes")
+                gr.put_gate_obs("comfy-split-facade", {"depth": 1})
+            # 撤 listen→下一拍门闭＋门亡账亡（GATE T 系滚用）
+            srv.close()
+            closed = _wait(
+                lambda: not gr._DOORS.get("comfy-split-facade", {}).get("open"), 4.0)
+            if not closed:
+                fails.append("C5 gate stayed open after listen closed")
+            if "comfy-split-facade" in gr._GATE_READS:
+                fails.append("C5 gate-death obs ledger not dropped")
+        attrs = [L for L in buf2.getvalue().splitlines()
+                 if L.startswith("[gate-registry]")]
+        if not any("opened" in L for L in attrs) or not any("closed" in L for L in attrs):
+            fails.append("C5 open/close flip lines missing: %r" % attrs)
+    finally:
+        try:
+            srv.close()
+        except OSError:
+            pass
+    return fails
+
+
+def _wait(pred, secs):
+    t0 = time.monotonic()
+    while time.monotonic() - t0 < secs:
+        if pred():
+            return True
+        time.sleep(0.15)
+    return pred()
+
+
+# ---------------------------------------------------------------- C6 fail-soft
+def c6():
+    fails = []
+    _reset_registry_state()
+    path = _cfg("c6-soft.json", [_decl()], "http://127.0.0.1:1")
+    # 装载面炸＝吞一行归因→零注册→永不 raise
+    saved_load = pr.load_declarations
+
+    def boom_load(*a, **k):
+        raise RuntimeError("loader-boom")
+    pr.load_declarations = boom_load
+    buf = io.StringIO()
+    try:
+        with redirect_stdout(buf):
+            n = pb.bootstrap_gates(path)
+    finally:
+        pr.load_declarations = saved_load
+    if n != 0 or gr._DOORS:
+        fails.append("C6 exploding loader leaked: n=%r doors=%r" % (n, list(gr._DOORS)))
+    if "declaration wiring failed" not in buf.getvalue():
+        fails.append("C6 wiring attribution missing: %r" % buf.getvalue()[:300])
+    # 注册面炸＝同款兜（register_gate 本体永不 raise＝此处兜外层语义直证）
+    saved_reg = gr.register_gate
+    gr.register_gate = boom_reg
+    buf2 = io.StringIO()
+    try:
+        with redirect_stdout(buf2):
+            n2 = pb.bootstrap_gates(path)
+    finally:
+        gr.register_gate = saved_reg
+    if n2 != 0 or gr._DOORS:
+        fails.append("C6 exploding register leaked: n=%r doors=%r" % (n2, list(gr._DOORS)))
+    if "declaration wiring failed" not in buf2.getvalue():
+        fails.append("C6 wiring attribution (register arm) missing")
+    # 现路径不变＝问讯腿仍缺位
+    if gr.door_hit("/prompt") is not None or cp._gate_query("/prompt") is not None:
+        fails.append("C6 query leg hit after fail-soft arms")
+    return fails
+
+
+def boom_reg(*a, **k):
+    raise RuntimeError("register-boom")
+
+
+# ---------------------------------------------------------------- AST 公共腿
+def _import_roots(path):
+    tree = ast.parse(open(path, encoding="utf-8").read())
+    roots = set()
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Import):
+            roots.update(a.name.split(".")[0] for a in n.names)
+        elif isinstance(n, ast.ImportFrom) and n.module:
+            roots.add(n.module.split(".")[0])
+    return tree, roots
+
+
+def _non_docstring_consts(tree):
+    """ast 字符串常量面（docstring 除外＝文档自述字样不入判定面＝沿 bzone T5 注口径）."""
+    docs = set()
+    for n in ast.walk(tree):
+        if isinstance(n, (ast.Module, ast.FunctionDef, ast.AsyncFunctionDef,
+                          ast.ClassDef)) and n.body and \
+                isinstance(n.body[0], ast.Expr) and \
+                isinstance(n.body[0].value, ast.Constant) and \
+                isinstance(n.body[0].value.value, str):
+            docs.add(id(n.body[0].value))
+    return [n.value for n in ast.walk(tree)
+            if isinstance(n, ast.Constant) and isinstance(n.value, str)
+            and id(n) not in docs]
+
+
+# ------------------------------------------------- C7 词表纯度＋import 纯度
+def c7():
+    fails = []
+    src = open(BOOT_FILE, encoding="utf-8").read()
+    # 零动态装载字样（LLMPROBE T4 同款＝builtin 装载函数＋装载库两枚字样不落）
+    if "__import__" in src or "importlib" in src:
+        fails.append("C7 plugin_bootstrap.py: dynamic-import wording present")
+    tree, roots = _import_roots(BOOT_FILE)
+    # import 纯度＝非 stdlib 根 ⊆ {hook_registry, plugin_registry, gate_registry}
+    # ＋函数体内静态显式 plugins.llm_probe 白名单唯一一枚（LLMPROBE T4 白名单
+    # 钉滚用＝G8 口径含现势已有 hook_registry）＝零 collector_proxy import
+    outside = sorted(r for r in roots if r not in sys.stdlib_module_names)
+    if set(outside) - {"hook_registry", "plugin_registry", "gate_registry",
+                       "plugins"}:
+        fails.append("C7 plugin_bootstrap import roots outside closed set: %s" % outside)
+    static_plugin = []
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Import):
+            static_plugin += [a.name for a in n.names]
+        elif isinstance(n, ast.ImportFrom) and n.module:
+            static_plugin.append(n.module)
+    static_plugin = [m for m in static_plugin if m.split(".")[0] == "plugins"]
+    if static_plugin != ["plugins.llm_probe"]:
+        fails.append("C7 plugin_bootstrap static plugin import whitelist drift: %s"
+                     % static_plugin)
+    if "collector_proxy" in roots:
+        fails.append("C7 plugin_bootstrap imports proxy mainline")
+    # 词表纯度＝非 docstring 常量面＝零路径前缀字面量零引擎词表零申报键名
+    consts = _non_docstring_consts(tree)
+    prefix_hits = sorted(s for s in consts if s.startswith("/"))
+    if prefix_hits:
+        fails.append("C7 route-prefix literals in code face constants: %s" % prefix_hits)
+    vocab = ("comfy", "comfyui", "vllm", "sglang", "llamacpp", "want_door",
+             "want_face", "tier", "ladder", "waterline", "strategy_refs",
+             "door_semantics", "梯级")
+    hits = sorted({(w, s) for s in consts for w in vocab if w in s.lower()})
+    if hits:
+        fails.append("C7 engine/door-semantics vocabulary in code face constants: %s" % hits)
+    if any("backend_plugins" in s for s in consts):
+        fails.append("C7 declaration config key literal in code face constants")
+    # 禁预埋值面钉＝接线腿零挂腿注册调用位（GATE G-2 甲律滚用＝AST 调用扫
+    # ＝register_leg/clear_legs/unregister_gate/clear_gates 零调用位；
+    # register_hook＝装载腿既有合法调用＝不在禁列）
+    attr_called = {n.func.attr for n in ast.walk(tree)
+                   if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)}
+    called = {n.func.id for n in ast.walk(tree)
+              if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)}
+    banned = {"register_leg", "clear_legs", "unregister_gate", "clear_gates"}
+    if (called | attr_called) & banned:
+        fails.append("C7 pre-embedded value face call site present: %s"
+                     % sorted((called | attr_called) & banned))
+    return fails
+
+
+# ---------------------------------------------------------------- C8 零回改
+def c8():
+    fails = []
+    for rel, blob, lines in ZERO_TOUCH:
+        r = subprocess.run(["git", "hash-object", rel], capture_output=True,
+                           text=True, cwd=ROOT, timeout=30)
+        got = r.stdout.strip()
+        if got != blob:
+            fails.append("C8 %s blob drifted: %s want %s" % (rel, got, blob))
+        n = sum(1 for _ in open(os.path.join(ROOT, rel), "rb"))
+        if n != lines:
+            fails.append("C8 %s line count: %d want %d" % (rel, n, lines))
+    return fails
+
+
+def main():
+    if os.path.isdir(SCRATCH):
+        shutil.rmtree(SCRATCH, ignore_errors=True)
+    os.makedirs(SCRATCH, exist_ok=True)
+    try:
+        for label, fn in (("C3 缺省零注册钉（四臂＋问讯恒缺位＋零申报零线程）", c3),
+                          ("C1 接线正格钉（门键直用＋前缀直传＋target 面值＋缺省数值槽）", c1),
+                          ("C4 幂等臂（重指定一行归因＋注册目不倍增＋线程计数 1）", c4),
+                          ("C2 校验红臂（K-6 漂移 drop→接线零注册＝链路贯穿）", c2),
+                          ("C5 节拍在岗钉（起拍线程＋门开可达＋hit＋撤 listen 闭＋账亡）", c5),
+                          ("C6 fail-soft 独立臂（装载/注册炸→吞归因→现路径不变）", c6),
+                          ("C7 词表纯度＋import 纯度＋禁预埋值面 AST 钉", c7),
+                          ("C8 零回改钉（五件 blob＋行数恒等对钉）", c8)):
+            fails = fn()
+            if fails:
+                for f in fails:
+                    rec(label, False, f)
+            else:
+                rec(label, True)
+    finally:
+        gr.clear_gates()
+        pr._DECL_CACHE = None
+        pr._LAST_GOOD = None
+        pr._LAST_BAD_MARK = None
+        shutil.rmtree(SCRATCH, ignore_errors=True)
+    red = [n for n, ok, _ in RESULTS if not ok]
+    print("\n%d checks, %d green, %d red" % (len(RESULTS), len(RESULTS) - len(red), len(red)))
+    return 1 if red else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
