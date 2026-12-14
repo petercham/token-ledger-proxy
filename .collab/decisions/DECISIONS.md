@@ -878,3 +878,10 @@ TK-UNIGW-VRAMDOM-20261214-1（架构席开票 784997a·draft 191 行·设计先�
 - G7＝8188 零监听✓（裁三白纸兑现＝虚拟口无真实服务端口）。
 - 行为格挂账＝SIZEINJ 256 端到端（POST /prompt 真任务）＝GPU 现被 LLM 两单占用＝候 GPU 空闲窗随窗＝路由格不破该挂账。
 - 看护缺口登记＝服务腿 17180 现无看护条目（gate-comfy-split 已摘＝插件级条目进册归 S-6/S-7 消费腿射程）＝MMDINT 收口前该腿崩不自动拉＝如实挂账。
+## DEC-NODE4-2026-12-15-S67（S67 节点4 验收＋工序⑤看护归位运行态窗＝主票施工段全闭）
+
+- S67 验收＝watchdog 63/63（48＋新 15）＋parity 51/51 节点4 复跑绿＋禁动七枚恒等＝commit 1203646 收讫（消费腿三件＝read_declared_guard_groups/merge_declared_guard_entries/read_guard_roster＝引擎模式零触＋申报顺序钉＋8188 禁探活＋撞名先到先得白纸）。
+- 工序⑤运行态窗（主理直改＝备份 pre-guardroll-20261215）＝摘手填 comfy-1101/2001/3001＋comfy-leg:8189 插件级条目进册（MFLAUNCH 面值 env 内嵌链）＋看门狗换码窗（旧 12-11 码→DETACHED 直拉新码＝锁主更替直证）→日志直证 comfy-A/B/V6 以申报面值进册（generation/D/T/V＝申报 use/role 兑现）＝申报→花名册消费链真通。
+- 运行态坑一笔＝申报条目 launch `C://` 双斜杠（CREATE_NEW_CONSOLE 致命在册病灶）＝config 侧清洗六处→comfy-A(1101) 经申报条目重起回魂＝接管闭环直证。
+- 挂账三条滚更＝①2001/3001 未回＝同 bat 同款接线＋GPU 水位疑（Basalt 占卡）＝看门狗自主重试环不归主理强拉＝随水位窗自解候复核；②comfy-1001（Pro5000 surge）申报面缺枚＝手填一枚暂留防丢看护＝向 C2 线程提报补申报（随下轮申报滚更）；③行为格 SIZEINJ 256 端到端＝候 GPU 空闲窗＋A 侧 key 台账同步服务腿台账目录＝沿 CTKEYS-WINDOW 节不变。
+- 主票账＝M-A..M-F＋CTKEYS（S-1/S-2/S-4/S-5）＋P4/P4B＋S-6/S-7＋工序⑤＝**全部施工段闭**＝G 格账＝G1-G3/G5/G6/G7 闭＋G4 路由格闭（行为格挂 GPU 窗）＝主票进入收口候办态＝收口登记随行为格窗落。
