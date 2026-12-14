@@ -711,3 +711,12 @@ TK-UNIGW-VRAMDOM-20261214-1（架构席开票 784997a·draft 191 行·设计先�
 - 候裁四枚直裁全采甲＝**J-1 甲**（开发票承载设计先行件·标准档·三刀另票另租约沿票 §十一；乙升格 designs 件触 :689 点名占号冲突驳回；丙微档降档不可判驳回）／**J-2 甲**（互斥引用复用 guard_entries name 同词表＋两段名跨插件限定＝现网 comfy-A/B/V6 面值在场直证；乙独立组名触 16 键闭集三处一体随动驳回）／**J-3 甲**（守界机制 watchdog 内嵌段＝与 guard_entries 消费腿同源防双读＝:260「独立件族」读作件族归属定位非进程数强制语义注入册；乙独立进程三成本面驳回）／**J-5 甲**（信箱暂名 vram-takeover-requests＝handoff 避让坐落＋六字段 JSONL 行制沿 §六定案）。
 - 设计硬钉沿册＝消费产物闭集永不含拉起/停止/重启动作（三处互锁）＝换岗执行腿/引擎启停＝决策者专属例子级封堵／策略册内核只查形不读义（:282 沿册）／NAS 传输面鉴权归 A 面另票（DUALPATH-AUTH 闸沿册＝显式不伤直连）。
 - 转正＝drafts→tickets 搬桶＋判词件入仓＋本 ADJ 笔。三刀施工＝另票另租约（申报面扩键／watchdog 守界段／信箱消费腿＝排程关联 guard_entries 消费腿接线＋换码窗在后白纸沿票）。
+
+## DEC-HOST-2026-12-14-METERCONTRACT-ACK（2026-12-14 A 面计量契约知会消费＝INTK-0083＋就绪回执出件）
+
+- 来件＝EXT-2026-12-14-C1-METERCONTRACT-C-NOTE-v1（A 开发面·决策者人递）→intake-register 登记 INTK-0083（class＝指令·四字段照登）＝原文件落 .collab/ledger/intk-20261214-metercontract-c-note-input.md（sha256 84b523a3…）。
+- 决策者裁定转述入账＝精确按 key 记账在终端网关层·A 只做各终端账本汇总（A 侧 INTK-0327）＝与 C1 现网形制吻合＝零新需求面。
+- 三点对表现跑＝①envelope 键面 machine_id／listen_port＝C1 /ledger-metering 九键闭集早已在岗（TK-METEREXIT-SYM-20261212-1 装载＝rev17y 现网可服务）＝旧键 node_id／facade_port 全仓零命中＝勘正件对 C1 零动作面；②查询腿制式＝x-api-key（直连册热读鉴权）＋字节偏移游标分页＋(file,seq) 行幂等＝已在册；③按 key 指纹归人＝行带 fp 8 位＋key 标签＝已在册＝决策者前提条款 C1 满足。
+- 回执出件＝.collab/outbox/EXT-2026-12-14-C1-METERCONTRACT-C-REPLY-v1.md（八字段体例沿 external-ticket-spec 现查）＝R-1 随动知会（查询腿早已就位＝A 可即刻点名）＋R-2 信息诉求（A 腿接账需持 C1 直连册 key＝凭据发放归决策者人递＝C1 零代发）＋R-3 顺核（14:0x NAS 401 报案对号＝C1 当日拒绝行仅 11:21 一枚＝请 A 具名源 IP/路由/时点）。
+- 关联挂账不变＝fg 转发流量侧鉴权＝A 面另票候裁（DUALPATH-AUTH :651）；A 腿接入＝直连路径兼容场景＝不触指纹路径。
+- 状态＝已登记（已投递归决策者人递窗回注）。
