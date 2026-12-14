@@ -859,3 +859,10 @@ TK-UNIGW-VRAMDOM-20261214-1（架构席开票 784997a·draft 191 行·设计先�
 - 跨刀硬登记（消费入 CT 接线射程）＝服务腿 key 闸 default-deny 全矩阵＝**8080 relay 转发腿须携 key header** 否则接线后 MMD 读面必 401（R1 直证闸在岗）→S-1/S-2 租约任务单要领写入。
 - 子刀账＝M-A..M-F 六刀全闭（工序①③面＝转递四刀＋服务腿编译刀）＝余＝CT 接线码（S-1/S-2/S-4/S-5）＋config 滚键＋换码窗＋G4/G7 验收＝主票工序②④⑤射程。
 - CTKEYS 租约豁免签发笔（主理裁决＝工程席交集闸求助包三择一采 a）＝lease-issuer overlap_waiver 放行落账（lease hash 50ada976…·path_globs＝plugin_registry＋plugin_bootstrap＋tests/**）＝理由三钉＝J-2 落值在册＋MMDINT 工程窗无在途实例（M-F 验收闭 4f75443）＋OPS-1214-NEEDLE 先例；形制勘正一条＝path-glob 须 `tests/**` 字面对齐 seat-permissions 行（`tests/` 越写域行拒）。
+## DEC-NODE4-2026-12-14-CTKEYS-S（CTKEYS S-1..S-5 节点4 主理独立验收通过）
+
+- 工程席 eng-ctkeys-s 完工回传（施工笔 4fc4530·4 files +285/−16·形制自呈首笔 subject 尾 @ 当轮 amend 本票自身未推首笔＝如实登记）＝回流件 .collab/returns/engineer/TK-UNIGW-CTKEYS1-S1S5-施工回执-v1.md。
+- 节点4 独立复跑＝plugreg **33/33**＋consume **12/12**＋parity **51/51** 全 exit 0＋禁动面恒等现跑（gate_registry bdf90652/567·collector_proxy 86995707/2651·转递两枚 9dba5a81/434＋aebab42d/137）＝与回执读数全对咬。
+- 码面账＝plugin_registry 212→253（ac287885＝BG_KEYS_CLOSED 四键闭集＋_url_face 形状闸＋伴随律＋drop 永不 raise）／plugin_bootstrap 209→234（三级链＝serve→target→upstream 懒读单源）＝契约 v1 三处一体（契约＋S-1＋S-4/S-5）自此闭环。
+- 悬置四项消费归位＝①relay 携 key 条＝另刀入 collector_proxy 射程（换码窗后若 8080 MMD 读面 401 即此条兑现点＝G4 随窗验证）②现网 config 仍 v0 形制＝插件席两半窗（申报副本两键滚＋config 滚键）③guard_services 六枚呈差＝已闭（WLDROP）④claim 零引用＝槽行不适用。
+- 下一刀＝插件席票＝主仓随迁 plugin_declaration.json 两键对位滚（aebab42d→新 blob＝parity P1 随钉重编译沿滚更制）＋config 运行态滚 gate_target/gate_serve（面值 M-F 编译件 8188 虚拟/8189 实口）→换码窗重启 8080→G4 对读＋G7 端口零监听直证＝主票收口。
