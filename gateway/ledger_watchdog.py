@@ -133,15 +133,16 @@ def _child_env():
     各 45-48 枚实锤·首崩 12-01 后＝TTS-Audio-Suite 12-01 15:01 装树 import 期）。
     注入走 spawn env＝不落引擎仓任何文件；只 setdefault＝调用侧/系统显式值
     优先（可覆回）；不注入 PYTHONUTF8＝只改 stdio 码页不动文件系统编码面。
-    面值取 gbk:replace 非 utf-8＝子 bat 全带 chcp 936＝保码页一致：中文照常
-    落 GBK 日志（窗口/type 直读不乱码），不可编码字符降 '?' 不抛。
-    对照直证＝同 venv 同 chcp 936：无注入 rc=1＋UnicodeEncodeError／
-    gbk:replace rc=0＋中文行 GBK 可读＋U+2139 落 '?'。永不 raise（浅拷贝
-    失败＝None＝Popen 现势默认 env）。
+    面值必须 utf-8（不是 gbk:replace）＝自纠 2026-12-15：ComfyUI/app/logger.py
+    LogInterceptor 用 io.TextIOWrapper(buffer, encoding=stream.encoding) 重建流，
+    不传 errors → PYTHONIOENCODING 的 errors=replace 被丢掉，gbk 仍 strict 崩；
+    utf-8 全字符可编码，不依赖 errors 面。副作用＝console.log 里非 ASCII 落
+    UTF-8 字节（chcp 936 窗口 type 显示中文会乱，日志用 UTF-8 读正常）。
+    永不 raise（浅拷贝失败＝None＝Popen 现势默认 env）。
     """
     try:
         env = os.environ.copy()
-        env.setdefault("PYTHONIOENCODING", "gbk:replace")
+        env.setdefault("PYTHONIOENCODING", "utf-8")
         return env
     except Exception:
         return None
