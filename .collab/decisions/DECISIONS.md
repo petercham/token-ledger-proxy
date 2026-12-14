@@ -677,3 +677,13 @@ OPS-1214-NEEDLE（架构席开票 e1569e6·draft 73 行）→QA 票前复核**�
 - 写域 exact 四枚＝collector_proxy（仅 :162 一行·V3 numstat 1/1 单行性机械闸）／selftest_proxy（两 rec 随钉非加格·94 计数零变）／CHANGELOG（BOM+CRLF）／MANIFEST（noBOM+CRLF）。版本针赋值面∈写集正向合法形制（CONSUME-BUMPADJ 案型反向确认＝白纸单行限定＋机械判据在场）。
 - 排程闸在册＝V0 前置＝NEEDLE 合链必晚于 OBSFIX 施工笔＝rev17z 一次带 CONSUME＋OBSFIX 双载荷＝换码窗只开一次＝用户重启 8080 一次全生效。
 - 转正＝drafts→tickets 搬桶＋判词件入仓＋本 ADJ 笔。租约候架构签注。
+
+## DEC-HOST-2026-12-14-VRAMDOM-DIR（用户裁定 12:36＝VRAM 独占域＋换岗判读入账＋开票点名）
+
+- 用户昨判读三句追认入账＝**机制内置看护侧·策略申报化·指令走文件中继**：
+  ①VRAM 运行时独占域划定＝机制（防冲突判定／守界）内置看护侧（watch-guard 同侧独立件族＝沿 DECISIONS:264 探测档案面同侧定位）；按可用 VRAM 为插件/引擎注册实例划运行时独占领域＝避免运行时冲突。
+  ②各实例要多少 VRAM、跟谁互斥＝策略＝申报化进插件注册面（申报化先例已在位＝comfy-split-facade surge_gate 条件门 config.json vram_free_above_gb=50.0·旧 20005 surge 转条件门沿册）。
+  ③换岗操作＝指令走**文件中继**形制（跨进程不直连＝keys_pull/subtoken 文件中继同族先例）＝为将来经接口指令完成换岗打基础（例＝1001 DiT 与 Basalt 8787 互斥场景）。
+- 鉴权前提沿册＝DUALPATH-AUTH 后继行（:651）＝两路并存为算力池换岗接口的鉴权前提。
+- 执行边界重申＝换岗执行腿本体／引擎启停权＝决策者专属（:162 常设分工律）＝网关/看护只判冲突与中继指令，不执行启停。
+- 处置＝TK-UNIGW-VRAMDOM-20261214-1 开票即时（architect-vramdom 新实例·draft 射程＝申报面扩键设计＋看护侧守界机制落位＋文件中继指令面形制＝设计先行件候分档）；guard_entries 消费腿未接线白纸沿册（:541）入本票射程参考。
