@@ -79,7 +79,10 @@ ZERO_TOUCH = (
     # 滚更＝载荷后现值现算＝形制沿 CONSUME T4 随修注/OBSFIX/NEEDLE/CTKEYS 同款
     # ＝合法改码非弱化＝零回改承诺对象＝blob＋行数恒等校验本体零触＝其余三枚
     # 钉零触＝禁动面 plugin_registry/hook_registry/observability_container 照钉恒等）
-    ("gateway/gate_registry.py", "9e007e887ab76eb11ddb558eae5e8492cb0a7d2f", 644),
+    # GATEACCT 再随修（TK-UNIGW-GATEACCT-20261215-1 rev-2② 甲案＝register_gate
+    # 在册 dict insert-only 插 gate_key 身份载体键＝本票合法改码＝载荷后现值
+    # 现算滚更＝同上形制＝door_roster 逐键构造零触＝只读面零破坏）
+    ("gateway/gate_registry.py", "30de95b1fa36df343f436e8b01d4e7d45e3641fe", 651),
     # CTKEYS 随修钉（TK-UNIGW-CTKEYS-20261214-1 S-1 载荷＝本票合法改码＝契约
     # v1 三处一体之校验器处＝rev-CTKEYS 四键闭集＋两可选键形状闸＋伴随律）＝
     # plugin_registry 钉随本票载荷滚更（载荷后现值现算＝形制沿 CONSUME T4
@@ -95,7 +98,10 @@ ZERO_TOUCH = (
     # OPS-1214-NEEDLE 随修钉（S-1 换码后现跑现算）＝proxy 钉随本票 rev17y->rev17z 滚更（門反向型/消费腿/OBSFIX 三载荷入针后现值合法滚更非弱化＝零回改承诺对象＝DEC-HOST 落裁 b 授权随修枚）
     # ＝ B-UNIGW-8188-HANDLER-20261215 S-1 再随修（handler 门分发腿＋ws 桥接
     # 机构面＋两命中位 kind 分派＝本票合法改码＝现值现算滚更＝同上形制）
-    ("gateway/collector_proxy.py", "746846ade0ad03bc2bdf4c01a545db03331e5892", 2926),
+    # ＝ GATEACCT 再随修（TK-UNIGW-GATEACCT-20261215-1＝_gate_account 单点
+    # 记账包装＋send_response 覆写两约束＋两门分流支收口改线＝kind 行制入
+    # requests 册＝本票合法改码＝载荷后现值现算滚更＝同上形制）
+    ("gateway/collector_proxy.py", "775a9b80c94ea38e89eb81d1b5e00cde8cde7da1", 2991),
 )
 
 NINE = ["/prompt", "/history", "/queue", "/view", "/object_info",

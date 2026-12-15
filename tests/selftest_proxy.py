@@ -2495,7 +2495,7 @@ def main():
         _wl_static = {
             "defn": _wl_psrc.count("def _basic_key_view("),
             "callsites": _wl_psrc.count("_auth_ok(authv, cfg)"),           # both gates feed the view
-            "identites": _wl_psrc.count("key_identity(authv, cfg, client_ip(self))"),  # 3 = POST gate + GET gate + chat-hoist (ledger identity face)
+            "identites": _wl_psrc.count("key_identity(authv, cfg, client_ip(self))"),  # 4 = POST gate + GET gate + chat-hoist + gate-account (TK-UNIGW-GATEACCT-20261215-1 随修注＝_gate_account 记账腿第四枚 view 形制调用点＝族针随册先例形制＝合法改码非弱化)
             "prompt_hdr": _wl_psrc.count('extra={"WWW-Authenticate": \'Basic realm="gateway"\'}'),
             "keyauth_basic": _wl_ksrc.count("asic") + _wl_ksrc.count("base64"),  # decode face NOT in keyauth
         }
@@ -2506,7 +2506,7 @@ def main():
             and r_wl4.status == 401 and b_wl4 == AUTH_401_BYTES            # undecodable Basic -> original decision
             and r_wl5.status == 200                                        # empty password -> user-field leg
             and _wl_static["defn"] == 1 and _wl_static["callsites"] == 2
-            and _wl_static["identites"] == 3 and _wl_static["prompt_hdr"] == 2
+            and _wl_static["identites"] == 4 and _wl_static["prompt_hdr"] == 2
             and _wl_static["keyauth_basic"] == 0,
             "GET /metrics hdr+bytes=%s POST /unload hdr+bytes=%s; Basic(:key)=%r wrong=%r bytes=%s badb64=%r bytes=%s (user-leg)=%r; static=%s"
             % (_wl_prompt_ok, _wl_prompt_ok, r_wl2.status, r_wl3.status, b_wl3 == AUTH_401_BYTES,
@@ -3189,6 +3189,11 @@ def main():
         # instead of self.headers. The KEYPULL intent (every call site carries
         # client_ip) is pinned on the argument-tail face, which is view-agnostic;
         # the old self.headers form is pinned to 0 (zero sites may keep it).
+        # TK-UNIGW-GATEACCT-20261215-1 随修注（族针随册先例形制沿 OBSFIX/NEEDLE/
+        # CTKEYS 同款＝合法改码非弱化＝零回改承诺对象）：_gate_account 单点记账
+        # 包装新增第四枚正格调用点（fp/ip 身份面取数沿 POST/GET 两闸同款
+        # key_identity(authv, cfg, client_ip(self)) view 形制＝intent「每调用点
+        # 携 client_ip＋零 old 形」保持＝三枚→四枚＝old_sites 照钉 0）。
         _kneedl = {
             "callsites": _wsrc.count("cfg, client_ip(self))"),
             "view_sites": _wsrc.count("key_identity(authv, cfg, client_ip(self))"),
@@ -3203,7 +3208,7 @@ def main():
             "ip_delta_keyauth": len(re.findall(_ip_re, _cur_ksrc)) - len(re.findall(_ip_re, _anc_ksrc)),
         }
         rec("keydist snapshot pull: face-isolated attribution + ring isolation — static: three call sites carry client_ip (zero old sites left), leg pinned (thread name / status lines / atomic write / token header), snapshot read face + face_of live in keyauth only, zero new hardcoded IPv4 vs ANCHOR",
-            _kneedl["callsites"] == 3 and _kneedl["view_sites"] == 3 and _kneedl["old_sites"] == 0
+            _kneedl["callsites"] == 4 and _kneedl["view_sites"] == 4 and _kneedl["old_sites"] == 0
             and _kneedl["thread"] == 1 and _kneedl["statuslines"] >= 3
             and _kneedl["atomic"] == 1 and _kneedl["hdr"] == 1
             and _kneedl["read_face_absent"] == 0 and _kneedl["face_of_proxy"] == 0
