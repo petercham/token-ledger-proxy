@@ -128,7 +128,7 @@ PINNED = {
     # （_decl_expose_names 白名单回读腿＝按名不按端口＝零端口字面入码）＋
     # profile_refresh_middleware 补一枚申报读面守卫挂点（ADR-EXPVIZ §五-4 热更
     # 挂点）＝取值四腿零重写＝本票合法改码＝载荷后现值现算滚更＝随修口径同上）
-    "comfy_gateway.py":           ("f031d82b0914102a605bcc62391bd445002160ea", "M-E"),
+    "comfy_gateway.py":           ("4332fdbdb9922b65a46a5eb07330f09abd4e9a60", "M-E"),
 }
 BLADE_ORDER = ["M-B", "M-C", "M-D", "M-E"]
 STAGE = 4  # 终态＝本 commit 覆盖至 M-E＝P0 恰 15 枚转递清单

@@ -262,8 +262,9 @@ def t1_t5_runtime_face():
         # rev-EXPVIZ-20261216-2 刀一·申报外露臂钉（ADR-EXPVIZ §四.3/§四.5）＝
         # 样例夹具自造（tests/ 面不落申报本体＝腿仓零触）：真件副本＋
         # status_exposure.expose＝["comfy-A","comfy-nope"]（一枚命中一枚降格）
-        # → ports[] 恰含白名单命中行（name/vport/open/upstream_up/in_flight
-        # 五键）＋降格 name 零行＋segments 随臂照在＋装载器降格归因在场。
+        # → ports[] 恰含白名单命中行（name/vport/role/open/upstream_up/in_flight
+        # 六键＝role 沿夹具申报面值随 TK-UNIGW-EXPWLIST-20261216-1 滚钉）＋降格
+        # name 零行＋segments 随臂照在＋装载器降格归因在场。
         decl_real = json.load(open(os.path.join(PKG, "plugin_declaration.json"),
                                    encoding="utf-8"))
         decl_exp = json.loads(json.dumps(decl_real))
@@ -287,11 +288,15 @@ def t1_t5_runtime_face():
             re_ = call("GET", "/comfy/status")
             je = json.loads((re_.get("body") or b"").decode())
             prows = je.get("ports") or []
-            rec("T3j expose arm: ports[] 恰含白名单命中行（comfy-A 行＋五键）",
+            rec("T3j expose arm: ports[] 恰含白名单命中行（comfy-A 行＋六键含 role）",
                 re_.get("status") == 200 and len(prows) == 1
                 and prows[0].get("name") == "comfy-A"
                 and prows[0].get("vport") == 1101
-                and set(prows[0]) == {"name", "vport", "open",
+                and prows[0].get("role") == next(
+                    (g.get("role") for g in decl_exp.get("guard_entries", [])
+                     if isinstance(g, dict)
+                     and g.get("name") == prows[0].get("name")), None)
+                and set(prows[0]) == {"name", "vport", "role", "open",
                                       "upstream_up", "in_flight"},
                 "ports=%s" % prows)
             rec("T3k expose arm keeps segments face + 降格 name 零行",

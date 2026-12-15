@@ -4066,7 +4066,9 @@ async def h_gateway_status(request):
         segments.append(row)
     payload = {"segments": segments}
     # 申报外露臂（§四.5）：白名单在场非空＝ports[] 恰含白名单行（name→申报
-    # port→受管对表；对不上的 name 零行＝降格臂语义＝缺位不猜）；缺位＝缺省态
+    # port→受管对表＋role 段别键＝与段聚合同源（roles 按 vport 对表直读），
+    # role 缺位＝该键缺位＝缺位不猜不造第三态；对不上的 name 零行＝降格臂
+    # 语义＝缺位不猜）；缺位＝缺省态
     expose = _decl_expose_names()
     if expose:
         name_port = {}
@@ -4083,9 +4085,13 @@ async def h_gateway_status(request):
             e = by_vport.get(name_port.get(nm))
             if e is None:
                 continue
-            prows.append({"name": nm, "vport": e["vport"],
-                          "open": e["open"], "upstream_up": e["up"],
-                          "in_flight": e["flight"]})
+            row = {"name": nm, "vport": e["vport"]}
+            if roles.get(e["vport"]) is not None:
+                row["role"] = roles[e["vport"]]
+            row["open"] = e["open"]
+            row["upstream_up"] = e["up"]
+            row["in_flight"] = e["flight"]
+            prows.append(row)
         payload["ports"] = prows
     role = _report_role()
     if role:
