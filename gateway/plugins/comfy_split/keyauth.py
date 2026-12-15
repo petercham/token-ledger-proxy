@@ -1,5 +1,11 @@
 # -*- coding: utf-8 -*-
-"""keyauth.py — 门面 key 三件套 vendor 单文件（TK-KEYAUTH-20261211 §一-1）.
+"""keyauth.py — 插件 key 三件套 vendor 单文件（TK-KEYAUTH-20261211 §一-1）.
+
+rev-TERMDOM 刀二（TK-UNIGW-TERMDOM-20261215-1 顺位二）＝台账族更名：
+运行册名 facade_keys.json → gateway_keys.json（新术语口径沿 plugin_id
+comfy-split-gateway 词族＝架构席现读申报面对齐）＝keys_path() 单点滚＝
+迁移形制＝两册并存过渡（cp 字节拷贝＝旧名在册＝旧装载腿热读零断＝
+code-roll 后新名在册单源归主理退役笔）＝票 §裁定五刀二白纸。
 
 搬家真源＝facade_gateway.py（blob b6f3765d／4895 行）三件套段＝行为零变制：
 函数体逐字节等值，差异白名单具名闭集＝改名四对（_keys_path→keys_path／
@@ -17,8 +23,9 @@ keys_pull.py 零触＝候裁②本票不采（precheck 改读本件归登记候�
 parity＝tests/facade_keyauth_parity_guard_selftest.py（§三-3/4）。
 """
 # ----------------------------------------------------------------------------------------
-# facade self-held key ledger (TK-KEY-20261210-1 §一-1/§一-4): one ledger
-# file .work/facade_keys.json = {"<fp8>": "<label>", ...} — the reverse
+# gateway self-held key ledger (TK-KEY-20261210-1 §一-1/§一-4): one ledger
+# （rev-TERMDOM 刀二＝活注释词族滚 facade→gateway＝册名行随③更名腿）
+# file .work/gateway_keys.json = {"<fp8>": "<label>", ...} — the reverse
 # proxy collector_proxy key_labels ledger shape, transplanted verbatim.
 # Raw keys never land on disk: only the 8-hex sha256 fingerprint of each
 # key (fp 指纹制), and the .work/ gitignore domain keeps zero plaintext in
@@ -51,7 +58,10 @@ _KEYS_REJECT_STAMP = None   # (path, guard, why) — print-once（缺位窗不�
 
 
 def keys_path():
-    return os.path.join(env.work_dir(), "facade_keys.json")
+    # rev-TERMDOM 刀二＝台账族更名单点（facade_keys.json → gateway_keys.json）：
+    # 运行册迁移＝两册并存过渡（新册字节对等 cp＝见刀二回执 key 台账迁移形制
+    # 裁定＝旧名在册＝旧装载腿热读零断＝code-roll 后单源＝本函数）。
+    return os.path.join(env.work_dir(), "gateway_keys.json")
 
 
 def keys_shape_ok(doc):
@@ -117,7 +127,7 @@ def keys_load():
             face = cache[2]             # rejected reload: keep last good face
         stamp = (path, guard, why)
         if _KEYS_REJECT_STAMP != stamp:
-            print("[facade] key ledger unusable %s: %s" % (path, why),
+            print("[gateway] key ledger unusable %s: %s" % (path, why),
                   flush=True)
             _KEYS_REJECT_STAMP = stamp
     else:

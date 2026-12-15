@@ -146,7 +146,7 @@ def safety_lines():
     if why is not None:
         stamp = (path, guard, why)
         if _SAFETY_REJECT_STAMP != stamp:
-            print("[facade] safety lines reload rejected %s: %s -- keeping "
+            print("[gateway] safety lines reload rejected %s: %s -- keeping "
                   "the previous manifest face" % (path, why), flush=True)
             _SAFETY_REJECT_STAMP = stamp
         if cache is not None and cache[2] is not None:

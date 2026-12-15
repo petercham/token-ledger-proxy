@@ -54,7 +54,9 @@ PINNED = {
     "cond_split.py":              ("7ad97257a3484bae9024ac7d7b57855d50735b68", "M-C"),
     "split_graphs.py":            ("884ff9230d45497764430039f2cc2bcf2724d749", "M-C"),
     "split_rules.py":             ("795d8e06fb0b797f16a7c21cc4712f28aab0714a", "M-C"),
-    "safety_lines.py":            ("b6078682badecf06f503a3393ce82eaaaf84e1f5", "M-C"),
+    # rev-TERMDOM 随修（TK-UNIGW-TERMDOM-20261215-1 刀二＝print 前缀族清算
+    # [facade]→[gateway] 一枚＝本票合法改码＝载荷后现值现算滚更＝随修口径同上）
+    "safety_lines.py":            ("4baacc6aa9547c32849d76f9c2f919039928ed02", "M-C"),
     "gateway_tiers.yaml":         ("4fb235333ca13db7535ebc8356874aa59faa9211", "M-C"),
     "gateway_weights.yaml":       ("f7f73f8e907f39da0221425879b98b0b196da069", "M-C"),
     "gateway_safety_lines.yaml":  ("bf8a4b890fb27ef15b25a3a950e875f312cd17d1", "M-C"),
@@ -65,7 +67,11 @@ PINNED = {
     # rev-OBSFACE 再随修（TK-UNIGW-OBSFACE-20261215-1 S-3/S-4＝契约 v2→v3 三处
     # 一体之插件自校验处＝CONTRACT_ID→v3＋observability 段键闭集扩可选键
     # source_face 形状辅钉＝本票合法改码＝载荷后现值现算滚更＝同上口径）
-    "plugin_declaration.py":      ("87ca15de28b60fa89f2a362874627777b38b1025", "M-D"),
+    # rev-TERMDOM 刀二再随修（TK-UNIGW-TERMDOM-20261215-1 顺位二＝print 前缀族
+    # 清算 [facade]→[gateway] 两枚＋watchlist_rows 申报回读腿退场（唯一消费腿
+    # h_watchlist 随遮位死注册清算退场＝死码清算白纸）＝本票合法改码＝载荷后
+    # 现值现算滚更＝随修口径同上）
+    "plugin_declaration.py":      ("24dd9eef4b552aaac8a70e8df822b5c894e90128", "M-D"),
     # rev-OBSFACE 随修（S-4 申报面滚＝contract v3＋七节 hint→fetch-frame＋
     # source_face 指针＋route_prefixes 扩两枚 GET 只读前缀＝本票合法改码＝
     # 载荷后现值现算滚更＝同上口径＝P1 parity 随钉重编译随笔沿 b0e2879 先例）
@@ -73,9 +79,19 @@ PINNED = {
     # 单前缀 ["/comfy"]＋过渡别名枚 "/facade/status"＋observability source_face
     # 五处面值随滚 /comfy/*＋method_scope 措辞随更＝本票合法改码＝载荷后现值
     # 现算滚更＝沿 OBSFIX/CONSUME/LEGFAC 随修先例口径＝合法改码非弱化）
-    "plugin_declaration.json":    ("ce710f5fe2be37fd6d85ec0092c8ffd32ea6bc9e", "M-D"),
-    "keyauth.py":                 ("4d39522632a034904942068779fa8595ebdc30c6", "M-D"),
-    "facade_keys.example.json":   ("a400b2cc14116374e5ea1b4786b857e1e80872b9", "M-D"),
+    # rev-TERMDOM 刀二再随修（TK-UNIGW-TERMDOM-20261215-1 顺位二＝plugin_id 滚
+    # comfy-split-gateway＋face_values.facade_kind 面值滚 comfyui-split（键名沿册
+    # ＝票 §裁定五刀二白纸只滚面值）＋method_scope 措辞随更＝本票合法改码＝
+    # 载荷后现值现算滚更＝随修口径同上＝P1 随钉重编译沿 b0e2879 先例）
+    "plugin_declaration.json":    ("b72d33e4ee41558a34a0c7d485e60fb2d80b05c5", "M-D"),
+    # rev-TERMDOM 刀二再随修（key 台账族更名＝keys_path() 单点滚
+    # facade_keys.json→gateway_keys.json＋print 前缀族清算＋docstring 术语随滚
+    # ＝本票合法改码＝载荷后现值现算滚更＝随修口径同上）
+    "keyauth.py":                 ("e5e7468c0bb268ab18a1a86b44ab7be776e4b962", "M-D"),
+    # rev-TERMDOM 刀二再随修＝example 台账名随更名（facade_keys.example.json →
+    # gateway_keys.example.json＝票 §四-5 写面闭集点名枚）＋_usage 文案术语随滚
+    # ＝P0 目录闭集与 P1 钉名同步滚新名＝载荷后现值现算滚更＝同上口径
+    "gateway_keys.example.json":  ("5b5447b6dd61b129709a87bbd7413437d44c6899", "M-D"),
     # B-UNIGW-8188-HANDLER-20261215 S-2 随修钉＝runtime 形状面滚（main() 拆
     # _build_app＋start_runtime/stop_runtime 生命周期＋siteless AppRunner 零监听＋
     # mocked-request 适配器＋_RuntimeWs 帧 shim＝5129 语义腿零重写＝只开 runtime 出口）
@@ -93,7 +109,14 @@ PINNED = {
     # /comfy 前缀＋别名过渡腿＋控制面三枚退场＋metering 面值滚＋门辨腿剥
     # 前缀臂＋h_facade_status 补键两枚（role/in_flight 逐实例）＋ws 升级判定
     # 随命名域滚＝5611 行现值现算滚更＝同上随修口径＝插件仓腿只读冻结零触）
-    "comfy_gateway.py":           ("39d4fc867bf6a463d3eea13640a1cf6be02f0917", "M-E"),
+    # rev-TERMDOM 刀二再随修（TK-UNIGW-TERMDOM-20261215-1 顺位二＝码内/台账面
+    # 术语迁移＝遮位/对内死注册七枚清算退场（h_status/h_unified_status/
+    # h_capabilities/h_watchlist/h_facade_report/h_facade_stop/h_facade_switch＋
+    # _hot_payload/_lane_diag/_inflight_total 配套死腿随退）＋plugin_id/
+    # facade_kind/LEDGER_CONTAINER_AUTHORITY/history 提交标签/print 前缀族
+    # 术语随滚＝4550 行现值现算滚更（LF 单态双态恒等）＝本票合法改码＝
+    # 随修口径同上＝旧 plugin_id 计量行史值不回改（append-only 史面沿册））
+    "comfy_gateway.py":           ("5a8a217686c1d17103bc8bd14d155e4d752345b4", "M-E"),
 }
 BLADE_ORDER = ["M-B", "M-C", "M-D", "M-E"]
 STAGE = 4  # 终态＝本 commit 覆盖至 M-E＝P0 恰 15 枚转递清单

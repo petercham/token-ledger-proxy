@@ -1,4 +1,0 @@
-{
-  "_usage": "facade self-held key ledger template (TK-KEY-20261210-1). Copy to .work/facade_keys.json (runtime ledger, gitignored domain) and fill entries {\"<fp8>\": \"<label>\"}: fp8 = sha256(raw key) first 8 hex chars, produced by the offline tool leg `python gateway/comfy_gateway.py --fp <key>` (prints the fingerprint only; raw keys never land on disk or in logs). Entries in THIS file are placeholders, not usable keys. Key-only rule (TK-KEYWL-20261213-1): the domain key ledger is the single auth source — every face is gated by it, no second credential scheme. Hot-edit = rotation/revocation takes effect in seconds (mtime-guarded loader); revocation = delete the fp row.",
-  "00000000": "placeholder-label-replace-me"
-}

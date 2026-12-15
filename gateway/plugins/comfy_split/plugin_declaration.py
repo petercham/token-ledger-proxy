@@ -42,6 +42,9 @@ GUARD_KEYS = ("name", "port", "launch", "grace_s", "cooldown_s", "wait_for",
 DEP_TIMEOUT_ACTIONS = ("hold", "launch")
 
 # face_values 节四枚报文面值名分（票 §二-T3 白纸附加面）
+# face_values 节四枚报文面值名分（票 §二-T3 白纸附加面）＝键名沿册（票面
+# 裁定五刀二载荷②白纸＝只滚面值 "comfyui-split-facade"→"comfyui-split"＝
+# 键名 facade_kind 零动＝三处一体律申报件/config 镜像零触面保持）
 FACE_VALUE_KEYS = ("engine", "domain_value", "facade_kind", "bench_id")
 
 # business_gate 键闭集＝契约 v2（rev-CTKEYS 四枚＋rev-BHANDLER 滚五枚＝
@@ -301,7 +304,7 @@ def load_declaration(hosts=None, event_writer=None):
         decl = cache[2]      # last-good 保旧（F-4＝漂移/拒收不撤已装面）
     _LAST_GOOD = (path, guard, decl, drifts or None)
     if drifts and _DRIFT_STAMP != (path, guard, tuple(drifts)):
-        print("[facade] plugin declaration degraded %s: %s -- last-good kept, "
+        print("[gateway] plugin declaration degraded %s: %s -- last-good kept, "
               "现腿照跑（F-4 降格不阻塞）" % (path, "; ".join(drifts)[:300]),
               flush=True)
         rec = {"ts": int(time.time()), "event": "plugin_declaration_drift",
@@ -331,7 +334,7 @@ def _default_event_write(rec):
                       "a", encoding="utf-8") as f:
                 f.write(json.dumps(rec, ensure_ascii=False) + "\n")
     except Exception as exc:
-        print("[facade] declaration drift ledger write failed: %s" % exc,
+        print("[gateway] declaration drift ledger write failed: %s" % exc,
               flush=True)
 
 
@@ -426,40 +429,10 @@ def _decl_watch_row(g):
     }
 
 
-def watchlist_rows(decl, hosts):
-    """T2 申报回读腿＝按档案 hosts 序逐宿主回读申报六键行。
-
-    载荷字节等价律硬闸＝逐条与现腿合成分对表，任一不咬合（含申报条目缺位/
-    enabled 映射失配）＝该条回退现腿行（＝字节等价＝J3 判据构造性成立）；
-    有守护宿主而申报条目零咬合＝申报面与本档案整体失配＝整面回退现腿
-    （返回 None＝调用侧现腿照跑＝「申报缺位/漂移时现腿照跑」票 §二-3 T2 语义）。
-    返回 (rows|None, drifts)：rows＝与现腿同行序同键集；None＝整面回退信号。
-    """
-    rows, drifts = [], []
-    if not isinstance(decl, dict):
-        return None, ["申报面缺位"]
-    by_port = {g.get("port"): g for g in decl.get("guard_entries", [])
-               if isinstance(g, dict)}
-    matched = 0
-    for h in hosts or []:
-        w = h.get("watch") or {}
-        port = _port_of(h.get("url", ""))
-        script = w.get("script")
-        if not (script and port):
-            continue            # 现腿缺位律沿册（enabled=0 ↔ script 缺位等价）
-        expect = _compose_watch_row(h, w, port)
-        g = by_port.get(port)
-        got = _decl_watch_row(g) if (g and _decl_enabled(g)) else None
-        if got is not None and got == expect:
-            rows.append(got)    # 申报回读（字节对等＝申报面在场持值）
-            matched += 1
-        else:
-            rows.append(expect)  # 回退腿在场＝现腿合成分照跑
-            drifts.append("条目 %s 申报回读与现腿不咬合＝回退现腿"
-                          % expect["name"])
-    if rows and matched == 0:
-        return None, drifts     # 整体失配＝申报面与本档案无交＝整面回退
-    return rows, drifts
+# rev-TERMDOM 刀二（TK-UNIGW-TERMDOM-20261215-1）＝watchlist_rows 申报回读腿退场：
+# 唯一消费腿 h_watchlist（/watchlist 遮位死注册）随裁定五⑤清算退场＝本腿成死码＝
+# AST 引用闭包现读零消费在册（_compose_watch_row/_decl_watch_row 仍被活腿
+# check_guard_face S-6 申报消费腿持用＝留）。
 
 
 def face_value(decl, key, fallback=None):

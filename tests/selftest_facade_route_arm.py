@@ -98,7 +98,9 @@ def f1_f3_f4_runtime_face():
     """start_runtime 生产装载面＝F-1 route-miss／F-3 405 族／F-4 auth 零扰动."""
     key_raw = "legfac-fixture-key"
     fp = cg._keyauth.fp_of(key_raw)
-    with open(os.path.join(TMP, "facade_keys.json"), "w", encoding="utf-8") as f:
+    # rev-TERMDOM 刀二＝key 台账族更名随修（keys_path() 单点滚 gateway_keys.json
+    # ＝fixture 落点名同滚＝TK-UNIGW-TERMDOM-20261215-1 顺位二＝沿 F3 夹具随修口径）
+    with open(os.path.join(TMP, "gateway_keys.json"), "w", encoding="utf-8") as f:
         json.dump({fp: "legfac-fixture"}, f)
 
     handle = cg.start_runtime(cfg={})
@@ -123,7 +125,10 @@ def f1_f3_f4_runtime_face():
         rec("F1 zero runtime_handler_failed字样 in 404 face",
             b"runtime_handler_failed" not in (r1.get("body") or b""), "")
         rec("F5a route arm print line named (same spec as 502 arm)",
-            "[facade] runtime route error: route_not_registered"
+            # rev-TERMDOM 刀二随修钉＝print 前缀族清算 [facade]→[gateway]
+            # （TK-UNIGW-TERMDOM-20261215-1 顺位二载荷＝本票合法改码面值滚
+            # ＝钉值随滚新前缀＝沿 F3 夹具随修口径）
+            "[gateway] runtime route error: route_not_registered"
             in buf1.getvalue(), "stdout=%r" % buf1.getvalue()[:200])
 
         # rev-TERMDOM 随修（TK-UNIGW-TERMDOM-20261215-1 刀一）＝405 族夹具径
@@ -190,7 +195,9 @@ def f2_502_arm_regression():
             "status=%s body=%r" % (r2.get("status"),
                                    (r2.get("body") or b"")[:200]))
         rec("F5b 502 arm print line kept (named print-on-call)",
-            "[facade] runtime handler failed: RuntimeError"
+            # rev-TERMDOM 刀二随修钉＝print 前缀族清算 [facade]→[gateway]
+            # （同上随修口径＝钉值随滚新前缀）
+            "[gateway] runtime handler failed: RuntimeError"
             in buf.getvalue(), "stdout=%r" % buf.getvalue()[:200])
     finally:
         cg._runtime_fixed_async = orig

@@ -1,26 +1,26 @@
 ﻿# -*- coding: utf-8 -*-
-"""comfy_gateway.py - the standing facade of the ComfyUI split gateway (rev17c).
+"""comfy_gateway.py - the standing ComfyUI split gateway (rev17c).
 
 Virtual port 8188 (standard ComfyUI port) is the ONLY outward door (federation law: the real segment
 hosts bind loopback and stay LAN-invisible). A client posts a full H3 graph to
-/prompt exactly like it would to a single instance; the facade splits a known
+/prompt exactly like it would to a single instance; the gateway splits a known
 template graph deterministically into T -> D -> V, dispatching to the hosts
 registered in gateway_profile.json (A = D @ 1101, B = T+V @ 2001), bridging
 through the official Save/Load latent + conditioning cache nodes on disk.
 Unknown graphs fall back: the whole graph is passed through to host A, so the
-facade never loses functionality it cannot segment.
+the gateway never loses functionality it cannot segment.
 
 HTTP surface (post-and-poll clients):
   POST /prompt   {"prompt": graph, "client_id": ...} -> {"prompt_id": uuid}
   GET  /history  / GET /history/{pid}   GET /queue
   GET  /view?... proxied to the V host   GET /object_info /system_stats -> A
   POST /free /interrupt  broadcast to both hosts
-  GET  /facade_status    diagnostics
+  GET  /comfy/status     diagnostics
   GET  /ws?clientId=     minimal events (status/execution_start/success/error)
 
 One job at a time (serial lane). B is model-freed between T and V (pipe3
 policy). Cache bridges live in .work/facade_cache, cleaned after a job.
-Single instance: service_guard marker `facade` (43179) + port 8188.
+Single instance: service_guard marker 43179 + port 8188.
 
 Watchlist contract (ticket TK-F-20261123-2 rev2, user ruling 2026-11-23):
 GET /watchlist hands the external watchdog the list of doors to guard --
@@ -92,7 +92,9 @@ _DECL = None                # 当装申报面（None＝申报面缺位＝回退�
 # ＝J5 判据构造性成立）。J4-d grep 面＝T3 枚举四枚函数段（随修注① 黄③乙案
 # scope 定形），本回退腿居该 grep 面外＝白纸登记（面值名分归申报件）。
 _DECL_FACE_DEFAULTS = {"engine": "comfyui", "domain_value": "comfy",
-                       "facade_kind": "comfyui-split-facade",
+                       # rev-TERMDOM 刀二＝facade_kind 面值随滚（与申报件
+                       # face_values 同值＝字节对等硬闸构造性保持＝键名沿册）
+                       "facade_kind": "comfyui-split",
                        "bench_id": "bench_gateway/v1"}
 
 
@@ -166,7 +168,7 @@ def _profile_events_write(rec):
                       "a", encoding="utf-8") as f:
                 f.write(json.dumps(rec, ensure_ascii=False) + "\n")
     except Exception as exc:
-        print("[facade] profile events ledger write failed: %s" % exc,
+        print("[gateway] profile events ledger write failed: %s" % exc,
               flush=True)
     return rec
 
@@ -204,10 +206,10 @@ def _profile_refresh():
         stamp = (path, guard, msg)
         if _REJECT_STAMP != stamp:
             if cache is None or cache[2] is None:
-                print("[facade] profile unavailable, fallback shape:", exc,
+                print("[gateway] profile unavailable, fallback shape:", exc,
                       flush=True)
             else:
-                print("[facade] profile reload rejected %s: %s -- keeping the "
+                print("[gateway] profile reload rejected %s: %s -- keeping the "
                       "previous profile" % (path, msg), flush=True)
             _REJECT_STAMP = stamp
         _PROF_CACHE = (path, guard, None, None)
@@ -216,7 +218,7 @@ def _profile_refresh():
     if drifts:
         dstamp = (path, guard, tuple(drifts))
         if _DEGRADE_STAMP != dstamp:
-            print("[facade] profile face degraded %s: %s -- routing face "
+            print("[gateway] profile face degraded %s: %s -- routing face "
                   "kept, machine face stale (rerun probe_gateway.py)"
                   % (path, "; ".join(drifts)[:300]), flush=True)
             _profile_events_write({
@@ -235,7 +237,7 @@ if not _HOSTS:
     _HOSTS = [{"name": "A", "url": A_URL, "services": ["D"]},
               {"name": "B", "url": B_URL, "services": ["T", "V"]}]
 
-# rev17d: the facade is the ONLY LAN door; segments stay loopback.
+# rev17d: the gateway is the ONLY LAN door; segments stay loopback.
 _SERVE_HOST = "0.0.0.0"
 _SERVE_PORT = 8188
 
@@ -246,7 +248,7 @@ from split_graphs import (build_b, DECODE_SIDE,  # noqa: E402
 import split_rules  # TK-F-20261126-3 S2：运行面拆分规则自洽件（gateway 内·零技能包依赖）
 import safety_lines  # TK-RAM-20261201-32：资源安全线配置单装载器＋RAM 准入闸
 
-# TK-RAM-20261201-32 装载面 fail closed 铁律：facade 启动即装载校验，
+# TK-RAM-20261201-32 装载面 fail closed 铁律：网关插件启动即装载校验，
 # 单缺失/不可解析/形制被拒＝拒绝启动（ProfileError 拒启动先例同款＝不开
 # fail-open 窗口、无第三态、无静默退回缺省值腿）。运行期人改单＝guard
 # (mtime,size) 即时重读（_TIER_CACHE 先例），被拒重载续用上一份合法面。
@@ -281,7 +283,7 @@ class Job:
         # F1-D internals (§三 d + user ruling 2026-11-25 12:1x port-is-
         # routing law). Internal-only keys: none of them ever enters a WS
         # frame, /history or /queue payload (V-d consumer-face closure;
-        # /facade_status diagnostics face stays the only face that reads
+        # /comfy/status diagnostics face stays the only face that reads
         # job-side internals at all — §三 g exemption 沿册).
         self.client_id = client_id   # submit-time clientId (None = absent)
         # TK-KEY-20261210-1 submit-time identity pair (key = ledger label,
@@ -305,7 +307,7 @@ class Job:
 
     def history_entry(self):
         return {
-            "prompt": [self.pid, "facade", self.graph, {}, ""],
+            "prompt": [self.pid, "gateway", self.graph, {}, ""],
             "outputs": self.outputs,
             "status": {
                 "status_str": {"done": "success", "error": "error"}.get(
@@ -333,7 +335,7 @@ SEG_JOBS = {}
 # -> the model list of that lane's LAST SUCCESSFUL D-segment submit. The
 # gateway is itself the party that submits every D segment, so this is a
 # certain fact on the gateway's own task ledger — no observation, no
-# inference, no VRAM diff. Process memory only: a facade restart zeroes
+# inference, no VRAM diff. Process memory only: a gateway restart zeroes
 # it naturally (V14 guarded-face precedent). Same key family as _LANES
 # (lane name = profile host name); gateway-internal, no consumer face
 # reads it (两制落档·登记对内).
@@ -379,47 +381,6 @@ def _hot_register(lane_name, dg, internal):
                        for n in names]
 
 
-def _hot_payload():
-    """Read leg (§三 d): {"weights": [...]} — never null. Empty ledger
-    = [] = an on-site "nothing on record" declaration; the contract
-    decision 10 fallback needs an ABSENT value to arm, so the absence
-    face is gone mechanically. Rows merged across DiT lanes by name
-    (loaded_at keeps the max), row order = profile hosts-array order.
-    size_mb = profile model_manifest[] direct byte count converted to
-    whole MB; missing manifest entry -> key absent (缺位不猜).
-    resident = true by ledger definition (reported set is a subset of
-    the resident set = 下界口径). Entry keys = contract §4.1 shape."""
-    merged = {}
-    order = []
-    for h in _HOSTS:
-        if "D" not in (h.get("services") or []):
-            continue
-        for e in _HOT.get(h.get("name"), []):
-            m = merged.get(e["name"])
-            if m is None:
-                merged[e["name"]] = dict(e)
-                order.append(e["name"])
-            else:
-                if e["loaded_at"] > m["loaded_at"]:
-                    m["loaded_at"] = e["loaded_at"]
-                if e.get("kind") and not m.get("kind"):
-                    m["kind"] = e["kind"]
-    manifest = {}
-    for mm in _PROF.get("model_manifest") or []:
-        if isinstance(mm, dict) and mm.get("name") and mm.get("size"):
-            manifest[mm["name"]] = mm["size"]
-    weights = []
-    for n in order:
-        e = merged[n]
-        w = {"name": n, "resident": True, "loaded_at": e["loaded_at"]}
-        if e.get("kind"):
-            w["kind"] = e["kind"]
-        if n in manifest:
-            w["size_mb"] = int(manifest[n] // (1024 * 1024))
-        weights.append(w)
-    return {"weights": weights}
-
-
 def _hot_clear_by_url(upstream):
     """Unload observation leg (§三 c, 边界② 下界性质守恒): an unload that
     reaches an instance through a live door zeroes that lane's entry.
@@ -446,7 +407,7 @@ def _hot_clear_by_url(upstream):
 # untouched (scope closure = that weight / that workflow; refusal NEVER
 # collapses an outward face).
 # Absence law (追加裁定五, fail-closed): the ledger file absent = the gate
-# stays shut for weight-bearing submissions (拒准入不拒启动 — the facade
+# stays shut for weight-bearing submissions (拒准入不拒启动 — the gateway
 # starts normally, the refusal lives at the intake face). Weight-free
 # submissions pass regardless (修订注A⑤(b) written law).
 # Extraction law (修订注B, thin widening): wide face = _MODEL_SUFFIXES
@@ -520,7 +481,7 @@ def _weights_load():
     if why is not None and why != "absent":
         stamp = (path, guard, why)
         if _WEIGHTS_REJECT_STAMP != stamp:
-            print("[facade] weights ledger rejected %s: %s" % (path, why),
+            print("[gateway] weights ledger rejected %s: %s" % (path, why),
                   flush=True)
             _WEIGHTS_REJECT_STAMP = stamp
     elif why is None:
@@ -615,7 +576,7 @@ def _weights_gate(graph, prompt_ext):
 def _shape_gate(graph):
     """Intake shape gate (TK-DEFECT-20261212-SENDGUARD S1, pure function,
     挂 _weights_gate 同族位): per-node class_type presence pre-check =
-    the facade running the host intake layer's FIRST validation early
+    the gateway running the host intake layer's FIRST validation early
     (mirrors ComfyUI execution.py `'class_type' not in prompt[x]` ⇒
     missing_node_type). 不新增校验强度，只把拒点从宿主搬回门面提交口.
 
@@ -696,7 +657,7 @@ _METER_FILE = "facade_task_metering.jsonl"
 # 未就位＝恒返本地层名；就位＝换缝值或接入腿换挂＝本刀不接线、零消费者＝
 # 行为零变。缝纪律白纸＝只准常量＋最小读腿＝缝内禁 config 读／禁 IO／禁新
 # import（本模块 import 面恒等）。
-LEDGER_CONTAINER_AUTHORITY = "facade-local-v0"
+LEDGER_CONTAINER_AUTHORITY = "gateway-local-v0"
 
 
 def ledger_container_authority():
@@ -714,7 +675,7 @@ def _task_metering_write(rec):
                       "a", encoding="utf-8") as f:
                 f.write(json.dumps(rec, ensure_ascii=False) + "\n")
     except Exception as exc:
-        print("[facade] task metering write failed: %s" % exc, flush=True)
+        print("[gateway] task metering write failed: %s" % exc, flush=True)
     return rec
 
 
@@ -910,7 +871,7 @@ def _metering_submit_row(graph, ext, kind_task, rej=None, key_id=None):
                 rec["reason"] = err     # 具名码缺位＝不带键（缺位不猜）
         _task_metering_write(rec)
     except Exception as exc:
-        print("[facade] task metering submit row failed: %s" % exc,
+        print("[gateway] task metering submit row failed: %s" % exc,
               flush=True)
 
 
@@ -937,7 +898,7 @@ def _metering_close_row(job):
             rec["gpu_s_norm"] = round(lat / sb, 1)
         _task_metering_write(rec)
     except Exception as exc:
-        print("[facade] task metering close row failed: %s" % exc, flush=True)
+        print("[gateway] task metering close row failed: %s" % exc, flush=True)
 
 
 # ---------------------------------------------------------------------------
@@ -1020,7 +981,7 @@ def _gauges_load():
     if why is not None and why != "absent":
         stamp = (path, guard, why)
         if _GAUGES_REJECT_STAMP != stamp:
-            print("[facade] weight gauges rejected %s: %s" % (path, why),
+            print("[gateway] weight gauges rejected %s: %s" % (path, why),
                   flush=True)
             _GAUGES_REJECT_STAMP = stamp
     elif why is None:
@@ -1123,7 +1084,7 @@ def _weight_gauge_register(seg, url, graph, pre):
                 rec["footprint_gb"] = delta   # absent＝台阶缺位不猜不带
             _admission_ledger_write(rec)
     except Exception as exc:            # 登记腿永不第二失败源（B8 沿册）
-        print("[facade] weight gauge leg failed (%s): %s" % (seg, exc),
+        print("[gateway] weight gauge leg failed (%s): %s" % (seg, exc),
               flush=True)
 
 
@@ -1797,17 +1758,17 @@ def _post_failure_unload(job):
     for seg, url in job.legs:
         act = _LEG_RECOVERY.get(seg)
         if act is None:
-            print("[facade] failure-recovery table-out seg %s @%s: "
+            print("[gateway] failure-recovery table-out seg %s @%s: "
                   "zero-action (缺位不猜)" % (seg, url), flush=True)
             continue
         prev = acts.get(url)
         acts[url] = "free" if (prev == "free" or act == "free") else act
     for url in sorted(acts):
         if acts[url] == "free":
-            print("[facade] failure-recovery /free @%s" % url, flush=True)
+            print("[gateway] failure-recovery /free @%s" % url, flush=True)
             _free(url)
         else:
-            print("[facade] failure-recovery /te-pinvalve/shrink @%s"
+            print("[gateway] failure-recovery /te-pinvalve/shrink @%s"
                   % url, flush=True)
             try:
                 _post(url, "/te-pinvalve/shrink", {})
@@ -1900,7 +1861,7 @@ def _gap_shrink_reclaim(job):
                    .get("ram_admission_lines") or {})
                   .get("line_A_safe") or {}).get("value")
     except Exception as exc:        # 装载/读数异常＝读数缺位面（缺证不砍）
-        print("[facade] gap-shrink waterline read failed: %s" % exc,
+        print("[gateway] gap-shrink waterline read failed: %s" % exc,
               flush=True)
     now = int(time.time())
     for url in urls:
@@ -1983,7 +1944,8 @@ def _deliver(evt, job):
 # 勘正口径): one alive D host = one lane thread = the pre-F1-D single-
 # worker FIFO byte-for-byte. k_table keeps exactly one consumer in this
 # generation — the synthesized-progress weights (§三 e); speed_bias has
-# zero consumers on this ticket and _host_gpu_trio stays untouched.
+# zero consumers on this ticket (_host_gpu_trio 随 TERMDOM 刀二遮位面
+# 清算随退＝本注释史笔对位)。
 # ---------------------------------------------------------------------------
 _LANES = {}          # host name -> lane dict (dispatcher-owned churn)
 _LANE_PROBE_S = 0.5  # idle probe cadence (same shape as the old worker sleep)
@@ -2039,7 +2001,7 @@ def _lane_worker(lane):
         except Exception as exc:
             job.state = "error"
             job.error = str(exc)[:500]
-            print("[facade] job %s failed in %s: %s"
+            print("[gateway] job %s failed in %s: %s"
                   % (job.pid, job.phase, job.error), flush=True)
             # TK-RAM-20261201-33 乙域主接线：执行错回收腿（缺陷本位＝此分支
             # 现形制零回收＝TK-D-3 §3b 炸后驻留不卸）。legs 空＝提交前败＝
@@ -2093,27 +2055,8 @@ def worker():
                     lane["thread"] = th
                     th.start()
         except Exception as exc:
-            print("[facade] lane dispatcher error: %s" % exc, flush=True)
+            print("[gateway] lane dispatcher error: %s" % exc, flush=True)
         time.sleep(_GUARD_CYCLE_S)
-
-
-def _lane_diag():
-    """诊断面申报 (§三 f · rev2/D-1 定形): mounted INSIDE the gateway key
-    of /facade_status as the lanes/lanes_active subkeys — top-level five-
-    key set zero add/remove; banned mounts: hosts key / jobs key /
-    dit_ports / routable. 两制单列: this split-pool face and the door-
-    form concurrency_model (F1-B execution_form face) never reference
-    each other. Values derive from live pool state only — never literals.
-    栈深 reads the task-level queue (J-16 甲: /queue 保持任务级自账 —
-    lane-level pending detail would be 段内明细 on a consumer face)."""
-    with QLOCK:
-        depth = len(QUEUE)
-    rows = []
-    for name in sorted(_LANES):
-        l = _LANES[name]
-        rows.append({"host": name, "up": bool(l["up"]),
-                     "busy": l["busy"], "depth": depth})
-    return rows
 
 
 # ---------------------------------------------------------------------------
@@ -2133,7 +2076,7 @@ def _lane_diag():
 # absorb (zero crash path), reconnect throttled on the existing
 # _GUARD_CYCLE_S cadence (1.0s, ≤2s cap — no bare tight loop), zero
 # periodic bare print (log-style family avoided away from the mech
-# "profile reload rejected" and door_auto "[facade] virtual port"
+# "profile reload rejected" and door_auto "[gateway] virtual port"
 # assertion families; print-once stamp left unused).
 # ---------------------------------------------------------------------------
 _BRIDGE_SUB_NS = "facade-bridge-"   # 具名锚：内部订阅命名空间（V-g 第四条坐实）
@@ -2187,7 +2130,7 @@ def _bridge_event(evt):
     Native segment detail (executing / executed / execution_cached /
     injected 9001 family / any non-progress raw frame) = dropped; native
     progress = re-projected into the job's band with the monotone clamp
-    (回退事件丢弃) and rewritten to the facade pid with ZERO node key
+    (回退事件丢弃) and rewritten to the gateway pid with ZERO node key
     (J-18 甲, 用户认可). A progress frame carrying keys beyond
     {prompt_id, value, max} carries segment internals = dropped — this IS
     the interception face V-d's red state exercises (rebuilt frames leave
@@ -2269,7 +2212,7 @@ async def _bridge_supervisor(app):
         except asyncio.CancelledError:
             raise
         except Exception as exc:
-            print("[facade] bridge supervisor error: %s" % exc, flush=True)
+            print("[gateway] bridge supervisor error: %s" % exc, flush=True)
         await asyncio.sleep(_GUARD_CYCLE_S)
 
 
@@ -2296,7 +2239,7 @@ async def h_prompt(request):
     shape_rej = _shape_gate(graph)
     if shape_rej is not None:
         ext = uuid.uuid4().hex
-        print("[facade] intake refused %s (shape_error: missing_class_type"
+        print("[gateway] intake refused %s (shape_error: missing_class_type"
               " nodes=%s)" % (ext, ",".join(shape_rej[1]["nodes"])[:200]),
               flush=True)
         # 计量拒发行沿 A2 挂点形制＝leg=submit＋outcome=rejected＋reason
@@ -2321,7 +2264,7 @@ async def h_prompt(request):
     # 不入栈（403 具名码＋台账行反查），门集/对外面/同窗在册工作流零扰动。
     rej = _weights_gate(graph, ext)
     if rej is not None:
-        print("[facade] intake refused %s (%s: %s)"
+        print("[gateway] intake refused %s (%s: %s)"
               % (ext, rej[1].get("error"),
                  ",".join(rej[1].get("weights", []))[:200]), flush=True)
         # TK-METER-20261210-1 挂点 A2（拒发行）：拒也落行＝提交量对总需要
@@ -2344,13 +2287,13 @@ async def h_prompt(request):
             _sz_inj, _sz_hit, _sz_meter, _sz_why = _sz
             _mw, _mh = _sz_meter.get("width"), _sz_meter.get("height")
             if _sz_hit[1] != _mw or _sz_hit[2] != _mh:
-                print("[facade] size-semantics warn %s (qwen-merged t2i "
+                print("[gateway] size-semantics warn %s (qwen-merged t2i "
                       "injected switch=true; EmptyLatentImage #%s w/h=%s/%s"
                       " vs meter-read %s/%s mismatch)"
                       % (ext, _sz_hit[0], _sz_hit[1], _sz_hit[2], _mw, _mh),
                       flush=True)
     except Exception as exc:
-        print("[facade] size-semantics inject error: %s" % exc, flush=True)
+        print("[gateway] size-semantics inject error: %s" % exc, flush=True)
     # 12:1x 端口即路由律: no selection face here — the job joins the one
     # whole-machine task-level FIFO (J-16 甲 self-ledger, /queue two-key
     # closed set zero perturbation) and is picked up by exactly one lane
@@ -2368,7 +2311,7 @@ async def h_prompt(request):
     # ＝「提交成功后」时点律（入栈异常不落）；乙档参数直读＋族集合在此记。
     # TK-KEY-20261210-1：A1 腿带 key/fp（闸保证受理必过校验＝挂值在位）。
     _metering_submit_row(graph, ext, kind, key_id=key_id)
-    print("[facade] queued %s (%s)" % (ext, job.kind), flush=True)
+    print("[gateway] queued %s (%s)" % (ext, job.kind), flush=True)
     return web.json_response({"prompt_id": ext, "node_id": ext})
 
 
@@ -2441,16 +2384,12 @@ async def h_interrupt(request):
 
 
 # ---------------------------------------------------------------------------
-# unified status face (facade-contract v0.2 §10, J-3/RR-③④) — blade 2
-# GET /gateway/status  envelope unified-status/v0, domain=comfy.
-# One row per DiT host (one-to-one law). machine_id = real terminal id
-# (USER RULING 2026-11-24 12:00: report COMPUTERNAME, short alias "002" is
-# a spoken shorthand only and must never enter payloads).
-# Auth: TK-KEYWL-20261213-1 终裁⑤乙＝admin 族（旧 env token 制式第二 auth
-# 源）整族退役＝本径与 /facade/ 全族改落 key 闸内（auth_key_middleware
-# method×path 全矩阵 default-deny＝闸先于路由沿 blade 1＝401 先于 404
-# 门辨收口为一格）。A 域三面消费腿改取头不改身份（册内 nas-pool／
-# nas-outbound-ext002 身份已在＝x-api-key 域内 key）。
+# (TERMDOM 刀二＝插件侧 unified-status 遮位死注册清算：GET /gateway/status
+#  插件臂退场＝内核先答面遮位直证 QA 判词 628725ea G-2＝整合态任何白名单
+#  形制下插件臂永轮不到＝死 Letter＝退场现值不变钉。原 blade 2 段体
+#  （facade-contract v0.2 §10 envelope unified-status/v0）随退。
+#  Auth 律沿册＝auth_key_middleware method×path 全矩阵 default-deny＝
+#  闸先于路由沿 blade 1＝401 先于 404 门辨收口为一格。)
 # ---------------------------------------------------------------------------
 
 
@@ -2521,7 +2460,7 @@ def _key_reject_row(code, request, fp, method=None):
             rec["fp"] = fp
         _task_metering_write(rec)
     except Exception as exc:
-        print("[facade] key reject row failed: %s" % exc, flush=True)
+        print("[gateway] key reject row failed: %s" % exc, flush=True)
 
 
 @web.middleware
@@ -2557,18 +2496,18 @@ async def auth_key_middleware(request, handler):
         face = _keys_load()[2]
         if face is None:
             _key_reject_row("keys_unset", request, None, mkey)
-            return _key_denial("keys_unset", "facade key ledger not available")
+            return _key_denial("keys_unset", "gateway key ledger not available")
         fp = _key_fp_from_headers(request.headers)
         if fp is None:
             _key_reject_row("key_unset", request, None, mkey)
-            return _key_denial("key_unset", "no facade key provided")
+            return _key_denial("key_unset", "no gateway key provided")
         label = face.get(fp)
         if label is None:
             _key_reject_row("invalid_key", request, fp, mkey)
-            return _key_denial("invalid_key", "facade key not registered")
+            return _key_denial("invalid_key", "gateway key not registered")
     except Exception:
         _key_reject_row("key_auth_error", request, None, mkey)
-        return _key_denial("key_auth_error", "facade key gate error")
+        return _key_denial("key_auth_error", "gateway key gate error")
     setattr(request, _KEY_ATTR, (label, fp))
     return await handler(request)
 
@@ -2627,7 +2566,7 @@ async def h_metering_exit(request):
                         start += len(f.readline())
                 blob = f.read()
     except Exception as exc:
-        print("[facade] metering exit read failed: %s" % exc, flush=True)
+        print("[gateway] metering exit read failed: %s" % exc, flush=True)
         return web.json_response(
             {"error": {"message": "metering exit read failed",
                        "type": "gateway_error",
@@ -2670,75 +2609,6 @@ def _host_of_port(port):
     return None
 
 
-def _unified_rows():
-    """Status-face rows: one row per OPEN door (TK-F-20261125-1 §三 a,
-    J-5 甲: 行源＝开态门集). vport = the door-table key; the profile host
-    row is looked up per door upstream port for the gpu trio (对表缺位＝
-    三件套取数缺位形制保持·行仍报＝门即候选行，一一对应律的门形态投影).
-    current_tasks/available come from the per-door /queue cache (R-002-3
-    synthesis on the :8188 face); no fresh-enough reading = the two keys
-    are paired-absent together (R-002-2 缺位弃权镜像·§五 勘正①), never a
-    guessed value and never a null third state. Empty door set = empty
-    ports[] = whole-machine offline for the NAS face (A6 mirror).
-    """
-    rows = []
-    now = time.time()
-    for vport, d in sorted(_DOORS.items()):
-        if not d["open"]:
-            continue
-        h = _host_of_port(_port_of(d.get("upstream") or ""))
-        g = next((x for x in _PROF.get("gpus", [])
-                  if x.get("uuid") == h.get("gpu_uuid")), {}) if h else {}
-        read = _QUEUE_READS.get(vport)
-        fresh = bool(read) and (now - read[0]) <= _QUEUE_READ_TTL_S
-        slots = int((h or {}).get("slots", 1))  # contract: default slots=1
-        sb = g.get("speed_bias")
-        row = {"vport": vport, "engine": _decl_face("engine")}
-        if h is not None:
-            # trio: current reading shape kept byte-for-byte
-            row["gpu_bind"] = (
-                ["%s (%s)" % (g.get("uuid"), g.get("name"))]
-                if g.get("uuid") else [])
-            row["vram_gb"] = int(round((g.get("vram_mib") or 0) / 1024.0) or 0) or None
-        if fresh:
-            _ts, running, queued = read
-            row["available"] = max(0, slots - max(running, queued))
-            row["current_tasks"] = {"in_flight": running, "queued": queued}
-        if h is not None and sb is not None:
-            row["speed_bias"] = {
-                "value": sb,
-                "bench_id": _decl_face("bench_id"),
-                "measured_at": _PROF.get("built_at"),
-                "source": "prior",   # face side always prior (contract rule)
-            }
-        rows.append(row)
-    return rows
-
-
-async def h_unified_status(request):
-    # auth for this face = the single key gate (auth_key_middleware,
-    # TK-KEYWL-20261213-1); success response body shape is untouched since
-    # blade 2 QA green.
-    return web.json_response({
-        "schema": "unified-status/v0",
-        "machine_id": _machine_id(),
-        "domain": _decl_face("domain_value"),
-        "generated_at": int(time.time()),
-        "ports": _unified_rows(),
-    })
-
-
-# ---------------------------------------------------------------------------
-# facade report face (facade-contract v0 §4, GET /facade/report) — blade 3
-# (TK-A-20261124-3). Slow loop for A (5s+). J-3 hard clause: fully
-# independent handler, computed fresh per request — never reads the
-# /gateway/status composed result, never calls _unified_rows(), shares no
-# cached object with it. Status-face-only keys (domain / available /
-# current_tasks) must never appear in this payload.
-# Auth = the single key gate (auth_key_middleware, method×path full matrix,
-# TK-KEYWL-20261213-1); zero new auth code on this face.
-# ---------------------------------------------------------------------------
-
 _REPORT_ROLE = None  # set from --role launch arg (see main), J-3 甲
 
 
@@ -2752,119 +2622,6 @@ def _report_role():
 def _report_gpu(h):
     return next((x for x in _PROF.get("gpus", [])
                  if x.get("uuid") == h.get("gpu_uuid")), {})
-
-
-def _report_tenants(h):
-    # resident_tenants = direct read of the profile registration face,
-    # two sources:
-    #  1) measured_lane_bias.entries[].resident_tenant matched by gpu_uuid
-    #     (on-record entry, e.g. Pro5000 -> "strata-llm-pinned");
-    #  2) the --vram-headroom guard marker inside this host's launch args
-    #     (same profile-registered signal _host_gpu_trio already surfaces).
-    # Never inferred from vram usage: unregistered -> empty list.
-    tenants = []
-    seen = set()
-    for e in (_PROF.get("measured_lane_bias") or {}).get("entries", []):
-        if (isinstance(e, dict) and e.get("gpu_uuid") == h.get("gpu_uuid")
-                and e.get("resident_tenant")):
-            t = str(e["resident_tenant"])
-            if t not in seen:
-                seen.add(t)
-                tenants.append({"abstraction": "tenant", "note": t})
-    if "--vram-headroom" in (h.get("launch") or []):
-        guard = "vram-headroom guard (co-resident LLM suspected)"
-        if guard not in seen:
-            seen.add(guard)
-            tenants.append({"abstraction": "guard", "note": guard})
-    return tenants
-
-
-def _report_rows():
-    # Two-regime filing (TK-F-20261125-7, 12:4x): this face is the inward
-    # ledger — every managed host is listed here, auxiliary rows included
-    # (registration is inward-visible). Outward faces stay DiT-only per
-    # 11:4x-b. The vport key here carries the instance port number = a
-    # ledger id sense, not a virtual door plate; renaming or reshaping it
-    # is a contract-face change = another ticket (note filed in receipt).
-    # One row per managed host (profile hosts[] — the full managed set,
-    # not DiT-filtered here); every value a direct profile read.
-    # Missing profile field -> key absent, never a guessed value.
-    rows = []
-    for h in _HOSTS:
-        g = _report_gpu(h)
-        row = {"vport": _port_of(h.get("url", "")), "engine": _decl_face("engine")}
-        if g.get("uuid"):
-            # federation card-labeling law: GPU-UUID + model name,
-            # never a bare index.
-            row["gpu_bind"] = ["%s (%s)" % (g.get("uuid"), g.get("name"))]
-        if g.get("vram_mib"):
-            row["vram_gb"] = int(round(g["vram_mib"] / 1024.0))
-        if g.get("speed_bias") is not None:
-            row["speed_bias"] = {
-                "value": g["speed_bias"],
-                "bench_id": _decl_face("bench_id"),
-                "measured_at": _PROF.get("built_at"),
-                "source": "prior",   # face side always prior (contract rule)
-            }
-        row["resident_tenants"] = _report_tenants(h)
-        rows.append(row)
-    return rows
-
-
-async def h_facade_report(request):
-    # GET /facade/report (contract §4.1; J-1 closed = GET per contract).
-    # Fields one-for-one against §4.2.
-    payload = {
-        "machine_id": _machine_id(),       # same source as status face, no 2nd copy
-        "generated_at": int(time.time()),  # epoch seconds
-        "ports": _report_rows(),
-        # 13:1x 热态自账律 (TK-F-20261125-6): the authority for the hot
-        # face is the gateway's own per-lane ledger — the last model set
-        # this gateway successfully submitted for that DiT lane. Zero
-        # inference, zero VRAM diff: diff guesswork must never
-        # impersonate the authority on this face (禁令保留字样). The
-        # value is never null, so the contract decision 10 fallback
-        # clause has no arm condition left on this gateway side.
-        "hot_set": _hot_payload(),
-    }
-    role = _report_role()
-    if role:
-        payload["role"] = role
-    if "layout" in _PROF:            # display note only; absent = absent
-        payload["layout"] = _PROF.get("layout")
-    notes = {}
-    for k in ("ram_free_th", "disk_read_gbps"):
-        if k in _PROF:
-            # TK-RAM-20261201-32 ④: the ram_free_th display face reads the
-            # manifest legacy row (single source; the guard asserts
-            # manifest.legacy.ram_free_th == profile.ram_free_th, so the
-            # value face stays equivalent — key set zero change, §三-8).
-            notes[k] = (safety_lines.legacy_ram_free_th()
-                        if k == "ram_free_th" else _PROF.get(k))
-    if notes:
-        payload["machine_notes"] = notes
-    return web.json_response(payload)
-
-
-async def h_status(request):
-    rows = _dit_rows() if not _peer_is_loopback(request) else _port_table()
-    return web.json_response({
-        "gateway": {"port": _SERVE_PORT, "bind": _SERVE_HOST,
-                    "version": "rev17g",
-                    # F1-D §三 f · rev2/D-1 定形：拆段池申报挂 gateway 键块
-                    # 内嵌子键 lanes/lanes_active（顶层五键集合零增删；禁触
-                    # hosts 键／禁 jobs 内嵌／dit_ports·routable 无内嵌受体）。
-                    # 诊断面豁免族（§三 g 先例）：lanes 族禁入消费者三面与
-                    # 对外三面；申报源＝池实况派生，零写死。
-                    "lanes": _lane_diag(),
-                    "lanes_active": sum(1 for l in _LANES.values()
-                                        if l["up"])},
-        "dit_ports": rows,
-        "routable": bool(rows) and all(r["up"] for r in rows),
-        "hosts": {r["name"]: {"url": r["url"], "up": r["up"]} for r in rows},
-        "jobs": {j.pid: {"kind": j.kind, "state": j.state, "phase": j.phase,
-                         "error": j.error} for j in JOBS.values()},
-    })
 
 
 def _port_of(url, default=0):
@@ -2888,56 +2645,10 @@ def _probe_tcp(url, timeout=0.35):
         return False, None
 
 
-def _host_gpu_trio(h):
-    g = next((x for x in _PROF.get("gpus", [])
-              if x.get("uuid") == h.get("gpu_uuid")), {})
-    tenant = ("vram-headroom guard (co-resident LLM suspected)"
-              if "--vram-headroom" in (h.get("launch") or []) else None)
-    return {"speed_bias": g.get("speed_bias"),
-            "vram_mib": g.get("vram_mib"),
-            "resident_tenant": tenant}
-
-
-def _port_table():
-    rows = []
-    for h in _HOSTS:
-        url = h.get("url", "")
-        up, ms = _probe_tcp(url)
-        row = {
-            "name": h.get("name"),
-            "port": _port_of(url),
-            "url": url,
-            "services": h.get("services", []),
-            "gpu_uuid": h.get("gpu_uuid"),
-            "up": up,
-            "latency_ms": ms,
-            "direct_from_lan": False,
-            "is_dit_host": "D" in (h.get("services") or []),
-        }
-        # federation §二.6: capacity (vram_mib) and compute (speed_bias)
-        # reported side by side -- never derived from each other.
-        row.update(_host_gpu_trio(h))
-        rows.append(row)
-    return rows
-
-
-def _dit_rows():
-    """Outward port inventory: DiT-capable hosts only (contract one-to-one law).
-
-    rev17g hotfix: segment lane hosts (services without "D") must never
-    appear on NAS-facing tables -- they cannot consume DiT work and used
-    to leak internal topology (NAS sentinel report 2026-11-24 02:48).
-    """
-    return [r for r in _port_table() if r["is_dit_host"]]
-
-
-def _peer_is_loopback(request):
-    return (request.remote or "") in ("127.0.0.1", "::1")
-
-
 # ---------------------------------------------------------------------------
 # per-door capability rows (TK-F-20261125-2 F1-B §三 a): one row per OPEN
-# door, same row-source law as _unified_rows() (the mechanical base that
+# door, same row-source law as the (retired, TERMDOM 刀二) unified-status
+# face (the mechanical base that
 # keeps the two outward faces free of contradiction). Shared data plane,
 # NOT a shared handler: rows are built here, the status-face payload
 # objects are never reused; queue-depth readings come read-only from the
@@ -2948,22 +2659,15 @@ def _peer_is_loopback(request):
 # a declaration, not runtime classification, zero classification code on
 # this face), 08:1x-b (planning values: bias / bench yardstick / tier
 # inputs are published as-is from the archive face; live readings travel
-# their own track, the two never mix), 08:1x-c (facade duties closed set:
+# their own track, the two never mix), 08:1x-c (gateway duties closed set:
 # probe per own config, filter alive-and-registered DiT doors, expose the
 # mapping; this face is the outward declaration of duties 2+3, zero
 # launch side effects), ARCH 6-d + parent-ticket 实施要点 d
 # (concurrency_model declares the lane=D queue semantics; per-door
 # bias/presence/alive detail; each door answers with its real /queue
 # depth), J-6/J-8 甲 (real instance urls stay off both outward faces;
-# host topology lives on the native diagnostics face /facade_status only).
+# host topology lives on the native diagnostics face /comfy/status only).
 # ---------------------------------------------------------------------------
-
-# J-9 乙 (D-20261125 08:3x ruling, verbatim value text): the facade
-# self-ledger stays on the capability face with an honest scope note:
-# static declaration string, carries no reading logic, present in every
-# payload. Authoritative queue depth = per-door ComfyUI /queue.
-_SELF_LEDGER_SCOPE = ("计数只覆盖经网关拆段/主门通道任务；经分段门转发任务不在此账；"
-                      "权威排队读数＝逐门 ComfyUI /queue 真深度")
 
 
 def _door_capability_rows():
@@ -2978,7 +2682,7 @@ def _door_capability_rows():
     outward keys: gpu_bind / vram_gb / speed_bias / presence
     (+declared_tenant) / latency_ms / lane — none sits in the intake
     decision closure; their lawful habitat is the internal faces
-    (/facade/report, the ② status face, native diagnostics). `up` stays
+    (native diagnostics face h_gateway_status). `up` stays
     in the closure (consumer liveness code zero-break + row self-witness;
     under the narrowed row source it is constant true).
     Row-source law换代 (21:14 liveness-filter law): outward row set =
@@ -3028,11 +2732,11 @@ async def h_ports(request):
     moment; an unstarted instance leaves zero trace, revival reappears
     it with zero档案 zero通报). The 15:19 "listed-always" reading lives
     on the internal/planning faces only now (迁域收口·A-1); the status
-    face (_unified_rows) keeps its open-door row source untouched
+    face (unified-status, retired TERMDOM 刀二) keeps its row-source law
     (射程三分立). Row keys carry the intake minimal closure (vport/
     engine/up/available/current_tasks/max_concurrency). Host-port
     topology is not advertised here (J-8 甲); the native diagnostics
-    face /facade_status keeps it untouched.
+    face h_gateway_status keeps it untouched.
     """
     rows = _door_capability_rows()
     return web.json_response({
@@ -3042,114 +2746,6 @@ async def h_ports(request):
                     "version": "rev17g"},
         "dit_ports": rows,
         "routable": bool(rows) and all(r["up"] for r in rows),
-        "server_time": int(time.time()),
-    })
-
-
-def _bench_block():
-    """Standard measurement reference values, straight from the profile.
-
-    A consumer comparing two gateways needs the same yardstick on both
-    sides, so these numbers are published as-is with their method attached
-    instead of being recomputed per request.
-    """
-    gpus = []
-    for g in _PROF.get("gpus", []):
-        gpus.append({
-            "uuid": g.get("uuid"),
-            "name": g.get("name"),
-            "vram_mib": g.get("vram_mib"),
-            "matmul_tflops": g.get("matmul_tflops"),
-            "mem_gbps": g.get("mem_gbps"),
-            "attn_ms": g.get("attn_ms"),
-            "speed_index": g.get("speed_index"),
-            "speed_bias": g.get("speed_bias"),
-        })
-    return {
-        "method": "bench_gateway.py - weightless micro-benchmark "
-                  "(bf16 matmul / memcpy bandwidth / SDPA at DiT shape)",
-        "definition": {
-            "matmul_tflops": "bf16 8192x8192 matmul, Tensor Core proxy",
-            "mem_gbps": "1 GiB clone, read plus write",
-            "attn_ms": "bf16 SDPA, batch2 x 16 heads x seq4096 x dim128",
-            "speed_index": "fastest GPU inside this host = 1.0",
-            "speed_bias": "pool-wide scale, RTX 4090 reference = 1.0",
-        },
-        "per_gpu": gpus,
-        # k_table/k_table_note retired from the outward benchmarks block
-        # (A-3: 11:5x 定性＝合成进度段权重数据面＝对内数据面; NAS 消费值
-        # 零). The k-table itself stays untouched on the profile/tier
-        # plane (对内零触).
-        "profile_built_at": _PROF.get("built_at"),
-        "comfyui_version": _PROF.get("comfyui_version"),
-        "caveat": "weightless estimate; production kernels "
-                  "(ck-attention / streamed weights) differ by 5-15 percent",
-        "baseline_rtx_4090": {"matmul_tflops": 166.3, "mem_gbps": 907.1,
-                              "attn_ms": 2.57, "speed_bias": 1.0},
-        "baseline_note": "yardstick anchor; source of truth = B4090 "
-                         "constants in scripts/bench_gateway.py",
-    }
-
-
-async def h_capabilities(request):
-    """Symmetric to the LLM reverse proxy model list (F1-B generation).
-
-    One request tells a scheduler everything it needs before dispatching:
-    how many DiT-class doors this facade currently exposes, what each
-    door declares (lane, alive, presence note, bias trio) and its real
-    /queue depth, and the standard benchmark yardstick behind the bias.
-
-    Consumer semantics mirror the LLM reverse-proxy model list: query
-    capabilities before dispatching; concurrent slots come from
-    capacity.concurrency_model (ADR-2; M-2 note换代 along
-    TK-F-20261126-4 A-4: per_port stays constant 1, total_slots = the
-    alive open-row count x 1 — a mechanical consequence of the restored
-    liveness row source, code zero-change, self-drift registered).
-    capacity.instances shares the single row source with /v1/ports
-    (zero cross-face contradiction); rows carry the same intake minimal
-    closure. The benchmarks block = machine-level slow-changing yardstick
-    (two-regime filing: 21:13 誊录段「能力面与入栈面两制分列」); the
-    k_table family is internal-only (11:5x 对内数据面定性·A-3 摘除).
-    Four old hardcoded keys are retired with this generation (closed set
-    of capacity is declared shape).
-    """
-    rows = _door_capability_rows()
-    with QLOCK:
-        pending = len(QUEUE)
-    running = sum(1 for j in JOBS.values() if j.state == "running")
-    concurrency_model = {"model": "lane=D queue", "per_port": 1,
-                         # M-2 note换代 (TK-F-20261126-4 A-4): slots = the
-                         # alive open-row count — the row source now
-                         # filters on liveness (§四), so len(rows) IS the
-                         # honest "此刻真道数" with zero code change
-                         # (row-source law's mechanical consequence).
-                         "total_slots": len(rows)}
-    if rows:
-        # 缺位不猜: no open door = nothing to declare on this key
-        # (absence, never a third state).
-        concurrency_model["execution_form"] = "per_door_full_chain"
-    return web.json_response({
-        "ok": True,
-        "object": "gateway.capabilities",
-        "gateway": {
-            "kind": _decl_face("facade_kind"),
-            "version": "rev17g",
-            "port": _SERVE_PORT,
-            "bind": _SERVE_HOST,
-            "endpoints": {
-                "submit": "/prompt", "poll": "/history", "events": "/ws",
-                "queue": "/queue", "ports": "/v1/ports",
-                "capabilities": "/v1/capabilities",
-            },
-        },
-        "capacity": {
-            "concurrency_model": concurrency_model,
-            "instances": rows,
-            "queue": {"running": running, "pending": pending,
-                      "self_ledger_scope": _SELF_LEDGER_SCOPE},
-            "routable": bool(rows) and all(r["up"] for r in rows),
-        },
-        "benchmarks": _bench_block(),
         "server_time": int(time.time()),
     })
 
@@ -3525,12 +3121,12 @@ async def _door_close(vport, why):
     try:
         await d["site"].stop()
     except Exception as exc:
-        print("[facade] door %d close failed: %s" % (vport, exc), flush=True)
+        print("[gateway] door %d close failed: %s" % (vport, exc), flush=True)
         return
     d["site"] = None
     d["open"] = False
     for _hk in _DOOR_DEATH_HOOKS: _hk(vport)
-    print("[facade] door %d closed (%s upstream %s)"
+    print("[gateway] door %d closed (%s upstream %s)"
           % (vport, why, d["upstream"]), flush=True)
 
 
@@ -3543,11 +3139,11 @@ async def _door_open(vport):
         await site.start()
     except Exception as exc:
         # port squat / transient bind clash: stay closed, patrol retries
-        print("[facade] door %d open failed: %s" % (vport, exc), flush=True)
+        print("[gateway] door %d open failed: %s" % (vport, exc), flush=True)
         return
     d["site"] = site
     d["open"] = True
-    print("[facade] door %d open (bind %s upstream %s)"
+    print("[gateway] door %d open (bind %s upstream %s)"
           % (vport, d["bind"], d["upstream"]), flush=True)
 
 
@@ -3586,7 +3182,7 @@ async def _ensure_doors(want=None):
 async def _door_patrol(app):
     """One task, one mechanism (hard clause ②): health gate + door set churn
     in a single loop. _profile_refresh() runs here too, so "profile edited
-    -> doors change" never needs a facade restart (hard term ③). F1-A:
+    -> doors change" never needs a gateway restart (hard term ③). F1-A:
     the per-door /queue refresh rides the same loop through the existing
     app["sess"] channel (_make_session) — zero new session objects.
     F1-C (TK-F-20261125-3 §三 b): the wanted door set is computed off the
@@ -3616,7 +3212,7 @@ async def _door_patrol(app):
         except asyncio.CancelledError:
             raise
         except Exception as exc:
-            print("[facade] door patrol error: %s" % exc, flush=True)
+            print("[gateway] door patrol error: %s" % exc, flush=True)
         await asyncio.sleep(_GUARD_CYCLE_S)
 
 
@@ -3708,7 +3304,7 @@ def _tier_load():
     if why is not None and why != "absent":
         stamp = (path, guard, why)
         if _TIER_REJECT_STAMP != stamp:
-            print("[facade] tier table rejected %s: %s" % (path, why),
+            print("[gateway] tier table rejected %s: %s" % (path, why),
                   flush=True)
             _TIER_REJECT_STAMP = stamp
     elif why is None:
@@ -3772,7 +3368,7 @@ def _gpu_free_mib_by_uuid():
              "--format=csv,noheader,nounits"],
             capture_output=True, text=True, timeout=15).stdout
     except Exception as exc:
-        print("[facade] admission: gpu free read failed: %s" % exc, flush=True)
+        print("[gateway] admission: gpu free read failed: %s" % exc, flush=True)
         return {}
     free = {}
     for line in out.strip().splitlines():
@@ -3808,10 +3404,19 @@ def _admission_reject(role, gpu_uuid, free_mib, note, why):
     return rec
 
 
+# _TIER_EVENTS 锁＝准入账写手专属锁（TERMDOM 刀二随 tier switch chain 段
+# 退场只留锁本体＝_admission_ledger_write/水位账仍持用＝两账本各司其职先例
+# 沿册＝锁随活消费腿存续，tier event 写手本体随控制面退场）。
+_TIER_EVENTS = threading.Lock()
+
+
 def _admission_ledger_write(rec):
     """One ledger file (facade_admission.jsonl) — never a second: the vram
     waterline face and the RAM admission leg (TK-RAM-20261201-32 ⑤落账)
-    share this writer and the same _TIER_EVENTS lock."""
+    share this writer and the same _TIER_EVENTS lock.
+    （TERMDOM 刀二分面裁定＝三账名目 facade_admission/facade_profile_events/
+    facade_task_metering 沿册零迁＝运行数据面值非内码名＝append-only 史面＋
+    A 侧 metering 游标跨版连续律＝票面刀二载荷只点名 keys 台账族更名。）"""
     try:
         with _TIER_EVENTS:
             with open(os.path.join(env.work_dir(),
@@ -3819,7 +3424,7 @@ def _admission_ledger_write(rec):
                       "a", encoding="utf-8") as f:
                 f.write(json.dumps(rec, ensure_ascii=False) + "\n")
     except Exception as exc:
-        print("[facade] admission ledger write failed: %s" % exc, flush=True)
+        print("[gateway] admission ledger write failed: %s" % exc, flush=True)
     return rec
 
 
@@ -3913,12 +3518,12 @@ def _yield_reclaim(seg, host_url, ctx):
     勘正注④c; 与拒行同文件可反查因果); a stamp-skipped window lands
     no row."""
     if ctx is None or not host_url:
-        print("[facade] gate-reject yield seg %s: ctx/host 缺位＝零动作"
+        print("[gateway] gate-reject yield seg %s: ctx/host 缺位＝零动作"
               "(缺位不猜)" % seg, flush=True)
         return
     act = _LEG_RECOVERY.get(seg)
     if act != "free":
-        print("[facade] gate-reject yield seg %s action %r: zero-action "
+        print("[gateway] gate-reject yield seg %s action %r: zero-action "
               "(缺位不猜／非 free 型不入让路面)" % (seg, act), flush=True)
         return
     now = time.time()
@@ -4145,7 +3750,7 @@ def _want_door_lines():
         stamp = (tier[0], tier[1], why)
         if why != "absent" and not load_rejected and \
                 _WANT_REJECT_STAMP != stamp:
-            print("[facade] tier table rejected %s: %s (want falls back to "
+            print("[gateway] tier table rejected %s: %s (want falls back to "
                   "the profile doors face)" % (tier[0], why), flush=True)
             _WANT_REJECT_STAMP = stamp
         _WANT_CACHE = (tier[0], tier[1], prof_guard, role, now,
@@ -4174,193 +3779,6 @@ def _want_door_lines():
             lines[vport] = dict(d)
     _WANT_CACHE = (tier[0], tier[1], prof_guard, role, now, lines, base)
     return lines
-
-
-
-# ---------------------------------------------------------------------------
-# tier switch chain (blade 4-C S1 c/d — hard term ① trigger face proper;
-# start leg retired by TK-F-20261125-4 S1 a ③ / J-20 甲):
-# switch = atomic profile rewrite + planned stop of what the previous face
-# manages, through the shutdown primitives below. The facade never pulls an
-# instance up on this path and is itself never restarted here (PID parity =
-# V8-a); doors travel the 4-A patrol diff path (hard term ②, zero new door
-# mechanism) and reopen on their own once the external puller brings an
-# instance back (want self-heal — 08:1x-c).
-# Failure set (§三 d, contract A4 note — post-retirement closed set):
-# ProfileError from the profile reload (cheap fingerprint refusal) OR the
-# snapshot/rewrite step itself failing. The old "managed ports not
-# answering within env.TIER_WINDOW_S" branch is retired together with the
-# start leg (GATEWAY_TIER_WINDOW_S = 消费面退役, registered). Failure
-# effect = restore the pre-换代 snapshot atomically + one ledger line +
-# NEVER retry the new tier automatically (no second switch attempt; the
-# profile stays at the snapshot until the next explicit command). Success
-# lands one line in the same ledger (§5.4 reverse-lookup chain).
-# Ledger: work_dir()/facade_tier_events.jsonl
-#   {ts, command, from_role, to_role, verdict, reason, rolled_back_to,
-#    last_good}
-# ---------------------------------------------------------------------------
-_TIER_EVENTS = threading.Lock()
-
-
-def _tier_event(role_from, role_to, verdict, reason, rolled_back_to,
-                last_good):
-    rec = {"ts": int(time.time()), "command": "switch",
-           "from_role": role_from, "to_role": role_to, "verdict": verdict,
-           "reason": reason, "rolled_back_to": rolled_back_to,
-           "last_good": last_good}
-    try:
-        with _TIER_EVENTS:
-            with open(os.path.join(env.work_dir(),
-                                   "facade_tier_events.jsonl"),
-                      "a", encoding="utf-8") as f:
-                f.write(json.dumps(rec, ensure_ascii=False) + "\n")
-    except Exception as exc:
-        print("[facade] tier event write failed: %s" % exc, flush=True)
-    return rec
-
-
-def _profile_snapshot():
-    """pre-换代 copy -> work_dir()/tier_backup/<ms>.json (tmp + os.replace)."""
-    with open(env.PROFILE_PATH, "rb") as f:
-        raw = f.read()
-    bdir = os.path.join(env.work_dir(), "tier_backup")
-    os.makedirs(bdir, exist_ok=True)
-    path = os.path.join(bdir, "%d.json" % int(time.time() * 1000))
-    tmp = path + ".tmp"
-    with open(tmp, "wb") as f:
-        f.write(raw)
-    os.replace(tmp, path)
-    return path, raw
-
-
-def _tier_profile_new(base_raw, role, profile):
-    """New profile object from the tier profile (§三 c iii).
-
-    Hosts re-point to the tier instances; watch sections carry over per
-    comfy_port (launch scripts/markers are instance facts, not tier facts —
-    watchlist contract untouched). Door lines come from the admission-passed
-    set; bind carries over per vport from the previous doors section, so
-    real NIC binds live on the data plane and never on code literals
-    (§三 j). role key feeds _report_role() (V12/rev3 clarification)."""
-    prof = json.loads(base_raw.decode("utf-8"))
-    prev_hosts = {}
-    for h in prof.get("hosts", []):
-        prev_hosts[_port_of(h.get("url", ""))] = h
-    prev_doors = {}
-    for d in prof.get("doors") or []:
-        try:
-            prev_doors[int(d["vport"])] = d
-        except (KeyError, TypeError, ValueError):
-            continue
-    hosts = []
-    for it in profile.get("instances") or []:
-        port = it.get("comfy_port")
-        prev = prev_hosts.get(port) or {}
-        h = dict(prev)
-        h["name"] = prev.get("name") or ("N%s" % port)
-        h["url"] = "http://127.0.0.1:%s" % port
-        h["listen"] = "127.0.0.1"
-        h["services"] = prev.get("services") or ["D", "T", "V"]
-        if it.get("gpu"):
-            h["gpu_uuid"] = it["gpu"]
-        if it.get("engine"):
-            h["engine"] = it["engine"]
-        if "watch" in prev:
-            h["watch"] = prev["watch"]
-        hosts.append(h)
-    prof["hosts"] = hosts
-    doors = _tier_door_lines(role, profile)
-    for dl in doors:
-        pd = prev_doors.get(dl["vport"])
-        if pd and pd.get("bind"):
-            dl["bind"] = pd["bind"]
-    prof["doors"] = doors
-    prof["role"] = role
-    return prof
-
-
-def _restore_snapshot(backup_path, role_from, role_to, last_good, reason):
-    """last-good rollback: atomic restore, one ledger line, no auto-retry."""
-    restored = False
-    try:
-        with open(backup_path, "rb") as f:
-            raw = f.read()
-        tmp = env.PROFILE_PATH + ".tmp"
-        with open(tmp, "wb") as f:
-            f.write(raw)
-        os.replace(tmp, env.PROFILE_PATH)
-        restored = True
-    except Exception as exc:
-        reason += "; rollback write failed: %s" % str(exc)[:120]
-    _profile_refresh()
-    _tier_event(role_from, role_to, "rolled_back" if restored else "failed",
-                reason, backup_path if restored else None, last_good)
-    print("[facade] tier switch %s: %s"
-          % ("rolled back" if restored else "failed (restore write error)",
-             reason), flush=True)
-    return restored
-
-
-def _switch_sync(role, tbl, profile):
-    """Effective chain (§三 c i-v), run in a worker thread (4-B f ⑤ shape:
-    the event loop is never blocked). Returns the verdict string."""
-    from_role = _report_role()
-    last_good = _tier_last_good(tbl)
-    try:
-        backup_path, base_raw = _profile_snapshot()
-    except Exception as exc:
-        _tier_event(from_role, role, "failed",
-                    "snapshot failed: %s" % str(exc)[:200], None, last_good)
-        return "failed"
-    prev_hosts = list(_HOSTS)
-    new_prof = _tier_profile_new(base_raw, role, profile)
-    try:
-        tmp = env.PROFILE_PATH + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(new_prof, f, ensure_ascii=False, indent=1)
-        os.replace(tmp, env.PROFILE_PATH)
-    except Exception as exc:
-        _tier_event(from_role, role, "rolled_back",
-                    "profile rewrite failed: %s" % str(exc)[:200], None,
-                    last_good)
-        return "rolled_back"
-    # legs (TK-F-20261125-4 S1 a ③ / J-20 甲): stop what the previous face
-    # manages (placeholder first — the 4-B J-1 甲 shape). The start leg of
-    # the new face is retired: revival stays with the external puller
-    # (watchdog / humans) plus the want-driven door patrol — the facade
-    # left the puller list (08:1x-c). Instances only: the facade process
-    # is never touched (hard term ①).
-    stop_set = [h for h in prev_hosts
-                if isinstance(h.get("watch"), dict) and _watch_marker(h)]
-    skipped = [h.get("name") for h in prev_hosts
-               if isinstance(h.get("watch"), dict) and not _watch_marker(h)]
-    if skipped:
-        print("[facade] switch: stop leg skipped for %s (watch.marker key "
-              "absent — placeholder chain not available; registered)"
-              % skipped, flush=True)
-    if stop_set:
-        _ctl_stop_sync(stop_set)
-    _profile_refresh()
-    # Failure set after the start-leg retirement (J-20 甲): only the
-    # ProfileError family stays — the cheap fingerprint refusal on reload
-    # (A4 note). The "managed ports not answering within the observation
-    # window" half of the old failure set is retired together with the
-    # start leg: GATEWAY_TIER_WINDOW_S has no consumer face on this path
-    # any more (退役如实登记, 08:1x-c — revival belongs to the external
-    # puller plus the want-driven patrol, not to a facade-side window).
-    bad = None
-    try:
-        _load_profile()  # A4 note: fingerprint refusal lands here
-    except Exception as exc:
-        bad = "profile rejected on reload: %s" % str(exc)[:200]
-    if bad is None:
-        _profile_refresh()
-        _tier_event(from_role, role, "ok", None, None, last_good)
-        print("[facade] tier switch ok: %s -> %s (%d door lines)"
-              % (from_role, role, len(new_prof["doors"])), flush=True)
-        return "ok"
-    _restore_snapshot(backup_path, from_role, role, last_good, bad)
-    return "rolled_back"
 
 
 # J-3 甲定案注记（TK-F-20261125-1 §三 f·法定更动＝旧 J-5 乙口径钉注释换代·
@@ -4524,491 +3942,12 @@ async def door_routing_middleware(request, handler):
     return await handler(request)
 
 
-
-# ---------------------------------------------------------------------------
-# watchlist (TK-F-20261123-2 rev2): the gateway tells the watchdog WHO to
-# guard. Each entry = one self-contained launch script + its port. The
-# watchdog runs the script verbatim when the port is down; it never learns
-# or decides instance order -- scripts carry every parameter and hold their
-# own service_guard single-instance gate, so parallel relaunch is safe.
-# ---------------------------------------------------------------------------
-# ---------------------------------------------------------------------------
-# TK-UNIGW-20261213-P1-PLUGIN T2 申报回读挂点：guard_entries 由申报件读
-# （loader.watchlist_rows 逐条与现腿合成分对表＝不咬合＝条目级回退＝载荷
-# 字节等价硬闸 J3；envelope 四键＋载荷六键＋advisory_order 序零变）。
-# 申报缺位（_DECL=None）＝现腿合成分照跑＝现腿回退腿在场（看门狗外拉
-# ＋readface 夹具面在册消费腿零锁死）。watchlist 载荷不入 observability
-# （切缝②）＝其本体在 guard_entries[] 申报面。
-# ---------------------------------------------------------------------------
-_DECL_WL_STAMP = None  # T2 回读漂移 print-once 戳（h_watchlist 面·沿族先例形制）
-
-
-def h_watchlist(request):
-    # rev17g: launch-script paths are loopback-only (watchdog lives on-box).
-    if not _peer_is_loopback(request):
-        return web.json_response({"ok": False, "error": "loopback only"},
-                                 status=403)
-    global _DECL_WL_STAMP
-    entries, wl_drifts = _plugin_decl.watchlist_rows(_DECL, _HOSTS)
-    if entries is None:
-        entries = []
-        for h in _HOSTS:
-            w = h.get("watch") or {}
-            script = w.get("script")
-            port = _port_of(h.get("url", ""))
-            if not (script and port):
-                continue
-            cmd = [os.environ.get("ComSpec", r"C://Windows//System32//cmd.exe"),
-                   "/c", script] + list(w.get("args", []))
-            entries.append({
-                "name": "comfy-%s" % h.get("name"),
-                "port": port,
-                "launch": {"cmd": cmd, "cwd": w.get("cwd") or
-                           os.path.dirname(script)},
-                "grace_s": w.get("grace_s", 300),
-                "cooldown_s": w.get("cooldown_s", 30),
-            })
-    elif wl_drifts:
-        stamp = tuple(wl_drifts)
-        if _DECL_WL_STAMP != stamp:
-            print("[facade] watchlist declaration readback drifted: %s -- "
-                  "现腿合成分回退＝载荷字节等价不破" % "; ".join(wl_drifts)[:300],
-                  flush=True)
-            _DECL_WL_STAMP = stamp
-    return web.json_response({
-        "ok": True,
-        "gateway": "comfy-split-facade",
-        "port": _SERVE_PORT,
-        "advisory_order": [e["name"] for e in entries],
-        "services": entries,
-    })
-
-
-# ---------------------------------------------------------------------------
-# controlled endpoints (blade 4-B, TK-A-20261124-5; start/restart retired by
-# TK-F-20261125-4 S1 a ②, J-19 甲) — /facade/{status,stop,switch}. They
-# lodge on the doors that already exist: zero new listener (增补 16:5x — the
-# controlled face never opens a third door). Auth is NOT re-invented:
-# TK-KEYWL-20261213-1 裁注①＝本族 POST 径（stop/switch）随 method×path 全矩阵
-# 落 key 闸内（原 admin 豁免面收口＝A 域控制腿改 key 取头）＝auth runs before
-# route matching (a retired route still answers 401 unauthenticated, 404
-# route-absent only past the gate = 401 先于 404 门辨收口为一格). Judgment
-# order is fixed by §三 c: auth (gate) -> body shape
-# -> target resolution -> 409 in-flight guard -> serial gate -> accept.
-#
-# 退役注记（08:1x-c 法定更动·TK-F-20261125-4）：本族原为「拉停原语」＝
-# 拉起半区＋停机半区两半（4-B 交付面）。拉起半区（start 腿／起端点／起复
-# 端点／起记账面）已随「网关退出拉方名单」退场＝拉方闭集＝{人类、看门狗等
-# 外部服务}；保留半区＝停机原语（计划停机）＋marker 互斥面（J-1 甲设计依
-# 赖：停了不被外部拉方抢窗）。沿革＝§一 更动链（11-23 面门自拉 → watchlist
-# 传达制 → 08:1x-c 拉起权出网关 → 本票代码面退场）。
-#
-# Error closure (§三 b — finite table; unlisted branches are banned):
-#   400 bad_request/bad_body              body unparsable / field wrong type
-#   404 not_found/unknown_vport           vport absent from the live profile
-#   409 busy_error/busy_in_flight         in-flight guard (facade self-ledger)
-#   409 busy_error/busy_control_in_flight one control action at a time (§三 l)
-#   501 tier_error/tier_table_absent      role target / switch before the tier
-#                                         table exists (blade 4-C carries it)
-#   501 state_error/launch_guard_absent   instance lacks watch.marker that
-#                                         the stop command needs (§三 f ③)
-# Messages state attribution only — never the profile body, never token
-# material, never an absolute launch-script path.
-#
-# stop x watchdog mutual exclusion (J-1 甲 — this ticket's design point):
-# placeholder BEFORE termination (f ②). hosts[].watch.marker (optional int
-# key; semantics defined here, real values land in 4-C) is a service_guard
-# marker port. Binding 127.0.0.1:<marker> is byte-for-byte the claim that
-# service_guard itself makes, so the relaunch chain's own check/run gate
-# prints "[skip] ... marker held" and idles: the "instance dies -> watchdog
-# relaunches it next cycle" window closes without the watchdog reading
-# anything of ours (the gate lives in the launch chain's own yard — rev2
-# 计划停机通道注记). The holder is this facade process: if it dies the
-# socket closes and the external service_guard chain heals itself
-# (named exemption face, rev3 M-1: this chain = the EXTERNAL puller's own
-# relaunch chain — the facade left the puller list, 08:1x-c; it is not a
-# facade-side pull action). Termination = process
-# tree kill of the loopback listener located with the stock system tool
-# (netstat -ano -> taskkill /T /F), zero instance-port literals (N3 mirror:
-# every number arrives from the profile). Door effect: a dead instance's
-# door closes through the blade 4-A patrol — no new closing mechanism and
-# no new probe (hard term ④).
-#
-# watch-section field map (TK-F-20261125-4 §三 c 随动注记):
-#   watch.script/args/cwd = 外部拉方交接面 — handed to the external puller
-#       through h_watchlist only; the facade never consumes them itself
-#       (the in-facade consumption face retired with the start leg).
-#   watch.marker          = 停腿互斥面 (planned-stop placeholder, above).
-#   watch.grace_s/cooldown_s = 看门狗节拍交接面 (watchlist payload keys,
-#       handoff shape unchanged — the 13:0x one-time alignment note).
-# ---------------------------------------------------------------------------
-
-_MARKERS = {}        # marker port -> socket placeholder held by this process
-# _CTRL_PIDS retired (TK-F-20261125-4 S1 a ④): this face keeps no record of
-# externally pulled chains — it pulls nothing (08:1x-c). The stop leg locates
-# the loopback listener with the stock system tool either way.
-_CTRL_GATE = threading.Lock()
-_CTRL_BUSY = False   # at most one control action in acceptance (§三 l)
-
-
-class _Ctl(Exception):
-    """One branch of the closed error set: (status, type, code, message)."""
-
-    def __init__(self, status, etype, code, message):
-        Exception.__init__(self, message)
-        self.status = status
-        self.etype = etype
-        self.code = code
-        self.message = message
-
-
-def _ctl_error(exc):
-    # contract §5.1 three-part shape, verbatim: {"error":{message,type,code}}
-    return web.json_response(
-        {"error": {"message": exc.message, "type": exc.etype,
-                   "code": exc.code}}, status=exc.status)
-
-
-def _inflight_total():
-    """The 409 guard's reading source = the facade's own ledger, computed
-    fresh under QLOCK (JOBS running + QUEUE waiting). Deliberately not the
-    _unified_rows() output object (blade-3 independent-face mirror)."""
-    with QLOCK:
-        running = sum(1 for j in JOBS.values() if j.state == "running")
-        queued = len(QUEUE)
-    return running + queued
-
-
 def _managed_hosts():
     """Managed instances = profile hosts carrying a watch section — the set
     this face can start/stop (same section the watchlist hands the watchdog).
     Role targets stay unresolvable until the tier table exists (4-C): they
     answer 501 rather than a half-implemented tier switch."""
     return [h for h in _HOSTS if isinstance(h.get("watch"), dict)]
-
-
-def _watch_marker(host):
-    mk = (host.get("watch") or {}).get("marker")
-    if isinstance(mk, bool) or not isinstance(mk, int) or mk <= 0:
-        return None
-    return mk
-
-
-async def _ctl_body(request):
-    """Absent or empty body = {} (start/stop/restart default = every managed
-    instance). Unparsable / non-object = 400 bad_body."""
-    if not request.can_read_body:
-        return {}
-    raw = await request.text()
-    if not raw.strip():
-        return {}
-    try:
-        body = json.loads(raw)
-    except Exception:
-        raise _Ctl(400, "bad_request", "bad_body",
-                   "request body must be a JSON object")
-    if body is None:
-        return {}
-    if not isinstance(body, dict):
-        raise _Ctl(400, "bad_request", "bad_body",
-                   "request body must be a JSON object")
-    return body
-
-
-def _target_hosts(body):
-    """Target resolution closed set (§三 e/f/g): absent body or {} = every
-    managed instance; {"vport": n} = that instance; {"role": ...} = tier
-    table not built -> 501 (contract §5.1 role bodies: 4-B lands vport/global
-    first, registered in §五 前置申明段). Wrong field type = 400."""
-    if "role" in body:
-        raise _Ctl(501, "tier_error", "tier_table_absent",
-                   "tier table is not built yet: role targets land in 4-C")
-    hosts = _managed_hosts()
-    vport = body.get("vport")
-    if vport is None:
-        if not hosts:
-            raise _Ctl(501, "state_error", "launch_guard_absent",
-                       "no managed instance in the current profile")
-        return hosts
-    if isinstance(vport, bool) or not isinstance(vport, int):
-        raise _Ctl(400, "bad_request", "bad_body",
-                   "vport must be an integer")
-    host = next((x for x in hosts if _port_of(x.get("url", "")) == vport),
-                None)
-    if host is None:
-        raise _Ctl(404, "not_found", "unknown_vport",
-                   "no managed instance on that vport in the current profile")
-    return [host]
-
-
-# _require_startable retired (TK-F-20261125-4 S1 a ⑤, J-19 甲): the start
-# half of this face is gone — no start precondition remains to check.
-# The stop precondition below (_require_stoppable / watch.marker) stays.
-
-
-def _require_stoppable(hosts):
-    # f ③: without watch.marker the stop semantics are not available — no
-    # half-stop, no "close the door and call it stopped".
-    for h in hosts:
-        if _watch_marker(h) is None:
-            raise _Ctl(501, "state_error", "launch_guard_absent",
-                       "host %s has no launch-guard placeholder key "
-                       "(watch.marker)" % h.get("name"))
-
-
-def _marker_hold(mport):
-    """Placeholder = exactly the bind service_guard claims for that name
-    (claim: bind 127.0.0.1:<marker>, held for the holder's whole lifetime).
-    Already held by us = idempotent True; held elsewhere = False."""
-    if mport in _MARKERS:
-        return True
-    sock = socket.socket()
-    try:
-        sock.bind(("127.0.0.1", mport))
-    except OSError:
-        sock.close()
-        return False
-    _MARKERS[mport] = sock
-    return True
-
-
-def _marker_release(mport):
-    """start releases our own placeholder: from here on the instance is
-    meant to be up again, and the launch chain re-claims the marker itself
-    through its own service_guard run gate."""
-    sock = _MARKERS.pop(mport, None)
-    if sock is not None:
-        try:
-            sock.close()
-        except OSError:
-            pass
-
-
-def _loopback_listener_pid(port):
-    """Locate the pid listening on 127.0.0.1:<port> with the stock system
-    tool; the number arrives from the profile (no port literal)."""
-    try:
-        # netstat speaks the console codepage (GBK on this box), not UTF-8:
-        # decode bytes with replacement instead of text=True.
-        out = subprocess.run(["netstat", "-ano"], capture_output=True,
-                             timeout=15).stdout.decode("gbk", "replace")
-    except Exception as exc:
-        print("[facade] control: listener lookup failed: %s" % exc, flush=True)
-        return None
-    suffix = ":%d" % port
-    for line in out.splitlines():
-        f = line.split()
-        if len(f) < 5 or f[0].upper() != "TCP":
-            continue
-        if f[1].startswith("127.0.0.1") and f[1].endswith(suffix) \
-                and f[3].upper() == "LISTENING":
-            try:
-                return int(f[4])
-            except ValueError:
-                return None
-    return None
-
-
-def _terminate_tree(pid):
-    try:
-        subprocess.run(["taskkill", "/T", "/F", "/PID", str(pid)],
-                       capture_output=True, timeout=30)
-    except Exception as exc:
-        print("[facade] control: terminate pid %s failed: %s" % (pid, exc),
-              flush=True)
-
-
-def _wait_port_refused(port, deadline_s=5.0):
-    url = "http://127.0.0.1:%d" % port
-    t0 = time.time()
-    while time.time() - t0 < deadline_s:
-        up, _ms = _probe_tcp(url, timeout=0.3)
-        if not up:
-            return True
-        time.sleep(0.25)
-    return False
-
-
-def _ctl_stop_sync(hosts):
-    """停机原语（计划停机）(planned stop) — f ①-⑥ shape kept
-    (J-19 甲: the stop half stays, stop behaviour unchanged): placeholder
-    first, then terminate the process tree (the loopback listener is
-    located with the stock system tool). Runs in a worker thread — the
-    event loop is never blocked (f ⑤). The instance's door closes via the
-    4-A patrol.
-
-    退役注记（TK-F-20261125-4 S1 a ④）：本原语族原为「拉停原语」两半区；
-    拉起半区已随 08:1x-c（网关退出拉方名单）退场，_CTRL_PIDS 记账面
-    随摘（本门面不再拉起任何链，无记账对象）。沿革指 §一。"""
-    for h in hosts:
-        port = _port_of(h.get("url", ""))
-        mk = _watch_marker(h)
-        name = h.get("name")
-        held = _marker_hold(mk)
-        if not held:
-            # Placeholder currently held by the live launch chain itself
-            # (it releases when its child exits): terminate first, then
-            # claim as fast as the chain lets us. Registered honestly —
-            # never a silent half-stop.
-            print("[facade] control: marker %s held elsewhere, best-effort "
-                  "claim after termination" % mk, flush=True)
-        listener = _loopback_listener_pid(port)
-        if listener is not None:
-            # the actual loopback listener — killed through the same
-            # termination primitive (zero port literals: the number
-            # arrives from the profile)
-            _terminate_tree(listener)
-        else:
-            print("[facade] control: no listener on %d for host %s "
-                  "(nothing to terminate)" % (port, name), flush=True)
-        if not _wait_port_refused(port):
-            print("[facade] control: host %s port %d still answering after "
-                  "terminate" % (name, port), flush=True)
-        if not held:
-            for _ in range(10):
-                if _marker_hold(mk):
-                    break
-                time.sleep(0.2)
-
-
-
-def _ctl_gate_acquire():
-    global _CTRL_BUSY
-    with _CTRL_GATE:
-        if _CTRL_BUSY:
-            return False
-        _CTRL_BUSY = True
-        return True
-
-
-def _ctl_gate_release():
-    global _CTRL_BUSY
-    with _CTRL_GATE:
-        _CTRL_BUSY = False
-
-
-def _receipt_write(command, target):
-    """d 项 J-4 甲: one entity per accepted command =
-    work_dir()/facade_receipts/<receipt_id>.json (tmp write + os.replace =
-    atomic). actor is the reverse-lookup handle for A's control ledger
-    (§5.4 receipt_id = control-ledger command receipt id source)."""
-    rid = uuid.uuid4().hex
-    rec = {"receipt_id": rid, "command": command, "target": target,
-           "received_at": int(time.time()), "actor": "facade"}
-    try:
-        rdir = os.path.join(env.work_dir(), "facade_receipts")
-        os.makedirs(rdir, exist_ok=True)
-        path = os.path.join(rdir, rid + ".json")
-        tmp = path + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(rec, f)
-        os.replace(tmp, path)
-    except Exception as exc:
-        print("[facade] control: receipt write failed: %s" % exc, flush=True)
-    return rid
-
-
-def _ctl_target_note(hosts):
-    return {"vports": [_port_of(h.get("url", "")) for h in hosts]}
-
-
-async def _ctl_run(command, hosts, rid):
-    # 202 was already returned: acceptance is not completion (d 项). The
-    # action lands asynchronously; effect is judged through /facade/status
-    # and the door state. start/restart branches retired (TK-F-20261125-4
-    # S1 a ②, J-19 甲) — only the planned-stop branch remains.
-    try:
-        if command == "stop":
-            await asyncio.to_thread(_ctl_stop_sync, hosts)
-    except Exception as exc:
-        print("[facade] control: %s failed: %s" % (command, exc), flush=True)
-    finally:
-        print("[facade] control: %s done (receipt %s)" % (command, rid),
-              flush=True)
-        _ctl_gate_release()
-
-
-async def _ctl_command(request, command):
-    # Fixed order: auth (middleware gate, already passed) -> body shape ->
-    # target resolution -> 409 in-flight guard -> serial gate.
-    # force: any value carries no effect on this face (contract §9-③ open;
-    # switch_proxy precedent = BUSY hard-rejects, force does not cover).
-    try:
-        body = await _ctl_body(request)
-        hosts = _target_hosts(body)
-        # only "stop" reaches this face now (start/restart routes retired,
-        # J-19 甲); the stop precondition stays (watch.marker required).
-        _require_stoppable(hosts)
-        if _inflight_total() > 0:
-            raise _Ctl(409, "busy_error", "busy_in_flight",
-                       "in-flight sessions on this facade")
-        if not _ctl_gate_acquire():
-            raise _Ctl(409, "busy_error", "busy_control_in_flight",
-                       "another control action is in acceptance (serial "
-                       "gate: no queueing, no parallel actions)")
-    except _Ctl as exc:
-        return _ctl_error(exc)
-    rid = _receipt_write(command, _ctl_target_note(hosts))
-    asyncio.ensure_future(_ctl_run(command, hosts, rid))
-    return web.json_response({"receipt_id": rid}, status=202)
-
-
-# h_facade_start / h_facade_restart retired (TK-F-20261125-4 S1 a ②,
-# J-19 甲): the /facade/start and /facade/restart routes are removed
-# (404 route-absent behind the auth gate — the gateway left the puller
-# list, 08:1x-c). Only the planned-stop handler remains in this family.
-async def h_facade_stop(request):
-    return await _ctl_command(request, "stop")
-
-
-async def h_facade_switch(request):
-    # blade 4-C registered path (§三 c — replaces the 4-B pre-table closed
-    # set). Judgment order stays the 4-B _ctl_command shape: auth (gate,
-    # already passed) -> body shape 400 -> 409 in-flight guard (guard
-    # precedes tier lookup) -> tier lookup (501 closed set: absent /
-    # unreadable / unknown) -> serial gate -> 202 {receipt_id}.
-    # A 501 refusal performs NOTHING: no snapshot, no rewrite, no start/
-    # stop, no door churn (禁半档位面). force: any value carries no effect
-    # (§9-③: automatic paths never force; force never crosses the 409
-    # gates — 4-B semantics kept).
-    try:
-        body = await _ctl_body(request)
-        role = body.get("role")
-        if not isinstance(role, str) or not role:
-            raise _Ctl(400, "bad_request", "bad_body",
-                       "switch requires a string role target")
-        if _inflight_total() > 0:
-            raise _Ctl(409, "busy_error", "busy_in_flight",
-                       "in-flight sessions on this facade")
-        try:
-            tbl, prof = _tier_lookup(role)
-        except TierError as te:
-            raise _Ctl(501, "tier_error", te.code, te.message)
-        if not _ctl_gate_acquire():
-            raise _Ctl(409, "busy_error", "busy_control_in_flight",
-                       "another control action is in acceptance (serial "
-                       "gate: no queueing, no parallel actions)")
-    except _Ctl as exc:
-        return _ctl_error(exc)
-    rid = _receipt_write("switch", {"role": role})
-    asyncio.ensure_future(_ctl_run_switch(role, tbl, prof, rid))
-    return web.json_response({"receipt_id": rid}, status=202)
-
-
-async def _ctl_run_switch(role, tbl, prof, rid):
-    # 202 = acceptance, not completion (4-B d 项 shape). The chain runs in
-    # a worker thread; effect is judged through /facade/status, the door
-    # state and the tier-events ledger. The facade process itself is never
-    # touched here (hard term ① — PID parity is the mechanical face).
-    try:
-        await asyncio.to_thread(_switch_sync, role, tbl, prof)
-    except Exception as exc:
-        print("[facade] control: switch failed: %s" % exc, flush=True)
-    finally:
-        print("[facade] control: switch done (receipt %s)" % rid, flush=True)
-        _ctl_gate_release()
-
-
 
 
 def _decl_roles_by_port():
@@ -5034,8 +3973,8 @@ def _running_jobs_by_port():
     ＝0。车道 job.lane 只覆 D 派工面＝覆盖面不足不采；_QUEUE_READS 门表缓存
     runtime 形制空册＝死面不采（现读白纸）。queued 逐 vport＝runtime 无喂＝
     缺位如实（补喂腿属 runtime 扩面＝另票候裁·本票零预）。J-3 甲的「JOBS 无
-    门归因＝自账总量复制填充」态随本裁换代＝本面不再复制 _inflight_total()
-    （409 守卫臂仍用该现成件＝零触）。"""
+    门归因＝自账总量复制填充」态随本裁换代＝本面不复制自账总量
+    （旧 409 守卫臂 _inflight_total 随控制面 TERMDOM 刀二退场）。"""
     with QLOCK:
         rungs = [(j.state, list(j.legs)) for j in JOBS.values()]
     out = {}
@@ -5051,7 +3990,7 @@ def _running_jobs_by_port():
     return out
 
 
-async def h_facade_status(request):
+async def h_gateway_status(request):
     # i 项 J-3 甲: role = _report_role() taken as-is (launch arg or profile
     # value; no source -> key absent, no invented alias). ports = one row
     # per managed instance; open = the patrol's live state for the door that
@@ -5062,7 +4001,8 @@ async def h_facade_status(request):
     # 限制在该臂的登记随本裁更替）. last_good stays
     # absent while the tier table is not built: 缺位不猜 (§5.4/§10.2).
     # Computed fresh per request, never the _unified_rows()/_port_table()
-    # output objects as a cache. /facade_status (native diagnostics) stays a
+    # output objects as a cache (unified/port-table faces retired TERMDOM
+    # 刀二). h_gateway_status (native diagnostics) stays a
     # separate face: two faces, two regimes.
     # TERMDOM 刀一·裁定二①＝行键 role（段别 D/T/V）＝申报 guard_entries role
     # 按 port 对表（A 侧据 role:"D" 筛主生成段行数即实例数）.
@@ -5123,7 +4063,12 @@ def _build_app():
     # 404 route_not_registered 具名）；/facade/status＝过渡别名腿同 handler
     # 保留注册（窗内回包字节对等＝A 切改窗后另笔退役刀退场）；遮位/对内死注册
     # （/facade_status /gateway/status /health /watchlist /capabilities /v1/*）
-    # ＝刀二清算＝本刀零动（票面裁定五白纸）。
+    # ＝刀二清算（TK-UNIGW-TERMDOM-1 顺位二本刀落刀＝逐枚现读消费面证零后退场：
+    # /facade_status /gateway/status /health /watchlist /capabilities
+    # /v1/capabilities /v1/ports 七枚退场＝内核先答面遮位直证 QA 判词 628725ea
+    # G-2 零波及＝退场后现值不变钉；/watchlist 交接腿＝看护 S-6 申报消费腿
+    # （merge_declared_guard_entries）替代在册＝fetch_watchlist 现网零喂
+    # （config guard_services watch_url 俱缺位现读在册）＝退场零消费者）。
     app.router.add_post("/comfy/prompt", h_prompt)
     app.router.add_get("/comfy/history", h_history)
     app.router.add_get("/comfy/history/{pid}", h_history)
@@ -5133,12 +4078,10 @@ def _build_app():
     app.router.add_get("/comfy/system_stats", h_system_stats)
     app.router.add_post("/comfy/free", h_free)
     app.router.add_post("/comfy/interrupt", h_interrupt)
-    app.router.add_get("/facade_status", h_status)
-    app.router.add_get("/gateway/status", h_unified_status)
-    # blade 4-B controlled face (same doors, same gate)
+    # blade 4-B controlled face retired with TERMDOM 刀一 (ruling 1)
     # /comfy/status＝/facade/status 更名后继主面；/facade/status＝过渡别名腿
-    app.router.add_get("/comfy/status", h_facade_status)
-    app.router.add_get("/facade/status", h_facade_status)
+    app.router.add_get("/comfy/status", h_gateway_status)
+    app.router.add_get("/facade/status", h_gateway_status)
     # /facade/start + /facade/restart retired (TK-F-20261125-4, J-19 甲 =
     # 404 route absent); stop/switch retired with TERMDOM 刀一 (ruling 1 =
     # control face exits, renamed routes do not exist = 404 route_not_registered).
@@ -5148,17 +4091,12 @@ def _build_app():
     # TERMDOM 刀一＝面值随滚 /comfy/metering（env 闸语义零变＝开闸即按规范在册）.
     _register_meter_exit_route(app.router)
     app.router.add_get("/comfy/ports", h_ports)
-    app.router.add_get("/v1/ports", h_ports)
-    app.router.add_get("/health", h_ports)
-    app.router.add_get("/watchlist", h_watchlist)
-    app.router.add_get("/v1/capabilities", h_capabilities)
-    app.router.add_get("/capabilities", h_capabilities)
     app.router.add_get("/comfy/ws", h_ws)
     return app
 
 
 # ===========================================================================
-# B-UNIGW-8188-HANDLER-20261215 S-2＝runtime 形制出口（facade 折进内核进程内）
+# B-UNIGW-8188-HANDLER-20261215 S-2＝runtime 形制出口（插件腿折进内核进程内）
 #
 # 票 §二 S-2＝start_runtime(cfg) -> handle／stop_runtime(handle)：环线程＋路由册
 # ＋车道状态＝现势模块级状态原样随迁（5129 行语义腿零重写）；TCPSite 绑定腿退场
@@ -5384,7 +4322,7 @@ def start_runtime(cfg=None):
     _RUNNER = runner
     _RUNTIME = {"loop": LOOP, "runner": runner, "app": app,
                 "thread": th, "stopped": False, "bridge": bridge_task}
-    print("[facade] runtime in-process: no TCPSite, zero listener "
+    print("[gateway] runtime in-process: no TCPSite, zero listener "
           "(virtual door face = kernel gate registry table; bind face %s "
           "-> A=%s (D) B=%s (T,V))" % (host, A_URL, B_URL), flush=True)
     return _RUNTIME
@@ -5422,7 +4360,7 @@ def stop_runtime(handle=None):
         fut = asyncio.run_coroutine_threadsafe(_teardown(), loop)
         fut.result(timeout=30)
     except Exception as exc:
-        print("[facade] runtime cleanup failed: %s" % type(exc).__name__,
+        print("[gateway] runtime cleanup failed: %s" % type(exc).__name__,
               flush=True)
     try:
         loop.call_soon_threadsafe(loop.stop)
@@ -5509,7 +4447,7 @@ def handle_request(req):
         # 同款形制。print 行与 502 臂同规格（控制台可见面沿 WINCONSOLE 现状）。
         code = ("route_not_registered" if he.status == 404
                 else "http_error_%d" % he.status)
-        print("[facade] runtime route error: %s %s"
+        print("[gateway] runtime route error: %s %s"
               % (code, str(he)[:200]), flush=True)
         return {"kind": "fixed", "status": int(he.status), "headers": {},
                 "body": json.dumps(
@@ -5520,7 +4458,7 @@ def handle_request(req):
                                "code": code}
                      }).encode()}
     except Exception as exc:
-        print("[facade] runtime handler failed: %s: %s"
+        print("[gateway] runtime handler failed: %s: %s"
               % (type(exc).__name__, str(exc)[:200]), flush=True)
         return {"kind": "fixed", "status": 502, "headers": {},
                 "body": json.dumps(
@@ -5535,7 +4473,7 @@ def main():
     if "--fp" in sys.argv:
         # offline tool leg — vendor 单源（TK-KEYAUTH-20261211）：语义逐字同款（the collector_proxy --fp precedent, verbatim
         # semantics）: print the 8-hex fingerprint of a key to fill
-        # .work/facade_keys.json; the raw key stays on the process
+        # .work/gateway_keys.json; the raw key stays on the process
         # argument face only — zero logging, zero ledger write.
         _keyauth.fp_tool_leg(sys.argv)
         return
@@ -5544,7 +4482,8 @@ def main():
     ap.add_argument("--host", default="0.0.0.0",
                     help="bind address: 0.0.0.0 = LAN door, 127.0.0.1 = local only")
     ap.add_argument("--role", default=None,
-                    help="machine role tier name for /facade/report "
+                    help="machine role tier name (feeds /comfy/status "
+                         "role key) "
                          "(J-3 甲: launch arg or profile value, "
                          "no source -> key absent)")
     args = ap.parse_args()
@@ -5562,7 +4501,7 @@ def main():
     app = _build_app()
 
     LOOP = asyncio.new_event_loop()
-    print("[facade] standalone serve socket %d bind %s -> A=%s (D) B=%s (T,V)"
+    print("[gateway] standalone serve socket %d bind %s -> A=%s (D) B=%s (T,V)"
           "  (独立启动形制＝申报不启用＝现场终态走内核 runtime＝零监听)"
           % (_SERVE_PORT, _SERVE_HOST, A_URL, B_URL), flush=True)
 

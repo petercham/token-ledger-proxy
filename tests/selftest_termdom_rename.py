@@ -16,9 +16,10 @@ role 值源对表在场。
 
 格子：
   T-0 路由册静态闭集＝_build_app 注册面枚举 == 应到集（11 路更名＋别名过渡腿＋
-     遮位/对内死注册刀二清算前在岗＝恰 20 枚；env 闸开＝+1 /comfy/metering）
+     status 面＝恰 13 枚＝rev-TERMDOM 刀二遮位/对内死注册七枚清算退场后形制；
+     env 闸开＝+1 /comfy/metering）
      ＝控制面三枚 /facade/report /facade/stop /facade/switch 零注册（退场直证）
-     ＋/facade/metering 零注册（面值滚尽）；
+     ＋/facade/metering 零注册（面值滚尽）＋遮位死注册七枚零注册（刀二⑤清算）；
   T-1 更名路可达＝带 key GET /comfy/queue → 200＋queue_running/queue_pending
      键闭集；GET /comfy/ports → 200 dit_ports/routable 形制；
   T-2 别名对等＝带 key GET /facade/status 与 GET /comfy/status 回包 payload
@@ -35,14 +36,37 @@ role 值源对表在场。
      裸路径与错前缀原样）＋_door_path_hit 对去前缀面命中钉（/comfy/queue
      /comfy/history/x）＋middleware 源面单点剥一次静态钉；
   T-7 epoch 面值＝内核 _gateway_status_payload generated_at == int epoch
-     （time.time() 窗内）＝插件 h_unified_status 面 int 形制回归钉；
+     （time.time() 窗内）＝rev-TERMDOM 刀二随修＝插件 unified-status/native 两
+     generated_at 面随遮位死注册清算退场＝插件现面零 generated_at 面退场钉；
   T-8 申报面值随滚＝route_prefixes == ["/comfy", "/facade/status"]＋
      observability source_face 五枚 /comfy/status＋一枚 /comfy/ports＋
      method_scope 措辞随更（非旧文）＝plugin_registry 内核主钉装载该申报绿。
 
+rev-TERMDOM 刀二钉（顺位二＝码内/台账面术语迁移·票 §裁定五刀二白纸）：
+  T-9a 申报面值滚＝plugin_id == "comfy-split-gateway"＋
+     face_values.facade_kind == "comfyui-split"（键名沿册＝票白纸只滚面值＝
+     三处一体律 config 镜像零触面保持）＋route_prefixes 形制不回归；
+  T-9b 门键身份随滚构造钉＝plugin_bootstrap 装载腿 register_gate(pid,…)
+     ＝门键＝plugin_id 直用源面在位（申报滚新名＝门键身份随滚＝G 格 G-4
+     「gate_key 挂 plugin_id」语义腿＝bootstrap_gates 源面静态钉）；
+  T-9c 遮位/对内死注册清算 runtime 直证＝带 key 逐枚打七枚旧遮位路 →
+     插件自面 404 具名 route_not_registered（注册层 default-deny＝现网
+     内核先答零波及归 G-2 对拍臂＝本格钉插件注册面退场）；
+  T-9d key 台账新名册单点＝keys_path() 现读尾段 == gateway_keys.json＋
+     fixture 写新名后闸在岗（T1 带 key 200 已含＝补钉名面）；
+  T-9e history 回显内部提交标签滚＝源面 "gateway", self.graph 提交标签在位
+     ＋旧 "facade" 标签零在位（史面 append-only 不回改＝只钉码面）；
+  T-9f print 前缀族清算＝comfy_gateway/keyauth/safety_lines 三件
+     print("[facade] 零在位＋print("[gateway] 在位；
+  T-9g 死注册配套死腿清算＝plugin_declaration watchlist_rows 退场（AST
+     现读无此定义）＋活腿 check_guard_face 保留在岗（S-6 申报消费腿）；
+  T-9h monitor 徽标随滚零触面＝monitor/ 现读零 "comfy-split-facade" 字面
+     （徽标渲染 sec.plugin_id＝随申报滚自动随滚＝构造保证）。
+
 解释器口径＝基座 anaconda（aiohttp 在岗）＝邻面回归同口径。
 exit≠0 即红。
 """
+import ast
 import io
 import json
 import os
@@ -112,7 +136,10 @@ RENAMED_11 = {"/comfy/prompt", "/comfy/history", "/comfy/history/{pid}",
               "/comfy/system_stats", "/comfy/free", "/comfy/interrupt",
               "/comfy/ws", "/comfy/ports"}
 TRANSITION_LEG = {"/facade/status"}
-CUT2_DEAD = {"/facade_status", "/gateway/status", "/v1/ports", "/health",
+# rev-TERMDOM 刀二（TK-UNIGW-TERMDOM-20261215-1 顺位二）＝遮位/对内死注册
+# 七枚清算退场（票 §裁定五⑤白纸＝逐枚现读消费面证零后退场＝内核先答
+# 遮位＝插件臂永轮不到＝消费面零＝退场零波及钉沿 G-2 判词 628725ea）
+CUT2_EXIT = {"/facade_status", "/gateway/status", "/v1/ports", "/health",
              "/watchlist", "/v1/capabilities", "/capabilities"}
 CONTROL_EXIT = {"/facade/report", "/facade/stop", "/facade/switch"}
 STATUS_FACE = {"/comfy/status"}
@@ -132,8 +159,8 @@ def t0_router_closure():
         os.environ.pop("GATEWAY_METER_EXIT", None)
         if prev is not None:
             os.environ["GATEWAY_METER_EXIT"] = prev
-    expect_off = RENAMED_11 | TRANSITION_LEG | CUT2_DEAD | STATUS_FACE
-    rec("T0a route closure env-off == renamed11 + alias + status + cut2-pending (20)",
+    expect_off = RENAMED_11 | TRANSITION_LEG | STATUS_FACE
+    rec("T0a route closure env-off == renamed11 + alias + status (13)",
         paths_off == expect_off,
         "missing=%s extra=%s" % (sorted(expect_off - paths_off) or "-",
                                  sorted(paths_off - expect_off) or "-"))
@@ -144,12 +171,14 @@ def t0_router_closure():
     rec("T0d metering env-gate registered behind GATEWAY_METER_EXIT at /comfy/metering",
         paths_on - paths_off == {"/comfy/metering"},
         "delta=%s" % sorted(paths_on - paths_off))
+    rec("T0e cut-2 masked dead registrations exited (7 face zero-registered)",
+        not (paths_off & CUT2_EXIT), "hits=%s" % sorted(paths_off & CUT2_EXIT))
 
 
 def t1_t5_runtime_face():
     key_raw = "termdom-fixture-key"
     fp = cg._keyauth.fp_of(key_raw)
-    with open(os.path.join(TMP, "facade_keys.json"), "w", encoding="utf-8") as f:
+    with open(os.path.join(TMP, "gateway_keys.json"), "w", encoding="utf-8") as f:  # rev-TERMDOM 刀二＝台账族更名（keys_path 单点滚新名）
         json.dump({fp: "termdom-fixture"}, f)
 
     handle = cg.start_runtime(cfg={})
@@ -234,6 +263,18 @@ def t1_t5_runtime_face():
             and (e5.get("error") or {}).get("code") == "key_unset"
             and b"route_not_registered" not in (r5.get("body") or b""),
             "status=%s" % r5.get("status"))
+
+        # rev-TERMDOM 刀二 T-9c＝遮位/对内死注册清算 runtime 直证＝插件自面
+        # 七枚旧遮位路 → 404 具名 route_not_registered（注册层 default-deny＝
+        # LEGFAC 兜底臂分形制在岗＝现网内核先答零波及归 G-2 内核对拍臂）
+        for mp in sorted(CUT2_EXIT):
+            r9 = call("GET", mp)
+            e9 = _error_of(r9) or {}
+            rec("T9c masked dead face %s -> 404 named route_not_registered" % mp,
+                r9.get("kind") == "fixed" and r9.get("status") == 404
+                and (e9.get("error") or {}).get("code") == "route_not_registered",
+                "status=%s body=%r" % (r9.get("status"),
+                                       (r9.get("body") or b"")[:120]))
     finally:
         cg.stop_runtime(handle)
 
@@ -290,8 +331,13 @@ def t7_epoch_face():
                encoding="utf-8-sig").read()
     rec("T7b payload leg rolled to int(time.time()) face",
         '"generated_at": int(time.time())' in src, "")
-    rec("T7c plugin unified-status face keeps int precedent (regression)",
-        '"generated_at": int(time.time())' in open(
+    # rev-TERMDOM 刀二随修钉：刀一此钉所钉对象面（插件 unified-status/native
+    # diagnostics 两 generated_at int 面）随裁定五⑤遮位/对内死注册清算退场
+    # （消费面零＝内核先答遮位直证 QA 判词 628725ea G-2）＝int 先例面入史面
+    # append-only 不回改＝随修为面退场钉：插件现面零 generated_at 字面
+    # ＝对外面值 epoch 钉唯一落 kernel T7a（插件面零 regenerated_at 零回潮）
+    rec("T7c plugin generated_at faces retired in blade-2 (zero on plugin current face)",
+        '"generated_at"' not in open(
             os.path.join(PKG, "comfy_gateway.py"),
             encoding="utf-8-sig").read(), "")
 
@@ -327,6 +373,64 @@ def t8_declaration_face():
         ok_prefix, "")
 
 
+def t9_blade2_term_face():
+    """rev-TERMDOM 刀二钉＝码内/台账面术语迁移（票 §裁定五刀二白纸）。"""
+    decl_path = os.path.join(PKG, "plugin_declaration.json")
+    decl = json.load(open(decl_path, encoding="utf-8"))
+    rec("T9a plugin_id rolled to comfy-split-gateway (gate_key 身份源)",
+        decl["plugin_id"] == "comfy-split-gateway",
+        "got=%r" % decl["plugin_id"])
+    fv = decl.get("face_values") or {}
+    rec("T9b face_values.facade_kind == comfyui-split (键名沿册＝票白纸只滚面值)",
+        fv.get("facade_kind") == "comfyui-split",
+        "got=%r keys=%s" % (fv.get("facade_kind"), sorted(fv.keys())))
+
+    # T-9b' 门键身份随滚＝装载腿 register_gate(门键＝plugin_id 直用) 源面钉
+    boot = open(os.path.join(ROOT, "gateway", "plugin_bootstrap.py"),
+                encoding="utf-8-sig").read()
+    rec("T9b' bootstrap leg derives gate_key from plugin_id verbatim (register_gate(pid,…))",
+        "register_gate(pid, entity)" in boot, "")
+
+    # T-9d key 台账新名册单点＝keys_path() 现读尾段
+    rec("T9d keys_path() tail rolled to gateway_keys.json",
+        os.path.basename(cg._keyauth.keys_path()) == "gateway_keys.json",
+        "got=%s" % cg._keyauth.keys_path())
+
+    # T-9e history 提交标签滚＝码面新标签在位＋旧标签零在位（史面不回改）
+    src = open(os.path.join(PKG, "comfy_gateway.py"),
+               encoding="utf-8-sig").read()
+    rec("T9e history submit label rolled to gateway tag",
+        '"prompt": [self.pid, "gateway", self.graph' in src
+        and '"prompt": [self.pid, "facade", self.graph' not in src, "")
+
+    # T-9f print 前缀族清算＝三件零 [facade]＋[gateway] 在位
+    for leaf in ("comfy_gateway.py", "keyauth.py", "safety_lines.py"):
+        txt = open(os.path.join(PKG, leaf), encoding="utf-8-sig").read()
+        rec("T9f print-prefix cleared %s ([facade] zero / [gateway] present)" % leaf,
+            'print("[facade]' not in txt and 'print("[gateway]' in txt,
+            'facade=%s gateway=%s' % (txt.count('print("[facade]'),
+                                      txt.count('print("[gateway]')))
+
+    # T-9g 死注册配套死腿清算＝watchlist_rows 退场＋S-6 活腿保留
+    pdecl_src = open(os.path.join(PKG, "plugin_declaration.py"),
+                     encoding="utf-8-sig").read()
+    tree = ast.parse(pdecl_src)
+    topnames = {n.name for n in tree.body
+                if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+    rec("T9g watchlist_rows retired (sole consumer h_watchlist exited)",
+        "watchlist_rows" not in topnames and "check_guard_face" in topnames,
+        "defs=%s" % sorted(n for n in topnames if "watch" in n or "guard" in n))
+
+    # T-9h monitor 徽标随滚零触面＝monitor 族零旧 plugin_id 字面
+    mon = ""
+    for mf in ("monitor.js", "monitor_ext.py", "ext.js", "monitor.html"):
+        mp = os.path.join(ROOT, "monitor", mf)
+        if os.path.isfile(mp):
+            mon += open(mp, encoding="utf-8-sig").read()
+    rec("T9h monitor badge carries sec.plugin_id (zero literal old pid)",
+        "comfy-split-facade" not in mon and "sec.plugin_id" in mon, "")
+
+
 def main():
     print("termdom rename guard (TK-UNIGW-TERMDOM-20261215-1 blade-1, py=%s)"
           % sys.version.split()[0])
@@ -335,6 +439,7 @@ def main():
     t6_door_leg_strip()
     t7_epoch_face()
     t8_declaration_face()
+    t9_blade2_term_face()
     fails = [r for r in RESULTS if not r[1]]
     print("\nRESULT: %d passed, %d failed" % (len(RESULTS) - len(fails),
                                               len(fails)))
