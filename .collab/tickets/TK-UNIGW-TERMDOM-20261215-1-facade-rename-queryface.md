@@ -128,3 +128,12 @@
 - 探针夹具＝`.scratch/ARCG-TERMDOM-1215/probe-transcript.txt`（R1 九路）＋`probe-transcript-r2.txt`＋`probe-keystyle-r2.txt`（改票轮·零凭据明文）。
 
 （改票完·Status=draft·R2 版·租约候 lease-issuer 实例化·工程排程候主理·A 知会与 DECLCAP 闭案两动归主理）
+
+## 八、刀一施工完工笔（工程席 2026-12-15·append-only·正文不回改）
+
+- 载荷 commit＝`cff7c69`（main·9 文件 +673/−45）＝写集零越界直证。
+- 落形＝11 路挂 /comfy 前缀（h_* 零重写）＋/facade/status 别名腿回包对等钉＋控制面三枚退场（404 route_not_registered 四路钉）＋/comfy/metering env 闸语义零变＋门辨腿单点剥前缀臂＋ws 升级判定随滚＋申报 route_prefixes=["/comfy","/facade/status"]＋source_face 五处随滚＋epoch 臂（内核 :1169 单键换值案）。
+- 补键落形＝①role 行键（1101=D/2001=T/3001=V 申报对表）；②逐 vport 在岗＝案一（job.legs 提交点登记表按端口计数·票臂D-3-4 同源）＝案二总量行制不采＝queued 缺位如实另票候裁。
+- parity 滚钉＝comfy_gateway 8a92c134→39d4fc86/5611＋declaration c6b23e54→ce710f5f＋consume_legs C8 collector_proxy→4a90f178/2994＋gateway_status GS-1 epoch 随滚。
+- tests＝新钉册 selftest_termdom_rename 31/31＋邻册全绿（parity51/proxy94/watchdog70/gate8/registry53/consume12/route_arm12/gw_status18/meter6/obs26/monitor92）＝本跑零时序红。
+- 进程面＝8080/看护零触＝G-1/G-2/G-3 现网对读候 QA 验收窗＋主理滚码窗；config 运行件滚归主理笔。回执件＝.collab/returns/engineer/TK-UNIGW-TERMDOM1-刀一施工回执-v1.md。
