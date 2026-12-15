@@ -90,3 +90,11 @@ R-1 按 §一 判词走状态回注：回执落贵方 outbox（应 A 件字段�
 - tests＝新册 12/12 双谱系双绿（anaconda 3.8.5＋GPY 3.13.3）＋parity 51/51＋proxy 94/94＋gate_registry/plugin_registry/consume_legs 全绿；watchdog 三枚红＝ANCHOR worktree 同机同窗对拍同红＝环境时序非回归（对拍后即清）。
 - 进程面＝8080/看护零触＝G-1/G-2 现网对读候 QA 验收窗＋8080 滚码窗（三段序律沿册）；R-1 零码照裁。
 - 回执件＝`.collab/returns/engineer/TK-UNIGW-LEGFAC1-施工回执-v1.md`。
+
+## 七、节点4 验收收口笔（主理 2026-12-15·append-only·正文不回改）
+
+- **Status 滚更**＝active → **closed**。
+- 判词件＝`.collab/audits/QA-NODE4-TK-UNIGW-LEGFAC.md`（sha 前8 a59d8e19）＝G-2/G-3/G-4 PASS＋G-1 补验改判 PASS＝四格全绿。
+- G-1 处置登记＝原判 FAIL（JOBS 换代失面＝§一-6 白纸边界被滚码工序触发＝判据时序互斥非码回归）→主理采 QA 呈裁案②＝新码下重投同款任务（wf_sig 逐字恒等＝同图）轮询到非空按字面重跑＝PASS。
+- 随票挂账两枚＝①history 跨换代持久面另票候裁（§一-6 不做清单在册＋QA 案③同向）②后票 G 格拟定须预设滚码窗回读口径（时序互斥登记存续）。
+- 滚码窗对账＝19:34:47 看护自查重拉（看护未动＝非换代形态·三段序律不触）；A 侧回执成稿＝outbox REPLY-v1（911a5d5）候转交。
