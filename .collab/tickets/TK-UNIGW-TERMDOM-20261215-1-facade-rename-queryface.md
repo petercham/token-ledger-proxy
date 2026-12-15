@@ -145,3 +145,10 @@
 - 滚码窗对账＝22:28:06 看护自查重拉（看护 12752 未动＝滚码形态·三段序律合规）。
 - 刀一段上线＝A 复跑断言口径就绪＝A 知会件＋APIDOC v2.1 随派发；INTK 销账三要件走到第二件（刀一上线✓→知会→A 复跑回执）。
 - 票 Status 保持 **active**＝顺位二刀二（码内术语迁移）未施工＝不并案收口。
+
+## 十、刀二完工＋主理随滚笔（2026-12-15·append-only）
+
+- 刀二载荷 commit＝`fa4b63a`（11 文件 +414/−1234）＝plugin_id→comfy-split-gateway＋facade_kind→comfyui-split＋key 台账族更名（keys_path 单点滚 gateway_keys.json＋两册并存过渡＋sha 恒等 f032e5d 反证链）＋遮位死注册七枚清算（路由册闭集 20→13）＋print 前缀族 [facade]→[gateway]＋提交标签随滚；parity 六枚滚钉（comfy_gateway 5a8a2176/4550＋declaration b72d33e4＋keyauth/plugin_declaration.py/safety_lines/example 随滚）。
+- 剩余 facade 字样 58 枚定性（工程现读归类）＝全部沿册面（运行数据名目 25／cid 与桥产物名 20／键名沿册 2／契约史称 4／史笔注释 6／过渡别名注册行 1＝裁定一④在册）＝零未清对外接口面。
+- 主理随滚笔＝config.json 镜像三键（plugin_id/facade_kind/method_scope）滚申报面值对齐（备份 .pre-termdom-c2-20261215）；config 键面核实无 key 台账文件名键＝单源在插件 keyauth（票 §四-3 config 面落空如实）。
+- 旧册退役笔（data/comfy-split-leg/facade_keys.json）＝候滚码窗后新码在岗＋闸恢复直证再退＝本窗不删（过渡窗禁删＝刀一码 fail-closed）。
