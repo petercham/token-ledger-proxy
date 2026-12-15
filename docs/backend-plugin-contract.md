@@ -70,7 +70,8 @@
 - **seq 归容器补号两律（rev-CHECKOUT K-2 随枚增补采纳）**＝①插件既有历史行无 seq＝迁移时由容器补号或历史行豁免（缺位不猜律沿册）；②重启续号须持久化 last-seq（现容器无此状态＝落位归容器票，正文只点名归侧）。插件侧现码无 seq、读侧游标＝纯字节 offset（C2 :2457-2503 直证）＝信封加 seq 不冲突、补号责任在容器。
 - 行制语义册＝插件自持具名 schema（族按类级分）：llm 类＝token 计价行（prompt/completion/缓存命中·计价表 C1 独有）；mmd 类＝生成任务当量行（时长/臂/seed·ComfyUI 为该类专业实例）。F-13 判不统一＝契约只锁**信封公共键**（ts/plugin_id/row_schema_id/seq），业务列闭集随 schema 走；类内引擎专属列（如 comfyui 的采样器/tela 未知字段）随该 engine 的 schema 实例走，禁上升为类级公共列。
 - 出口读侧腿＝F-5 一族（metering 读随 F-5＝切缝③）；观察窗禁兼收（切缝①）。
-- JQ4 `vport` 行键射程未消歧前**任何改名须另票**（修正三在册）。
+- JQ4 `vport` 行键射程消歧闭环（rev-EXPVIZ 消费笔 2026-12-16·另票已立已上线）＝射程定态：①**内核 unified-status/v0 壳 `ports[].vport` 行键**（LLM 域门面）＝名分保留、形制零动（本笔零触零滚）；②**生成域查询面 `/comfy/status` 回包**＝逐实例 `ports[]` 全量行制与顶层逐 vport `in_flight` map 退场，换代角色聚合行制 `segments[]`（每段别一行：`role`/`instances`/`instances_up`/`all_open`/`in_flight`＝每请求实时计算）；`ports` 名分保留给「已申报外露实例」身份行（缺位＝整键不出现）。vport 身份值域缺省不进生成域对外回包（最小暴露）＝插件侧构造腿零端口字面/零段别词入码（契约 §二「零端口名册」硬律镜像延伸到出包面）。禁改名律沿册不变。
+- 生成域查询面消费语义定态：对外两问（主生成段数量／占用）机答判据＝`segments[]` 中 `role=="D"` 行 `instances`／`in_flight` 之和；逐实例身份外露＝申报侧显式动作（§五 `status_exposure` 附挂节），闸仍两层（内核 key 闸＋门闸）零变；对外契约面值随对外接口文档随滚（旧读法 `in_flight["<vport>"]` 与逐实例 `ports[]` 筛选退场）。
 
 ## 四、接口②观察窗插入段
 
@@ -84,6 +85,7 @@
 - 注册表＝内核侧声明件（形制候票面裁：config 键热读律＝Q5 甲缺省）；插件装载＝形状预检＋装载＋last-good 保旧（F-4 族·漂移降格不阻塞服务）。
 - 契约版本＝**backend-plugin/v3**（v0→v1＝rev-CTKEYS＝business_gate 扩两可选键；v1→v2＝rev-BHANDLER＝business_gate 扩一可选键 gate_kind＋handler 模式申报件 gate_serve 缺位律；v2→v3＝rev-OBSFACE＝observability 段扩一可选键 source_face＋组件枚举扩 fetch-frame（门内自渲染路＝§四）＝向后兼容超集＝v0/v1/v2 形制申报继续合法·零滚更义务）；字段增删必经票＝三处一体（契约文档＋注册校验器＋守卫册），沿 watch-guard/v0 先例形制。
 - **申报附挂节 `contract` 键值＝内核零消费**（现码零读直证＝plugin_registry 面）＝其面值随契约版本滚否＝插件侧自洽动作（插件席票射程）＝本契约零辖·不列必填。
+- **申报附挂节 `status_exposure`（rev-EXPVIZ 2026-12-16）＝内核零消费**（plugin_registry 面零读直证＝沿 `contract`/`face_values` 白纸附挂节先例）＝插件自持装载面消费：节可选、形状＝对象携可选 `expose`（字符串数组＝外露实例账键白名单，值域＝`guard_entries[].name`＝按名不按端口＝白名单零端口字面）；缺位／空数组＝缺省态＝零实例身份外露；插件自校验器形状闸＋name 命中校验（未命中＝该元素降格不采＋归因 print-once＝fail-open 族不整件拒）。该节不入注册最小集、不入 business_gate 闭集＝零契约版本滚更义务（v3 维持）。
 - **两模式注册面白纸（rev-CTKEYS 引裁三）**＝引擎模式＝顶层 `guard_services` 条目制（唯一端口·看护优先级排序归网关＝GUARDPRIO priority 键在岗）＝**零 gate_target/gate_serve 合法**（llm-basalt 现形制不破·零触零滚更义务）；插件模式＝一组端口打包注册（申报面 `guard_entries` 承载）＋虚拟管理口身份（`gate_target`）＋服务腿真实回环口（`gate_serve`）＝不存在真实虚拟口服务端口；看护两级排序（插件级之间归网关·插件内部级归插件＝申报顺序钉）真源＝DECISIONS MMDINT-ADJ 裁三＋MMDINT 票 §①′＝消费腿归该票 S-6/S-7 射程不入本契约正文。
 - **同值律校验落点（rev-CHECKOUT K-6 采纳 C2 点名）**＝主钉＝**内核注册校验器**（申报流向上唯一收口点；插件自检＝可选 fail-early 辅钉，不改变权威钉位置）。**校验器只查字符串等同（engine == guard_entries[i].model）＋非空＋闭集形状，禁查引擎词表合法性**——内核持引擎词表＝违「内核不解释语义册内容」律（§一 注沿册）；词表自洽归插件自持。**rev-CTKEYS 镜像律**＝两键形状合法性同样只在校验器收口（坏形＝整条 drop）＝接线腿（消费侧）禁二次防御＝双闸漂移＝两真源违例。
 - **门机制族上交形式＝采 C2 意见＝抽取枝（rev-CHECKOUT K-7 登记）**＝C2 先拆机制段供搬运（含前置拆刀＝同环挂腿 `_queue_read_refresh`/`_evict_*` 参数化为环挂点）；重写枝弃（行为等价验证成本高、三票演化史踩坑细节注释面即行为样例）。实施仍归门机制件届时开票，本条只钉形式意向。
@@ -135,3 +137,20 @@
 **现势对等硬钉**＝引擎模式条目＋url 形制插件申报（零 gate_kind）＝缺省派生＝装载链逐字节现势＝gate_registry/collector_proxy 两命中位 kind 分派支 url 臂逐字零改（S-1 已验收）。
 
 （v2 全文完·落笔 2026-12-15＝B-UNIGW-8188-HANDLER-20261215 S-2 租约面＝工程席施工笔＝三钉＝本契约＋plugin_registry＋plugin_declaration.py＋守卫册 tests/selftest_plugin_registry.py X/Y 臂）
+
+## 九、rev-EXPVIZ 落笔登记（2026-12-16·append 节·TK-UNIGW-EXPVIZ-20261216-2/3）
+
+> **JQ4 消费笔＝vport 行键射程消歧闭环＋申报附挂节 `status_exposure` 名分白纸**＝ADR-EXPVIZ-vport暴露面裁定（采甲案＝暴露面收口权归插件申报面·缺省零实例身份外露·segments[] 角色聚合行制·双形不留）落形兑现。刀一（查询面构造换代＋申报节＋自校验器形状闸/降格臂＋热更守卫挂点＋镜像随滚）已上线；本笔＝刀二文档面（契约消费笔＋对外接口文档 v4＋对侧回执）。**契约版本零滚**＝附挂节不入闭集不入最小集＝内核装载链天然兼容（内核顶层零野键闸不在岗现读在册＝插件自校验器两侧闸势不对称沿册＝该节内核零消费）。§八 为 v1→v2 历史登记节原文零改（append 节制沿先例）。
+
+**形状闸规格（插件自校验器收口＝非内核三处一体＝本笔不触 plugin_registry）**：
+
+| 键 | 必填性 | 类型/形状 | 缺省与回退 | 坏形处置 |
+|---|---|---|---|---|
+| `status_exposure` | 可选 | 对象（携可选 `expose`） | 缺位＝缺省态＝零实例身份外露（`ports` 键整键不出现） | 节非对象＝形状闸报错（装载器 fail-open 族归因） |
+| `status_exposure.expose` | 可选 | 字符串数组（携则非空元素）；值域＝`guard_entries[].name` | 缺位/空数组＝缺省态 | 非字符串数组＝形状闸报错；未命中 name 元素＝降格不采＋print-once 归因（不整件拒） |
+
+**验收格对照（守卫册加项具名·已随刀一落码随钉）**＝T3a 段行数＝申报段别基数（D/T/V 三行）／T3b 段行五键形状（instances/instances_up/in_flight int＋all_open bool）／T3c 两问机答对等（role=="D" instances 之和恒等）／T3d 双形不留（顶层 in_flight map 退场＋缺省态 ports 整键不出现）／T3e 空窗逐段 in_flight 恒等 0／T3f queued 缺位如实沿册／T3g 缺省态回包文本级零 vport 身份（全 vport 字面零出现）／T3h 校验器形状闸收 status_exposure 附挂节／T3i 降格臂＝未命中 name 归因不整拒／T3j expose 臂 ports[] 恰含白名单命中行（五键）／T3k expose 臂 segments 面照在＋降格 name 零行。
+
+**现势对等硬钉**＝现网申报本体零 `status_exposure` 节＝缺省态＝查询面回包零实例身份外露＝G4 格（现网对等不破＋守卫全册 exit 0＋内核 plugin_registry 零触碰直证）。
+
+**JQ4 射程闭合确认**＝①内核 unified-status/v0 壳（`/gateway/status`）`ports[].vport` 行键＝LLM/内核域门面零触在册；②生成域查询面＝新形制定态；两域分立＝「任何改名须另票」律对两域继续有效。
