@@ -940,3 +940,8 @@ TK-UNIGW-VRAMDOM-20261214-1（架构席开票 784997a·draft 191 行·设计先�
 - 根因钉死（当轮现读·非 draft 两候选分支，为新分支③）＝三张引擎 bat（start_comfyui/_tv/_vae）末行把服务 stdio 整体重定向 `>>"%CGW_CONSOLE_LOG%" 2>&1`＝12-12 SENDGUARD S2「无窗时代留痕」载荷与现势带窗形制（看护 CREATE_NEW_CONSOLE 默认臂）冲突：窗内只剩 bat echo 残行，ComfyUI 全量日志流入 c1101/c2001/c3001-console.log＝用户所疑「窗不像真的」的直接成因。
 - 修法＝三行摘掉 `>>…2>&1` 尾巴（字节级最小改·GBK 保真·只动 ASCII 段）＝stdio 继承链（bat→service_guard Popen 无截→main.py）直通窗控制台。附带治愈＝控制台形制下 Python 走 WindowsConsoleIO＝GBK 编码崩溃族（DEATH2 真因三）在窗路自然消失；日志文件面停写＝登记为已知代价（窗即日志面，窗关史灭；如需回加留痕另票）。
 - 边界程序说明＝12-15 自纠登记红线「引擎面 bat 只读＋出件」的例外通道＝文件归属方（用户本人）点名指令；本次＝归属方直令＋本登记具名留痕＋三份备份（archive/config-bak/*.pre-winconsole-20261215）＋改后 diff 逐字复核＋服务面复核＝四道程序补齐。WINTITLE-1 draft（标题面值臂）不并案，仍候排。
+
+## D-20261215-ROUTEDOM〔主理转写·用户裁定 2026-12-15 21:28〕
+- 用户裁定三条（白纸）＝①「/facade/status 我建议简化处理，所有这样的接口先都改成 /comfy/*」＝facade 族对外路由全数改走 /comfy/* 命名（翻案架构席 gen 词族案＝归属方直裁优先）；②「/v1/* 统一留给 LLM 类使用，且 LLM 类后端同时只能有一个存活，禁止多个同时并存」＝/v1/* 命名空间＝LLM 域专属＋LLM 后端单活约束（现册 llm-basalt/llm-strata 并存态＝落点候架构席裁）；③「所有 ComfyUI 分段插件的接口都统一通过 /comfy/* 暴露。其本质是 {插件名/插件别名}/* 的统一规范入列接口」＝/comfy 即插件别名命名空间，闸面按 {alias}/* 统一入列规范设计（未来插件各占各的前缀）。
+- 排程裁定＝「在完成了接口的更名和规范化之后，A 可以先继续完成联调。代码里面的 facade 换术语可以并行，互不耽误进度」＝路由面更名＋规范化＝联调上游（上线后 A 恢复联调）；码内术语迁移（plugin_id／facade_keys 台账族／内部命名）＝并行另刀，不阻塞联调主线。
+- 效力＝TK-UNIGW-TERMDOM-20261215-1（Status=draft）由架构席按本裁定改票（draft 期票体归架构席＝改判合法）；APIDOC v2 修订指令单随新命名重出；生成域查询面落点（role/占用键）随 /comfy/* 命名承接（架构席原裁「不补 /v1/ports／不分流 /v1/capabilities」与本裁定同向＝/v1/* 已划归 LLM 域）。
