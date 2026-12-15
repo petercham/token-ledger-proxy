@@ -106,6 +106,17 @@ with open(FIX_PROFILE, "w", encoding="utf-8") as f:
         "built_at": "fixture", "machine_id": "fixture",
     }, f)
 
+# rev-EXPWLIST-20261216-1 夹具隔离钉＝缺省态申报夹具＝真件副本去 status_exposure
+# 附挂节（运行申报件已按 A 申领挂白名单＝活体在岗态；本册 T3d/T3g 缺省态钉
+# 判定面对象＝「申报缺位/无附挂节」态＝夹具自造指 GATEWAY_DECLARATION＝
+# 随 cg import 前设值＝装载器单源读 env）。外露臂钉另自造 decl_exp（下臂）。
+FIX_DECL = os.path.join(TMP, "gateway_declaration.json")
+_decl_live = json.load(open(os.path.join(PKG, "plugin_declaration.json"),
+                            encoding="utf-8"))
+_decl_live.pop("status_exposure", None)
+with open(FIX_DECL, "w", encoding="utf-8") as f:
+    json.dump(_decl_live, f, ensure_ascii=False)
+os.environ["GATEWAY_DECLARATION"] = FIX_DECL
 os.environ["COMFY_SPLIT_GUARD"] = "1"
 os.environ["GATEWAY_WORK"] = TMP
 os.environ["GATEWAY_PROFILE"] = FIX_PROFILE

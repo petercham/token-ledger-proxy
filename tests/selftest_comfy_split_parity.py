@@ -88,7 +88,7 @@ PINNED = {
     # comfy-split-gateway＋face_values.facade_kind 面值滚 comfyui-split（键名沿册
     # ＝票 §裁定五刀二白纸只滚面值）＋method_scope 措辞随更＝本票合法改码＝
     # 载荷后现值现算滚更＝随修口径同上＝P1 随钉重编译沿 b0e2879 先例）
-    "plugin_declaration.json":    ("b72d33e4ee41558a34a0c7d485e60fb2d80b05c5", "M-D"),
+    "plugin_declaration.json":    ("eccbfcfcf468c3bba21ecc5c8427fb9db806c339", "M-D"),
     # rev-TERMDOM 刀二再随修（key 台账族更名＝keys_path() 单点滚
     # facade_keys.json→gateway_keys.json＋print 前缀族清算＋docstring 术语随滚
     # ＝本票合法改码＝载荷后现值现算滚更＝随修口径同上）
