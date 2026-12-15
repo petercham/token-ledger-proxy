@@ -1,6 +1,6 @@
 # TK-UNIGW-EXPWLIST-20261216-1 · expose 臂 ports[] 行补 role 键＋白名单启用（A 三元组凑齐）
 
-- Status: active
+- Status: active（刀体＋随滚＋上线＋回执全落＝候 A 复探过账即闭）
 - 开票: 主理记账 2026-12-16 07:2x（A 侧工单消费判完即开票）
 - 来源件: .collab/inbox/EXT-2026-12-16-C-A-CGW-COMFYSTATUS-EXPOSE-WHITELIST-v1.md（R-1 显式启用身份外露／R-2 machine_id 面值通道确认）＝A 按 API-DOC v4 §2.9 预留正道申领＝非缺陷申诉
 - 裁定依据: ADR-EXPVIZ-vport暴露面裁定-20261216 甲案在册在岗；本票＝白名单启用兑现＋暴露行补段别键（三元组=name+vport+role＝§2.9 白纸承诺，现码 expose 臂五键缺 role＝凑不齐＝缺陷钉）

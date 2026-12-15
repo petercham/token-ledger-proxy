@@ -149,8 +149,8 @@
 | `status_exposure` | 可选 | 对象（携可选 `expose`） | 缺位＝缺省态＝零实例身份外露（`ports` 键整键不出现） | 节非对象＝形状闸报错（装载器 fail-open 族归因） |
 | `status_exposure.expose` | 可选 | 字符串数组（携则非空元素）；值域＝`guard_entries[].name` | 缺位/空数组＝缺省态 | 非字符串数组＝形状闸报错；未命中 name 元素＝降格不采＋print-once 归因（不整件拒） |
 
-**验收格对照（守卫册加项具名·已随刀一落码随钉）**＝T3a 段行数＝申报段别基数（D/T/V 三行）／T3b 段行五键形状（instances/instances_up/in_flight int＋all_open bool）／T3c 两问机答对等（role=="D" instances 之和恒等）／T3d 双形不留（顶层 in_flight map 退场＋缺省态 ports 整键不出现）／T3e 空窗逐段 in_flight 恒等 0／T3f queued 缺位如实沿册／T3g 缺省态回包文本级零 vport 身份（全 vport 字面零出现）／T3h 校验器形状闸收 status_exposure 附挂节／T3i 降格臂＝未命中 name 归因不整拒／T3j expose 臂 ports[] 恰含白名单命中行（五键）／T3k expose 臂 segments 面照在＋降格 name 零行。
+**验收格对照（守卫册加项具名·已随刀一落码随钉）**＝T3a 段行数＝申报段别基数（D/T/V 三行）／T3b 段行五键形状（instances/instances_up/in_flight int＋all_open bool）／T3c 两问机答对等（role=="D" instances 之和恒等）／T3d 双形不留（顶层 in_flight map 退场＋缺省态 ports 整键不出现）／T3e 空窗逐段 in_flight 恒等 0／T3f queued 缺位如实沿册／T3g 缺省态回包文本级零 vport 身份（全 vport 字面零出现）／T3h 校验器形状闸收 status_exposure 附挂节／T3i 降格臂＝未命中 name 归因不整拒／T3j expose 臂 ports[] 恰含白名单命中行（六键＝name/vport/role/open/upstream_up/in_flight，role 随 rev-EXPWLIST 滚钉）／T3k expose 臂 segments 面照在＋降格 name 零行。
 
-**现势对等硬钉**＝现网申报本体零 `status_exposure` 节＝缺省态＝查询面回包零实例身份外露＝G4 格（现网对等不破＋守卫全册 exit 0＋内核 plugin_registry 零触碰直证）。
+**现势对等硬钉**＝落笔时点现网申报本体零 `status_exposure` 节＝缺省态＝查询面回包零实例身份外露＝G4 格（现网对等不破＋守卫全册 exit 0＋内核 plugin_registry 零触碰直证）。rev-EXPWLIST 随滚注（2026-12-16·TK-UNIGW-EXPWLIST-20261216-1）＝申报本体已按对侧申领挂 `status_exposure.expose=["comfy-A"]`（D 段一行外露）＝白名单启用态在岗；同笔 expose 臂命中行五键→六键滚钉（新增 `role` 段别键＝name+vport+role 三元组凑齐＝缺位不猜律沿册）；缺省态语义（节缺位＝`ports` 整键不出现）与守卫面零变（守卫册缺省态钉已夹具隔离＝运行申报件挂白名单不连带缺省态钉）。
 
 **JQ4 射程闭合确认**＝①内核 unified-status/v0 壳（`/gateway/status`）`ports[].vport` 行键＝LLM/内核域门面零触在册；②生成域查询面＝新形制定态；两域分立＝「任何改名须另票」律对两域继续有效。

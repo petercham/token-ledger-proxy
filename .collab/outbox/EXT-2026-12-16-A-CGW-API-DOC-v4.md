@@ -189,6 +189,7 @@
 | `ports` | 数组，仅外露实例一行 | **可选键**：仅当 C 侧按实例名显式启用身份外露时出现；缺位＝整键不出现（**缺位 ≠ 无实例**） |
 | `ports[].name` | str | 外露实例账名（C 侧登记实例名，跨版稳定） |
 | `ports[].vport` | int | 外露实例虚拟端口 |
+| `ports[].role` | str | 外露实例段别（D/T/V 面值，与 `segments[].role` 同源） |
 | `ports[].open` | bool | 服务门开放态 |
 | `ports[].upstream_up` | bool | 该实例 TCP 可达性（每请求现测） |
 | `ports[].in_flight` | int | 该实例在途作业数（提交点归因） |
@@ -213,7 +214,7 @@
          {"role": "V", "instances": 1, "instances_up": 1, "all_open": true, "in_flight": 0}
        ],
        "ports": [
-         {"name": "comfy-A", "vport": 1101, "open": true, "upstream_up": true, "in_flight": 0}
+         {"name": "comfy-A", "vport": 1101, "role": "D", "open": true, "upstream_up": true, "in_flight": 0}
        ],
        "role": "local-split",
        "last_good": "gen-image"}
@@ -444,7 +445,11 @@ curl -s -H "x-api-key: <API_KEY>" "http://<C机IP>:8080/ledger-metering?stream=r
 
 版本＝`rev17z`（内核自述版本，取自 `GET /capabilities`）；文档基准日＝2026-12-16。
 
+## rev-EXPWLIST（append-only 滚版·2026-12-16）
+
+- 当前外露态＝C 侧已按 A 申领启用白名单 `["comfy-A"]`（D 段）：现探 `ports[]` 恰含 §2.9 表所示六键行；2001/3001 文本级零出现维持。缺省态契约（§2.9/§7 两条款）零变——A 侧解析器仍不得依赖 `ports[]` 键存在性作硬前提。
+
 （件尾自哈希登记＝sha256(本行之前全文·含上一行行末换行，不含本行)见下行）
 
-本件自哈希＝0734d214a0ad9959e206cd758bcb8ca20b797b0d8118adeec62f2995e0e1f069
+本件自哈希＝dce5e2e71cfcd8fe134fea64927a39ff19be810401ec32e452d3ff06cd62cf58
 
