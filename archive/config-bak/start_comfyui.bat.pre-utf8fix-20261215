@@ -1,0 +1,135 @@
+@echo off
+chcp 936 >nul
+setlocal enabledelayedexpansion
+title [1101] ComfyUI DiTÖ÷¸É (4090)
+rem ============================================================
+rem ComfyUI-aki autostart launcher  (2026-11-04 rewrite)
+rem original captured params: --listen 0.0.0.0 --port 1101 --auto-launch
+rem   --preview-method auto --cuda-malloc --use-ck-attention
+rem backup of the previous version:
+rem   C:\Work\LLM\Strata\archive\start_comfyui.aki.bat.bak
+rem
+rem GPU lock: this torch (2.13+cu130) DOES support Blackwell (sm_120),
+rem so a bare --cuda-device could silently land ComfyUI on the PRO 5000
+rem if enumeration order ever changes. We pin the physical RTX 4090 by
+rem its UUID (queried live, not hardcoded). If no 4090 is found we
+rem abort instead of falling back to the big card.
+rem
+rem NOTE: make sure the HuiShi launcher is NOT also auto-starting
+rem ComfyUI -- two instances will fight over port 1101.
+rem If you do NOT want a browser tab at every boot, remove --auto-launch.
+rem 2026-11-09: the HuiShi launcher is NOT part of our startup chain.
+rem This bat is the only ComfyUI entry point; usage\service_guard.py holds
+rem marker 43174 while ComfyUI lives. If HuiShi already owns port 1101,
+rem "check comfy" skips instead of starting a second copy that fights over
+rem the port and the 4090. See tools/ for the Strata side of the chain.
+rem ============================================================
+
+rem ---------- pin GPU: find RTX 4090 UUID ----------
+rem rev17d: no pipe in this block - the piped echo form deadlocks
+rem when the watchdog launches this bat detached with stdout
+rem redirected to a log file, so the port never opened.
+set "GPU4090="
+set "GPU5000="
+for /f "usebackq tokens=1,2 delims=," %%A in (`nvidia-smi --query-gpu="uuid,name" --format="csv,noheader"`) do (
+  set "GNAME=%%B"
+  if not "!GNAME:RTX 4090=!"=="!GNAME!" set "GPU4090=%%A"
+  if not "!GNAME:PRO 5000=!"=="!GNAME!" set "GPU5000=%%A"
+)
+if not defined GPU4090 (
+  echo [error] RTX 4090 not found - abort, not starting on another GPU
+if "%~1"=="--no-pause" exit /b 1
+  pause
+  exit /b 1
+)
+rem 2026-11-14 multi-GPU: expose BOTH cards, 4090 FIRST (cuda:0 = compute main,
+rem Pro5000 = cuda:1 for TE/VAE pinned by Select*Device nodes in workflows).
+rem *** 2026-11-30 REVOKED (user mandate, architecture law): ***
+rem 1101 = 4090 ONLY, dedicated DiT gate. TE/VAE belong to 2001 on Pro5000.
+rem The dual-card exposure let full-chain graphs run TE/VAE on 1101's cuda:1;
+rem combined with instance-wide --highvram that pinned TE+VAE on Pro5000 (70GB+,
+rem Basalt LLM died). The loophole is now closed physically: single UUID below.
+set "CUDA_VISIBLE_DEVICES=!GPU4090!"
+echo [gpu] 4090=cuda:0 !GPU4090!  (1101 DiT-only; Pro5000 belongs to 2001)
+
+rem ---------- single-instance guard (no HuiShi launcher dependency) ----------
+set "GUARD=C:\Work\LLM\Strata\usage\service_guard.py"
+set "GPY=C:\Work\ComfyUI-cu130\venv_cu130_sm89\Scripts\python.exe"
+rem 2026-12-03 TK-RAM-42c: TE pin-pool release valve opt-in on this gate too
+rem (valve module lives in shared custom_nodes; this env gate makes its routes
+rem load here = 42c evict-loaded action leg covers the 1101 snapshot/action
+rem face. Zero-splash law: without this line the module imports inert.)
+"%GPY%" "%GUARD%" check comfy
+if errorlevel 1 (
+  echo [skip] ComfyUI already running - marker held, or port 1101 busy
+if "%~1"=="--no-pause" exit /b 0
+  pause
+  exit /b 0
+)
+
+cd /d C:\Work\ComfyUI-cu130\ComfyUI
+
+rem 2026-11-23 federation S3: real instances bind loopback only (127.0.0.1).
+rem LAN door = split-gateway facade 8188; same-machine clients use 127.0.0.1.
+rem 2026-11-04 --highvram TRIED AND REVERTED: it forces weights+activations fully resident, and the
+rem Qwen-Image 2.1 int8 set at 1024x1024 OOM'd on the 24GB card (weights ~18GB + activations > 24GB).
+rem Defaults are better here: dynamic vram (default ON in v0.43.2) keeps weights hot in system RAM and
+rem streams them per-layer; reload is RAM->VRAM (seconds), not disk. Do NOT re-add --highvram on 24GB.
+rem 2026-11-15 --highvram A/B RETEST (video chain): FAILED as predicted by the size math.
+rem Pinned set = video DiT 19.53 + video VAE 2.7 + audio VAE 0.6 = ~22.8GiB on a 24GB card
+rem => zero room for activations; 10s/1344x768 turbo8 OOM'd mid-sampling at node 125
+rem (21.3GiB allocated, 0 free). Pro5000 side was also at 88MiB free (TE fully resident
+rem + Strata). Dynamic VRAM (default) remains the correct policy: pinned-RAM copies,
+rem streamed working sets. Do NOT re-add --highvram for the video chain on 24GB.
+rem 2026-11-15 --vram-headroom 2: Strata safety cushion (user mandate). DynamicVRAM
+rem will try to keep 2GB of the Pro5000 completely free at all times, even counting
+rem Strata's usage; TE working-set watermark shrinks accordingly. During the 10s
+rem highvram A/B the card got down to 88MiB free with TE+Strata coexisting - never again.
+rem 2026-11-30 --highvram SCOPE RULE (learned the hard way, user corrected):
+rem the flag is instance-wide, so 1101 may only EVER run D-segment work.
+rem Failure mode seen today: a FULL-CHAIN graph (TE/VAE nodes executing on this
+rem instance's cuda:1) + highvram = TE+VAE pinned on Pro5000, 70GB+, Basalt LLM
+rem died. NEVER submit full-chain graphs to 1101 while Basalt lives on Pro5000;
+rem always go through the split gateway (T/V segments -> 2001, D -> 1101).
+rem With split execution highvram here pins ONLY the DiT on the 4090 = intended.
+rem 2026-11-30 --vram-headroom 2 REMOVED: the cushion dated from the era when the
+rem 24GB card shared with Strata/Basalt. New architecture: 4090 is 1101-exclusive
+rem (Basalt lives on Pro5000), and with highvram the headroom manager is off anyway;
+rem the leftover 2GB reservation was what tipped 480p D-segment into OOM
+rem (weights 21.66 pinned + 2.94 activation > limit). Reclaim the full card.
+rem 2026-11-30 FRAGMENTATION THEORY: TWO FIXES TRIED, BOTH FAILED - numbers below.
+rem Original OOM (aimdo guard): allocated 21.66 / requested 2.94 / limit 23.99 / free 0.
+rem Exp1 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True (with --cuda-malloc):
+rem   BYTE-IDENTICAL numbers. Reason: cuda_malloc.py L105-112 appends
+rem   ",backend:cudaMallocAsync" to this env var, and the cudaMallocAsync backend
+rem   IGNORES expandable_segments. Dead end while --cuda-malloc is on.
+rem Exp2 --cuda-malloc -> --disable-cuda-malloc (+ expandable_segments, native alloc):
+rem   torch native OOM: "23.99 GiB total, 254.00 MiB free, 21.75 GiB allocated by
+rem   PyTorch, 425.86 MiB reserved but unallocated". Fragmentation shrank ~2.3GB ->
+rem   425MiB (expandable_segments DID work), but 2.94GiB still does not fit:
+rem   21.75 pinned + ~1.6GB desktop C+G on the 4090 (explorer/Edge WebView2/WorkBuddy
+rem   GPU/AweSun, ~6 processes) leaves ~0.7GB. 21.66+2.94 = 24.60 > 23.99 by design.
+rem Verdict: hard CAPACITY violation, not fragmentation. Both experiments reverted.
+rem 2026-12-01 USER RULING (form A): 4090 runs in swappable-weights mode.
+rem --highvram REMOVED from 1101. Reasons: pinning H3 DiT (21.66GiB) + activations
+rem (2.94GiB @480p) + desktop C+G (~1.6GB) > 23.99GiB => 480p D-segment dead, and the
+rem pin also makes the 4090 H3-exclusive (no other DiT workflow fits). Dynamic VRAM
+rem (default) = weights hot in system RAM, streamed per-layer, reload RAM->VRAM;
+rem H3 and any other DiT can now swap in/out on this card. Consequence to watch:
+rem per-jump weight copies live in system RAM (DiT face priv ~+20GB int8 copy seen,
+rem peak 42.7GB during load) - RAM budget matters more now; gateway admission line
+rem (D-segment avail>=12GB, product pending) covers it.
+rem TK-DEFECT-20261212-SENDGUARD S2 (ruling Jia = unconditional append):
+rem console transcript persistence; guard Popen inherits these stdio
+rem handles = one redirect on the launch line covers the whole chain.
+rem PYTHONUNBUFFERED = line-buffered child prints into the log (rev17e
+rem face one layer down). Append-only, no rotation (ops face). Read the
+rem transcript with:  type "C:\Work\ComfyUI-cu130\c1101-console.log"
+set "CGW_CONSOLE_LOG=C:\Work\ComfyUI-cu130\c1101-console.log"
+set "PYTHONUNBUFFERED=1"
+"%GPY%" "%GUARD%" run comfy C:\Work\ComfyUI-cu130\venv_cu130_sm89\Scripts\python.exe main.py --listen 127.0.0.1 --port 1101 --auto-launch --preview-method auto --cuda-malloc --use-ck-attention >>"%CGW_CONSOLE_LOG%" 2>&1
+
+rem If the server exits or crashes, the window stays open so you can read the error.
+if "%~1"=="--no-pause" exit /b %errorlevel%
+pause
+

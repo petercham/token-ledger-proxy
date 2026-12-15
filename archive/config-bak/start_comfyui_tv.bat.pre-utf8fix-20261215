@@ -1,0 +1,107 @@
+@echo off
+chcp 936 >nul
+setlocal enabledelayedexpansion
+title [2001] ComfyUI TE¸¨Öú (Pro5000)
+rem ============================================================
+rem ComfyUI T/V host launcher (rev17c 2026-11-22)
+rem SPLIT LAYOUT: host B = T(TE) + V(decode) on the Pro5000, port 2001,
+rem marker comfy-tv (43178). Sister: start_comfyui.bat = host A (D on 4090).
+rem Watchdog mode: pass the flag --no-pause to skip the final hold.
+rem original captured params: --listen 0.0.0.0 --port 1101 --auto-launch
+rem   --preview-method auto --cuda-malloc --use-ck-attention
+rem backup of the previous version:
+rem   C:\Work\LLM\Strata\archive\start_comfyui.aki.bat.bak
+rem
+rem GPU lock: this torch (2.13+cu130) DOES support Blackwell (sm_120),
+rem so a bare --cuda-device could silently land ComfyUI on the PRO 5000
+rem if enumeration order ever changes. We pin the physical RTX 4090 by
+rem its UUID (queried live, not hardcoded). If no 4090 is found we
+rem abort instead of falling back to the big card.
+rem
+rem NOTE: make sure the HuiShi launcher is NOT also auto-starting
+rem ComfyUI -- two instances will fight over port 1101.
+rem If you do NOT want a browser tab at every boot, remove --auto-launch.
+rem 2026-11-09: the HuiShi launcher is NOT part of our startup chain.
+rem This bat is the only ComfyUI entry point; usage\service_guard.py holds
+rem marker 43174 while ComfyUI lives. If HuiShi already owns port 1101,
+rem "check comfy" skips instead of starting a second copy that fights over
+rem the port and the 4090. See tools/ for the Strata side of the chain.
+rem ============================================================
+
+rem ---------- pin GPU: find RTX 4090 UUID ----------
+rem rev17d: no pipe in this block - the piped echo form deadlocks
+rem when the watchdog launches this bat detached with stdout
+rem redirected to a log file, so the port never opened.
+set "GPU4090="
+set "GPU5000="
+for /f "usebackq tokens=1,2 delims=," %%A in (`nvidia-smi --query-gpu="uuid,name" --format="csv,noheader"`) do (
+  set "GNAME=%%B"
+  if not "!GNAME:RTX 4090=!"=="!GNAME!" set "GPU4090=%%A"
+  if not "!GNAME:PRO 5000=!"=="!GNAME!" set "GPU5000=%%A"
+)
+if not defined GPU5000 (
+  echo [error] Pro5000 not found - abort, not starting on another GPU
+if "%~1"=="--no-pause" exit /b 1
+  pause
+  exit /b 1
+)
+rem 2026-11-14 multi-GPU: expose BOTH cards, 4090 FIRST (cuda:0 = compute main,
+rem Pro5000 = cuda:1 for TE/VAE pinned by Select*Device nodes in workflows).
+rem Order by UUID list is deterministic, independent of physical index.
+rem If Pro5000 UUID lookup ever fails, fall back to 4090-only (safe old behavior).
+set "CUDA_VISIBLE_DEVICES=!GPU5000!"
+echo [gpu] Pro5000 pinned: !GPU5000!
+
+rem ---------- single-instance guard (no HuiShi launcher dependency) ----------
+set "GUARD=C:\Work\LLM\Strata\usage\service_guard.py"
+set "GPY=C:\Work\ComfyUI-cu130\venv_cu130_sm120\Scripts\python.exe"
+"%GPY%" "%GUARD%" check comfy-tv
+if errorlevel 1 (
+  echo [skip] ComfyUI TV already running - marker held, or port 2001 busy
+if "%~1"=="--no-pause" exit /b 0
+  pause
+  exit /b 0
+)
+
+cd /d C:\Work\ComfyUI-cu130\ComfyUI
+
+rem 2026-11-03 IP changed from .198 to .148 (WLAN): listen on 0.0.0.0 so IP changes never break binding.
+rem 2026-11-04 --highvram TRIED AND REVERTED: it forces weights+activations fully resident, and the
+rem Qwen-Image 2.1 int8 set at 1024x1024 OOM'd on the 24GB card (weights ~18GB + activations > 24GB).
+rem Defaults are better here: dynamic vram (default ON in v0.43.2) keeps weights hot in system RAM and
+rem streams them per-layer; reload is RAM->VRAM (seconds), not disk. Do NOT re-add --highvram on 24GB.
+rem 2026-11-15 --highvram A/B RETEST (video chain): FAILED as predicted by the size math.
+rem Pinned set = video DiT 19.53 + video VAE 2.7 + audio VAE 0.6 = ~22.8GiB on a 24GB card
+rem => zero room for activations; 10s/1344x768 turbo8 OOM'd mid-sampling at node 125
+rem (21.3GiB allocated, 0 free). Pro5000 side was also at 88MiB free (TE fully resident
+rem + Strata). Dynamic VRAM (default) remains the correct policy: pinned-RAM copies,
+rem streamed working sets. Do NOT re-add --highvram for the video chain on 24GB.
+rem 2026-11-15 --vram-headroom 2: Strata safety cushion (user mandate). DynamicVRAM
+rem will try to keep 2GB of the Pro5000 completely free at all times, even counting
+rem Strata's usage; TE working-set watermark shrinks accordingly. During the 10s
+rem highvram A/B the card got down to 88MiB free with TE+Strata coexisting - never again.
+rem 2026-12-02 TK-RAM-30: TE pin-pool release valve opt-in (custom_nodes is
+rem shared by 1101/2001/3001; this env gate makes the valve load ONLY
+rem here - other gates import it inert, zero routes, zero hooks).
+rem 2026-12-02 TK-RAM-39: MMAP load-chain fallback opt-in for THIS gate too
+rem (TK-RAM-34 gate extended to 2001: inert while DynamicVRAM engages --
+rem main.py checks aimdo_enabled first; only bites if DynamicVRAM falls back
+rem to legacy ModelPatcher, where the load chain would otherwise privately
+rem commit the whole TE set).
+echo [run] launching ComfyUI T/V on port 2001 ...
+rem TK-DEFECT-20261212-SENDGUARD S2 (ruling Jia = unconditional append):
+rem console transcript persistence; guard Popen inherits these stdio
+rem handles = one redirect on the launch line covers the whole chain.
+rem PYTHONUNBUFFERED = line-buffered child prints into the log (rev17e
+rem face one layer down). Append-only, no rotation (ops face). Read the
+rem transcript with:  type "C:\Work\ComfyUI-cu130\c2001-console.log"
+set "CGW_CONSOLE_LOG=C:\Work\ComfyUI-cu130\c2001-console.log"
+set "PYTHONUNBUFFERED=1"
+"%GPY%" "%GUARD%" run comfy-tv C:\Work\ComfyUI-cu130\venv_cu130_sm120\Scripts\python.exe main.py --listen 127.0.0.1 --port 2001 --preview-method auto --cuda-malloc --use-ck-attention --vram-headroom 2 >>"%CGW_CONSOLE_LOG%" 2>&1
+set "PRC=%errorlevel"
+echo [run] ComfyUI T/V exited rc=%PRC%
+
+rem If the server exits or crashes, the window stays open so you can read the error.
+if "%~1"=="--no-pause" exit /b %PRC%
+pause
+

@@ -1,0 +1,56 @@
+@echo off
+chcp 936 >nul
+setlocal enabledelayedexpansion
+title [1001] ComfyUI DiT»ùÏß (Pro5000)
+rem ============================================================
+rem Pro5000 DiT launcher (2026-11-23)
+rem Second install: same ComfyUI code tree, separate Python env
+rem (venv_cu130_sm120) because Spark-H3 ships one architecture per
+rem comfy-kitchen wheel. The 4090 keeps the base env (SM89); this
+rem host uses venv_cu130_sm120 (SM120). Models are shared: same tree.
+rem Port 1001, loopback only (federation clause 3).
+rem Pass --no-pause to skip the final hold (watchdog mode).
+rem ============================================================
+
+rem ---------- pin the Pro5000 by UUID (not by index) ----------
+set "GPU5000="
+for /f "usebackq tokens=1,2 delims=," %%A in (`nvidia-smi --query-gpu="uuid,name" --format="csv,noheader"`) do (
+  set "GNAME=%%B"
+  if not "!GNAME:PRO 5000=!"=="!GNAME!" set "GPU5000=%%A"
+)
+if not defined GPU5000 (
+  echo [error] Pro5000 not found - abort, not starting on another GPU
+  if "%~1"=="--no-pause" exit /b 1
+  pause
+  exit /b 1
+)
+set "CUDA_VISIBLE_DEVICES=!GPU5000!"
+echo [gpu] Pro5000 pinned: !GPU5000!
+
+rem ---------- single instance guard on port 1001 ----------
+netstat -ano | findstr /r /c:"LISTENING" | findstr /c:":1001 " >nul
+if not errorlevel 1 (
+  echo [skip] port 1001 already listening - not starting a second copy
+  if "%~1"=="--no-pause" exit /b 0
+  pause
+  exit /b 0
+)
+
+cd /d C:/Work/ComfyUI-cu130/ComfyUI
+
+rem SM120 node exposure: the shared custom_nodes tree is an SM89 build;
+rem this flag keeps every architecture node registered so the SM120
+rem node exists in this process. The venv supplies the SM120 wheel.
+set "SPARK_H3_EXPOSE_ALL_ARCHS=1"
+
+rem torch.compile/triton in-process fails to locate its bundled ptxas
+rem (fresh probes succeed; the loaded-torch process returns empty).
+rem Pin it explicitly to the triton-bundled 12.8 build.
+set "TRITON_PTXAS_PATH=C:\Work\ComfyUI-cu130\python\Lib\site-packages\triton\backends\nvidia\bin\ptxas.exe"
+
+echo [run] launching ComfyUI DiT on port 1001 ...
+"C:/Work/ComfyUI-cu130/venv_cu130_sm120/Scripts/python.exe" main.py --listen 127.0.0.1 --port 1001 --preview-method auto --cuda-malloc --use-ck-attention --vram-headroom 2
+set "PRC=%errorlevel%"
+echo [run] ComfyUI DiT exited rc=%PRC%
+if "%~1"=="--no-pause" exit /b %PRC%
+pause

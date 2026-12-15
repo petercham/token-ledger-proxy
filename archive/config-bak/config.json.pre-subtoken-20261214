@@ -1,0 +1,408 @@
+{
+  "name": "token-ledger-proxy",
+  "mode": "proxy",
+  "out_dir": "@here/data",
+  "web_root": "",
+  "listen": "0.0.0.0:8080",
+  "upstream": "http://127.0.0.1:8787",
+  "lock_port": 43177,
+  "watchdog_lock_port": 43176,
+  "report_hour": 0,
+  "report_minute": 0,
+  "force_include_usage": true,
+  "max_inflight": 6,
+  "queue_beat_s": 10,
+  "gate_wait_s": 600,
+  "gate_follow": false,
+  "strata_config": "",
+  "watchdog_interval_s": 5,
+  "watchdog_relaunch_cooldown_s": 5,
+  "guard_engine": true,
+  "engine_backend": "basalt",
+  "engine_launch": {
+    "cmd": [
+      "C:\\Windows\\System32\\cmd.exe",
+      "/c",
+      "C:\\Work\\LLM\\Basalt\\start-basalt.bat",
+      "--no-pause"
+    ],
+    "cwd": "C:\\Work\\LLM\\Basalt"
+  },
+  "engine_grace_s": 300,
+  "key_labels": {
+    "514c6a7e": "机主",
+    "9eb6250d": "华成炀",
+    "31acd3ee": "陈翯",
+    "b21d2552": "张春生"
+  },
+  "comment": "改这三项就能换机器：listen（团队接入端口）、upstream（引擎真实端口）、out_dir（账本数据目录）。改 listen 后看门狗与切换工具会自动跟随该端口，无需另改端口，也不用给它们传参。lock_port 是反代进程自己的防重复端口，watchdog_lock_port 是看门狗自己的防重复端口，两者必须不同；一般都不用改，要改时显式填本字段。路径支持 @here（本配置文件所在目录）、@pkg（本工具包目录）、~（用户主目录）、相对路径、绝对路径，Windows/Linux/macOS 通用；纯相对路径按本配置文件所在目录解析，不随当前工作目录漂移。key_labels 填『API key 指纹 -> 姓名』，用 python collector_proxy.py --fp <你的key> 算出 8 位指纹；不要把真实 key 写进本文件。监控页自带在 http://<主机>:<listen端口>/monitor（显卡按卡的唯一身份绑定，槽位号只展示），数据接口 /ext.json、/health 始终可用；web_root 字段已弃用——本工具不再往任何外部页面注入脚本，留着不报错，可直接删。collector_script 留空即使用本包内的 collector_proxy.py。排队闸：max_inflight=0 为缺省＝闸关闭，行为与升级前完全一致；>0 时仅对话请求（/v1/chat/completions、/v1/messages）限并发，超出进网关排队按序等待，绝不拒绝；排队超过 queue_beat_s 秒的流式请求会先收到网关心跳（: ping），槽位一空即接引擎真实流；等满 gate_wait_s 秒照样转发。改这三项保存 config 即可，无需重启，下一个对话请求即生效。其余路径（GET、/v1/models、stop/unload/images 等）永不经闸。gate_follow=true 时排队闸上限取 Strata 启动配置文件（strata_config 指向的文件，支持 @here/相对路径）里定死的 \"parallel\" 值——网关只卡这个上限；引擎运行时自己往下压（显存降级等）属引擎内部事务，网关不跟、不问（人类裁定 2026-11-17 23:13，rev11 运行时轮询读法已废）。该值一次定死：网关按文件更新时间感知变更——改了启动配置的 parallel 保存后网关自动跟随（mtime 守卫缓存，未变则零读零解析），无需重启网关。strata_config 读不到（路径空/文件缺/JSON 坏）时退回 max_inflight 兜底（建议与人类已裁并发数同值）。parallel 字段缺席或非数值＝引擎单发语义，闸卡 1。改这些键保存即效无需重启。gate_follow 缺省 false＝行为与升级前完全一致。",
+  "proxy_launch": {
+    "cmd": [
+      "C:\\Windows\\System32\\cmd.exe",
+      "/c",
+      "C:\\Work\\Projects\\token-ledger-proxy\\start-proxy.bat",
+      "--no-pause"
+    ],
+    "cwd": "C:\\Work\\Projects\\token-ledger-proxy"
+  },
+  "guard_services": [
+    {
+      "name": "llm-basalt",
+      "port": 8787,
+      "family": "llm",
+      "use": "agent",
+      "model": "Qwen3.8-Flash-Next IQ3_S",
+      "enabled": 1,
+      "launch": {
+        "cmd": [
+          "C:\\Windows\\System32\\cmd.exe",
+          "/c",
+          "C:\\Work\\LLM\\Basalt\\start-basalt.bat",
+          "--no-pause"
+        ],
+        "cwd": "C:\\Work\\LLM\\Basalt"
+      },
+      "grace_s": 300,
+      "cooldown_s": 30,
+      "role": "main"
+    },
+    {
+      "name": "llm-strata",
+      "port": 8787,
+      "family": "llm",
+      "use": "agent",
+      "model": "Qwen3.8-Flash-Next IQ3_S",
+      "enabled": 0,
+      "launch": {
+        "cmd": [
+          "C:\\Windows\\System32\\cmd.exe",
+          "/c",
+          "C:\\Work\\LLM\\Strata\\start-strata.bat",
+          "--no-pause"
+        ],
+        "cwd": "C:\\Work\\LLM\\Strata"
+      },
+      "grace_s": 300,
+      "cooldown_s": 30,
+      "role": "standby"
+    },
+    {
+      "name": "gate-comfy-split",
+      "port": 8188,
+      "use": "gateway",
+      "model": "ComfyUI split gateway facade",
+      "enabled": 1,
+      "launch": {
+        "cmd": [
+          "C:\\Windows\\System32\\cmd.exe",
+          "/c",
+          "C:\\Work\\Projects\\comfy-split-gateway\\start_comfy_gateway.bat",
+          "--no-pause"
+        ],
+        "cwd": "C:\\Work\\Projects\\comfy-split-gateway"
+      },
+      "grace_s": 30,
+      "cooldown_s": 30,
+      "role": "facade"
+    },
+    {
+      "name": "comfy-1101",
+      "port": 1101,
+      "family": "comfyui",
+      "use": "video",
+      "model": "Spark-H3 (ada/cu130 build, 4090)",
+      "enabled": 1,
+      "launch": {
+        "cmd": [
+          "C:\\Windows\\System32\\cmd.exe",
+          "/c",
+          "C:\\Work\\ComfyUI-cu130\\start_comfyui.bat",
+          "--no-pause"
+        ],
+        "cwd": "C:\\Work\\ComfyUI-cu130"
+      },
+      "grace_s": 600,
+      "cooldown_s": 30,
+      "role": "dit"
+    },
+    {
+      "name": "comfy-2001",
+      "port": 2001,
+      "family": "comfyui",
+      "use": "aux",
+      "model": "TE / 分割 / 人脸检测识别替换 辅助实例 (ada/cu130 build, Pro5000；V 已拆到 20006)",
+      "enabled": 1,
+      "launch": {
+        "cmd": [
+          "C:\\Windows\\System32\\cmd.exe",
+          "/c",
+          "C:\\Work\\ComfyUI-cu130\\start_comfyui_tv.bat",
+          "--no-pause"
+        ],
+        "cwd": "C:\\Work\\ComfyUI-cu130"
+      },
+      "grace_s": 600,
+      "cooldown_s": 30,
+      "role": "aux"
+    },
+    {
+      "name": "comfy-1001",
+      "port": 1001,
+      "family": "comfyui",
+      "use": "video",
+      "role": "dit",
+      "model": "Spark-H3 DiT (sm120 build, Pro5000；LLM 下岗后上岗)",
+      "enabled": 0,
+      "launch": {
+        "cmd": [
+          "C:\\Windows\\System32\\cmd.exe",
+          "/c",
+          "C:\\Work\\ComfyUI-cu130\\start_comfyui_pro5000_dit.bat",
+          "--no-pause"
+        ],
+        "cwd": "C:\\Work\\ComfyUI-cu130"
+      },
+      "grace_s": 600,
+      "cooldown_s": 30
+    },
+    {
+      "name": "comfy-3001",
+      "port": 3001,
+      "family": "comfyui",
+      "use": "aux",
+      "model": "VAE 解码专用实例 (ada/cu130 build, Pro5000, --highvram)",
+      "enabled": 1,
+      "launch": {
+        "cmd": [
+          "C:\\Windows\\System32\\cmd.exe",
+          "/c",
+          "C:\\Work\\ComfyUI-cu130\\start_comfyui_vae.bat",
+          "--no-pause"
+        ],
+        "cwd": "C:\\Work\\ComfyUI-cu130"
+      },
+      "grace_s": 600,
+      "cooldown_s": 30,
+      "role": "vae"
+    }
+  ],
+  "engine_launch_config": "C:\\Work\\LLM\\Basalt\\launch\\iq3_s-6slot-strata-copy.json",
+  "auth_key_files": [
+    "data/auth-keys.json"
+  ],
+  "engine_metrics_key_file": "C:/Work/LLM/Basalt/api-key.txt",
+  "probe_allow_ips": [
+    "192.168.31.230"
+  ],
+  "backend_plugins": [
+    {
+      "contract": "backend-plugin/v0",
+      "plugin_id": "comfy-split-facade",
+      "domain": "mmd",
+      "engine": "comfyui",
+      "business_gate": {
+        "route_prefixes": [
+          "/prompt",
+          "/history",
+          "/queue",
+          "/view",
+          "/object_info",
+          "/system_stats",
+          "/free",
+          "/interrupt",
+          "/ws"
+        ],
+        "method_scope": "透传形状声明＝内核不改字节"
+      },
+      "observability": [
+        {
+          "section_id": "status-ports",
+          "source": "内存实时读数",
+          "render_hint": "ports_table",
+          "shape_policy_ref": "dit-only-filter/v0"
+        },
+        {
+          "section_id": "status-capability",
+          "source": "内存实时读数",
+          "render_hint": "capability_cards"
+        },
+        {
+          "section_id": "status-unified",
+          "source": "内存实时读数",
+          "render_hint": "unified_ports_table"
+        },
+        {
+          "section_id": "status-hosts",
+          "source": "内存实时读数",
+          "render_hint": "hosts_table"
+        },
+        {
+          "section_id": "lanes-diag",
+          "source": "内存实时读数",
+          "render_hint": "lanes_panel",
+          "shape_policy_ref": "lanes-diag/v0"
+        },
+        {
+          "section_id": "report-tenants",
+          "source": "内存实时读数",
+          "render_hint": "report_rows"
+        },
+        {
+          "section_id": "ws-events",
+          "source": "内存实时读数",
+          "render_hint": "event_stream"
+        }
+      ],
+      "metering": {
+        "row_schema_id": "mmd-comfyui-task-metering/v0",
+        "row_semantics": {
+          "stages": [
+            "submit",
+            "close"
+          ],
+          "outcomes": [
+            "done",
+            "error",
+            "rejected"
+          ],
+          "families": [
+            "T",
+            "D",
+            "V",
+            "A",
+            "B",
+            "full"
+          ],
+          "laws": "两阶段 append（提交相一行＋收口相一行＝prompt_id 键配对）；词汇全部取现面值＝零另造名目；fail-open 写死＝记账异常该发缺行＋一行 print 归因＝零扰动业务路；不轮转不设上限（comfy_gateway.py :604-635 头注词汇登记面＝描述性登记不落行为＝票 §一-1.5）"
+        }
+      },
+      "guard_entries": [
+        {
+          "name": "comfy-A",
+          "port": 1101,
+          "launch": {
+            "cmd": [
+              "C:\\WINDOWS\\system32\\cmd.exe",
+              "/c",
+              "C://Work//ComfyUI-cu130//start_comfyui.bat",
+              "--no-pause"
+            ],
+            "cwd": "C://Work//ComfyUI-cu130"
+          },
+          "grace_s": 600,
+          "cooldown_s": 30,
+          "wait_for": null,
+          "stabilize_s": 0.0,
+          "wait_timeout_s": 600.0,
+          "dep_timeout_action": "hold",
+          "family": "comfyui",
+          "watch_url": "http://127.0.0.1:1101",
+          "enabled": 1,
+          "use": "generation",
+          "role": "D",
+          "model": "comfyui"
+        },
+        {
+          "name": "comfy-B",
+          "port": 2001,
+          "launch": {
+            "cmd": [
+              "C:\\WINDOWS\\system32\\cmd.exe",
+              "/c",
+              "C://Work//ComfyUI-cu130//start_comfyui_tv.bat",
+              "--no-pause"
+            ],
+            "cwd": "C://Work//ComfyUI-cu130"
+          },
+          "grace_s": 300,
+          "cooldown_s": 30,
+          "wait_for": null,
+          "stabilize_s": 0.0,
+          "wait_timeout_s": 600.0,
+          "dep_timeout_action": "hold",
+          "family": "comfyui",
+          "watch_url": "http://127.0.0.1:2001",
+          "enabled": 1,
+          "use": "generation",
+          "role": "T",
+          "model": "comfyui"
+        },
+        {
+          "name": "comfy-V6",
+          "port": 3001,
+          "launch": {
+            "cmd": [
+              "C:\\WINDOWS\\system32\\cmd.exe",
+              "/c",
+              "C://Work//ComfyUI-cu130//start_comfyui_vae.bat",
+              "--no-pause"
+            ],
+            "cwd": "C://Work//ComfyUI-cu130"
+          },
+          "grace_s": 300,
+          "cooldown_s": 30,
+          "wait_for": null,
+          "stabilize_s": 0.0,
+          "wait_timeout_s": 600.0,
+          "dep_timeout_action": "hold",
+          "family": "comfyui",
+          "watch_url": "http://127.0.0.1:3001",
+          "enabled": 1,
+          "use": "generation",
+          "role": "V",
+          "model": "comfyui"
+        }
+      ],
+      "env_profile_deps": [
+        "gpus",
+        "hosts",
+        "doors",
+        "ram_total_gb",
+        "comfyui_version",
+        "layouts",
+        "surge_gate"
+      ],
+      "strategy_refs": {
+        "policy_books": [
+          "gateway_tiers.yaml",
+          "gateway_weights.yaml",
+          "gateway_safety_lines.yaml"
+        ],
+        "door_semantics": "want-face 梯级算门（_want_door_lines 声明半＋gateway_tiers.yaml）＝门语义类＝门机制件射程＝随刀六联动收编（票 §一-1.2 归属钉＝本刀只登记名分零移动）",
+        "shape_policies": [
+          "dit-only-filter/v0",
+          "lanes-diag/v0"
+        ]
+      },
+      "face_values": {
+        "engine": "comfyui",
+        "domain_value": "comfy",
+        "facade_kind": "comfyui-split-facade",
+        "bench_id": "bench_gateway/v1"
+      },
+      "launch_flags_mirror": {
+        "comfy-A": [
+          "--preview-method",
+          "auto",
+          "--cuda-malloc",
+          "--use-ck-attention"
+        ],
+        "comfy-B": [
+          "--preview-method",
+          "auto",
+          "--cuda-malloc",
+          "--use-ck-attention",
+          "--vram-headroom",
+          "2"
+        ],
+        "comfy-V6": [
+          "--preview-method",
+          "auto",
+          "--cuda-malloc",
+          "--use-ck-attention",
+          "--highvram"
+        ]
+      }
+    }
+  ]
+}
