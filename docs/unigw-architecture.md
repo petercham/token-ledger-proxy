@@ -11,7 +11,6 @@
 **容器/形制/原语统一归内核；语义/数值/策略归插件；依赖图单向（观察在内·守护在外）。**
 
 - **内核五件**＝①鉴权唯一真源（keyauth 族·default-deny）②路由门禁（纪律 C1 自持＋门机制族吸收——内核五件唯一非 C1 自持件，K-7 采抽取枝）③账本容器＋行契约（Recorder 族锁+append+jsonl+fail-open；信封公共键 ts/plugin_id/row_schema_id/seq；seq 两律见契约 §三）④状态观察容器＋UI 组件（unified-status/v0 壳＋插件插入段；观察窗禁兼收账本读出口）⑤环境事实档案（CPU/GPU/VRAM/RAM/快慢 SSD 全量+可用量＝事实面归内核；优化策略＝插件自带 skill 或不采）。
-- 记账扩面现势（TK-UNIGW-GATEACCT-20261215-1·2026-12-15 随修一行）＝**门命中流量入 requests 册＝kind 行制**（内核 HTTP 层每门命中请求一行 `kind:"gate"`＋method/route/fp/ip/plugin_id/gate_kind/status/gen_ms；新键只四枚；带 kind 行天然归 daily_report events 面＝token 用度统计构造性零污染）；**任务级计量真源＝服务腿册不变**（prompt_id/wf_sig/outcome/legs/lat_s＝内核看不见不猜＝禁第二本账律沿册）；`/ws` 升级零记＋白纸；401 拒行仍 rejects 册现律。
 - **体外两件**＝看护 watch-guard（独立进程·watch-guard/v0 契约已正式＝docs/watch-guard-contract.md）＋环境探测编译腿（外部工具形）。
 - **插件 N 件**＝按 backend-plugin/v0 注册（契约正式＝docs/backend-plugin-contract.md）；三接口＝业务门／观察窗插入段／记账行制语义＋守护条目申报（guard_entries 复数）。
 
