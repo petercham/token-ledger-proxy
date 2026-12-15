@@ -1424,6 +1424,242 @@ try {
         rec("gpu card mem value rides main row (right-aligned)", False, "node not installed")
         rec("gpu pv falls back to en-dash when mem data missing", False, "node not installed")
 
+    # ---- 7f. rev-FRAMENAN（TK-UNIGW-FRAMENAN-20261215-1）：主数值位取值序＋fmt 卫臂随码钉 ----
+    # 静态锁：①fmt 卫臂（布尔直 en-dash＋有限数值判定＝字面 NaN 格式化器层封顶）
+    # ②两腿共用 numPair 取值序行恰两枚＝禁语义分叉（判词3）
+    # ③旧链「typeof first ... [fmt(first), ""]」非数值强显腿零残留。
+    rec("rev-FRAMENAN fmt guard arm locks non-numeric to en-dash",
+        js is not None and b'typeof n === "boolean"' in js[0]
+        and b"Number.isFinite(x)" in js[0],
+        "guard=%s" % (js is not None and b'typeof n === "boolean"' in js[0]))
+    _order_line = (b"const numPair = scalars.find(([, val]) => "
+                   b'typeof val === "number" && Number.isFinite(val));')
+    _old_chain = b'typeof first === "number" ? rateParts(first)'
+    rec("rev-FRAMENAN value-order locked in both legs, old strong-display gone (no fork)",
+        js is not None and js[0].count(_order_line) == 2 and _old_chain not in js[0],
+        "legs=%s old=%s" % (js[0].count(_order_line) if js else -1,
+                            _old_chain in (js[0] if js else b"")))
+    # node 行为钉：fetch-frame 三臂（数值标量优先→数值数组降级计数→en-dash）
+    # ＋元数据腿同序（布尔/字符串卡不再出「1」）＋fail-soft 保持＋DOM grep NaN=0。
+    # 桩 section/face 名零域字面（frame-a…meta-x／face-a…face-d≠"facade"）。
+    if _node:
+        _FRAMENAN_SMOKE = r"""
+"use strict";
+const fs = require("fs");
+const src = fs.readFileSync(process.argv[2], "utf-8");
+const els = {};
+function registerIds(id) { els[id] = makeEl(id); return els[id]; }
+function makeEl(id) {
+  const _s = new Set();
+  const el = {
+    id, hidden: false, _html: "", textContent: "", className: "",
+    dataset: {}, children: [], style: {}, _removed: false,
+    classList: {
+      toggle(c, force) {
+        if (force === true) _s.add(c);
+        else if (force === false) _s.delete(c);
+        else if (_s.has(c)) _s.delete(c); else _s.add(c);
+      },
+      add(c) { _s.add(c); }, remove(c) { _s.delete(c); },
+      contains(c) { return _s.has(c); },
+    },
+    set innerHTML(v) { this._html = String(v); },
+    get innerHTML() { return this._html; },
+    querySelector(sel) { return makeEl(id + sel); },
+    querySelectorAll(sel) { return [makeEl(id + sel + "0"), makeEl(id + sel + "1")]; },
+    setAttribute() {}, getAttribute() { return null; },
+    insertAdjacentHTML(pos, html) {
+      this._html += html;
+      const re = /id="([^"]+)"/g; let m;
+      while ((m = re.exec(html))) if (!document.getElementById(m[1])) registerIds(m[1]);
+    },
+    remove() { this._removed = true; },
+  };
+  return el;
+}
+const IDS = ["api-key", "apikey-note", "apikey-row", "apikey-row-inner",
+  "cc-bars", "cc-card", "cc-facts", "cc-mem-bar", "cc-mem-text", "cc-note",
+  "cc-slots-bar", "cc-slots-text", "cc-sum", "ctx-fill", "ctx-pct", "ctx-sub",
+  "metrics", "mx-status", "ram-bar", "ram-progress", "ram-text", "req-all", "req-more", "req-rej",
+  "req-body", "req-totals", "req-wrap", "slots-bar", "slots-text",
+  "state-badges", "state-bar", "state-detail", "state-gate",
+  "state-label", "state-progress",
+  "temp-bar", "temp-text", "theme-btn", "theme-icon"];
+for (const id of IDS) els[id] = makeEl(id);
+global.document = {
+  readyState: "complete",
+  visibilityState: "visible",
+  getElementById: (id) => (els[id] && !els[id]._removed) ? els[id] : null,
+  querySelector: () => null,
+  querySelectorAll: () => [],
+  addEventListener: () => {},
+  documentElement: { dataset: {}, setAttribute() {}, getAttribute() { return null; } },
+  matchMedia: () => ({ matches: false, addEventListener: () => {} }),
+};
+global.localStorage = { _m: {}, getItem(k) { return k in this._m ? this._m[k] : null; },
+  setItem(k, v) { this._m[k] = String(v); }, removeItem(k) { delete this._m[k]; } };
+global.window = global;
+global.matchMedia = () => ({ matches: false, addEventListener: () => {} });
+global.AbortController = class { constructor() { this.signal = {}; } abort() {} };
+let vnow = Date.now();
+Date.now = () => vnow;
+const realSetTimeout = setTimeout;
+global.__tick = null;
+global.setTimeout = (fn) => { vnow += 2600; global.__tick = fn; return 0; };
+global.clearTimeout = () => {};
+const SECTIONS = [
+  { section_id: "frame-a", plugin_id: "plg", render_hint: "fetch-frame", source_face: "/face-a" },
+  { section_id: "frame-b", plugin_id: "plg", render_hint: "fetch-frame", source_face: "/face-b" },
+  { section_id: "frame-c", plugin_id: "plg", render_hint: "fetch-frame", source_face: "/face-c" },
+  { section_id: "frame-d", plugin_id: "plg", render_hint: "fetch-frame", source_face: "/face-d" },
+  { section_id: "meta-x", plugin_id: "plg", render_hint: "metric-card", flag: true, txt: "hello" },
+];
+global.fetch = async (url) => {
+  const u = String(url);
+  if (u === "/face-a") return { ok: true, status: 200, json: async () => ({
+    ports: [{ p: 1 }, { p: 2 }, { p: 3 }], in_flight: { x: 2 },
+    role: "local-split", active: true, server_time: "2026-12-15T05:00:00Z" }) };
+  if (u === "/face-b") return { ok: true, status: 200, json: async () => ({
+    ok: true, queue: 42, role: "local-split", series: [1, 2] }) };
+  if (u === "/face-c") return { ok: true, status: 200, json: async () => ({
+    role: "x", ports: [1, 2, 3] }) };
+  if (u === "/face-d") throw new Error("source down");
+  if (u.includes("/metrics")) {
+    return { ok: true, status: 200, json: async () => ({
+      engine: { state: "idle", expert_slots: 2, expert_cache_mib: 512, max_context: 131072 },
+      live: { state: "idle", prompt_tokens: 0, max_context: 131072 },
+      hardware: {}, hardware_static: {}, history: {}, requests: [], requests_kept: 0,
+      totals: {}, conversation_cache: { enabled: false } }) };
+  }
+  if (u.includes("/ext.json")) {
+    return { ok: true, status: 200, json: async () => ({
+      ok: true, ts: vnow / 1000, gpus: [], ram: { used: 8e9, total: 32e9 },
+      swap: { used: 0, total: 0 }, disks: [], net: [], plugin_sections: SECTIONS }) };
+  }
+  return { ok: true, status: 200, json: async () => ({}) };
+};
+const plugOut = () => {
+  const out = {};
+  for (const id of Object.keys(els)) {
+    if (!/^plug-[0-9a-z]+$/.test(id)) continue;
+    out[id] = { v: els[id + "-v"] ? els[id + "-v"].innerHTML : null,
+                s: els[id + "-s"] ? els[id + "-s"].innerHTML : null };
+  }
+  return out;
+};
+const nanHits = () => Object.keys(els).filter((id) =>
+  id.startsWith("plug-") && (id.endsWith("-v") || id.endsWith("-s"))
+  && (els[id].innerHTML || "").includes("NaN"));
+try {
+  const fm = /const fmt = \(n, d = 0\) => \{[\s\S]*?\n  \};/.exec(src);
+  if (!fm) { console.error("FMTARMS EXTRACT FAIL"); process.exit(1); }
+  const fmtBody = fm[0].replace("const fmt = ", "").replace(/;$/, "");
+  const fmtFn = eval("(" + fmtBody + ")");
+  console.log("FMTARMS " + JSON.stringify({
+    s: fmtFn("local-split"), b: fmtFn(true), n: fmtFn(null),
+    u: fmtFn(undefined), nan: fmtFn(NaN), pos: fmtFn(1234.5) }));
+  (0, eval)(src);
+  process.on("uncaughtException", (e) => { console.error("FRAMENAN SMOKE FAIL (async):", (e && e.stack) || e); process.exit(1); });
+  process.on("unhandledRejection", (e) => { console.error("FRAMENAN SMOKE FAIL (rejection):", (e && e.stack) || e); process.exit(1); });
+  const settle = () => new Promise((res) => realSetTimeout(res, 80));
+  (async () => {
+    await settle();
+    for (let i = 0; i < 4 && Object.keys(plugOut()).length < 5; i++) {
+      if (global.__tick) await global.__tick();
+      await settle();
+    }
+    console.log("PLUGS " + JSON.stringify(plugOut()));
+    console.log("NANHITS " + JSON.stringify(nanHits()));
+    console.log("FRAMENAN SMOKE DONE");
+    process.exit(0);
+  })().catch((e) => { console.error("FRAMENAN SMOKE FAIL:", (e && e.stack) || e); process.exit(1); });
+} catch (e) {
+  console.error("FRAMENAN SMOKE FAIL:", (e && e.stack) || e);
+  process.exit(1);
+}
+"""
+        with _tf.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as _t:
+            _t.write(_FRAMENAN_SMOKE)
+            _fp = _t.name
+        try:
+            _fr = _sp.run([_node, _fp, os.path.join(HERE, "monitor", "monitor.js")],
+                          capture_output=True, text=True, timeout=30)
+            _fout = _fr.stdout or ""
+
+            def _fget(tag):
+                for _ln in _fout.splitlines():
+                    if _ln.startswith(tag + " "):
+                        try:
+                            return json.loads(_ln[len(tag) + 1:])
+                        except Exception:
+                            return None
+                return None
+
+            def _fn36(n):
+                digs = "0123456789abcdefghijklmnopqrstuvwxyz"
+                if n == 0:
+                    return "0"
+                out = ""
+                while n:
+                    n, r = divmod(n, 36)
+                    out = digs[r] + out
+                return out
+
+            def _fdomid(prefix, sid):
+                h = 0
+                for ch in sid:
+                    h = (h * 31 + ord(ch)) & 0xFFFFFFFF
+                return prefix + "-" + _fn36(h)
+
+            _plugs = _fget("PLUGS") or {}
+            _arms = _fget("FMTARMS") or {}
+            _nanhits = _fget("NANHITS")
+            _EN = "\u2013"
+
+            def _pv(sid, suf="v"):
+                return (_plugs.get(_fdomid("plug", sid)) or {}).get(suf) or ""
+
+            rec("rev-FRAMENAN G-N2 fmt guard five arms -> en-dash (string/bool/null/undef/NaN)",
+                _fr.returncode == 0
+                and _arms.get("s") == _EN and _arms.get("b") == _EN
+                and _arms.get("n") == _EN and _arms.get("u") == _EN
+                and _arms.get("nan") == _EN and _EN != (_arms.get("pos") or _EN),
+                "arms=%r (%s)" % (_arms, (_fr.stderr or _fout or "").strip()[-120:]))
+            rec("rev-FRAMENAN G-N1 value order: num scalar wins (42) / num array counts (3) / "
+                "no-scalar no-array en-dash / metadata bool card no longer shows 1",
+                _pv("frame-b").startswith("42") and _pv("frame-c") == "3"
+                and _pv("frame-a") == _EN and _pv("meta-x") == _EN,
+                "a=%r b=%r c=%r meta=%r" % (_pv("frame-a"), _pv("frame-b"),
+                                            _pv("frame-c"), _pv("meta-x")))
+            rec("rev-FRAMENAN G-N3 sub scalar lines intact (role/active/server_time rendered as before)",
+                "role local-split" in _pv("frame-a", "s")
+                and "active true" in _pv("frame-a", "s")
+                and "server_time 2026-12-15T05:00:00Z" in _pv("frame-a", "s")
+                and "role local-split" in _pv("frame-b", "s"),
+                "s_a=%r s_b=%r" % (_pv("frame-a", "s")[:80], _pv("frame-b", "s")[:80]))
+            rec("rev-FRAMENAN G-N5 fail-soft kept: down source = one unavailable line, "
+                "other cards unaffected",
+                "unavailable" in _pv("frame-d", "s") and _pv("frame-b").startswith("42"),
+                "d=%r" % _pv("frame-d", "s")[:80])
+            rec("rev-FRAMENAN G-N2 DOM grep NaN == 0 across all plug cards",
+                _nanhits == [], "hits=%r" % _nanhits)
+        finally:
+            try:
+                os.unlink(_fp)
+            except OSError:
+                pass
+    else:
+        rec("rev-FRAMENAN G-N2 fmt guard five arms -> en-dash (string/bool/null/undef/NaN)",
+            False, "node not installed")
+        rec("rev-FRAMENAN G-N1 value order: num scalar wins (42) / num array counts (3) / "
+            "no-scalar no-array en-dash / metadata bool card no longer shows 1",
+            False, "node not installed")
+        rec("rev-FRAMENAN G-N3 sub scalar lines intact (role/active/server_time rendered as before)",
+            False, "node not installed")
+        rec("rev-FRAMENAN G-N5 fail-soft kept: down source = one unavailable line, "
+            "other cards unaffected", False, "node not installed")
+        rec("rev-FRAMENAN G-N2 DOM grep NaN == 0 across all plug cards", False, "node not installed")
+
     rec("unknown path falls through to upstream", m.answer("/v1/models") is None)
     rec('"/" is NOT claimed (console belongs to upstream)', m.answer("/") is None)
 

@@ -42,8 +42,16 @@
     (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   // 图例短线：走 CSS 类随主题取色（速度卡两线用），带内联色的用 sw()
   const swc = (cls) => `<i class="mx-sw ${cls}"></i>`;
-  const fmt = (n, d = 0) => (n == null || Number.isNaN(n) ? "\u2013"
-    : Number(n).toLocaleString(undefined, { maximumFractionDigits: d, minimumFractionDigits: d }));
+  // rev-FRAMENAN（TK-UNIGW-FRAMENAN-20261215-1 判词2）＝卫臂封顶：nullish/布尔直接 en-dash；
+  // 其余转数值后非有限（字符串/NaN/Infinity）也 en-dash＝字面 NaN 在格式化器层封顶＝
+  // 两主数值位调用点同护（Number.isNaN 严格判只对 number 型 NaN 生效＝不拦非数值＝旧链病灶）。
+  const fmt = (n, d = 0) => {
+    if (n == null || typeof n === "boolean") return "\u2013";
+    const x = Number(n);
+    return Number.isFinite(x)
+      ? x.toLocaleString(undefined, { maximumFractionDigits: d, minimumFractionDigits: d })
+      : "\u2013";
+  };
   const kfmt = (n) => (n == null ? "\u2013" : n >= 1000 ? `${fmt(n / 1000, n >= 10000 ? 0 : 1)}k` : fmt(n));
   const ctxfmt = (n) => (n && n % 1024 === 0 ? `${fmt(n / 1024)}K` : kfmt(n));
   const gb = (b, d = 1) => (b == null ? "\u2013" : fmt(b / GIB, d));
@@ -692,9 +700,12 @@
       }
       const v = $(id + "-v");
       if (v) {
-        if (scalars.length) {
-          const first = scalars[0][1];
-          const p = typeof first === "number" ? rateParts(first) : [fmt(first), ""];
+        // rev-FRAMENAN（判词1）＝主数值位取值序：①首个有限数值标量（现势语义保留）
+        // →②数值数组降级条目计数→③en-dash 缺位律。字符串/布尔标量永不入主数值位
+        // ＝只入下方 sub 明细行（现腿零改）＝修旧链 scalars[0] 非数值强显出字面 NaN。
+        const numPair = scalars.find(([, val]) => typeof val === "number" && Number.isFinite(val));
+        if (numPair) {
+          const p = rateParts(numPair[1]);
           v.innerHTML = p[0] + (p[1] ? `<small>${p[1]}</small>` : "");
         } else if (arrays.length) {
           v.innerHTML = fmt(arrays[0].length);
@@ -750,10 +761,18 @@
         }
       }
       const v = $(id + "-v");
-      if (v && scalars.length) {
-        const first = scalars[0][1];
-        const p = typeof first === "number" ? rateParts(first) : [fmt(first), ""];
-        v.innerHTML = p[0] + (p[1] ? `<small>${p[1]}</small>` : "");
+      // rev-FRAMENAN（判词3）＝元数据腿与 fillFrameCard 主数值位同步同规则＝禁两腿语义分叉：
+      // ①首个有限数值标量→②数值数组降级计数→③en-dash；字符串/布尔标量只入 sub 明细行。
+      if (v) {
+        const numPair = scalars.find(([, val]) => typeof val === "number" && Number.isFinite(val));
+        if (numPair) {
+          const p = rateParts(numPair[1]);
+          v.innerHTML = p[0] + (p[1] ? `<small>${p[1]}</small>` : "");
+        } else if (arrays.length) {
+          v.innerHTML = fmt(arrays[0].length);
+        } else {
+          v.innerHTML = "\u2013";
+        }
       }
       const sub = $(id + "-s");
       if (sub) {
