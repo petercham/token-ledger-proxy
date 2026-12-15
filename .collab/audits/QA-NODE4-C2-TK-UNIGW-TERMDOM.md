@@ -121,3 +121,7 @@
 - 哈希链＝本件 sha256 前8 随投递消息报（落盘实算）；上游链参照＝刀二 commit `fa4b63a`＋登记笔 `08eb6bc`＋刀一判词 sha 前8 `628725ea`。
 
 （QA-NODE4-C2-TK-UNIGW-TERMDOM·完）
+
+## 收口窗补录（主理记账·2026-12-16 01:5x）
+- 夹具残留 `.scratch/TK-METEREXIT-SYM-20261212-1/`（29 件）已删净（主理手动删＝避开批量闸）。
+- 复跑 `tests/selftest_meter_exit.py`：g1-g6 六族全 PASS＋**GREEN 汇总行已补打**（"GREEN: G1-G6 全绿（免真机硬门·TK-METEREXIT-SYM-20261212-1）"）＝K-4 注记尾巴清偿，判定面与此前窗一致零漂移。
