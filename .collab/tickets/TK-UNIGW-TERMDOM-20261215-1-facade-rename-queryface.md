@@ -137,3 +137,11 @@
 - parity 滚钉＝comfy_gateway 8a92c134→39d4fc86/5611＋declaration c6b23e54→ce710f5f＋consume_legs C8 collector_proxy→4a90f178/2994＋gateway_status GS-1 epoch 随滚。
 - tests＝新钉册 selftest_termdom_rename 31/31＋邻册全绿（parity51/proxy94/watchdog70/gate8/registry53/consume12/route_arm12/gw_status18/meter6/obs26/monitor92）＝本跑零时序红。
 - 进程面＝8080/看护零触＝G-1/G-2/G-3 现网对读候 QA 验收窗＋主理滚码窗；config 运行件滚归主理笔。回执件＝.collab/returns/engineer/TK-UNIGW-TERMDOM1-刀一施工回执-v1.md。
+
+## 九、刀一节点4 验收收口笔（主理 2026-12-15·append-only·正文不回改）
+
+- 刀一段 G-1/G-2/G-3/G-4 ＝四格全 PASS（判词件 `.collab/audits/QA-NODE4-TK-UNIGW-TERMDOM.md` 应为 QA-NODE4-TK-UNIGW-TERMDOM.md，sha 前8 628725ea）。
+- 别名对等定性＝可解释对等成立（同窗双对＋跨窗对抗＋x-api-key/Bearer 交叉四路恒等）；主理原"非字节恒等"读数归因＝采样窗/凭据形制不一致＝勘正入账不判红。
+- 滚码窗对账＝22:28:06 看护自查重拉（看护 12752 未动＝滚码形态·三段序律合规）。
+- 刀一段上线＝A 复跑断言口径就绪＝A 知会件＋APIDOC v2.1 随派发；INTK 销账三要件走到第二件（刀一上线✓→知会→A 复跑回执）。
+- 票 Status 保持 **active**＝顺位二刀二（码内术语迁移）未施工＝不并案收口。
