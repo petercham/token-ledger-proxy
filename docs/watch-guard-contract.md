@@ -31,7 +31,7 @@ WATCH-ZONE 在册论据三条（随引不回放）＝①看护本体 import 清�
 | `watch_url` | 门交棒地址（loopback `GET /watchlist`） | 缺省 `None` |
 | `enabled` | 条目开关（0/false/"0"/"false"/"off"＝关） | **缺省 `1`（开）＝现制在册**；首装语义注记＝`data-defs/guard-services-note.md` |
 | `use` | 统一标签（NAS/终端同词表·看护不解析只回显） | 缺省 `None` |
-| `role` | 本实例身份（main/standby/facade/dit/…·语义在字段不从名字解析） | 缺省 `None` |
+| `role` | 本实例身份（main/standby/dit/T/D/V/…·语义在字段不从名字解析） | 缺省 `None` |
 | `model` | 后端实载模型标签 | 缺省 `None` |
 | windowless | 无窗服务臂开关（0/1 制同 enabled：0/false/"0"/"false"/"off"＝关） | 缺省 0（现势带标题窗零变）；开＝headless：std 追加 logs/guard-<name>.log＋CREATE_NO_WINDOW 臂（OPS-1215-WINLESS-RETRO 票） |
 

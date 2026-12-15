@@ -21,7 +21,7 @@
   "engine": "引擎级具名",                      // 类下具体后端＝basalt/strata/vllm/sglang/llamacpp | comfyui/tela/…（对位花名册 model 字段）
   // 同值律（LEVELS3）＝engine 与 guard_entry.model 同事实双写＝校验器机检强制同值，禁漂移；watch-guard 闭集不裁 model 字段
   "business_gate": {                           // 接口①业务门（rev-CTKEYS＝四键；rev-BHANDLER 滚五键闭集＝{route_prefixes, method_scope, gate_target, gate_serve, gate_kind}）
-    "route_prefixes": ["/v1/...", "..."],      // 鉴权放行后内核转交的门前缀闭集
+    "route_prefixes": ["/comfy/...", "..."],   // 鉴权放行后内核转交的门前缀闭集
     "method_scope": "透传形状声明＝内核不改字节",
     "gate_kind": "url | handler",              // 可选（rev-BHANDLER）＝门载体判别键＝缺省 "url"（＝v1 形制逐字合法）；面值闭集二值＝出集＝该申报条目 drop（形状闸沿 gate_target 同势＝内核零解释＝只查 ∈ {url,handler}）；"handler"＝门承载＝内核装载腿启动的插件进程内运行时（零真实回环监听口＝零新监听套接字＝gate_registry C1 宿主形制白纸兑现）
     "gate_target": "http://127.0.0.1:<虚拟口>", // 可选（rev-CTKEYS）＝插件虚拟管理口身份 URL＝记账/路由语义挂点（插件模式·裁三＝虚拟口无真实监听口断言）；在场＝非空字符串（strip 后非空）·URL 面值带 scheme；内核零解释（不查端口值域/不查 host 白名单/不解析端口语义＝K-6 禁词表律镜像＝内核不持端口名册）；坏形（非字符串/空串/纯空白）＝drop 单条（K-6 主钉同面＝永不 raise）
@@ -31,7 +31,7 @@
   "observability": [                            // 接口②观察窗插入段
     { "section_id": "具名", "source": "内存实时读数", "render_hint": "内核 UI 组件名枚举",
       "shape_policy_ref": "行源选择/报文形状策略册具名指针（可缺省）",
-      "source_face": "门内只读路路径面值（可选·rev-OBSFACE＝非空 URL 面值字符串如 \"/facade/status\"＝渲染侧经 8080 自取 JSON 按 fetch-frame 通用骨架渲染；内核零解释＝只查非空字符串形状＝K-6 律；缺位＝不携键＝段退化为纯元数据卡＝现势合法；该路必经申报门闭集只读前缀＝default-deny 零放宽）"
+      "source_face": "门内只读路路径面值（可选·rev-OBSFACE＝非空 URL 面值字符串如 \"/comfy/status\"＝渲染侧经 8080 自取 JSON 按 fetch-frame 通用骨架渲染；内核零解释＝只查非空字符串形状＝K-6 律；缺位＝不携键＝段退化为纯元数据卡＝现势合法；该路必经申报门闭集只读前缀＝default-deny 零放宽）"
       // rev-CHECKOUT（K-3 增补采纳）＝行源选择/报文形状策略＝申报面承载字段补入（原§二钉①半刀落空勘正）；
       // 内核只持指针不解释策略内容（沿§一注）；门语义类（want-face 算门）归门机制件射程不入本段（K-3⑤归属点名）
       // 禁：账本读出口（切缝①）；禁：内核容器硬编码该段域字段（切缝④）——段字段由申报携带
@@ -58,6 +58,7 @@
 ## 二、接口①业务门（流量交接）
 
 - 内核鉴权（唯一真源 keyauth 族）→ default-deny 路由门禁 → 按 route_prefixes 交插件门；**业务对 key 零认知**（auth-single-source）。
+- 命名域入列律＝生成类插件的 route_prefixes 按 `{插件别名}/*` 统一入列生成命名空间（如 `/comfy/...`＝每插件占自己的前缀互不越界）；`/v1/*` 命名空间＝LLM 域专属（LLM 类后端同时只允许一个存活实例），生成类申报不得占用。
 - 门机制族（§九 例外）＝内核件吸收目标：多门听受/开闭差分/探活门/TTL/门亡账亡——机制层现行载体在 C2（Y1/钉①直证），抽取或重写枝归该件开票时裁；回环谓词留内核、报文形状策略随插件申报走（钉①半刀）。
 - 401 报文形制/unified-status/v0 壳＝A 契约面零触碰沿册。
 - **门 target 派生三级链（rev-CTKEYS 落字）**＝逐申报：`gate_target` 在场→解析至 `gate_serve` 面值（缺 `gate_serve` 则回退 `gate_target` 面值直用＝现势对等律变体）→两键俱缺→回退内核 config `upstream` 面值（现腿 `_config_target_face` 零改＝现势逐字节对等）＝**target 单源律升级不扩源**＝回退源唯一＝config `upstream`＝内核只「读键解键」＝零 MMD 端口名册零端口字面入码面（守卫钉＝写面 grep 数字字面零命中）＝虚拟→真实解析腿语义真源＝DECISIONS MMDINT-ADJ 裁三＋MMDINT 票 §①′ 条 4。
