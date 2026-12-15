@@ -5379,8 +5379,12 @@ def handle_request(req):
     """内核分发门面（S-1 门实体 handler 键＝一参 callable(req)->resp）.
 
     同步调用自内核工作线程＝run_coroutine_threadsafe 交环＝.result() 等待
-    （超时沿内核 relay 律 1800s）；任何异常＝502 具名 fixed（对位 _door_forward
-    502 语义＝永不 raise＝default-deny 不放宽）。ws 升级判定＝申报闭集内 /ws
+    （超时沿内核 relay 律 1800s）；异常面永不 raise＝两形制分折（R-2 分形制
+    ＝TK-UNIGW-LEGFAC-20261215-1 裁定二）＝HTTPException（route-miss 404／
+    405 族＝客户端契约错误面）折自身 status 具名 code（闭集两值
+    route_not_registered／http_error_<status>），其余异常＝502 具名
+    runtime_handler_failed fixed（对位 _door_forward 502 语义＝default-deny
+    不放宽）。ws 升级判定＝申报闭集内 /ws
     面值精确路径＋GET＝upgrade 臂（clientId query 自 path 解析＝partial 补进
     session＝内核完成 101 后交裸套接字）。
     """
@@ -5396,6 +5400,27 @@ def handle_request(req):
                                                  client_id=cid)}
         fut = asyncio.run_coroutine_threadsafe(_runtime_fixed_async(req), LOOP)
         return fut.result(timeout=1800)
+    except web.HTTPException as he:
+        # R-2 分形制（TK-UNIGW-LEGFAC-20261215-1 裁定二）＝route-miss 系
+        # HTTPNotFound／405 族＝aiohttp 本征返回（runner.setup 后 middlewares
+        # 在岗＝auth 401 腿已在其位干净应答＝能穿到本臂的 HTTPException 必是
+        # 路由面错误）。HTTPException 本身是 Response＝折自身 status 具名
+        # fixed＝契约外路径不再被 502 兜底臂吞＝可诊断性沿 default-deny 律。
+        # 具名 code 闭集两值＝route_not_registered（404）／http_error_<status>
+        # （其余 HTTPException 按 exc.status 透传归因）；三段体沿 _key_denial
+        # 同款形制。print 行与 502 臂同规格（控制台可见面沿 WINCONSOLE 现状）。
+        code = ("route_not_registered" if he.status == 404
+                else "http_error_%d" % he.status)
+        print("[facade] runtime route error: %s %s"
+              % (code, str(he)[:200]), flush=True)
+        return {"kind": "fixed", "status": int(he.status), "headers": {},
+                "body": json.dumps(
+                    {"error": {"message": "route not registered"
+                                     if he.status == 404
+                                     else "http error %d" % he.status,
+                               "type": "route_error",
+                               "code": code}
+                     }).encode()}
     except Exception as exc:
         print("[facade] runtime handler failed: %s: %s"
               % (type(exc).__name__, str(exc)[:200]), flush=True)

@@ -80,7 +80,12 @@ PINNED = {
     # （run_coroutine_threadsafe 只收协程＝直投 Task＝TypeError）②载荷协议面
     # 桩（aiohttp 3.8.5 StreamReader.read 直读 _protocol._reading_paused 无 None
     # 卫＝带 body 读必炸＝GET 五路绿 POST 两路 502 形状差直证）＝同票载荷滚更
-    "comfy_gateway.py":           ("9506cf0a8b996a23cfb3dd7f3ff8f18b1f97b848", "M-E"),
+    # LEGFAC 随修钉（TK-UNIGW-LEGFAC-20261215-1 载荷＝handle_request 兜底臂
+    # 分形制＝HTTPException 臂（route-miss 404 具名 route_not_registered／
+    # http_error_<status>）前置于 502 臂＝本票合法改码＝载荷后现值现算滚更
+    # （沿 OBSFIX/CONSUME/HANDLER-S2 随修先例口径＝合法改码非弱化＝插件仓
+    # HEAD bb64df4 转递源 fc033632 只读冻结零触＝受控分叉沿票 §四-2 裁）
+    "comfy_gateway.py":           ("8a92c134ea7817c7456cfc3460885836af6330d0", "M-E"),
 }
 BLADE_ORDER = ["M-B", "M-C", "M-D", "M-E"]
 STAGE = 4  # 终态＝本 commit 覆盖至 M-E＝P0 恰 15 枚转递清单
