@@ -53,8 +53,12 @@ whole chain: watchdog -> ledger proxy + engine. Controlled by config.json keys
   "engine_backend": "basalt"   # "strata" | "basalt" (labelled in the log)
   "engine_launch": {"cmd": [...], "cwd": "..."}   # argv list; cwd optional,
                                # supports @here/@pkg/~ expansion
-  "engine_grace_s": 120        # after an engine launch, stay quiet this long
-                               # (model loading holds the port closed for a while)
+  "engine_grace_s": 120        # quiet window after an engine launch, but ONLY
+                               # while OUR OWN child is still loading (the
+                               # child_alive branch carries the slow-load
+                               # case). Child dead + port closed = external
+                               # kill: grace does not apply, the relaunch
+                               # follows the cooldown instead.
   "guard_engine": false        # THE switch: set false = planned downtime, the
                                # watchdog never (re)launches the engine AND the
                                # type-level LLM-first gate is waived for
@@ -68,7 +72,9 @@ whole chain: watchdog -> ledger proxy + engine. Controlled by config.json keys
 The engine probe is the TCP port parsed from config.json "upstream" (same
 raw-socket probe as 8080). Same rules as the proxy: a healthy port is never
 touched, every engine it starts is its own detached child, duplicate launches
-are bounded by cooldown + grace, and failures never take the proxy loop down.
+are bounded by the cooldown (the grace window only quiets cycles while our
+launched child is still loading; a dead child falls straight through to the
+cooldown judgement), and failures never take the proxy loop down.
 
   python ledger_watchdog.py       # use a console interpreter, not pythonw.exe
 
@@ -182,12 +188,45 @@ def resolve_collector(config_path):
     return os.path.join(HERE, "collector_proxy.py")
 
 
-def _bounded(value, fallback):
+_CFG_WARN_HOLDER = {}
+CFG_WARN_EVERY_S = 300.0
+
+
+def _cfg_fallback_notice(label, raw, lo, hi, fallback):
+    """Named attribution when a config value silently falls back (arm 2).
+
+    label=None keeps a call silent (legacy shape); every read_* call site in
+    this file passes the key name. Both harm arms (non-numeric AND
+    out-of-range) report through this single funnel: label + raw value +
+    [lo,hi] range + the fallback actually used must all be in the line.
+    Rate limit: config is hot-read every cycle, so the same (label, raw)
+    combination re-logs at most once per CFG_WARN_EVERY_S; a changed
+    combination logs immediately. First occurrence always logs regardless of
+    clock origin (time.monotonic() is NOT small at process start on Windows,
+    see the last_engine_launch note in main()).
+    """
+    if label is None:
+        return
+    slot = "log_" + "%s=%r" % (label, raw)
+    now = time.monotonic()
+    last = _CFG_WARN_HOLDER.get(slot)
+    if last is not None and now - last < CFG_WARN_EVERY_S:
+        return
+    _CFG_WARN_HOLDER[slot] = now
+    tail = ("using fallback %g" % fallback) if fallback is not None \
+        else "using default chain"
+    log("config out of range: %s=%r outside [%g,%g]; %s"
+        % (label, raw, lo, hi, tail))
+
+
+def _bounded(value, fallback, label=None):
     try:
         v = float(value)
     except (TypeError, ValueError):
+        _cfg_fallback_notice(label, value, MIN_S, MAX_S, fallback)
         return fallback
     if not MIN_S <= v <= MAX_S:
+        _cfg_fallback_notice(label, value, MIN_S, MAX_S, fallback)
         return fallback
     return v
 
@@ -197,8 +236,10 @@ def read_settings(config_path):
     try:
         with open(config_path, encoding="utf-8") as f:
             cfg = json.load(f)
-        interval = _bounded(cfg.get("watchdog_interval_s", DEFAULT_INTERVAL_S), DEFAULT_INTERVAL_S)
-        cooldown = _bounded(cfg.get("watchdog_relaunch_cooldown_s", DEFAULT_COOLDOWN_S), DEFAULT_COOLDOWN_S)
+        interval = _bounded(cfg.get("watchdog_interval_s", DEFAULT_INTERVAL_S),
+                            DEFAULT_INTERVAL_S, "watchdog_interval_s")
+        cooldown = _bounded(cfg.get("watchdog_relaunch_cooldown_s", DEFAULT_COOLDOWN_S),
+                            DEFAULT_COOLDOWN_S, "watchdog_relaunch_cooldown_s")
         return interval, cooldown
     except (OSError, ValueError, TypeError, AttributeError):
         return DEFAULT_INTERVAL_S, DEFAULT_COOLDOWN_S
@@ -242,7 +283,8 @@ def read_engine_settings(config_path):
                 cwd = expand_path(raw_cwd, os.path.dirname(os.path.abspath(config_path)))
             except Exception:
                 cwd = ""
-    grace = _bounded(cfg.get("engine_grace_s", DEFAULT_ENGINE_GRACE_S), DEFAULT_ENGINE_GRACE_S)
+    grace = _bounded(cfg.get("engine_grace_s", DEFAULT_ENGINE_GRACE_S),
+                     DEFAULT_ENGINE_GRACE_S, "engine_grace_s")
     engine_port = ENGINE_DEFAULT_PORT
     upstream = str(cfg.get("upstream") or "")
     if ":" in upstream:
@@ -264,7 +306,11 @@ def read_engine_settings(config_path):
 #      "port": 20003,
 #      "launch": {"cmd": [<shell>, <flag>, "<abs path to its .bat>"],
 #                 "cwd": "<its dir>"},
-#      "grace_s": 300,          # quiet window after a launch (model loading)
+#      "grace_s": 300,          # DECLARED ONLY: parsed+range-checked here, the
+#                               # svc guard_cycle never consumes it (double-launch
+#                               # protection = child_alive + cooldown). Kept for
+#                               # watchlist payload compatibility; a real svc-side
+#                               # quiet window, if ever needed, goes in its own ticket.
 #      "cooldown_s": 10,        # optional; defaults to global cooldown
 #      "wait_for": 8787,        # optional port that must be up BEFORE the
 #                               # FIRST launch (boot RAM race: never load two
@@ -283,12 +329,14 @@ MIN_SVC_S = 0.0
 MAX_SVC_S = 3600.0
 
 
-def _bounded_range(value, fallback, lo, hi):
+def _bounded_range(value, fallback, lo, hi, label=None):
     try:
         v = float(value)
     except (TypeError, ValueError):
+        _cfg_fallback_notice(label, value, lo, hi, fallback)
         return fallback
     if not lo <= v <= hi:
+        _cfg_fallback_notice(label, value, lo, hi, fallback)
         return fallback
     return v
 
@@ -327,17 +375,21 @@ def _validate_guard_item(item, config_dir):
         "cmd": argv,
         "cwd": run_cwd,
         "grace_s": _bounded_range(item.get("grace_s", DEFAULT_SVC_GRACE_S),
-                                  DEFAULT_SVC_GRACE_S, 1.0, MAX_SVC_S),
-        "cooldown_s": (_bounded_range(cooldown, None, 1.0, MAX_SVC_S)
+                                  DEFAULT_SVC_GRACE_S, 1.0, MAX_SVC_S,
+                                  "guard_services[%s].grace_s" % name),
+        "cooldown_s": (_bounded_range(cooldown, None, 1.0, MAX_SVC_S,
+                                      "guard_services[%s].cooldown_s" % name)
                        if cooldown is not None else None),
         "wait_for": (wait_for if isinstance(wait_for, int)
                      and 1 <= wait_for <= 65535 else None),
         "stabilize_s": _bounded_range(
             item.get("stabilize_s", DEFAULT_SVC_STABILIZE_S),
-            DEFAULT_SVC_STABILIZE_S, MIN_SVC_S, MAX_SVC_S),
+            DEFAULT_SVC_STABILIZE_S, MIN_SVC_S, MAX_SVC_S,
+            "guard_services[%s].stabilize_s" % name),
         "wait_timeout_s": _bounded_range(
             item.get("wait_timeout_s", DEFAULT_SVC_WAIT_TIMEOUT_S),
-            DEFAULT_SVC_WAIT_TIMEOUT_S, 1.0, MAX_SVC_S),
+            DEFAULT_SVC_WAIT_TIMEOUT_S, 1.0, MAX_SVC_S,
+            "guard_services[%s].wait_timeout_s" % name),
         "dep_timeout_action": (item.get("dep_timeout_action")
                                if item.get("dep_timeout_action")
                                in ("hold", "launch") else "hold"),
@@ -1028,6 +1080,13 @@ def main():
     if guard0:
         log_fn(f"engine guard ON: backend={backend0 or 'unlabelled'} "
                f"probe={LEDGER_HOST}:{eport0} (from upstream); grace={grace0:g}s")
+        # TK-UNIGW-WDGRACE-1 arm 1.5: the cycle loop bypasses this legacy block
+        # whenever the guard_services roster already carries the engine port
+        # (:1105-era line). The startup banner must say that up front, otherwise
+        # "engine guard ON grace=Ns" misleads ops about who actually guards it.
+        if eport0 in {x["port"] for x in read_guard_services(args.config)}:
+            log_fn(f"engine guard: legacy engine block bypassed by guard_services "
+                   f"roster on port {eport0}")
     else:
         log_fn("engine guard off (guard_engine not true in config)")
     services0 = read_guard_roster(args.config)
@@ -1116,19 +1175,28 @@ def main():
                             log_fn(f"engine down ({backend or '?'}:{eport}) but our "
                                    f"child pid={last_engine_proc.pid} is alive and "
                                    f"still loading; skip relaunch")
-                    elif last_engine_launch is not None and now - last_engine_launch < grace:
-                        left = grace - (now - last_engine_launch)
-                        log_fn(f"engine down ({backend or '?'}:{eport}) but in launch "
-                               f"grace, {left:g}s left; skip relaunch")
-                    elif last_engine_launch is None or now - last_engine_launch >= cooldown:
-                        log_fn(f"ENGINE DOWN: {LEDGER_HOST}:{eport} refused connection "
-                               f"-> relaunch ({backend or 'unlabelled'})")
-                        last_engine_proc = launch_engine(ecwd, ecmd, log_fn)
-                        last_engine_launch = now
-                        port_gens[eport] = port_gens.get(eport, 0) + 1
                     else:
-                        log_fn(f"ENGINE DOWN: {LEDGER_HOST}:{eport} still down; "
-                               f"relaunch in cooldown, skip")
+                        # TK-UNIGW-WDGRACE-1 arm 1 (000-repo 1b2036b shape): this
+                        # else-arm is only ever reachable with the port DOWN and no
+                        # child of ours alive = an external kill. A launch grace
+                        # window has no legal use there: the slow-load protection
+                        # is carried entirely by the child_alive branch above. So
+                        # inside the grace window we name the skip of grace and
+                        # fall straight through to the cooldown judgement below
+                        # (relaunch delay bound: cooldown + cycle interval).
+                        if last_engine_launch is not None and now - last_engine_launch < grace:
+                            left = grace - (now - last_engine_launch)
+                            log_fn(f"engine down ({backend or '?'}:{eport}) child dead: "
+                                   f"grace not applicable, {left:g}s of launch grace skipped")
+                        if last_engine_launch is None or now - last_engine_launch >= cooldown:
+                            log_fn(f"ENGINE DOWN: {LEDGER_HOST}:{eport} refused connection "
+                                   f"-> relaunch ({backend or 'unlabelled'})")
+                            last_engine_proc = launch_engine(ecwd, ecmd, log_fn)
+                            last_engine_launch = now
+                            port_gens[eport] = port_gens.get(eport, 0) + 1
+                        else:
+                            log_fn(f"ENGINE DOWN: {LEDGER_HOST}:{eport} still down; "
+                                   f"relaunch in cooldown, skip")
         except Exception:
             log_fn(f"engine guard ERROR: {traceback.format_exc()}")
         # ---- guard_services (rev17c): every entry probed and relaunched

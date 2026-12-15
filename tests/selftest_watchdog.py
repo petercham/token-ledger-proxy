@@ -60,6 +60,22 @@ while True:
     time.sleep(1)
 '''
 
+# TK-UNIGW-WDGRACE-1 arm 4 case B: a slow loader. Our child stays ALIVE while
+# the port stays closed for 8s (model-loading shape): the child_alive branch
+# must skip every relaunch inside that window.
+FAKE_SLOW_SERVICE = r'''
+import os, socket, sys, time
+port = int(sys.argv[1]); pidfile = sys.argv[2]
+with open(pidfile, "a", encoding="utf-8") as f:
+    f.write(str(os.getpid()) + "\n")
+time.sleep(8)
+s = socket.socket()
+s.bind(("127.0.0.1", port))
+s.listen(8)
+while True:
+    time.sleep(1)
+'''
+
 
 def main():
     tmp = tempfile.mkdtemp(prefix="wd-selftest-")
@@ -92,6 +108,11 @@ def main():
     spec = importlib.util.spec_from_file_location("wd", WD_SCRIPT)
     wd = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(wd)
+    # TK-UNIGW-WDGRACE-1 arm 2 pin: the labelled read_* legs call the
+    # module-level log(); the unit leg must never append to the production
+    # watchdog log -> point LOG_PATH into this throwaway dir first.
+    unitlog = os.path.join(tmp, "unit-leg.log")
+    wd.LOG_PATH = unitlog
 
     print("=== unit checks ===")
     write_cfg()
@@ -107,6 +128,69 @@ def main():
         f.write("{ broken json")
     rec("broken config does not crash", wd.read_settings(cfg) == (5.0, 5.0))
     rec("port_is_up on a closed port is False", wd.port_is_up("127.0.0.1", PORT) is False)
+
+    print("=== bounded-value attribution checks (TK-UNIGW-WDGRACE-1 arm 2) ===")
+    # Fresh section baseline: truncate the redirected unit log and clear the
+    # rate-limit holder, so every count below only sees this section's lines.
+    with open(unitlog, "w", encoding="utf-8"):
+        pass
+    wd._CFG_WARN_HOLDER.clear()
+
+    def unitlog_text():
+        try:
+            with open(unitlog, encoding="utf-8") as f:
+                return f.read()
+        except OSError:
+            return ""
+
+    def out_of_range_lines():
+        return [l for l in unitlog_text().splitlines()
+                if "config out of range" in l]
+
+    # engine_grace_s=301 sits one step past MAX_S: must fall back to 120 AND
+    # name the key + raw value + range (label/面值/值域三要素).
+    wd._CFG_WARN_HOLDER.clear()
+    write_cfg(guard_engine=True, engine_grace_s=301)
+    g, _, _, _, grace_val, _ = wd.read_engine_settings(cfg)
+    rec("grace 301 -> fallback 120 (semantics unchanged)",
+        grace_val == 120.0, str(grace_val))
+    lines = out_of_range_lines()
+    rec("out-of-range arm logs label+raw+range+fallback",
+        len(lines) == 1 and "engine_grace_s=301" in lines[0]
+        and "outside [1,300]" in lines[0] and "using fallback 120" in lines[0],
+        lines[0] if lines else "no line")
+    # rate limit: same (label, raw) combination in a later cycle -> one line only
+    wd.read_engine_settings(cfg)
+    wd.read_engine_settings(cfg)
+    rec("same (label,raw) capped at one line per window",
+        len(out_of_range_lines()) == 1, "lines=%d" % len(out_of_range_lines()))
+    # changed combination logs again immediately
+    write_cfg(guard_engine=True, engine_grace_s="not-a-number")
+    wd.read_engine_settings(cfg)
+    lines = out_of_range_lines()
+    rec("non-numeric arm logs too (new combo not suppressed)",
+        len(lines) == 2 and "engine_grace_s='not-a-number'" in lines[1],
+        lines[1] if len(lines) > 1 else "no new line")
+    # in-range value: negative control, zero new lines
+    n_before = len(out_of_range_lines())
+    write_cfg(guard_engine=True, engine_grace_s=300)
+    _, _, _, _, grace_val, _ = wd.read_engine_settings(cfg)
+    rec("boundary 300 stays legal, zero new warnings",
+        grace_val == 300.0 and len(out_of_range_lines()) == n_before,
+        str(grace_val))
+    # svc cooldown_s out of range -> fallback None -> default chain attribution
+    wd._CFG_WARN_HOLDER.clear()
+    write_cfg(guard_services=[{
+        "name": "arm2-svc", "port": 19199,
+        "launch": {"cmd": [sys.executable, fake, "19199", os.path.join(tmp, "arm2.pid")]},
+        "cooldown_s": 99999}])
+    entries = wd.read_guard_services(cfg)
+    rec("svc cooldown 99999 -> None + default-chain line visible",
+        entries and entries[0]["cooldown_s"] is None
+        and any("guard_services[arm2-svc].cooldown_s=99999" in l
+                and "using default chain" in l for l in out_of_range_lines()),
+        str(entries[0]) if entries else "entry dropped")
+    write_cfg()   # reset: this section's fixture config must not leak onward
 
     print("=== roster type-gate checks (2026-11-24 ruling) ===")
     def _ent(name, port, family, enabled=1):
@@ -409,12 +493,14 @@ def main():
         f.write(FAKE_SERVICE)
     epidfile = os.path.join(tmp, "engine.pid")
     # hot-enable: the RUNNING watchdog must pick this up next cycle, no restart
+    # (grace widened 3->8 for the arm-4 A/B reshape: case A needs the kill and
+    # the next probe (~interval=2s away) to stay inside the grace window.)
     write_cfg(watchdog_interval_s=2, watchdog_relaunch_cooldown_s=1,
               guard_engine=True, engine_backend="basalt",
               upstream="http://127.0.0.1:%d/" % EPORT,
               engine_launch={"cmd": [sys.executable, fake2, str(EPORT), epidfile],
                              "cwd": tmp},
-              engine_grace_s=3)
+              engine_grace_s=8)
     guarded = False
     for _ in range(30):
         if "engine guard settings: backend=basalt" in wdlog_text():
@@ -431,37 +517,93 @@ def main():
     rec("down engine port -> fake engine launched", ok)
     rec("engine launch logged", "engine relaunch issued" in wdlog_text())
 
-    # kill the engine right after its launch: grace window must suppress a
-    # second launch, then after grace expires one relaunch must follow.
-    epids = []
-    try:
-        with open(epidfile, encoding="utf-8") as f:
-            epids = [int(x) for x in f.read().split()]
-    except OSError:
-        pass
-    for pid in set(epids):
+    # TK-UNIGW-WDGRACE-1 arm 4: A/B reshape. The previous pair here
+    # ("engine relaunch suppressed inside grace" / "after grace a single
+    # relaunch follows") pinned the arm-1 defect as expected behaviour and is
+    # retired with the fix. Case A = external kill (child dead) inside the
+    # grace window: grace NOT applicable -> named line + relaunch follows
+    # within cooldown+interval (params 1s+2s; 3.5s budget = that bound + slack).
+    def engine_pids():
+        try:
+            with open(epidfile, encoding="utf-8") as f:
+                return [int(x) for x in f.read().split()]
+        except OSError:
+            return []
+
+    for pid in set(engine_pids()):
         try:
             os.kill(pid, KILL_SIG)
         except OSError:
             pass
-    seen_grace = False
+    pids_pre_A = set(engine_pids())
+    n0 = wdlog_text().count("engine relaunch issued")
+    seen_A = False
     t0 = time.monotonic()
-    while time.monotonic() - t0 < 2.6:
-        if "launch grace" in wdlog_text():
-            seen_grace = True
+    while time.monotonic() - t0 < 5.0:
+        txt = wdlog_text()
+        if ("grace not applicable" in txt
+                and txt.count("engine relaunch issued") >= n0 + 1):
+            seen_A = True
             break
         time.sleep(0.2)
-    rec("engine relaunch suppressed inside grace", seen_grace
-        and wdlog_text().count("engine relaunch issued") == 1,
-        "relaunches=%d" % wdlog_text().count("engine relaunch issued"))
-    second = False
-    for _ in range(40):
-        if wdlog_text().count("engine relaunch issued") >= 2 and port_up(EPORT):
-            second = True
+    rec("case A: dead child inside grace -> grace skipped, relaunch follows",
+        seen_A,
+        "+%d relaunch(es) in %.2fs" % (
+            wdlog_text().count("engine relaunch issued") - n0,
+            time.monotonic() - t0))
+    up_A = False
+    for _ in range(20):
+        if port_up(EPORT):
+            up_A = True
+            break
+        time.sleep(0.2)
+    rec("case A relaunched engine opened the port again", up_A)
+
+    # Case B: slow loader (OUR child alive, port still closed) must never be
+    # relaunched again during the load window (child_alive protection intact).
+    # Fresh probe port EPORT2 so the slow child never races with case A's
+    # engine: write the new config first (a cycle in the write->kill gap then
+    # only hits the child_alive skip, never a relaunch), record the count,
+    # then kill the live engine. Wait for case A's relaunch to register its
+    # pid first (Windows interpreter startup can lag the "relaunch issued"
+    # log line by up to ~1s; killing blind would miss it and case B would
+    # ride on a still-alive fast child instead of the slow loader).
+    EPORT2 = EPORT + 1
+    fake3 = os.path.join(tmp, "fake_engine_slow.py")
+    with open(fake3, "w", encoding="utf-8") as f:
+        f.write(FAKE_SLOW_SERVICE)
+    write_cfg(watchdog_interval_s=2, watchdog_relaunch_cooldown_s=1,
+              guard_engine=True, engine_backend="basalt",
+              upstream="http://127.0.0.1:%d/" % EPORT2,
+              engine_launch={"cmd": [sys.executable, fake3, str(EPORT2), epidfile],
+                             "cwd": tmp},
+              engine_grace_s=8)
+    deadline = time.monotonic() + 4.0
+    while time.monotonic() < deadline and not (set(engine_pids()) - pids_pre_A):
+        time.sleep(0.2)
+    n1 = wdlog_text().count("engine relaunch issued")
+    for pid in set(engine_pids()):
+        try:
+            os.kill(pid, KILL_SIG)
+        except OSError:
+            pass
+    launched = False
+    for _ in range(25):
+        if wdlog_text().count("engine relaunch issued") >= n1 + 1:
+            launched = True
+            break
+        time.sleep(0.2)
+    opened = False
+    for _ in range(60):
+        if port_up(EPORT2):
+            opened = True
             break
         time.sleep(0.3)
-    rec("after grace a single relaunch follows", second,
-        "relaunches=%d" % wdlog_text().count("engine relaunch issued"))
+    n2 = wdlog_text().count("engine relaunch issued")
+    rec("case B: slow load keeps relaunch suppressed (child_alive leg)",
+        launched and opened and n2 == n1 + 1
+        and "still loading; skip relaunch" in wdlog_text(),
+        "+%d relaunch(es) during the 8s load window" % (n2 - n1))
     rec("ledger fake survived the whole engine-guard test", port_up(PORT))
 
     print("=== proxy_launch route checks (OPS-1212-CONTITLE) ===")
