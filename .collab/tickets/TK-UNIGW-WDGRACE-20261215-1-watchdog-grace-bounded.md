@@ -1,6 +1,6 @@
 # TK-UNIGW-WDGRACE-20261215-1 — 开发票：看护隐藏问题族四臂（grace 误杀／值域静默／svc grace_s 死参数／selftest 双态钉）
 
-- 席位＝架构席（开票·开发票票型·薄票）· 2026-12-15 · Status＝**active**
+- 席位＝架构席（开票·开发票票型·薄票）· 2026-12-15 · Status＝**closed**（四臂合入 b75d0b6＋QA 终判 PASS-with-notes 247212ee＋换代窗 17:02:58 新码生效 G-W5 直证＋G-W1 生产格观察口径兑现＝收口登记件 `.collab/ledger/win-20261215-wdgrace-generation-change-window.md`）
 - 起票依据＝000 终端移交件 `.collab/inbox/EXT-2026-12-15-GW-HIDDEN-ISSUES-HANDOFF-002.md`（只读·sha 前缀 d8fecf38）＋QA fresh 窗独立复验判词 `.collab/audits/QA-EXT-20261215-HIDDEN-ISSUES-RECHECK.md`（SHA 前8 4faa4cfd）＋主理自查登记件 `.collab/ledger/intk-20261215-000-handoff-hidden-issues.md`（参考）
 - 票面全部面值＝本窗现场现读（文件+行号）·ANCHOR＝HEAD `1e43d12ceb92edbb1db92621bfd9f1e50a833691`
 - 射程四臂＝§二裁定；载荷文件＝`gateway/ledger_watchdog.py`＋`tests/selftest_watchdog.py`（C1 共写）两枚＝单文件族薄票
