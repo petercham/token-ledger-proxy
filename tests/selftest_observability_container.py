@@ -71,10 +71,14 @@ PASS, FAIL = [], []
 # T2 closed set: component names + opts flags + section meta keys + the
 # contract §一 interface section name (shape key the assembler must read =
 # kernel vocabulary, NOT a domain field).
+# rev-OBSFACE（TK-UNIGW-OBSFACE-20261215-1）＝闭集随滚两枚＝通用组件
+# fetch-frame（opts 空子集）＋契约 v3 段元数据键 source_face＝内核词汇面
+# 非域字段（七枚旧 hint 名不列＝域词汇零入＝K-6 镜像律）。
 KEYISH_ALLOWED = {
-    "metric-card", "multi-sparkline",
+    "metric-card", "multi-sparkline", "fetch-frame",
     "sparkline", "speed", "split-value",
     "plugin_id", "section_id", "render_hint", "source", "shape_policy_ref",
+    "source_face",
     "observability",
 }
 # 票面点名样例族（切缝④＝容器码面禁硬编码域业务字段名）
@@ -183,6 +187,27 @@ def main():
         raised is None and sections == expected,
         "got=%s" % json.dumps(sections, ensure_ascii=False)[:150])
 
+    # rev-OBSFACE 装配臂＝fetch-frame 组件在岗可装配＋source_face 随元数据族
+    # 透传（入 out 不吞＝契约 v3 指针制＝容器零解释零解释性读取）
+    print("=== T1b rev-OBSFACE fetch-frame assembly + source_face passthrough ===")
+    sec_f = {"section_id": "f-frame", "source": "内存实时读数",
+             "render_hint": "fetch-frame", "source_face": "/demo/face"}
+    write_cfg(cfg, {"backend_plugins": [good_decl("gamma-obs", [sec_f])]},
+              1700000111)
+    reset_state()
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        secs_f = oc.assemble_sections(cfg)
+    rec("T1b fetch-frame section assembles (zero drop attribution)",
+        len(secs_f) == 1 and secs_f[0]["section_id"] == "f-frame"
+        and buf.getvalue() == "", "secs=%s lines=%r" % (len(secs_f), buf.getvalue()[:80]))
+    rec("T1b source_face rides out as meta (passthrough, kernel zero interpretation)",
+        len(secs_f) == 1 and secs_f[0].get("source_face") == "/demo/face",
+        "out=%s" % json.dumps(secs_f[:1], ensure_ascii=False)[:120])
+    rec("T1b SECTION_META_KEYS rolls source_face (parity with contract v3)",
+        "source_face" in oc.SECTION_META_KEYS,
+        "meta=%s" % list(oc.SECTION_META_KEYS))
+
     print("=== T2 cut-seam 4 container pin (G6, violation set must be empty) ===")
     c_consts, c_tree = str_constants(CONTAINER)
     keyish = {s for s in c_consts if KEYISH_RE.match(s)}
@@ -192,13 +217,20 @@ def main():
     dom_hits = sorted({d for s in c_consts for d in DOMAIN_FAMILY if d in s.lower()})
     rec("T2 no domain business field names in container (named family)", not dom_hits,
         "hits=%s" % dom_hits)
-    rec("T2 COMPONENTS == 终裁甲 name set",
-        set(oc.COMPONENTS) == {"metric-card", "multi-sparkline"},
+    rec("T2 COMPONENTS == 终裁甲 name set + rev-OBSFACE fetch-frame",
+        set(oc.COMPONENTS) == {"metric-card", "multi-sparkline", "fetch-frame"},
         "keys=%s" % sorted(oc.COMPONENTS))
-    rec("T2 metric-card opts == {sparkline,speed,split-value} / multi no opts",
+    rec("T2 metric-card opts == {sparkline,speed,split-value} / multi+frame no opts",
         set(oc.COMPONENTS.get("metric-card", ())) == {"sparkline", "speed", "split-value"}
-        and not oc.COMPONENTS.get("multi-sparkline"),
+        and not oc.COMPONENTS.get("multi-sparkline")
+        and "fetch-frame" in oc.COMPONENTS and not oc.COMPONENTS.get("fetch-frame"),
         "opts=%s" % {k: sorted(v) for k, v in oc.COMPONENTS.items()})
+    # rev-OBSFACE 负锁＝七枚旧 hint 名零入枚举（域词汇零入内核词汇面＝K-6 镜像律）
+    OLD_HINTS = ("ports_table", "capability_cards", "unified_ports_table",
+                 "hosts_table", "lanes_panel", "report_rows", "event_stream")
+    hint_hits = sorted(h for h in OLD_HINTS if h in oc.COMPONENTS)
+    rec("T2 old seven domain hints stay OUT of COMPONENTS (rev-OBSFACE)",
+        not hint_hits, "hits=%s" % hint_hits)
 
     print("=== T3 component enumeration drift pin (code vs monitor.js literals) ===")
     js = open(JS, encoding="utf-8").read()
@@ -208,6 +240,8 @@ def main():
         "speed": "o.speed" in js,
         "split-value": "o.splitValue" in js,
         "multi-sparkline": "function drawMultiSpark" in js,
+        # rev-OBSFACE＝fetch-frame 组件的前端字面锚＝渲染腿按组件词汇分支
+        "fetch-frame": 'sec.render_hint === "fetch-frame"' in js,
     }
     drift = sorted(k for k, ok in anchors.items() if not ok)
     rec("T3 every COMPONENTS name/opts has its JS literal anchor", not drift,

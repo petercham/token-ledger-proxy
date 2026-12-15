@@ -92,9 +92,16 @@ ZERO_TOUCH = (
     # gate_kind 两值闭集闸＋handler 携 serve 伴随律滚＋CONTRACT_FACE 三钉第二钉＝
     # 本票合法改码＝载荷后现值现算滚更＝形制沿 CTKEYS/S-1 随修注同款＝合法改码
     # 非弱化＝零回改承诺对象＝blob＋行数恒等校验本体零触）
-    ("gateway/plugin_registry.py", "17529754be259e9a60cfc8812e09e2bb58d44351", 273),
+    # rev-OBSFACE 再随修（TK-UNIGW-OBSFACE-20261215-1 S-3＝契约 v2→v3 三处一体
+    # 之校验器处＝observability 段扩可选键 source_face 形状闸＋CONTRACT_FACE
+    # 三钉第二钉滚 v3＝本票合法改码＝载荷后现值现算滚更＝同上形制）
+    ("gateway/plugin_registry.py", "19be48b4335a2aa2f1569ad591dc2e7625322398", 281),
     ("gateway/hook_registry.py", "d66a46bd59729eb19dfccecf73358d7798c83cc2", 111),
-    ("gateway/observability_container.py", "a7a335aca85c8ece8107c206b3c5332578d2055e", 129),
+    # OBSFIX 随修＋rev-OBSFACE 再随修（TK-UNIGW-OBSFACE-20261215-1 S-1 载荷＝
+    # COMPONENTS 扩 fetch-frame 通用组件＋SECTION_META_KEYS 滚 source_face＝
+    # 本票合法改码＝载荷后现值现算滚更＝形制沿 OBSFIX/NEEDLE 同款＝合法改码
+    # 非弱化＝零回改承诺对象＝blob＋行数恒等校验本体零触）
+    ("gateway/observability_container.py", "8ba3e4b21b76109223380d09f010ceb37e0b10af", 138),
     # OPS-1214-NEEDLE 随修钉（S-1 换码后现跑现算）＝proxy 钉随本票 rev17y->rev17z 滚更（門反向型/消费腿/OBSFIX 三载荷入针后现值合法滚更非弱化＝零回改承诺对象＝DEC-HOST 落裁 b 授权随修枚）
     # ＝ B-UNIGW-8188-HANDLER-20261215 S-1 再随修（handler 门分发腿＋ws 桥接
     # 机构面＋两命中位 kind 分派＝本票合法改码＝现值现算滚更＝同上形制）

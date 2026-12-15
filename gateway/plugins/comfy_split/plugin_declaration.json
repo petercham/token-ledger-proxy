@@ -1,11 +1,11 @@
 {
-  "contract": "backend-plugin/v2",
+  "contract": "backend-plugin/v3",
   "plugin_id": "comfy-split-facade",
   "domain": "mmd",
   "engine": "comfyui",
   "business_gate": {
-    "route_prefixes": ["/prompt", "/history", "/queue", "/view", "/object_info", "/system_stats", "/free", "/interrupt", "/ws"],
-    "method_scope": "透传形状声明＝use_custom_size 派生腿窄注入（qwen 合并档 t2i 形制滚 468.switch 一字段）·其余内核不改字节",
+    "route_prefixes": ["/prompt", "/history", "/queue", "/view", "/object_info", "/system_stats", "/free", "/interrupt", "/ws", "/facade/status", "/ports"],
+    "method_scope": "透传形状声明＝use_custom_size 派生腿窄注入（qwen 合并档 t2i 形制滚 468.switch 一字段）·其余内核不改字节·rev-OBSFACE 门闭集扩两枚 GET 只读前缀（/facade/status //ports＝插件在册只读诊断路＝不入豁免闭集＝default-deny 零放宽）",
     "gate_kind": "handler",
     "gate_target": "http://127.0.0.1:8188"
   },
@@ -13,39 +13,44 @@
     {
       "section_id": "status-ports",
       "source": "内存实时读数",
-      "render_hint": "ports_table",
-      "shape_policy_ref": "dit-only-filter/v0"
+      "render_hint": "fetch-frame",
+      "shape_policy_ref": "dit-only-filter/v0",
+      "source_face": "/facade/status"
     },
     {
       "section_id": "status-capability",
       "source": "内存实时读数",
-      "render_hint": "capability_cards"
+      "render_hint": "fetch-frame",
+      "source_face": "/ports"
     },
     {
       "section_id": "status-unified",
       "source": "内存实时读数",
-      "render_hint": "unified_ports_table"
+      "render_hint": "fetch-frame",
+      "source_face": "/facade/status"
     },
     {
       "section_id": "status-hosts",
       "source": "内存实时读数",
-      "render_hint": "hosts_table"
+      "render_hint": "fetch-frame",
+      "source_face": "/facade/status"
     },
     {
       "section_id": "lanes-diag",
       "source": "内存实时读数",
-      "render_hint": "lanes_panel",
-      "shape_policy_ref": "lanes-diag/v0"
+      "render_hint": "fetch-frame",
+      "shape_policy_ref": "lanes-diag/v0",
+      "source_face": "/facade/status"
     },
     {
       "section_id": "report-tenants",
       "source": "内存实时读数",
-      "render_hint": "report_rows"
+      "render_hint": "fetch-frame"
     },
     {
       "section_id": "ws-events",
       "source": "内存实时读数",
-      "render_hint": "event_stream"
+      "render_hint": "fetch-frame"
     }
   ],
   "metering": {

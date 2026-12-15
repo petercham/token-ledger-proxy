@@ -25,7 +25,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 DECLARATION_PATH = os.environ.get(
     "GATEWAY_DECLARATION", os.path.join(HERE, "plugin_declaration.json"))
 
-CONTRACT_ID = "backend-plugin/v2"  # 三处一体第三钉（rev-BHANDLER 2026-12-15＝契约 v1→v2＝business_gate 扩可选键 gate_kind＋handler 模式 gate_serve 缺位律；三钉同源机检＝tests/selftest_plugin_registry.py G-C1 格＝OPS-1215-CONTRACTID-RETRO C-1 整改腿）
+CONTRACT_ID = "backend-plugin/v3"  # 三处一体第三钉（rev-OBSFACE 2026-12-15＝契约 v2→v3＝observability 段扩可选键 source_face＝门内只读路路径面值指针＝向后兼容超集；三钉同源机检＝tests/selftest_plugin_registry.py G-C1 格＝OPS-1215-CONTRACTID-RETRO C-1 整改腿）
 
 # 顶层闭集白名单＝契约八字段＋白纸附挂节四枚（随修注① 黄①）
 REQUIRED_FIELDS = ("plugin_id", "domain", "engine", "business_gate",
@@ -143,8 +143,12 @@ def check_shape(decl):
             if not isinstance(sec, dict):
                 errors.append("observability[%d] 应对象" % i)
                 continue
+            # rev-OBSFACE（契约 v2→v3）＝段键闭集扩可选键 source_face
+            # （门内只读路路径面值＝非空字符串＝内核零解释只查形状＝K-6 律；
+            # 与内核主钉 plugin_registry observability 形状闸同势＝J-1 甲
+            # 插件侧辅钉随迁＝缺位＝纯元数据卡现势合法）
             sec_keys = set(sec) - {"section_id", "source", "render_hint",
-                                   "shape_policy_ref"}
+                                   "shape_policy_ref", "source_face"}
             if sec_keys:
                 errors.append("observability[%d] 野键 %s" % (i, sorted(sec_keys)))
             for k in ("section_id", "source", "render_hint"):
@@ -154,6 +158,9 @@ def check_shape(decl):
                     sec["shape_policy_ref"]):
                 errors.append("observability[%d].shape_policy_ref 缺省则不携键、"
                               "携则非空" % i)
+            if "source_face" in sec and not _nonempty_str(sec["source_face"]):
+                errors.append("observability[%d].source_face 缺省则不携键、"
+                              "携则非空字符串（契约 v3 rev-OBSFACE）" % i)
             sid = sec.get("section_id")
             if _nonempty_str(sid):
                 if sid in seen_sections:

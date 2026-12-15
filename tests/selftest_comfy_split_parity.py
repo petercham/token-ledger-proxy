@@ -62,8 +62,14 @@ PINNED = {
     # （CONTRACT_ID→v2＋BG_KEYS_CLOSED 五键＋gate_kind 两值闸＋handler 携 serve 拒绝
     # ＋RUNTIME_ENV/RUNTIME_ARGS 插件自持装载面＝主理批复选型一）＝本票合法改码＝
     # 载荷后现值现算滚更＝沿 S-1/consume_legs 随修注口径＝合法改码非弱化
-    "plugin_declaration.py":      ("612295a64337cd3081315b6ead6c4d4182ee9d6f", "M-D"),
-    "plugin_declaration.json":    ("14df6515e0930ff852073b1b429c0fc0e4d2a3e9", "M-D"),
+    # rev-OBSFACE 再随修（TK-UNIGW-OBSFACE-20261215-1 S-3/S-4＝契约 v2→v3 三处
+    # 一体之插件自校验处＝CONTRACT_ID→v3＋observability 段键闭集扩可选键
+    # source_face 形状辅钉＝本票合法改码＝载荷后现值现算滚更＝同上口径）
+    "plugin_declaration.py":      ("87ca15de28b60fa89f2a362874627777b38b1025", "M-D"),
+    # rev-OBSFACE 随修（S-4 申报面滚＝contract v3＋七节 hint→fetch-frame＋
+    # source_face 指针＋route_prefixes 扩两枚 GET 只读前缀＝本票合法改码＝
+    # 载荷后现值现算滚更＝同上口径＝P1 parity 随钉重编译随笔沿 b0e2879 先例）
+    "plugin_declaration.json":    ("c6b23e54a5a5cd672646271585998e7f03526c9b", "M-D"),
     "keyauth.py":                 ("4d39522632a034904942068779fa8595ebdc30c6", "M-D"),
     "facade_keys.example.json":   ("a400b2cc14116374e5ea1b4786b857e1e80872b9", "M-D"),
     # B-UNIGW-8188-HANDLER-20261215 S-2 随修钉＝runtime 形状面滚（main() 拆

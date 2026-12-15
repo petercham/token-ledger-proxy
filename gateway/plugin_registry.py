@@ -62,7 +62,7 @@ if HERE not in sys.path:
     sys.path.insert(0, HERE)                               # find paths.py (同目录小件)
 import paths                                               # noqa: E402
 
-CONTRACT_FACE = "backend-plugin/v2"   # 内核装载面认的契约面值（C-1 三钉同源机检第二钉＝OPS-1215-CONTRACTID-RETRO 整改腿＝内核零消费沿 §五 附挂节律＝面值只随三处一体票滚）
+CONTRACT_FACE = "backend-plugin/v3"   # 内核装载面认的契约面值（C-1 三钉同源机检第二钉＝OPS-1215-CONTRACTID-RETRO 整改腿＝内核零消费沿 §五 附挂节律＝面值只随三处一体票滚；rev-OBSFACE＝契约 v2→v3＝observability 段扩可选键 source_face＝向后兼容超集＝v0/v1/v2 形制申报继续合法·零滚更义务）
 CONFIG_KEY = "backend_plugins"      # 票 §六 终裁甲＝与契约名族 backend-plugin/ 域前缀对称（C-2 面值滚正＝契约名族随版本滚＝域前缀不变）
 DEFAULT_CONFIG_PATH = os.path.join(paths.PKG_DIR, "config.json")
 
@@ -161,6 +161,14 @@ def validate_plugin_declaration(decl):
             return None
         ref = sec.get("shape_policy_ref")
         if ref is not None and not isinstance(ref, str):
+            return None
+        # rev-OBSFACE（TK-UNIGW-OBSFACE-20261215-1 S-3＝契约 v2→v3 三处一体
+        # 之校验器处）＝observability 段扩可选键 source_face＝键在场即非空
+        # 字符串形状闸（门内路路径面值＝内核零解释＝不解析路径/不查路由在册
+        # ＝K-6 律镜像；null/空串/非字符串＝非字符串形状＝该申报 drop 单条
+        # 律沿册＝与插件侧 check_shape 同势 J-1 甲）＝缺位＝不携键＝段退化
+        # 为纯元数据卡＝v2 及更早形制继续合法（向后兼容超集）。
+        if "source_face" in sec and not _nonempty_str(sec["source_face"]):
             return None
     metering = decl.get("metering")
     if not isinstance(metering, dict) or not _nonempty_str(metering.get("row_schema_id")):

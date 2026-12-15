@@ -46,15 +46,24 @@ from plugin_registry import load_declarations              # noqa: E402
 # 取证锚＝monitor.js 现码面：metric-card 骨架工厂 cardHtml :118-142
 # （sparkline svg 骨架＋o.speed/o.splitValue 两旗标）、multi-sparkline
 # 多序列骨架 drawMultiSpark :171-178（无 opts）。壳内业务卡族不开放＝不列值。
+# rev-OBSFACE（TK-UNIGW-OBSFACE-20261215-1 S-1）＝组件枚举扩一枚通用组件
+# fetch-frame（opts 旗标子集＝frozenset() 缺省）＝语义＝该段声明一条门内
+# 只读路，渲染侧经 8080 同口自取 JSON 按通用骨架渲染＝骨架通用、零域字段名
+# 硬编码（切缝④前端镜像钉）＝三处一体随登 data-defs/render-hint-components.md
+# 名册（该面随票走主理代写通道＝租约射程白纸）。七枚旧 hint 名不入枚举＝
+# 域词汇零入内核词汇面（K-6 镜像律）。
 COMPONENTS = {
     "metric-card": frozenset(("sparkline", "speed", "split-value")),
     "multi-sparkline": frozenset(),
+    "fetch-frame": frozenset(),
 }
 
 # 段元数据键闭集（契约 §一 接口②申报段的展示元数据面＝切缝④之下唯一允许
 # 硬编码的键族）。段内其余键＝插件业务字段＝只透传、容器不读不解释。
+# rev-OBSFACE＝契约 v3 可选键 source_face 入元数据闭集（门内路路径面值指针
+# ＝内核只随段透传零解释＝缺位＝段渲染退化为纯元数据卡＝现势合法）。
 SECTION_META_KEYS = ("plugin_id", "section_id", "render_hint",
-                     "source", "shape_policy_ref")
+                     "source", "shape_policy_ref", "source_face")
 
 
 # 归因去重记忆面（TK-UNIGW-OBSFIX-20261214-1 S-1.2·J-1 采甲）＝当拍在报的

@@ -661,7 +661,62 @@
   // shape_policy_ref）外的字段逐行通用展示＝零解析语义＝本腿零域字段名硬编码
   // 分支（切缝④前端镜像钉）。空数组＝零渲染＝现势逐字节对等。
   // 节名 "plugin"＝pruneSection 节隔离天然覆盖（申报消失即整节清退）。
-  const PLUGIN_META = ["plugin_id", "section_id", "render_hint", "source", "shape_policy_ref"];
+  // rev-OBSFACE（TK-UNIGW-OBSFACE-20261215-1 S-5）＝PLUGIN_META 随滚
+  // source_face（契约 v3 段元数据键＝门内只读路路径面值＝渲染腿的取数指针
+  // 不是业务字段＝入元数据族不当值列渲染＝与容器 SECTION_META_KEYS 同势）。
+  const PLUGIN_META = ["plugin_id", "section_id", "render_hint", "source", "shape_policy_ref", "source_face"];
+  // fetch-frame 取数腿（通用组件＝声明驱动：段携 source_face＝门内只读路
+  // 路径面值→本腿经同口（8080，凭据沿监视页现制 apiKey）自取 JSON→标量/
+  // 数组通用渲染（复用 scalars/arrays 腿规则）＝零段名字面分支＝前端镜像钉
+  // （本腿内零域字段名/零域段名字面值）。取数失败＝该卡一行 unavailable＝
+  // fail-soft 不拖整页（异步回填只触本卡）。
+  async function fillFrameCard(id, face) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 2500);
+    try {
+      const headers = {};
+      if (apiKey) headers.Authorization = "Bearer " + apiKey;
+      const r = await fetch(face, { cache: "no-store", signal: controller.signal, headers });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const d = await r.json();
+      const box = (d && typeof d === "object" && !Array.isArray(d)) ? d : {};
+      const scalars = [];
+      const arrays = [];
+      for (const k of Object.keys(box)) {
+        const val = box[k];
+        if (Array.isArray(val)) {
+          if (val.length && val.every((x) => typeof x === "number")) arrays.push(val);
+        } else if (val != null && typeof val !== "object") {
+          scalars.push([k, val]);
+        }
+      }
+      const v = $(id + "-v");
+      if (v) {
+        if (scalars.length) {
+          const first = scalars[0][1];
+          const p = typeof first === "number" ? rateParts(first) : [fmt(first), ""];
+          v.innerHTML = p[0] + (p[1] ? `<small>${p[1]}</small>` : "");
+        } else if (arrays.length) {
+          v.innerHTML = fmt(arrays[0].length);
+        } else {
+          v.innerHTML = "\u2013";
+        }
+      }
+      const sub = $(id + "-s");
+      if (sub) {
+        const lines = scalars.slice(0, 4).map(([k, val]) => `${esc(k)} ${esc(String(val))}`);
+        for (const arr of arrays.slice(0, 2)) lines.push(`n=${arr.length}`);
+        sub.innerHTML = lines.join("<br>");
+      }
+      const sp = $(id + "-sp");
+      if (sp && arrays.length) drawSpark(sp, arrays[0]);
+    } catch (e) {
+      const sub = $(id + "-s");
+      if (sub) sub.innerHTML = '<span class="muted">unavailable</span>';   // fail-soft＝只坏本卡
+    } finally {
+      clearTimeout(timer);
+    }
+  }
   function renderPlugins(ext) {
     const host = $("metrics");
     if (!host) return;
@@ -674,6 +729,14 @@
       const label = esc(sec.section_id)
         + (sec.plugin_id ? ` <span class="st-badge" style="height:20px">${esc(sec.plugin_id)}</span>` : "");
       ensure(host, id, cardHtml(id, "plugin", label, { icon: "activity", tone: "info" }));
+      // fetch-frame 臂＝组件声明在场且 source_face 非空＝自取 JSON 回填本卡
+      // （缺 source_face＝退化为纯元数据卡＝走下面现腿＝契约 v3 缺位律）＝
+      // 分支只按内核组件词汇（render_hint 值）＝零段名字面分支（G-O3 机检）。
+      if (sec.render_hint === "fetch-frame"
+          && typeof sec.source_face === "string" && sec.source_face.trim()) {
+        fillFrameCard(id, sec.source_face.trim());
+        continue;
+      }
       // 值列＝段内元数据外字段逐行通用展示（标量入值位/明细行，数组只认数值列）。
       const scalars = [];
       const arrays = [];

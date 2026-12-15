@@ -76,17 +76,17 @@ def reset_state(prg):
 
 
 def good_decl(pid="demo-llm-gate", engine="totally-unknown-engine",
-              business_gate=None):
+              business_gate=None, observability=None):
     return {
         "plugin_id": pid,
         "domain": "llm",
         "engine": engine,
         "business_gate": ({"route_prefixes": ["/v1/demo"], "method_scope": "透传"}
                           if business_gate is None else business_gate),
-        "observability": [
-            {"section_id": "queue-depth", "source": "内存实时读数",
-             "render_hint": "sparkline"},
-        ],
+        "observability": (
+            [{"section_id": "queue-depth", "source": "内存实时读数",
+              "render_hint": "sparkline"}]
+            if observability is None else observability),
         "metering": {"row_schema_id": "llm-token/v0"},
         "guard_entries": [
             {"name": "demo-A", "port": 20999,
@@ -396,6 +396,62 @@ def main():
     rec("G-C2c handler+serve mixed shape agrees (both REJECT)",
         kern_m and plug_m,
         "kernel_drop=%s plugin_reject=%s" % (kern_m, plug_m))
+
+    # ---- rev-OBSFACE Z1-Z5（TK-UNIGW-OBSFACE-20261215-1 S-3/S-6＝契约 v2→v3
+    # 三处一体之守卫册处＝observability 段扩可选键 source_face 形状闸臂）----
+    print("=== Z1-Z5 source_face shape arms (contract v3, rev-OBSFACE) ===")
+
+    def obs_with(**sec_extra):
+        return [dict(g["observability"][0], **sec_extra)]
+
+    z1 = good_decl(pid="z1-face-present",
+                   observability=obs_with(source_face="/facade/status"))
+    rec("Z1 source_face non-empty string (path face) -> passes",
+        prg.validate_plugin_declaration(z1) is not None)
+    z2_arms = {
+        "source_face empty string": good_decl(
+            pid="z2-face-empty", observability=obs_with(source_face="")),
+        "source_face blank string": good_decl(
+            pid="z2-face-blank", observability=obs_with(source_face="   ")),
+        "source_face int": good_decl(
+            pid="z2-face-int", observability=obs_with(source_face=42)),
+        "source_face null": good_decl(
+            pid="z2-face-null", observability=obs_with(source_face=None)),
+    }
+    for label, decl in z2_arms.items():
+        rec("Z2 drop-single: %s" % label,
+            prg.validate_plugin_declaration(decl) is None)
+    z3 = good_decl(pid="z3-v2-shape")   # 夹具缺省 observability＝零 source_face v2 形制
+    rec("Z3 zero source_face (v2 shape) -> passes (backward compatible)",
+        prg.validate_plugin_declaration(z3) is not None)
+    # 内核-插件两侧同势（J-1 甲插件侧辅钉＝check_shape 对现网申报形制同判定
+    # ＝base 取 live 申报＝插件侧 16 键 guard 形制天然合规＝只动 source_face 一维）
+    plug_z1_decl = json.loads(json.dumps(live_decl))
+    plug_z1_decl["plugin_id"] = "z4-plug-pass"
+    plug_z1_decl["observability"][0]["source_face"] = "/facade/status"
+    plug_z2_decl = json.loads(json.dumps(live_decl))
+    plug_z2_decl["plugin_id"] = "z4-plug-reject"
+    plug_z2_decl["observability"][0]["source_face"] = ""
+    plug_z1 = decl_mod.check_shape(plug_z1_decl) if decl_mod else ["<no mod>"]
+    plug_z2 = decl_mod.check_shape(plug_z2_decl) if decl_mod else []
+    kern_z1p = prg.validate_plugin_declaration(plug_z1_decl) is not None
+    kern_z2p = prg.validate_plugin_declaration(plug_z2_decl) is None
+    rec("Z4 kernel and plugin agree on source_face arms (pass/reject same face)",
+        kern_z1p and kern_z2p and plug_z1 == [] and bool(plug_z2),
+        "kern_pass=%s kern_drop=%s plug1=%s plug2_reject=%s"
+        % (kern_z1p, kern_z2p, plug_z1[:1], bool(plug_z2)))
+    raised_z = None
+    try:
+        write_cfg(cfg, {"backend_plugins": [z1, z3] + list(z2_arms.values())},
+                  1700000023)
+        reset_state(prg)
+        eff_z = prg.load_declarations(cfg)
+    except Exception as exc:
+        raised_z = exc
+    rec("Z arms never raise + survivors z1/z3 in effective set",
+        raised_z is None and set(eff_z) == {"z1-face-present", "z3-v2-shape"},
+        "keys=%s raised=%r" % (sorted(eff_z) if raised_z is None else "-",
+                               raised_z))
 
     print("\nRESULT: %d passed, %d failed" % (len(PASS), len(FAIL)))
     if FAIL:

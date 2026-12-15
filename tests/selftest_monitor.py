@@ -349,6 +349,30 @@ def main():
     rec("/monitor.js serves uuid-bound script",
         js is not None and b"uuid" in js[0] and b"hist.gpus" in js[0],
         "len=%s" % (len(js[0]) if js else 0))
+    # ---- rev-OBSFACE（TK-UNIGW-OBSFACE-20261215-1 S-5/S-6＝G-O3 前端镜像钉）----
+    # ①fetch-frame 臂在场＝组件词汇分支（render_hint 值＝内核 COMPONENTS 对读面）
+    # ②PLUGIN_META 随滚 source_face（与容器 SECTION_META_KEYS 同势）
+    # ③取数失败 fail-soft 一行 unavailable
+    # ④渲染腿零域字面分支＝七枚旧 hint/段名/门路径名全文件 grep 零命中
+    rec("rev-OBSFACE fetch-frame arm present (component-vocabulary branch)",
+        js is not None and b'sec.render_hint === "fetch-frame"' in js[0]
+        and b"fillFrameCard" in js[0],
+        "arm=%s" % (js is not None and b"fillFrameCard" in js[0]))
+    rec("rev-OBSFACE PLUGIN_META rolls source_face (kernel meta parity)",
+        js is not None and b'"source_face"]' in js[0]
+        and b"typeof sec.source_face === \"string\"" in js[0],
+        "meta=%s" % (js is not None and b'"source_face"]' in js[0]))
+    rec("rev-OBSFACE fetch failure = one unavailable line, fail-soft",
+        js is not None and b"unavailable" in js[0],
+        "failsoft=%s" % (js is not None and b"unavailable" in js[0]))
+    _domain_lits = (b"ports_table", b"capability_cards", b"unified_ports_table",
+                    b"hosts_table", b"lanes_panel", b"report_rows",
+                    b"event_stream", b"facade", b"status-ports", b"status-hosts",
+                    b"lanes-diag", b"report-tenants", b"ws-events")
+    _lit_hits = sorted(h.decode() for h in _domain_lits
+                       if js is not None and h in js[0])
+    rec("rev-OBSFACE zero domain literals in monitor.js (mirror pin G-O3)",
+        not _lit_hits, "hits=%s" % _lit_hits)
     rec("req-totals since line locked to ISO-style date, weekday option gone",
         js is not None
         and b"const sd = new Date(t.since * 1000);" in js[0]
