@@ -19,3 +19,8 @@
 - A 侧两问（主生成段数量/占用）仍可机答＝role==D 行 instances/in_flight；
 - 守卫册全绿＋三 vport 后端在听态经 instances_up 语义保留；
 - 体例沿 DOCPROD。
+
+## 滚码上线笔（主理 2026-12-16 05:5x）
+- 落码收账 commit fbbb8f7；滚码窗＝三段序（看护在岗 bind 直证→只杀 8080·42192→看护重拉新码 61184·无 key 401 具名活体直证）；镜像段 source_face 漂移 5 处随滚清算（备份 .pre-expviz-20261216）。
+- 本面验收＝守卫册 55/0（含 T3g 缺省态 vport 零出现新钉）＋parity 51/0 主理独立复跑零漂移；带 key 面归 A 复跑（台账＝fp8 指纹·明文已焚）。
+- 票保持 active：候节点4 验收另窗＋刀二（契约 JQ4＋APIDOC v4＋A 知会）。
