@@ -165,3 +165,12 @@
 - 回执义务履行＝新工序子刀表见 §②；新写集清单见 §②＋§五；ws/aiohttp 落点复核结论见 §② 装载形态判定节；两级看护改动面见 §①′ 条 3＋S-6/S-7；开端读数见头部。
 
 （票体完）
+
+## 收口笔（主理 2026-12-15·append-only·正文不回改）
+
+- **Status 滚更**＝active → **closed**。
+- 收口依据＝节点4 独立验收全绿：QA fresh 窗（qa-mmdint-node4c）判词件 `.collab/audits/QA-NODE4-TK-UNIGW-MMDINT.md`（入册 commit 3341dd1）＝G1-G8 八格全 PASS-with-notes＋工序序现场态不违序＋证伪五枚现行面全未触发。
+- SIZEINJ G5（换码窗运行态验收）已另窗闭（QA-ACCEPT-TK-UNIGW-SIZEINJ-G5.md sha 0af0a09c）＝G4 换码窗格随现网对读直证闭合。
+- 随判词入挂账观察两枚＝①S-3 版本针未滚（现面 rev17z＝候裁④收口面）②comfy-1001（enabled=0）残留顶层＝GUARDDECL 目标态 1/4 差。两枚入挂账薄票面候点名，不阻本票收口。
+- 历史断供窗（12-14 21:56→00:10 ≈45min）＝用户直裁改序归因在册（DECISIONS :800/:805），判词三判据不判红。
+- 落盘拦截插曲如实登记＝QA 席三次 Write 回显被敏感检测拦＝写入本身 19:17 已落盘（结构核验八格齐）；主理誊定重复本已删复归一。
