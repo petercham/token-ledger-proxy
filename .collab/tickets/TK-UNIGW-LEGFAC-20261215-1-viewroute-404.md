@@ -81,3 +81,12 @@ R-1 按 §一 判词走状态回注：回执落贵方 outbox（应 A 件字段�
 - 本票零引用 claim 登记表（主张出处＝仓内现码现读＋账本现跑＋A 来件在册）＝投递前对账槽行不适用＝如实申报。
 
 （开票完·Status=draft·租约候 lease-issuer 实例化·工程排程候主理）
+
+## 六、施工完工笔（工程席 2026-12-15·append-only·正文不回改）
+
+- 载荷 commit＝`cca53ce`（main·四文件＝comfy_gateway.py +29/-2＋parity PINNED 滚钉＋selftest_facade_route_arm.py 新钉册＋回执）＝写集零越界直证。
+- 兜底臂分形制落形（票面留白处落形自决具名）＝code 闭集 404→`route_not_registered`／其余 HTTPException→`http_error_<status>`；type 统一 `route_error`；落点＝handle_request 异常链位＝中间件层零改＝auth 401 腿零扰动。
+- parity 随修滚新钉＝comfy_gateway.py blob `9506cf0a`→`8a92c134…`／5514 行（raw 归一双态恒等＋ls-files 复算对钉直证）；插件仓零写。
+- tests＝新册 12/12 双谱系双绿（anaconda 3.8.5＋GPY 3.13.3）＋parity 51/51＋proxy 94/94＋gate_registry/plugin_registry/consume_legs 全绿；watchdog 三枚红＝ANCHOR worktree 同机同窗对拍同红＝环境时序非回归（对拍后即清）。
+- 进程面＝8080/看护零触＝G-1/G-2 现网对读候 QA 验收窗＋8080 滚码窗（三段序律沿册）；R-1 零码照裁。
+- 回执件＝`.collab/returns/engineer/TK-UNIGW-LEGFAC1-施工回执-v1.md`。
