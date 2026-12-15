@@ -1842,23 +1842,9 @@ class Handler(BaseHTTPRequestHandler):
     cfg = None
     gate = None
     cfg_path = None
-    _resp_status = None    # TK-UNIGW-GATEACCT-20261215-1 响应状态采集面（门记账腿专用）
 
     def log_message(self, *a):            # silence default stderr logging
         pass
-
-    # ---- TK-UNIGW-GATEACCT-20261215-1 rev-2② 请示二裁（采可·白纸备案＋两约束）----
-    # 类内 insert-only 覆写 send_response＝响应状态码采集面 self._resp_status.
-    # 门路响应三出口（_send_fixed／_start_chunked／ws 101 直调＝_gate_dispatch
-    # upgrade 臂）全汇 self.send_response＝单点位成立（现码核实随裁在册）.
-    # super() 转发 (code, message=None) 双参完整＝标准库出口语义零改写.
-    # 两约束落位：①门分支进入即 self._resp_status=None 复位（两门分流支进入
-    # 处＝HTTP/1.1 keep-alive 同实例复用语义＝防上笔残值串账）；②写行时仍
-    # None（dispatch 未发任何响应的早退臂）＝_gate_account 记 status=
-    # "no_response" 字符串（沿票 §一② "status int 或 error 字符串沿现制"闭形）.
-    def send_response(self, code, message=None):
-        self._resp_status = code
-        super().send_response(code, message)
 
     # ---- shared relay helpers -------------------------------------------------
 
@@ -1882,54 +1868,6 @@ class Handler(BaseHTTPRequestHandler):
         if not any(k.lower() == "content-type" for k in h):
             h["Content-Type"] = "application/json"
         return h
-
-    def _gate_account(self, gd, route, authv, body=None):
-        """TK-UNIGW-GATEACCT-20261215-1 门命中记账腿＝单点写包装.
-
-        POST/GET 两门分流支共用（单点记账律沿 :2508 现 LLM 面先例＝禁两腿
-        各写）：t0 前置于分发/relay 前、响应收口后经 self.recorder.write 写
-        一行入 requests 册。行制（票 §一②）＝kind:"gate" 判别键＋
-        {ts,src,method,route(path 原值不含 query＝query 不入账),fp,ip,
-        plugin_id(门键＝rev-2② 甲案 gate_registry 在册 gate_key 身份键经门
-        dict 正门取),gate_kind("handler"|"url"),status,gen_ms}＝带 kind 行
-        天然归 daily_report events 面（req=[r for r in rows if not
-        r.get("kind")]）＝token 用统计零污染＝构造性不破账真源在册。
-
-        /ws upgrade 腿零记＋白纸（票 §一③）：101 只在 upgrade 臂产生＝
-        升级＝长连接无请求收口＝沿 do_GET 透传零记先例口径（:2578-2580
-        具名区分：透传 GET 零记不变＝本票只记门命中 GET）＝_resp_status
-        ==101 → 零行返回。闭态落穿（door_hit None→upstream）现 LLM 面记账
-        腿现势零改；401 拒行仍走 rejects 册现律（顶闸先于门分流＝零扩）。
-
-        fail-soft＝写行经 Recorder 现制（写失败吞一行归因＝永不 raise 破
-        请求腿＝沿 seq_leg/记账现律）；包装自身兜底再吞一层＝记账腿任何
-        异常不破分发/relay 返回值面。
-        """
-        self._resp_status = None          # 约束①＝门分支进入即复位（防 keep-alive 上笔残值串账）
-        t0 = time.monotonic()
-        try:
-            if gd.get("kind") == "handler":
-                return self._gate_dispatch(gd, body)
-            return self._gate_relay(gd["target"], body)
-        finally:
-            try:
-                st = self._resp_status
-                if st != 101:             # /ws upgrade＝零记白纸（101 唯一产点＝upgrade 臂）
-                    cfg = self.cfg
-                    _tag, _fp = key_identity(authv, cfg, client_ip(self))
-                    self.recorder.write({
-                        "ts": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-                        "src": "proxy", "method": self.command, "route": route,
-                        "fp": _fp, "ip": client_ip(self),
-                        "plugin_id": gd.get("gate_key", ""),
-                        "gate_kind": gd.get("kind", "url"),
-                        "status": st if st is not None else "no_response",
-                        "gen_ms": int((time.monotonic() - t0) * 1000),
-                        "kind": "gate"})
-            except Exception as exc:      # 记账腿永不 raise（Recorder fail-soft 之外再兜一层）
-                print("[gateway] gate accounting row failed: %s (fail-soft, "
-                      "never breaks the request leg)" % type(exc).__name__,
-                      flush=True)
 
     def _gate_relay(self, target, body=None):
         """TK-UNIGW-GATE-20261214-1 S-2.2 命中腿＝按门实体 target 纯透传转发.
@@ -2342,10 +2280,9 @@ class Handler(BaseHTTPRequestHandler):
             if _gd is not None:
                 _gate_registry.free_obs_dispatch(_gd["target"])
                 # S-1 分派支＝kind=handler 走进程内分发（url 门＝现腿零改）
-                # TK-UNIGW-GATEACCT-20261215-1＝两腿收口进单点写包装
-                # _gate_account（POST 面＝path 原值不含 query＝t0 前置于
-                # 分发/relay 前＝单点记账律沿 :2508 先例）
-                return self._gate_account(_gd, path, authv, body)
+                if _gd.get("kind") == "handler":
+                    return self._gate_dispatch(_gd, body)
+                return self._gate_relay(_gd["target"], body)
             return self._pass_post(body)
         kind = "anthropic" if path.startswith("/v1/messages") else "openai"
         _absorb = bool(cfg.get("absorb_engine_contract"))   # read once per request, after the kind decision (A-5: absent/false = zero behaviour change)
@@ -2709,11 +2646,9 @@ class Handler(BaseHTTPRequestHandler):
             # S-1 分派支＝kind=handler 走进程内分发（含 ws upgrade 腿＝
             # do_GET 见 Upgrade 的 101 握手在 _gate_dispatch 内完成＝
             # spike 三要件③形制；url 门＝现腿零改）
-            # TK-UNIGW-GATEACCT-20261215-1＝与 POST 面共用单点写包装
-            # _gate_account（GET 门命中＝kind 行制一行；/ws upgrade
-            # 101＝零记白纸在包装内＝长连接无请求收口沿透传 GET 零记
-            # 先例口径 :2578-2580 具名区分＝透传 GET 零记不变）
-            return self._gate_account(_gd, gpath, authv)
+            if _gd.get("kind") == "handler":
+                return self._gate_dispatch(_gd)
+            return self._gate_relay(_gd["target"])
         req = urlreq.Request(cfg["upstream"].rstrip("/") + self.path, method="GET",
                              headers=self._forward_headers())
         # forward the browser's credentials so engine-served pages (/metrics, #monitor) keep working

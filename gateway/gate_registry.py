@@ -274,14 +274,7 @@ def register_gate(gate_key, entity):
             _attribute("gate %r re-registered -> closing the previous entity "
                        "first (re-specify = close+re-add path)" % gate_key)
             _gate_close(gate_key, "re-specified")   # 账亡原子随 close 内联
-        # TK-UNIGW-GATEACCT-20261215-1 rev-② 甲案＝门身份载体键 insert-only：
-        # _DOORS 以 gate_key 为键＝在册补携身份键＝零语义新增（记账腿取门键
-        # 经门 dict 正门＝零跨模块私有面反扫＝乙案驳回口径随裁在册）；
-        # door_roster 快照腿逐键构造（只出 target/prefixes/kind/open）＝该键
-        # 不入快照＝只读面零破坏；_entity_shape 校验入参实体非在册 dict＝
-        # 形状闸零撞（甲案判词三条随注在册）。
-        _DOORS[gate_key] = {"gate_key": gate_key,
-                            "target": ent["target"], "prefixes": ent["route_prefixes"],
+        _DOORS[gate_key] = {"target": ent["target"], "prefixes": ent["route_prefixes"],
                             "kind": ent["kind"],
                             "patrol_s": ent["patrol_s"],
                             "probe_timeout_s": ent["probe_timeout_s"],
