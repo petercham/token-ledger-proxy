@@ -9,6 +9,7 @@
 | --- | --- | --- |
 | `metric-card` | `sparkline` / `speed` / `split-value` | 卡片骨架工厂 `cardHtml`（`st-card metric-card` 骨架＋`st-metric__spark` 波形＋`o.speed`/`o.splitValue` 两列旗标） |
 | `multi-sparkline` | （无 opts） | 多序列波形骨架 `drawMultiSpark`（每序列一条彩色线＝SERIES_COLORS 现制） |
+| `fetch-frame` | （无 opts＝frozenset() 缺省·rev-OBSFACE） | 门内自渲染臂＝按段 `source_face` 经 8080 同口自取 JSON→标量/数组逐行通用渲染（复用 scalars/arrays 腿＝`renderPlugins` fetch-frame 臂）；取数失败＝该卡一行 "unavailable"（fail-soft 不拖整页）；前端零段名字面分支（G-O3 机检钉） |
 
 ## 不开放族（白纸沿票面）
 
