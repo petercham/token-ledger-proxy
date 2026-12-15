@@ -2401,6 +2401,12 @@ async def profile_refresh_middleware(request, handler):
     # semantics untouched); the five semantic-face handlers themselves
     # stay byte-identical (blade 4 §三 d zero-perturbation anchors).
     _profile_refresh()
+    # rev-EXPVIZ 刀一（ADR-EXPVIZ §五-4 热更挂点补臂）＝申报面读面守卫一枚
+    # （profile_refresh 先例形制＝装载器自带 (mtime,size) 缓存＝命中零解析＝
+    # 每 HTTP 面_entry 一次 os.stat 守卫调用）＝热改申报件（status_exposure
+    # 白名单等敏感字段）随下一次读面生效＝与 config 热读语义平价。fail-open
+    # 律不变＝申报被拒＝last-good 保旧现腿照跑（F-4 族归装载器在册）。
+    _declaration_refresh()
     return await handler(request)
 
 
@@ -3990,40 +3996,97 @@ def _running_jobs_by_port():
     return out
 
 
+def _decl_expose_names():
+    """EXPVIZ 刀一·申报外露白名单回读腿（ADR-EXPVIZ §四.5 白纸附挂节消费面）：
+    值源＝_DECL.status_exposure.expose（guard entry name 账键白名单＝按名不按
+    端口＝本腿零端口字面）；节缺位/expose 缺位/空数组/非字符串元素全剔除后为
+    空＝None＝缺省态零实例身份外露（`ports` 键整键不出现＝缺位不猜不造第三态）。
+    未命中 name 的降格归因在校验器面（plugin_declaration.check_exposure_face
+    ＝fail-open 族）＝本腿只按 name 对表，对不上的 name 天然零行。"""
+    se = (_DECL or {}).get("status_exposure")
+    if not isinstance(se, dict):
+        return None
+    ex = se.get("expose")
+    if not isinstance(ex, list):
+        return None
+    names = [n for n in ex if isinstance(n, str) and n.strip()]
+    return names or None
+
+
 async def h_gateway_status(request):
-    # i 项 J-3 甲: role = _report_role() taken as-is (launch arg or profile
-    # value; no source -> key absent, no invented alias). ports = one row
-    # per managed instance; open = the patrol's live state for the door that
-    # guards that instance (main-door semantics when no door guards it);
-    # upstream_up = one fresh _probe_tcp. in_flight = per managed vport —
-    # TERMDOM 刀一·裁定二②：值换代＝逐实例在岗归因（车道派工段归属现码面
-    # ＝_running_jobs_by_host；旧「自账总量复制填充」态随裁退役＝J-3 甲归因
-    # 限制在该臂的登记随本裁更替）. last_good stays
-    # absent while the tier table is not built: 缺位不猜 (§5.4/§10.2).
-    # Computed fresh per request, never the _unified_rows()/_port_table()
-    # output objects as a cache (unified/port-table faces retired TERMDOM
-    # 刀二). h_gateway_status (native diagnostics) stays a
-    # separate face: two faces, two regimes.
-    # TERMDOM 刀一·裁定二①＝行键 role（段别 D/T/V）＝申报 guard_entries role
-    # 按 port 对表（A 侧据 role:"D" 筛主生成段行数即实例数）.
+    # EXPVIZ 刀一换代（ADR-EXPVIZ-vport暴露面裁定-20261216 §四＝采甲案角色聚合
+    # 行制）：出包聚合层换代＝segments[] 逐申报段一行（role/instances/
+    # instances_up/all_open/in_flight）＝零 vport 身份；顶层 in_flight 逐 vport
+    # 键 map 与逐受管实例 ports[] 两键退场不留双形；`ports` 名分语义换代＝
+    # 「受管全集」→「申报外露子集」（status_exposure.expose 白名单在场且非空
+    # 才出键，缺位＝整键不出现＝缺位不猜）。取值腿零重写（_decl_roles_by_port/
+    # _running_jobs_by_port/_managed_hosts/_probe_tcp＝端口键聚合后即弃＝内部
+    # 映射不出包）。每请求实时计算律沿册（非缓存复用）。缺位不猜律沿册＝段别
+    # 缺位的实例不聚入任何段行、在途读数不猜归属（段行 in_flight 只计已归因
+    # 者）；段无实例时 all_open 键不出现（§四.1）；queued 补喂腿缺位如实零预。
+    # A 侧两问机答（§4.4）＝segments 中 role=="D" 行 instances/in_flight 之和。
+    # 码面零端口字面沿契约 §二硬律（守卫钉＝写面 grep 数字字面零命中）：段别
+    # 枚举与外露白名单全取申报面值，无段别词/端口字面入码。
+    # 顶层 role 自报键（J-3 甲＝launch arg 或 profile 值，无源＝键缺位）与
+    # last_good 档位直读键（4-C d 项/V12＝表缺席时缺位）两腿零动。
     roles = _decl_roles_by_port()
     running_by_port = _running_jobs_by_port()
     doors = {d["upstream"]: d for d in _DOORS.values()}
-    rows, inflight = [], {}
+    # 逐受管实例现测一次（探针单源沿册＝每实例一枚 _probe_tcp），随后按段聚合
+    per_host = []
     for h in _managed_hosts():
         url = h.get("url", "")
         vport = _port_of(url)
         d = doors.get(url)
         up, _ms = _probe_tcp(url)
-        row = {"vport": vport,
-               "open": bool(d["open"]) if d else True,
-               "upstream_up": up}
-        _rl = roles.get(vport)
-        if _rl:
-            row["role"] = _rl
-        rows.append(row)
-        inflight[str(vport)] = running_by_port.get(vport, 0)
-    payload = {"ports": rows, "in_flight": inflight}
+        per_host.append({"vport": vport,
+                         "open": bool(d["open"]) if d else True,
+                         "up": up,
+                         "flight": running_by_port.get(vport, 0),
+                         "role": roles.get(vport)})
+    # 段别枚举＝申报 guard_entries role 首现序（申报缺位＝零段行＝如实缺位不猜）
+    seg_order = []
+    for g in (_DECL or {}).get("guard_entries", []) or []:
+        if isinstance(g, dict):
+            _r = g.get("role")
+            if isinstance(_r, str) and _r.strip() and _r not in seg_order:
+                seg_order.append(_r)
+    for e in per_host:
+        if e["role"] and e["role"] not in seg_order:
+            seg_order.append(e["role"])
+    segments = []
+    for _rl in seg_order:
+        rows = [e for e in per_host if e["role"] == _rl]
+        row = {"role": _rl,
+               "instances": len(rows),
+               "instances_up": sum(1 for e in rows if e["up"])}
+        if rows:
+            row["all_open"] = all(e["open"] for e in rows)
+        row["in_flight"] = sum(e["flight"] for e in rows)
+        segments.append(row)
+    payload = {"segments": segments}
+    # 申报外露臂（§四.5）：白名单在场非空＝ports[] 恰含白名单行（name→申报
+    # port→受管对表；对不上的 name 零行＝降格臂语义＝缺位不猜）；缺位＝缺省态
+    expose = _decl_expose_names()
+    if expose:
+        name_port = {}
+        for g in (_DECL or {}).get("guard_entries", []) or []:
+            if (isinstance(g, dict) and isinstance(g.get("name"), str)
+                    and isinstance(g.get("port"), int)):
+                name_port[g["name"]] = g["port"]
+        by_vport = {e["vport"]: e for e in per_host}
+        prows, seen_names = [], set()
+        for nm in expose:
+            if nm in seen_names:
+                continue
+            seen_names.add(nm)
+            e = by_vport.get(name_port.get(nm))
+            if e is None:
+                continue
+            prows.append({"name": nm, "vport": e["vport"],
+                          "open": e["open"], "upstream_up": e["up"],
+                          "in_flight": e["flight"]})
+        payload["ports"] = prows
     role = _report_role()
     if role:
         payload["role"] = role

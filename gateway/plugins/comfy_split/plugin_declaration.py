@@ -27,12 +27,14 @@ DECLARATION_PATH = os.environ.get(
 
 CONTRACT_ID = "backend-plugin/v3"  # 三处一体第三钉（rev-OBSFACE 2026-12-15＝契约 v2→v3＝observability 段扩可选键 source_face＝门内只读路路径面值指针＝向后兼容超集；三钉同源机检＝tests/selftest_plugin_registry.py G-C1 格＝OPS-1215-CONTRACTID-RETRO C-1 整改腿）
 
-# 顶层闭集白名单＝契约八字段＋白纸附挂节四枚（随修注① 黄①）
+# 顶层闭集白名单＝契约八字段＋白纸附挂节五枚（随修注① 黄①＝rev-EXPVIZ 刀一
+# 扩名分一枚 status_exposure＝ADR-EXPVIZ-vport暴露面裁定-20261216 §四.5＝
+# 插件自持装载面消费＝内核零消费＝不入契约闭集＝零契约滚更义务沿 face_values 先例）
 REQUIRED_FIELDS = ("plugin_id", "domain", "engine", "business_gate",
                    "observability", "metering", "guard_entries",
                    "env_profile_deps")
 DECLARATION_ATTACHMENTS = ("contract", "strategy_refs", "face_values",
-                           "launch_flags_mirror")
+                           "launch_flags_mirror", "status_exposure")
 TOP_CLOSED_SET = frozenset(REQUIRED_FIELDS + DECLARATION_ATTACHMENTS)
 
 # guard_entries[i] 16 键闭集＝watch-guard/v0 §2 引用制照登（不缩列不重列）
@@ -260,6 +262,18 @@ def check_shape(decl):
                 isinstance(v, list) and all(_nonempty_str(x) for x in v)
                 for v in lm.values()):
             errors.append("launch_flags_mirror 节应 {name: 旗标字符串数组}")
+    # rev-EXPVIZ 刀一（ADR-EXPVIZ §四.5）＝status_exposure 附挂节形状闸：
+    # 节在场应对象、expose 在场应字符串数组（携则非空元素）；节缺位＝缺省态
+    # ＝零实例身份外露（不携键合法）。name 命中校验＝降格臂不整拒＝
+    # check_exposure_face fail-open 族（不命中该元素降格不采＋print-once 归因）。
+    if "status_exposure" in decl:
+        se = decl["status_exposure"]
+        if not isinstance(se, dict):
+            errors.append("status_exposure 节应对象（ADR-EXPVIZ §四.5）")
+        elif "expose" in se and not (
+                isinstance(se["expose"], list)
+                and all(_nonempty_str(x) for x in se["expose"])):
+            errors.append("status_exposure.expose 应字符串数组（携则非空元素）")
     if not _nonempty_str(decl.get("plugin_id")):
         errors.append("plugin_id 应非空具名小写连字符")
     return errors
@@ -300,6 +314,9 @@ def load_declaration(hosts=None, event_writer=None):
         else:
             decl = raw
             drifts.extend(check_guard_face(raw, hosts, full=True))
+            # rev-EXPVIZ 刀一＝expose name 命中降格归因（fail-open 族＝只归因
+            # 不阻塞＝与六键对表漂移同路 print-once＋事件账）
+            drifts.extend(check_exposure_face(raw))
     if decl is None and cache is not None:
         decl = cache[2]      # last-good 保旧（F-4＝漂移/拒收不撤已装面）
     _LAST_GOOD = (path, guard, decl, drifts or None)
@@ -348,6 +365,30 @@ def _port_of(url, default=0):
 
 def _decl_enabled(g):
     return g.get("enabled") not in (0, False, "0", "false", "off")
+
+
+def check_exposure_face(decl):
+    """rev-EXPVIZ 刀一（ADR-EXPVIZ §四.5）＝status_exposure.expose name 命中
+    校验＝降格臂不整拒：元素应命中 guard_entries[].name 集，不命中＝该元素
+    降格不采＋归因（沿装载器 fail-open 族＝print-once 由 load_declaration
+    归因面持）。只归因不阻塞＝消费腿（comfy_gateway._decl_expose_names）对
+    不上的 name 天然零行。"""
+    drifts = []
+    if not isinstance(decl, dict):
+        return drifts
+    se = decl.get("status_exposure")
+    if not isinstance(se, dict):
+        return drifts
+    ex = se.get("expose")
+    if not isinstance(ex, list):
+        return drifts
+    names = {g.get("name") for g in decl.get("guard_entries", [])
+             if isinstance(g, dict)}
+    for x in ex:
+        if _nonempty_str(x) and x not in names:
+            drifts.append("status_exposure.expose 元素 %r 未命中 "
+                          "guard_entries[].name 集（降格不采）" % x)
+    return drifts
 
 
 def check_guard_face(decl, hosts, full=False):

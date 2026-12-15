@@ -222,26 +222,85 @@ def t1_t5_runtime_face():
             bool(jc) and ja == jc,
             "delta=old%s|new%s" % (sorted(ja.keys()), sorted(jc.keys())))
 
-        ports = jc.get("ports") or []
-        by_port = {p.get("vport"): p for p in ports}
-        rec("T3a managed rows = 3 fixture vports",
-            set(by_port) == {1101, 2001, 3001}, "got=%s" % sorted(by_port))
-        rec("T3b role row-keys vs declaration face (1101=D/2001=T/3001=V)",
-            [by_port.get(1101, {}).get("role"), by_port.get(2001, {}).get("role"),
-             by_port.get(3001, {}).get("role")] == ["D", "T", "V"],
-            "roles=%s" % [by_port.get(p, {}).get("role")
-                          for p in (1101, 2001, 3001)])
-        infl = jc.get("in_flight") or {}
-        rec("T3c in_flight per-vport keys present (逐实例在岗口径)",
-            set(infl.keys()) == {"1101", "2001", "3001"},
-            "got=%s" % sorted(infl.keys()))
-        rec("T3d empty window -> per-vport in-flight all 0 (自账总量复制态退役)",
-            all(v == 0 for v in infl.values()) and len(infl) == 3,
-            "in_flight=%s" % infl)
-        rec("T3e queued per-vport 缺位如实 (no third state, no invented feed)",
-            "queued" not in jc and not any(
-                "queued" in p for p in ports),
+        # rev-EXPVIZ-20261216-2 刀一随裁换钉（ADR-EXPVIZ-vport暴露面裁定
+        # 20261216 §四）＝T3 族旧钉（三 vports 恒列＋逐 vport 三键）随裁
+        # 退场不留双形＝换钉成 segments[] 角色聚合行制断言＋缺省态零身份
+        # 外露机判臂（§4.4 文本级零出现）。先验红在册＝G4PRIORRED 先例形制
+        # （换钉先改验红随码转绿）。
+        segs = jc.get("segments") or []
+        by_role = {s.get("role"): s for s in segs}
+        rec("T3a segments rows = declared segment face D/T/V (角色聚合行制)",
+            len(segs) == 3 and sorted(by_role) == ["D", "T", "V"],
+            "rows=%s" % [s.get("role") for s in segs])
+        rec("T3b per-segment key shapes (instances/instances_up/in_flight int + all_open bool)",
+            all(isinstance(by_role.get(r, {}).get("instances"), int)
+                and isinstance(by_role.get(r, {}).get("instances_up"), int)
+                and isinstance(by_role.get(r, {}).get("in_flight"), int)
+                and isinstance(by_role.get(r, {}).get("all_open"), bool)
+                for r in ("D", "T", "V")),
+            "rows=%s" % segs)
+        rec("T3c A-side Q1 machine-answer: role==D instances sum == 1 (fixture D)",
+            sum(s.get("instances", 0) for s in segs
+                if s.get("role") == "D") == 1,
+            "rows=%s" % segs)
+        rec("T3d 双形不留: top-level in_flight map 退场 + 缺省态 ports 整键不出现",
+            "in_flight" not in jc and "ports" not in jc,
             "payload_keys=%s" % sorted(jc.keys()))
+        rec("T3e empty window -> per-segment in_flight all 0 (逐段在岗恒等)",
+            len(segs) == 3 and all(s.get("in_flight") == 0 for s in segs),
+            "in_flight=%s" % [s.get("in_flight") for s in segs])
+        rec("T3f queued 缺位如实沿册 (no third state, no invented feed)",
+            "queued" not in jc and not any(
+                "queued" in s for s in segs),
+            "payload_keys=%s" % sorted(jc.keys()))
+        bodyc = rc.get("body") or b""
+        rec("T3g 缺省态回包文本级零 vport 身份 (2001/3001 zero + 缺省态 1101 zero)",
+            b"2001" not in bodyc and b"3001" not in bodyc
+            and b"1101" not in bodyc,
+            "body=%r" % bodyc[:240])
+
+        # rev-EXPVIZ-20261216-2 刀一·申报外露臂钉（ADR-EXPVIZ §四.3/§四.5）＝
+        # 样例夹具自造（tests/ 面不落申报本体＝腿仓零触）：真件副本＋
+        # status_exposure.expose＝["comfy-A","comfy-nope"]（一枚命中一枚降格）
+        # → ports[] 恰含白名单命中行（name/vport/open/upstream_up/in_flight
+        # 五键）＋降格 name 零行＋segments 随臂照在＋装载器降格归因在场。
+        decl_real = json.load(open(os.path.join(PKG, "plugin_declaration.json"),
+                                   encoding="utf-8"))
+        decl_exp = json.loads(json.dumps(decl_real))
+        decl_exp["status_exposure"] = {"expose": ["comfy-A", "comfy-nope"]}
+        fix_decl = os.path.join(TMP, "decl_expose.json")
+        with open(fix_decl, "w", encoding="utf-8") as f:
+            json.dump(decl_exp, f, ensure_ascii=False)
+        import plugin_declaration as pdecl
+        _pd_path_prev = pdecl.DECLARATION_PATH
+        try:
+            rec("T3h validator shape gate accepts status_exposure attachment",
+                not pdecl.check_shape(decl_exp),
+                "errors=%s" % pdecl.check_shape(decl_exp)[:2])
+            rec("T3i exposure face 降格臂＝未命中 name 归因不整拒（fail-open 族）",
+                any("comfy-nope" in d for d in pdecl.check_exposure_face(decl_exp))
+                and not any("comfy-A" in d
+                            for d in pdecl.check_exposure_face(decl_exp)),
+                "drifts=%s" % pdecl.check_exposure_face(decl_exp)[:2])
+            pdecl.DECLARATION_PATH = fix_decl
+            cg._declaration_refresh()
+            re_ = call("GET", "/comfy/status")
+            je = json.loads((re_.get("body") or b"").decode())
+            prows = je.get("ports") or []
+            rec("T3j expose arm: ports[] 恰含白名单命中行（comfy-A 行＋五键）",
+                re_.get("status") == 200 and len(prows) == 1
+                and prows[0].get("name") == "comfy-A"
+                and prows[0].get("vport") == 1101
+                and set(prows[0]) == {"name", "vport", "open",
+                                      "upstream_up", "in_flight"},
+                "ports=%s" % prows)
+            rec("T3k expose arm keeps segments face + 降格 name 零行",
+                len(je.get("segments") or []) == 3
+                and "comfy-nope" not in (re_.get("body") or b"").decode(),
+                "keys=%s" % sorted(je.keys()))
+        finally:
+            pdecl.DECLARATION_PATH = _pd_path_prev
+            cg._declaration_refresh()   # 复位缺省态（后续格对默认申报面判定）
 
         for label, (m, p) in (("stop", ("POST", "/comfy/stop")),
                               ("switch", ("POST", "/comfy/switch")),

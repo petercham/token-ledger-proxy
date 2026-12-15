@@ -71,7 +71,12 @@ PINNED = {
     # 清算 [facade]→[gateway] 两枚＋watchlist_rows 申报回读腿退场（唯一消费腿
     # h_watchlist 随遮位死注册清算退场＝死码清算白纸）＝本票合法改码＝载荷后
     # 现值现算滚更＝随修口径同上）
-    "plugin_declaration.py":      ("24dd9eef4b552aaac8a70e8df822b5c894e90128", "M-D"),
+    # rev-EXPVIZ 刀一再随修（TK-UNIGW-EXPVIZ-20261216-2＝ADR-EXPVIZ §四.5/§五-3
+    # 随滚＝DECLARATION_ATTACHMENTS 扩名分一枚 status_exposure＋形状闸（节在场
+    # 应对象/expose 在场应字符串数组携则非空元素）＋check_exposure_face name
+    # 命中降格臂（fail-open 族＝不命中降格不采＋归因随 load_declaration 归因
+    # 面）＝本票合法改码＝载荷后现值现算滚更＝随修口径同上）
+    "plugin_declaration.py":      ("5fe39064d3011d6902a5f82ea151b0868675d3be", "M-D"),
     # rev-OBSFACE 随修（S-4 申报面滚＝contract v3＋七节 hint→fetch-frame＋
     # source_face 指针＋route_prefixes 扩两枚 GET 只读前缀＝本票合法改码＝
     # 载荷后现值现算滚更＝同上口径＝P1 parity 随钉重编译随笔沿 b0e2879 先例）
@@ -116,7 +121,14 @@ PINNED = {
     # facade_kind/LEDGER_CONTAINER_AUTHORITY/history 提交标签/print 前缀族
     # 术语随滚＝4550 行现值现算滚更（LF 单态双态恒等）＝本票合法改码＝
     # 随修口径同上＝旧 plugin_id 计量行史值不回改（append-only 史面沿册））
-    "comfy_gateway.py":           ("5a8a217686c1d17103bc8bd14d155e4d752345b4", "M-E"),
+    # rev-EXPVIZ 刀一再随修（TK-UNIGW-EXPVIZ-20261216-2＝查询面构造换代＝
+    # h_gateway_status 出包聚合层改 segments[] 角色聚合行制（role/instances/
+    # instances_up/all_open/in_flight 逐段一行＝零 vport 身份）＋顶层 in_flight
+    # 逐 vport map 与逐实例 ports[] 退场不留双形＋`ports` 名分换代申报外露子集
+    # （_decl_expose_names 白名单回读腿＝按名不按端口＝零端口字面入码）＋
+    # profile_refresh_middleware 补一枚申报读面守卫挂点（ADR-EXPVIZ §五-4 热更
+    # 挂点）＝取值四腿零重写＝本票合法改码＝载荷后现值现算滚更＝随修口径同上）
+    "comfy_gateway.py":           ("f031d82b0914102a605bcc62391bd445002160ea", "M-E"),
 }
 BLADE_ORDER = ["M-B", "M-C", "M-D", "M-E"]
 STAGE = 4  # 终态＝本 commit 覆盖至 M-E＝P0 恰 15 枚转递清单
