@@ -4,8 +4,8 @@
   "domain": "mmd",
   "engine": "comfyui",
   "business_gate": {
-    "route_prefixes": ["/prompt", "/history", "/queue", "/view", "/object_info", "/system_stats", "/free", "/interrupt", "/ws", "/facade/status", "/ports"],
-    "method_scope": "透传形状声明＝use_custom_size 派生腿窄注入（qwen 合并档 t2i 形制滚 468.switch 一字段）·其余内核不改字节·rev-OBSFACE 门闭集扩两枚 GET 只读前缀（/facade/status //ports＝插件在册只读诊断路＝不入豁免闭集＝default-deny 零放宽）",
+    "route_prefixes": ["/comfy", "/facade/status"],
+    "method_scope": "透传形状声明＝use_custom_size 派生腿窄注入（qwen 合并档 t2i 形制滚 468.switch 一字段）·其余内核不改字节·rev-TERMDOM 命名域整改＝{插件别名}/* 单前缀入列（/comfy＝本插件别名＝door_hit 前缀语义机械覆盖全部 /comfy/*＝未来插件各占各前缀各申报各的单枚）＋过渡窗内显式补一枚别名旧路 /facade/status（A 切改窗后另笔退役刀随退）＝default-deny 保证面从门层迁到注册层（控制面三枚 /facade/report /facade/stop /facade/switch 随刀退场不更名在岗＝落 LEGFAC 兜底臂 404 route_not_registered 具名）·rev-OBSFACE 门闭集两枚 GET 只读前缀语义随命名域并入 /comfy 单枚（遮位死枚补枚＝死 Letter 不采沿票）",
     "gate_kind": "handler",
     "gate_target": "http://127.0.0.1:8188"
   },
@@ -15,32 +15,32 @@
       "source": "内存实时读数",
       "render_hint": "fetch-frame",
       "shape_policy_ref": "dit-only-filter/v0",
-      "source_face": "/facade/status"
+      "source_face": "/comfy/status"
     },
     {
       "section_id": "status-capability",
       "source": "内存实时读数",
       "render_hint": "fetch-frame",
-      "source_face": "/ports"
+      "source_face": "/comfy/ports"
     },
     {
       "section_id": "status-unified",
       "source": "内存实时读数",
       "render_hint": "fetch-frame",
-      "source_face": "/facade/status"
+      "source_face": "/comfy/status"
     },
     {
       "section_id": "status-hosts",
       "source": "内存实时读数",
       "render_hint": "fetch-frame",
-      "source_face": "/facade/status"
+      "source_face": "/comfy/status"
     },
     {
       "section_id": "lanes-diag",
       "source": "内存实时读数",
       "render_hint": "fetch-frame",
       "shape_policy_ref": "lanes-diag/v0",
-      "source_face": "/facade/status"
+      "source_face": "/comfy/status"
     },
     {
       "section_id": "report-tenants",

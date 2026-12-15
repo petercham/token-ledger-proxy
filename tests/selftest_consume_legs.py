@@ -108,7 +108,12 @@ ZERO_TOUCH = (
     # ＝ GATEACCT 再随修（TK-UNIGW-GATEACCT-20261215-1＝_gate_account 单点
     # 记账包装＋send_response 覆写两约束＋两门分流支收口改线＝kind 行制入
     # requests 册＝本票合法改码＝载荷后现值现算滚更＝同上形制）
-    ("gateway/collector_proxy.py", "775a9b80c94ea38e89eb81d1b5e00cde8cde7da1", 2991),
+    # rev-TERMDOM 再随修（TK-UNIGW-TERMDOM-20261215-1 裁定四＝内核
+    # _gateway_status_payload generated_at 换 int(time.time()) epoch 秒一臂
+    # （插件面先例并轨＝免疫 stdlib era 补丁污染显示层＝OPS-1216 根因另案）
+    # ＝本票合法改码＝票 §四-5 写面闭集白纸列该件仅此一臂＝载荷后现值现算
+    # 滚更＝同上形制＝合法改码非弱化＝其余四枚钉零触）
+    ("gateway/collector_proxy.py", "4a90f1781c79674ed81599278cf9a80f7c54eebe", 2994),
 )
 
 NINE = ["/prompt", "/history", "/queue", "/view", "/object_info",

@@ -1166,7 +1166,10 @@ def _gateway_status_payload(handler):
         "schema": "unified-status/v0",
         "machine_id": machine_id,
         "domain": "llm",
-        "generated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        # TK-UNIGW-TERMDOM-20261215-1 裁定四＝对外面值换 epoch 秒（插件面先例
+        # comfy_gateway :2721/:2814 int(time.time()) 并轨＝免疫装载态 stdlib
+        # 显示层 era 补丁污染＝OPS-1216-GWNOISE-1 环境层根因另案不入本票）
+        "generated_at": int(time.time()),
         "ports": [row],
     }
 

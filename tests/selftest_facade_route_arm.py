@@ -126,8 +126,12 @@ def f1_f3_f4_runtime_face():
             "[facade] runtime route error: route_not_registered"
             in buf1.getvalue(), "stdout=%r" % buf1.getvalue()[:200])
 
+        # rev-TERMDOM 随修（TK-UNIGW-TERMDOM-20261215-1 刀一）＝405 族夹具径
+        # 随命名域滚：旧裸径 /history 已退注册（＝route-miss 404 现值如实），
+        # 405 判定面取更名后在册径 /comfy/history（GET 在册＝POST 错 method
+        # ＝405 臂语义腿本体零改＝http_error_<status> 闭集第二值钉保持）
         r4 = cg.handle_request({
-            "method": "POST", "path": "/history",
+            "method": "POST", "path": "/comfy/history",
             "headers": {"x-api-key": key_raw}, "body": b"{}"})
         rec("F3 405-family HTTPException -> 405 named (http_error_405)",
             r4.get("kind") == "fixed" and r4.get("status") == 405

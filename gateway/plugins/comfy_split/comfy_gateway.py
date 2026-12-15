@@ -2548,7 +2548,10 @@ async def auth_key_middleware(request, handler):
     GET 制沿册扩至全矩阵＝非入栈面拒行同样分账），唯 POST /prompt 入栈面
     现护格语义零变＝拒行不带 method 键（既有行键闭集零扰动＝task_metering
     册 G1 扫尾在岗直证）。"""
-    mkey = None if (request.method, request.path) == ("POST", "/prompt") \
+    # TERMDOM 刀一＝入栈面现护格路径面值随命名域滚（POST /comfy/prompt＝
+    # 更名后继＝拒行不带 method 键的既有行键闭集零扰动语义逐字节保持＝
+    # TK-KEYP0-20261213-2 终裁①制沿册）
+    mkey = None if (request.method, request.path) == ("POST", "/comfy/prompt") \
         else request.method
     try:
         face = _keys_load()[2]
@@ -2653,8 +2656,10 @@ async def h_metering_exit(request):
 
 
 def _register_meter_exit_route(router):
+    # TERMDOM 刀一（裁定一）＝面值随滚 /comfy/metering＝env 闸 GATEWAY_METER_EXIT
+    # 语义零变（缺省＝route absent＝404＝开闸即按 {alias}/* 规范自然在册）.
     if _meter_exit_open():
-        router.add_get("/facade/metering", h_metering_exit)
+        router.add_get("/comfy/metering", h_metering_exit)
 
 
 def _host_of_port(port):
@@ -4392,6 +4397,31 @@ _DOOR_NATIVE = frozenset({"/prompt", "/queue", "/history", "/view",
                           "/object_info", "/system_stats", "/free",
                           "/interrupt"})
 
+# TK-UNIGW-TERMDOM-20261215-1 刀一（裁定一「门辨腿随滚」＝刀一必改臂白纸）：
+# 路由册面值挂 {插件别名} 前缀后，落到本中间件的路径面带 /comfy 前缀＝对
+# _DOOR_NATIVE 裸路径集与 "/ws" "/free" 三处判定的匹配必须先剥别名前缀＝
+# 单点剥一次（本函数＝中间件单点＝最小改面白纸）＝语义零变（剥前缀只换匹配
+# 面不换判定语义）。漏改＝门转发腿全断（票面 G-1 附格钉）。剥前缀腿同时随
+# _door_forward 交去前缀后的 path_qs＝上游 ComfyUI 只认裸原生路径＝纯透传
+# 语义零变（§五 前置申明⑤对位）。
+_ALIAS_PREFIX = "/comfy"
+
+
+def _strip_alias_prefix(path):
+    """/comfy/* → 裸路径面（别名前缀单点剥一次＝无/错前缀原样返回）."""
+    if path == _ALIAS_PREFIX:
+        return "/"
+    if path.startswith(_ALIAS_PREFIX + "/"):
+        return path[len(_ALIAS_PREFIX):]
+    return path
+
+
+def _door_path_face(request):
+    """匹配面（剥前缀后裸路径）＋转发面（剥前缀后 path+query）一并派生."""
+    path = _strip_alias_prefix(request.path)
+    qs = request.query_string
+    return path, (path + ("?" + qs if qs else ""))
+
 
 def _door_hit(request):
     """(door dict) when the request landed on a live virtual door."""
@@ -4408,8 +4438,11 @@ def _door_path_hit(path):
     return path in _DOOR_NATIVE or path.startswith("/history/")
 
 
-async def _door_forward(request, upstream):
-    url = upstream.rstrip("/") + request.path_qs
+async def _door_forward(request, upstream, path_qs=None):
+    # TERMDOM 刀一＝转发面取去别名前缀后的 path+query（上游 ComfyUI 只认裸
+    # 原生路径＝剥前缀属匹配/寻址面＝纯透传语义零变＝method/body 照旧零改写）
+    url = upstream.rstrip("/") + (path_qs if path_qs is not None
+                                  else request.path_qs)
     body = await request.read() if request.can_read_body else None
     headers = {}
     ctype = request.headers.get("Content-Type")
@@ -4471,7 +4504,11 @@ async def _door_ws_bridge(request, upstream):
 async def door_routing_middleware(request, handler):
     d = _door_hit(request)
     if d is not None:
-        path = request.path
+        # TERMDOM 刀一必改臂（裁定一「门辨腿随滚」白纸）＝别名前缀单点剥一次：
+        # 匹配面（/ws /free _door_path_hit 三判定）与转发面（upstream+path_qs）
+        # 全按去 /comfy 前缀后的裸路径命中＝语义零变；现腿裸路径客户端（直连
+        # 虚拟门板＝无/错前缀）剥腿自然不触＝现势逐字节对等。
+        path, path_qs = _door_path_face(request)
         up = d.get("upstream") or ""
         if path == "/ws" and up:
             return await _door_ws_bridge(request, up)
@@ -4481,7 +4518,7 @@ async def door_routing_middleware(request, handler):
             # lane entry, then the delegation itself stays as-is.
             for _hk in _FREE_OBS_HOOKS: _hk(up)
         if up and _door_path_hit(path):
-            return await _door_forward(request, up)
+            return await _door_forward(request, up, path_qs)
         # management/native-diagnostics paths on a door: same handlers
         # (寄居 semantics, whole-machine answers) — fall through.
     return await handler(request)
@@ -4974,19 +5011,63 @@ async def _ctl_run_switch(role, tbl, prof, rid):
 
 
 
+def _decl_roles_by_port():
+    """TERMDOM 刀一·裁定二①（行键 role＝D/T/V 段别）：值源＝申报面
+    guard_entries[].role 按 port 对表直读（1101=D/2001=T/3001=V 现读在册＝
+    plugin_declaration.json :83/:103/:123 对位）。申报缺位/条目缺位/role 缺位
+    ＝该行键缺位＝缺位不猜（§5.4/§10.2 镜像），不造段别第三态。"""
+    roles = {}
+    for g in (_DECL or {}).get("guard_entries", []) or []:
+        if isinstance(g, dict) and isinstance(g.get("port"), int):
+            r = g.get("role")
+            if isinstance(r, str) and r.strip():
+                roles[g["port"]] = r
+    return roles
+
+
+def _running_jobs_by_port():
+    """TERMDOM 刀一·裁定二②（逐 vport 在岗归因）：取数参照现读定案＝
+    job.legs 提交点登记表（每枚 _submit 成功后 append 一行 (seg, url)＝恰六
+    处提交点各一枚＝票臂D-3-4 具名 vport 合法取数参照的现码同源＝:931 收口行
+    legs 换算同款读法只读一次）＝运行中 job 的在途段按宿主端口计数＝三 vport
+    全覆盖（D/T/V/A/B/full 提交点各落其宿主）。非猜测值、非第三态：无在途段
+    ＝0。车道 job.lane 只覆 D 派工面＝覆盖面不足不采；_QUEUE_READS 门表缓存
+    runtime 形制空册＝死面不采（现读白纸）。queued 逐 vport＝runtime 无喂＝
+    缺位如实（补喂腿属 runtime 扩面＝另票候裁·本票零预）。J-3 甲的「JOBS 无
+    门归因＝自账总量复制填充」态随本裁换代＝本面不再复制 _inflight_total()
+    （409 守卫臂仍用该现成件＝零触）。"""
+    with QLOCK:
+        rungs = [(j.state, list(j.legs)) for j in JOBS.values()]
+    out = {}
+    for state, legs in rungs:
+        if state != "running":
+            continue
+        seen = set()
+        for _seg, url in legs:
+            p = _port_of(url or "")
+            if p and p not in seen:
+                seen.add(p)
+                out[p] = out.get(p, 0) + 1
+    return out
+
+
 async def h_facade_status(request):
     # i 项 J-3 甲: role = _report_role() taken as-is (launch arg or profile
     # value; no source -> key absent, no invented alias). ports = one row
     # per managed instance; open = the patrol's live state for the door that
     # guards that instance (main-door semantics when no door guards it);
-    # upstream_up = one fresh _probe_tcp. in_flight = per managed vport,
-    # value = the facade self-ledger total (JOBS carry no door attribution —
-    # the attribution limit is registered per J-3 甲). last_good stays
+    # upstream_up = one fresh _probe_tcp. in_flight = per managed vport —
+    # TERMDOM 刀一·裁定二②：值换代＝逐实例在岗归因（车道派工段归属现码面
+    # ＝_running_jobs_by_host；旧「自账总量复制填充」态随裁退役＝J-3 甲归因
+    # 限制在该臂的登记随本裁更替）. last_good stays
     # absent while the tier table is not built: 缺位不猜 (§5.4/§10.2).
     # Computed fresh per request, never the _unified_rows()/_port_table()
     # output objects as a cache. /facade_status (native diagnostics) stays a
     # separate face: two faces, two regimes.
-    total = _inflight_total()
+    # TERMDOM 刀一·裁定二①＝行键 role（段别 D/T/V）＝申报 guard_entries role
+    # 按 port 对表（A 侧据 role:"D" 筛主生成段行数即实例数）.
+    roles = _decl_roles_by_port()
+    running_by_port = _running_jobs_by_port()
     doors = {d["upstream"]: d for d in _DOORS.values()}
     rows, inflight = [], {}
     for h in _managed_hosts():
@@ -4994,10 +5075,14 @@ async def h_facade_status(request):
         vport = _port_of(url)
         d = doors.get(url)
         up, _ms = _probe_tcp(url)
-        rows.append({"vport": vport,
-                     "open": bool(d["open"]) if d else True,
-                     "upstream_up": up})
-        inflight[str(vport)] = total
+        row = {"vport": vport,
+               "open": bool(d["open"]) if d else True,
+               "upstream_up": up}
+        _rl = roles.get(vport)
+        if _rl:
+            row["role"] = _rl
+        rows.append(row)
+        inflight[str(vport)] = running_by_port.get(vport, 0)
     payload = {"ports": rows, "in_flight": inflight}
     role = _report_role()
     if role:
@@ -5029,35 +5114,46 @@ def _build_app():
                      door_routing_middleware])  # 4-C g: routing innermost
     app.on_startup.append(_make_session)
     app.on_cleanup.append(_close_session)
-    app.router.add_post("/prompt", h_prompt)
-    app.router.add_get("/history", h_history)
-    app.router.add_get("/history/{pid}", h_history)
-    app.router.add_get("/queue", h_queue)
-    app.router.add_get("/view", h_view)
-    app.router.add_get("/object_info", h_object_info)
-    app.router.add_get("/system_stats", h_system_stats)
-    app.router.add_post("/free", h_free)
-    app.router.add_post("/interrupt", h_interrupt)
+    # ── TK-UNIGW-TERMDOM-20261215-1 刀一（裁定一＝命名域整改·用户 D-20261215-ROUTEDOM
+    # 三裁落码）＝在册 11 路逐一挂 {插件别名} 前缀 /comfy/*（h_* 语义腿零重写＝
+    # 只滚路由册面值）；default-deny 保证面从门层迁到注册层＝控制面三枚
+    # /facade/report /facade/stop /facade/switch 随刀退场不更名在岗（整合态零
+    # 消费者＝死注册＝在岗即违 default-deny 不放宽沿 LEGFAC 不做清单口径；
+    # 退场后 POST /comfy/stop|switch、GET /comfy/report 落 LEGFAC cca53ce 兜底臂
+    # 404 route_not_registered 具名）；/facade/status＝过渡别名腿同 handler
+    # 保留注册（窗内回包字节对等＝A 切改窗后另笔退役刀退场）；遮位/对内死注册
+    # （/facade_status /gateway/status /health /watchlist /capabilities /v1/*）
+    # ＝刀二清算＝本刀零动（票面裁定五白纸）。
+    app.router.add_post("/comfy/prompt", h_prompt)
+    app.router.add_get("/comfy/history", h_history)
+    app.router.add_get("/comfy/history/{pid}", h_history)
+    app.router.add_get("/comfy/queue", h_queue)
+    app.router.add_get("/comfy/view", h_view)
+    app.router.add_get("/comfy/object_info", h_object_info)
+    app.router.add_get("/comfy/system_stats", h_system_stats)
+    app.router.add_post("/comfy/free", h_free)
+    app.router.add_post("/comfy/interrupt", h_interrupt)
     app.router.add_get("/facade_status", h_status)
     app.router.add_get("/gateway/status", h_unified_status)
-    app.router.add_get("/facade/report", h_facade_report)
     # blade 4-B controlled face (same doors, same gate)
+    # /comfy/status＝/facade/status 更名后继主面；/facade/status＝过渡别名腿
+    app.router.add_get("/comfy/status", h_facade_status)
     app.router.add_get("/facade/status", h_facade_status)
-    # /facade/start + /facade/restart routes retired (TK-F-20261125-4,
-    # J-19 甲 = 404 route absent); stop/switch stay.
-    app.router.add_post("/facade/stop", h_facade_stop)
-    app.router.add_post("/facade/switch", h_facade_switch)
+    # /facade/start + /facade/restart retired (TK-F-20261125-4, J-19 甲 =
+    # 404 route absent); stop/switch retired with TERMDOM 刀一 (ruling 1 =
+    # control face exits, renamed routes do not exist = 404 route_not_registered).
     # TK-METERPUSH-20261212-1: metering exit is registered only behind the
     # GATEWAY_METER_EXIT gate (default = route absent = 404); TK-KEYWL-
-    # 20261213-1 终裁⑥＝本径在 key 闸内（全矩阵承之＝A 侧拉取腿带域内 key）.
+    # 20261213-1 终裁⑥＝本径在 key 闸内（全矩阵承之＝A 侧拉取腿带域内 key）;
+    # TERMDOM 刀一＝面值随滚 /comfy/metering（env 闸语义零变＝开闸即按规范在册）.
     _register_meter_exit_route(app.router)
-    app.router.add_get("/ports", h_ports)
+    app.router.add_get("/comfy/ports", h_ports)
     app.router.add_get("/v1/ports", h_ports)
     app.router.add_get("/health", h_ports)
     app.router.add_get("/watchlist", h_watchlist)
     app.router.add_get("/v1/capabilities", h_capabilities)
     app.router.add_get("/capabilities", h_capabilities)
-    app.router.add_get("/ws", h_ws)
+    app.router.add_get("/comfy/ws", h_ws)
     return app
 
 
@@ -5391,7 +5487,9 @@ def handle_request(req):
     try:
         path = req.get("path") or ""
         gpath = path.split("?", 1)[0]
-        if req.get("method") == "GET" and gpath == "/ws":
+        # TERMDOM 刀一＝ws 升级判定随命名域滚＝/comfy/ws 新面值＋/ws 裸路径
+        # 对位（申报闭集内面值精确路径律＝剥前缀腿复用＝语义零变）
+        if req.get("method") == "GET" and gpath in ("/ws", "/comfy/ws"):
             from urllib.parse import urlparse, parse_qs
             qs = parse_qs(urlparse(path).query)
             cid = (qs.get("clientId") or [None])[0]

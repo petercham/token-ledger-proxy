@@ -75,7 +75,13 @@ def main():
         p.get("schema") == "unified-status/v0"
         and p.get("domain") == "llm"
         and isinstance(p.get("machine_id"), str) and p["machine_id"] != ""
-        and re.match(r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$", p.get("generated_at") or "")
+        # TK-UNIGW-TERMDOM-20261215-1 裁定四随码滚钉＝generated_at 换 epoch 秒
+        # （int(time.time())＝插件面 :2721/:2814 先例并轨＝免疫装载态 stdlib
+        # 显示层 era 补丁污染＝OPS-1216-GWNOISE-1 环境层根因另案）＝旧
+        # strftime "%Y-%m-%d %H:%M:%S" 形制钉随裁滚为 int epoch 窗内恒等钉
+        and isinstance(p.get("generated_at"), int)
+        and not isinstance(p.get("generated_at"), bool)
+        and abs(p["generated_at"] - __import__("time").time()) < 120
         and isinstance(p.get("ports"), list) and len(p["ports"]) == 1,
         "schema=%s domain=%s mid=%r gen=%r ports=%d" % (
             p.get("schema"), p.get("domain"), p.get("machine_id"),

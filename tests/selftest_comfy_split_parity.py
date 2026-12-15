@@ -69,7 +69,11 @@ PINNED = {
     # rev-OBSFACE 随修（S-4 申报面滚＝contract v3＋七节 hint→fetch-frame＋
     # source_face 指针＋route_prefixes 扩两枚 GET 只读前缀＝本票合法改码＝
     # 载荷后现值现算滚更＝同上口径＝P1 parity 随钉重编译随笔沿 b0e2879 先例）
-    "plugin_declaration.json":    ("c6b23e54a5a5cd672646271585998e7f03526c9b", "M-D"),
+    # rev-TERMDOM 再随修（TK-UNIGW-TERMDOM-20261215-1 刀一＝route_prefixes 滚
+    # 单前缀 ["/comfy"]＋过渡别名枚 "/facade/status"＋observability source_face
+    # 五处面值随滚 /comfy/*＋method_scope 措辞随更＝本票合法改码＝载荷后现值
+    # 现算滚更＝沿 OBSFIX/CONSUME/LEGFAC 随修先例口径＝合法改码非弱化）
+    "plugin_declaration.json":    ("ce710f5fe2be37fd6d85ec0092c8ffd32ea6bc9e", "M-D"),
     "keyauth.py":                 ("4d39522632a034904942068779fa8595ebdc30c6", "M-D"),
     "facade_keys.example.json":   ("a400b2cc14116374e5ea1b4786b857e1e80872b9", "M-D"),
     # B-UNIGW-8188-HANDLER-20261215 S-2 随修钉＝runtime 形状面滚（main() 拆
@@ -85,7 +89,11 @@ PINNED = {
     # http_error_<status>）前置于 502 臂＝本票合法改码＝载荷后现值现算滚更
     # （沿 OBSFIX/CONSUME/HANDLER-S2 随修先例口径＝合法改码非弱化＝插件仓
     # HEAD bb64df4 转递源 fc033632 只读冻结零触＝受控分叉沿票 §四-2 裁）
-    "comfy_gateway.py":           ("8a92c134ea7817c7456cfc3460885836af6330d0", "M-E"),
+    # rev-TERMDOM 再随修（TK-UNIGW-TERMDOM-20261215-1 刀一＝路由册 11 路挂
+    # /comfy 前缀＋别名过渡腿＋控制面三枚退场＋metering 面值滚＋门辨腿剥
+    # 前缀臂＋h_facade_status 补键两枚（role/in_flight 逐实例）＋ws 升级判定
+    # 随命名域滚＝5611 行现值现算滚更＝同上随修口径＝插件仓腿只读冻结零触）
+    "comfy_gateway.py":           ("39d4fc867bf6a463d3eea13640a1cf6be02f0917", "M-E"),
 }
 BLADE_ORDER = ["M-B", "M-C", "M-D", "M-E"]
 STAGE = 4  # 终态＝本 commit 覆盖至 M-E＝P0 恰 15 枚转递清单
