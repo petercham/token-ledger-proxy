@@ -152,3 +152,10 @@
 - 剩余 facade 字样 58 枚定性（工程现读归类）＝全部沿册面（运行数据名目 25／cid 与桥产物名 20／键名沿册 2／契约史称 4／史笔注释 6／过渡别名注册行 1＝裁定一④在册）＝零未清对外接口面。
 - 主理随滚笔＝config.json 镜像三键（plugin_id/facade_kind/method_scope）滚申报面值对齐（备份 .pre-termdom-c2-20261215）；config 键面核实无 key 台账文件名键＝单源在插件 keyauth（票 §四-3 config 面落空如实）。
 - 旧册退役笔（data/comfy-split-leg/facade_keys.json）＝候滚码窗后新码在岗＋闸恢复直证再退＝本窗不删（过渡窗禁删＝刀一码 fail-closed）。
+
+## 十一、刀二节点4 验收收口笔（主理 2026-12-16·append-only）
+
+- 刀二段 K-1/K-2/K-3/K-4 ＝四格全 PASS（判词件 `.collab/audits/QA-NODE4-C2-TK-UNIGW-TERMDOM.md` sha 前8 fc99815f）＝刀一＋刀二载荷全链验收毕。
+- 滚码窗三对账＝00:48:24 看护自查重拉（看护未动）＋新码 42192 父链坐实＋旧册退役后闸 200 直证（新册单源）。
+- 票 Status 保持 **active**＝候 INTK 销账要件三（A 复跑断言回执）＋过渡别名 `/facade/status` 退场刀（A 切改确认另笔）＝两件齐另笔收票。
+- 随登挂账＝meter_exit 册收尾 rmtree 触工具删除闸＝GREEN 行未打＝跨窗夹具残留候收口窗清理；queued 逐 vport 缺位另票候裁（裁定二在册）。
