@@ -53,7 +53,12 @@ PINNED = {
     "stage_timing.py":            ("82121a0158af494e1a1d1a88b5431851d1393afa", "M-B"),
     "cond_split.py":              ("7ad97257a3484bae9024ac7d7b57855d50735b68", "M-C"),
     "split_graphs.py":            ("884ff9230d45497764430039f2cc2bcf2724d749", "M-C"),
-    "split_rules.py":             ("795d8e06fb0b797f16a7c21cc4712f28aab0714a", "M-C"),
+    # rev-TSPLIT 随修（TK-UNIGW-TSPLIT-20261216-1＝三段腿通用化：RECIPE_VERSION
+    # 1→2（旧配方查版本作废重推零迁移）＋COND_BRIDGE/cond_split_info 侧桥推导
+    # （共享装载双留 carve 几何·ref 源共享＝不可表达）＋apply_cond_t/apply_cond_d
+    # 纯函数腿＋cond_replayable 门（无 cond 面恒真＝两腿现状零扰动）＝本票合法
+    # 改码＝载荷后现值现算滚更＝沿 EXPWLIST/UPLOADR 随修口径＝合法改码非弱化）
+    "split_rules.py":             ("762e5fb63bf554df207c0c7c3b14a8c227bb917c", "M-C"),
     # rev-TERMDOM 随修（TK-UNIGW-TERMDOM-20261215-1 刀二＝print 前缀族清算
     # [facade]→[gateway] 一枚＝本票合法改码＝载荷后现值现算滚更＝随修口径同上）
     "safety_lines.py":            ("4baacc6aa9547c32849d76f9c2f919039928ed02", "M-C"),
@@ -128,7 +133,12 @@ PINNED = {
     # （_decl_expose_names 白名单回读腿＝按名不按端口＝零端口字面入码）＋
     # profile_refresh_middleware 补一枚申报读面守卫挂点（ADR-EXPVIZ §五-4 热更
     # 挂点）＝取值四腿零重写＝本票合法改码＝载荷后现值现算滚更＝随修口径同上）
-    "comfy_gateway.py":           ("fa510ca0a8b0f26cb7e25b7bfb6547d30fbe8d40", "M-E"),
+    # rev-TSPLIT 随修（TK-UNIGW-TSPLIT-20261216-1＝run_split 分派臂扩＝配方带
+    # cond 面走 run_generic_tsplit 三段腿（T@T 宿主 cond 桥→D@DiT lane→B@V 宿主
+    # 复用 _ab_leg_b 零改）＋T 宿主缺位/桥面不合/推定名判缺＝run_generic_ab 两腿
+    # 兜底（现语义零破坏·兜底中性沿册）＋桥件收口清理沿 h3 形制＝本票合法改码
+    # ＝载荷后现值现算滚更＝沿 EXPWLIST/UPLOADR 随修口径＝合法改码非弱化）
+    "comfy_gateway.py":           ("761b37f6978de56566efa16f6f09fcf712b55625", "M-E"),
 }
 BLADE_ORDER = ["M-B", "M-C", "M-D", "M-E"]
 STAGE = 4  # 终态＝本 commit 覆盖至 M-E＝P0 恰 15 枚转递清单

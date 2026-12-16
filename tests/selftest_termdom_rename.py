@@ -617,6 +617,100 @@ def t9_blade2_term_face():
         "comfy-split-facade" not in mon and "sec.plugin_id" in mon, "")
 
 
+def t11_tsplit_static():
+    """rev-TSPLIT（TK-UNIGW-TSPLIT-20261216-1）静态钉＝cond 侧桥面三族几何：
+    拆得动（music3 全裁）／共享装载双留（yue2 checkpoint 喂 vae＝carve 剔 1）／
+    不可表达兜底（qwen 族 encode 第二出边喂 A 侧＝cond None＝两腿现状）＋
+    T/D 两图零悬空门＋无 cond 面恒真（两腿语义零扰动）。夹具内联＝零仓外文件。"""
+    import split_rules as sr
+    def _n(ct, **ins):
+        return {"class_type": ct, "inputs": ins}
+    # 族甲＝TE 子树可拆（CLIPLoader→TE→cond，零共享）
+    ga = {"1": _n("UNETLoader"), "2": _n("CLIPLoader"),
+          "3": _n("EmptyLatentImage"),
+          "4": _n("CLIPTextEncode", clip=["2", 0]),
+          "5": _n("ConditioningZeroOut", conditioning=["4", 0]),
+          "7": _n("KSampler", model=["1", 0], positive=["4", 0],
+                  negative=["5", 0], latent_image=["3", 0]),
+          "8": _n("VAELoader"), "9": _n("VAEDecode", samples=["7", 0],
+                                        vae=["8", 0]),
+          "10": _n("SaveImage", images=["9", 0])}
+    ra, wa = sr.derive(ga)
+    ca = (ra or {}).get("cond") or {}
+    tg = sr.apply_cond_t(ga, ra, "conditioning/f_x", "conditioning/f_x_neg")
+    dg = sr.apply_cond_d(sr.apply_a(ga, ra, "Latent/f_x_ab"), ra,
+                         {"positive": "p.safetensors",
+                          "negative": "n.safetensors"})
+    rec("T11a split family three-leg: closure full-carve, T/D zero-dangling",
+        wa == "ok" and ca.get("carve") == ca.get("closure")
+        and ca.get("closure") == ["2", "4", "5"]
+        and tg is not None and dg is not None
+        and not sr.validate_quiet(tg) and not sr.validate_quiet(dg)
+        and sr.cond_replayable(ga, ra),
+        "why=%s cond=%r" % (wa, ca))
+    rec("T11b D-leg rewire: sampler cond inputs point at loaders",
+        dg["7"]["inputs"]["positive"][0].startswith("911")
+        and dg["7"]["inputs"]["negative"][0].startswith("911")
+        and "2" not in dg and "4" not in dg and "5" not in dg,
+        "7.pos=%r 7.neg=%r" % (dg["7"]["inputs"].get("positive"),
+                               dg["7"]["inputs"].get("negative")))
+    # 族乙＝共享装载双留（checkpoint 喂 clip 也喂 vae＝closure 含 1、carve 剔 1）
+    gb = dict(ga)
+    gb["1"] = _n("CheckpointLoaderSimple")
+    gb.pop("2", None)
+    gb.pop("8", None)
+    gb["4"] = _n("CLIPTextEncode", clip=["1", 1])
+    gb["5"] = _n("ConditioningZeroOut", conditioning=["4", 0])
+    gb["7"] = _n("KSampler", model=["1", 0], positive=["4", 0],
+                 negative=["5", 0], latent_image=["3", 0])
+    gb["9"] = _n("VAEDecode", samples=["7", 0], vae=["1", 2])
+    gb.pop("8", None)
+    rb, wb = sr.derive(gb)
+    cb = (rb or {}).get("cond") or {}
+    rec("T11b2 shared loader double-keep: carve excludes shared checkpoint, D keeps it",
+        wb == "ok" and cb.get("closure") == ["1", "4", "5"]
+        and cb.get("carve") == ["4", "5"],
+        "cond=%r" % cb)
+    dbg = sr.apply_cond_d(sr.apply_a(gb, rb, "Latent/f_x_ab"), rb,
+                          {"positive": "p.safetensors",
+                           "negative": "n.safetensors"})
+    rec("T11b3 double-keep D zero-dangling with checkpoint retained",
+        dbg is not None and "1" in dbg and not sr.validate_quiet(dbg),
+        "dangling=%r" % (sr.validate_quiet(dbg) if dbg else None))
+    # 族丙＝TE 输出被 A 侧第二消费＝不可表达＝cond None＝两腿现状
+    gc = dict(ga)
+    gc["11"] = _n("SomeSwitch", on_true=["7", 0], cond_pass=["4", 0])
+    gc["12"] = _n("SaveImage", images=["11", 0])
+    rc, wc = sr.derive(gc)
+    rec("T11c entangled TE extra consumer -> cond=None two-leg fallback (现语义)",
+        wc == "ok" and rc.get("cond") is None
+        and sr.cond_replayable(gc, rc) is True,
+        "cond=%r" % (rc or {}).get("cond"))
+    rec("T11d no-cond recipes: replayable gate恒真＝两腿零扰动",
+        sr.cond_replayable(ga, {"cut": ra["cut"]}) is True,
+        "-")
+    # 族丁＝分叉纠缠（seedvr2 实弹形态：预处理链＝cond 与 latent 共同祖先，
+    # carve 断供 closure 内 D 保留节点＝不可表达）
+    gd = dict(ga)
+    gd["13"] = _n("Preprocess", image=["3", 0])          # 共同祖先（latent 侧）
+    gd["4"] = _n("CLIPTextEncode", clip=["2", 0], pixels=["13", 0])
+    gd["6"] = _n("VAEEncodeTiled", pixels=["13", 0])     # closure 内吃 carve 出边
+    gd["7"] = _n("KSampler", model=["1", 0], positive=["4", 0],
+                 negative=["5", 0], latent_image=["6", 0])
+    rd, wd_ = sr.derive(gd)
+    rec("T11e fork-entanglement (shared preprocess feeds both cond and latent) -> cond=None two-leg",
+        wd_ == "ok" and rd.get("cond") is None,
+        "cond=%r" % (rd or {}).get("cond"))
+    # cond_stale 自愈钉＝旧册 cond 缺位/面值集不等＝不回放落 derive 覆写
+    rec("T11f cond_stale: cached recipe w/o cond vs cond current = stale; equal = fresh",
+        sr.cond_stale(ga, {"cut": ra["cut"],
+                           "_diag": ra["_diag"]}) is True
+        and sr.cond_stale(ga, ra) is False
+        and sr.cond_stale(gd, {"cut": rd["cut"], "cond": ra["cond"],
+                               "_diag": rd["_diag"]}) is True,
+        "-")
+
+
 def main():
     print("termdom rename guard (TK-UNIGW-TERMDOM-20261215-1 blade-1, py=%s)"
           % sys.version.split()[0])
@@ -626,6 +720,7 @@ def main():
     t7_epoch_face()
     t8_declaration_face()
     t9_blade2_term_face()
+    t11_tsplit_static()
     fails = [r for r in RESULTS if not r[1]]
     print("\nRESULT: %d passed, %d failed" % (len(RESULTS) - len(fails),
                                               len(fails)))

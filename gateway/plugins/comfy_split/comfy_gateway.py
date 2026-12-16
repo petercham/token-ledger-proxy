@@ -1365,6 +1365,11 @@ def run_split(job, lane=None):
     if recipe is None:
         # 提交态中性兜底（§三 a ④·指提交态非判定态）：整图 passthrough。
         return run_passthrough(job)
+    if recipe.get("cond"):
+        # 三段腿通用化（TK-UNIGW-TSPLIT-20261216-1）：配方带 cond 侧桥面＝
+        # TE 子树外拆 T 宿主；T 宿主缺位/桥面不合＝run_generic_ab 两腿兜底
+        # （现语义零破坏·兜底中性沿册）。
+        return run_generic_tsplit(job, recipe, lane)
     return run_generic_ab(job, recipe, lane)
 
 
@@ -1536,6 +1541,127 @@ def run_generic_ab(job, recipe, lane=None):
         b_path = fname
     _ab_leg_b(job, recipe, b_path)
     _ab_face(job)
+
+
+def run_generic_tsplit(job, recipe, lane=None):
+    """Generic three-leg replay (TK-UNIGW-TSPLIT-20261216-1): TE closure
+    off the sampler's conditioning inputs lands on a declared T aux host
+    (SaveConditioning bridge → models/embeddings → ConditioningLoader by
+    deterministic name, same law as the H3 legacy pipeline); D = sampler +
+    non-cond ancestors + SaveLatent bridge on the DiT lane; B = decode side
+    on the V host (existing _ab_leg_b, zero change). Fallbacks are neutral
+    and structural: no alive T host / cond face ill-formed / bridge file
+    missing at any pre-submit point = run_generic_ab two-leg replay (the
+    current semantic, zero destruction). Post-submit points follow the
+    existing failure family (task-level raise / face-missing passthrough)."""
+    g = job.graph
+    tag = job.pid[:12]
+    cond = recipe.get("cond") or {}
+    refs = cond.get("refs") or {}
+    bridge = (recipe.get("_diag") or {}).get("bridge") or "img"
+    dit_url = (lane or {}).get("url") or A_URL
+    a_path, b_path = _ab_bridge_paths(tag, bridge)
+
+    try:
+        aux = _aux_pick("T")
+    except RuntimeError:
+        return run_generic_ab(job, recipe, lane)   # T 宿主缺位＝两腿兜底
+    aux_url = aux.get("url", "")
+    job.phase = "T@" + str(aux.get("name") or "?")
+    prefix_pos = "conditioning/facade_" + tag + "_ts"
+    prefix_neg = "conditioning/facade_" + tag + "_ts_neg"
+    tg = split_rules.apply_cond_t(g, recipe, prefix_pos, prefix_neg)
+    if tg is None or split_rules.validate_quiet(tg):
+        return run_generic_ab(job, recipe, lane)
+    _weight_admission_or_reject("T", aux_url, tg)   # 沿 h3 T 闸形制
+    tpre = _gauge_pre("T", aux_url, tg)
+    # T 腿 submit/wait 异常族＝三段表达对该宿主不可成立（类缺位验证红＝
+    # 网关自选拆法失败，非消费者所求）＝退两腿兜底（会签 §一 兜底条款：
+    # 识别失败不升级错误）；legs 面同步清理＝收口行不留死 T 痕。
+    try:
+        tpid = _submit(aux_url, tg, "facade-" + tag + "-T")
+        job.legs.append(("T", aux_url))
+        _seg_register(tpid, job, "T")
+        try:
+            _wait(aux_url, tpid)
+            _weight_gauge_register("T", aux_url, tg, tpre)
+        finally:
+            _seg_release(tpid)
+    except RuntimeError:
+        job.legs[:] = [l for l in job.legs if l[0] != "T"]
+        return run_generic_ab(job, recipe, lane)
+    # cond 桥搬运＝推定名律（h3 旧账 §三 d 逐字镜像：网关自定名恰一处＋
+    # 原生落盘律 _00001_.safetensors；isfile 恰一次点验·禁扫盘；判缺＝
+    # 桥不可表达＝两腿兜底，非任务级错——TE 重做在兜底图内，语义安全）
+    emb_names, cond_src, cond_dst = {}, [], []
+    for key in sorted(refs):
+        pfx = prefix_neg if key == "negative" else prefix_pos
+        base = os.path.basename(pfx)
+        src = os.path.join(COMFY_OUT, "conditioning",
+                           base + "_00001_.safetensors")
+        if not os.path.isfile(src):
+            return run_generic_ab(job, recipe, lane)
+        emb = "facade_" + tag + ("_neg.safetensors" if key == "negative"
+                                 else "_pos.safetensors")
+        try:
+            shutil.copyfile(src, os.path.join(EMBEDS, emb))
+        except OSError:
+            return run_generic_ab(job, recipe, lane)
+        cond_src.append(src)
+        cond_dst.append(os.path.join(EMBEDS, emb))
+        emb_names[key] = emb
+
+    job.phase = "D@D"
+    ag0 = split_rules.apply_a(g, recipe, a_path)
+    dg = split_rules.apply_cond_d(ag0, recipe, emb_names)
+    if dg is None or split_rules.validate_quiet(dg):
+        return run_generic_ab(job, recipe, lane)
+    dg = split_rules.rewrite_arch_suffix(dg, _host_sm((lane or {}).get("host")))
+    dpre = _gauge_pre("D", dit_url, dg)
+    _ram_admission_or_reject("D", dit_url)
+    # D 腿 submit 校验拒（类面值/入边形制在该 DiT 宿主不可验证）＝三段表达
+    # 不成立＝清 cond 桥件退两腿（提交前败＝无半执行面残留风险；T 腿产物
+    # 未消费＝全清）。D 腿执行败＝原生红沿册（采样链真败，两腿同炸非兜底域）。
+    try:
+        dpid = _submit(dit_url, dg, "facade-" + tag + "-D")
+    except Exception:
+        for p in cond_src + cond_dst:
+            try:
+                os.remove(p)
+            except OSError:
+                pass
+        job.legs[:] = [l for l in job.legs if l[0] != "T"]
+        return run_generic_ab(job, recipe, lane)
+    job.legs.append(("D", dit_url))
+    _seg_register(dpid, job, "D")
+    try:
+        dh = _wait(dit_url, dpid)
+        _hot_register((lane or {}).get("host") or "?", dg,
+                      tuple(x for x in (b_path,) if x))
+        _weight_gauge_register("D", dit_url, dg, dpre)
+    finally:
+        _seg_release(dpid)
+    if bridge == "img":
+        face = _ab_save_face(dh, recipe.get("save_id"))
+        if face is None:
+            return run_passthrough(job)
+        fname = str(face["filename"])
+        srcp = os.path.join(COMFY_OUT, face.get("subfolder") or "", fname)
+        if not os.path.isfile(srcp):
+            return run_passthrough(job)
+        try:
+            shutil.copyfile(srcp, os.path.join(COMFY_IN, fname))
+        except OSError:
+            return run_passthrough(job)
+        b_path = fname
+    _ab_leg_b(job, recipe, b_path)
+    _ab_face(job)
+    # 桥件收口清理（沿 h3 成功路形制：cond 落盘件＋embeddings 回填件）
+    for p in cond_src + cond_dst:
+        try:
+            os.remove(p)
+        except OSError:
+            pass
 
 
 def _run_h3_three_leg(job, lane=None):

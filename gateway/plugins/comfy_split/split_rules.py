@@ -42,7 +42,8 @@ import re
 
 import env
 
-RECIPE_VERSION = 1
+RECIPE_VERSION = 2   # TK-UNIGW-TSPLIT-20261216-1：配方增 cond 侧桥面＝换代
+                     # （旧 v1 配方查版本不命中＝作废重推，零迁移零清理面）
 
 # H3 签名快速通道别名（facade L156 SPLIT_MARKERS 退位承接·不再是闸）：
 # 已登记拆法的 H3 模板锚字面·仅参与「H3 旧账三段腿」分派查找，
@@ -93,6 +94,19 @@ NESTED_AV_CUT_CONSUMERS = frozenset({"LTXVSeparateAVLatent"})
 
 EXEC_SAMPLERS = {"KSampler", "KSamplerAdvanced", "SamplerCustom",
                  "SamplerCustomAdvanced", "SamplerDPM", "RARS", "DDIM"}
+
+# conditioning 侧桥（TK-UNIGW-TSPLIT-20261216-1·三段腿通用化）：不是切点桥
+# （find_bridge 按 cut_payload 对拍永不会选中它——CONDITIONING≠LATENT），
+# 是 A 段内 TE 子树的外拆桥。save/load 类面值＝核心在册节点
+# （nodes_cond.py·三实例 object_info 活体点验过）；推定名律沿 h3 旧账三段腿
+# （SaveConditioning filename_prefix conditioning/facade_<tag>[_neg] →
+# output/conditioning/facade_<tag>[_neg]_00001_.safetensors → 搬
+# models/embeddings/facade_<tag>[_neg].safetensors → ConditioningLoader
+# conditioning_name 按名回填·禁扫盘）。
+COND_BRIDGE = {"save": "SaveConditioning", "load": "ConditioningLoader",
+               "save_input": "conditioning", "save_path_input": "filename_prefix",
+               "load_input": "conditioning_name"}
+COND_INPUT_KEYS = ("positive", "negative")   # 采样器 cond 入边键面值（原生律）
 
 
 def is_sampler(ct):
@@ -244,6 +258,90 @@ def cut_payload_stale(g, rec):
         rec.get("cut_payload", CUT_PAYLOAD)
 
 
+def cond_split_info(g, sampler):
+    """三段腿侧桥面推导（TK-UNIGW-TSPLIT-20261216-1·具名纯函数）：
+    采样器 conditioning 入边（COND_INPUT_KEYS 面值）存在性＝拆的立项条件；
+    闭包＝各入边源的全部祖先；不可表达判据（缺位不猜律三族）——
+    ①采样器无 conditioning 入边（纯 latent 链）＝None；
+    ②闭包节点在闭包外、采样器外还有消费者＝TE 子树与 D 侧纠缠拆不干净
+      ＝None（例：qwen 族 encode 第二出边喂 A 侧开关节点＝跨界边＝不拆）；
+    ③闭包含采样器自身祖先＝理论不可达（闭包按 cond 入边展开），防御性归②。
+    返回值只入配方内部面（边界约束④零上报）；None＝该配方走两腿现状腿＝
+    现语义零破坏。refs 面值＝[源节点, 输出索引]，供网关 T 腿 SaveConditioning
+    注入与 D 腿 ConditioningLoader 回填的键面值定位。"""
+    node = g.get(str(sampler)) or {}
+    ins = node.get("inputs") or {}
+    refs = {}
+    for k in COND_INPUT_KEYS:
+        v = ins.get(k)
+        if isinstance(v, list) and len(v) >= 2:
+            refs[k] = [str(v[0]), int(v[1] or 0)]
+    if not refs:
+        return None
+    s = str(sampler)
+    closure = set()
+    for src, _oi in refs.values():
+        closure |= ancestors(g, src)
+        closure.add(str(src))
+    if s in closure:
+        return None
+    # D 侧保留面＝采样器祖先闭包（apply_a 保留面同源口径）。closure 节点在
+    # closure 外有消费者＝共享节点（装载类居多：checkpoint 喂 clip 也喂
+    # model/vae）＝不裁出 D、T 腿重载（沿 A/B 共享装载双留先例）；closure
+    # 按祖先展开闭合⇒T 图（closure 全量＋save）自含零悬空。
+    # ref 源自身被共享＝桥接点在 D 侧还有别的消费面＝不可表达＝None。
+    d_side = ancestors(g, s) | {s}
+    src_set = {src for src, _oi in refs.values()}
+    bridge_edges = {(s, k) for k in refs}
+    shared = set()
+    for nid in closure:
+        for d, k, _oi in consumers_of(g, nid):
+            if d in closure:
+                continue
+            if (d, k) in bridge_edges:
+                continue               # 桥接边＝采样器 cond 入边＝非共享
+            if nid in src_set:
+                return None            # ref 源被共享＝不可表达
+            shared.add(nid)
+    carve = closure - shared
+    # 分叉纠缠判据（seedvr2 实弹直证＝预处理链＝cond 与 latent 共同祖先）：
+    # carve 节点 X 的出边若喂到「closure 内且 D 保留面」的节点 Y（Y 不是
+    # 采样器桥接），Y 居 D 图但入边被摘＝required input missing＝原生校验红。
+    # 该形态＝TE 子树与 latent 链在 closure 内分叉＝不可表达＝两腿兜底。
+    carve_set = set(carve)
+    a_strip_look = (descendants(g, s) - {s}) - (ancestors(g, s) | {s})
+    for nid in closure:
+        if nid not in carve_set:
+            continue
+        for d, _k, _oi in consumers_of(g, nid):
+            if d == s or d in carve_set or d in a_strip_look:
+                continue               # 桥接／随 carve／随 B 侧摘除＝无残留
+            return None                # D 保留节点断供＝不可表达
+    return {"sampler": s, "refs": refs,
+            "closure": sorted(closure, key=lambda x: (len(x), x)),
+            "carve": sorted(carve, key=lambda x: (len(x), x))}
+
+
+def cond_stale(g, rec):
+    """cond 侧失效腿（TSPLIT 票·与 cut_payload_stale 同族形制）：现形
+    cond_split_info 与配方所记 cond 面真值或 closure/carve 面值集不等＝
+    该配方不回放→落 derive→store 同 sig 覆写（判据演出自愈＝实弹直证：
+    纠缠判据收紧后旧 cond 配方若不放回，白跑一条 T 腿才落兜底）。
+    判定＝纯图分析对拍（微秒级），零扫盘零语义。"""
+    rc = rec.get("cond")
+    s = (rc or {}).get("sampler") or (rec.get("_diag") or {}).get("sampler")
+    if s is None or str(s) not in g:
+        return False
+    cur = cond_split_info(g, s)
+    if bool(cur) != bool(rc):
+        return True
+    if cur and rc:
+        if (sorted(cur["closure"]) != sorted(rc.get("closure") or [])
+                or sorted(cur["carve"]) != sorted(rc.get("carve") or [])):
+            return True
+    return False
+
+
 def derive(g):
     """从任意图推导 Recipe（derive_probe.derive 在册语义运行面承接）；
     推导失败给出原因（原因＝内部诊断面文本·零入对外报文·边界约束④）。"""
@@ -281,8 +379,10 @@ def derive(g):
     rewire = [{"node": d, "input": k, "index": oi}
               for d, k, oi in consumers_of(g, s) if str(d) in b_keep]
     cut_outputs = len(set(oi for _d, _k, oi in consumers_of(g, s)))
+    cond = cond_split_info(g, s)
     recipe = {
         "recipe_version": RECIPE_VERSION,
+        "cond": cond,                  # 三段腿侧桥面（None＝两腿现状保全）
         "cut_payload": cut_payload,      # 面值字段入册（-5 §二·gate 比对右值）
         "a_strip": a_strip,
         "b_keep": sorted(b_keep, key=lambda x: (len(x), x)),
@@ -432,6 +532,49 @@ def apply_b(graph, recipe, cache_path):
     return g
 
 
+def apply_cond_t(graph, recipe, prefix_pos, prefix_neg):
+    """T 腿图（三段腿·纯函数）＝cond 闭包子树（与 A 腿保留面逐字节同构，
+    上游实例缓存热态跨腿复用）＋SaveConditioning 注入（每 ref 一枚，吃
+    [源节点, 输出索引] 面值；filename_prefix＝推定名律恰一处自定名）。
+    recipe 无 cond 面/闭包缺位＝None＝调用方落两腿现状腿（缺位不猜）。"""
+    cond = recipe.get("cond")
+    if not cond:
+        return None
+    closure = set(map(str, cond.get("closure") or []))
+    g = {k: copy.deepcopy(v) for k, v in graph.items() if str(k) in closure}
+    for i, (key, src) in enumerate(sorted((cond.get("refs") or {}).items())):
+        nid = "910%d" % (i + 1)
+        g[nid] = {"class_type": COND_BRIDGE["save"],
+                  "inputs": {COND_BRIDGE["save_input"]: [str(src[0]), src[1]],
+                             COND_BRIDGE["save_path_input"]:
+                             prefix_neg if key == "negative" else prefix_pos},
+                  "_meta": {"title": "T: save %s cond" % key}}
+    return g
+
+
+def apply_cond_d(graph, recipe, emb_names):
+    """D 腿手术（三段腿·纯函数·在 apply_a 产物上叠）：摘 cond 闭包＋
+    ConditioningLoader 按名回填＋采样器 ref 入边重接线。emb_names＝
+    {键: embeddings 面值文件名}（推定名＝网关自定名镜像，禁扫盘）。
+    重接线后任何残留吃闭包节点的入边由 _strip 语义自动摘除。"""
+    cond = recipe.get("cond")
+    if not cond:
+        return None
+    # 摘除集＝carve（closure 减去共享装载——共享装载居 D 保留面双留，沿
+    # A/B 共享装载双留先例；旧配方无 carve 键＝缺省全裁＝保守语义）
+    g = _strip(graph, cond.get("carve", cond.get("closure")) or [])
+    s = str(cond.get("sampler"))
+    for i, (key, _src) in enumerate(sorted((cond.get("refs") or {}).items())):
+        nid = "911%d" % (i + 1)
+        g[nid] = {"class_type": COND_BRIDGE["load"],
+                  "inputs": {COND_BRIDGE["load_input"]:
+                             str(emb_names.get(key, ""))},
+                  "_meta": {"title": "D: load %s cond" % key}}
+        if s in g:
+            g[s]["inputs"][key] = [nid, 0]
+    return g
+
+
 def validate_quiet(g):
     """零悬空引用检查（split_graphs.validate 语义镜像·静默形：返回坏引用
     清单而非 SystemExit——校验拒＝兜底腿，不中断进程）。"""
@@ -444,10 +587,27 @@ def validate_quiet(g):
     return bad
 
 
+def cond_replayable(graph, recipe):
+    """三段腿侧桥静态门（TSPLIT 票·只紧不松）：无 cond 面＝恒真（两腿
+    现状语义逐字保全）；有 cond 面＝T/D 两图零悬空才允许该配方走三段。"""
+    if not recipe.get("cond"):
+        return True
+    try:
+        tg = apply_cond_t(graph, recipe, "<probe>", "<probe>")
+        dg = apply_cond_d(apply_a(graph, recipe, "<probe>"), recipe,
+                          {"positive": "p.safetensors",
+                           "negative": "n.safetensors"})
+    except Exception:
+        return False
+    return (tg is not None and dg is not None
+            and not validate_quiet(tg) and not validate_quiet(dg))
+
+
 def replayable(graph, recipe):
     """静态校验门（federation §五 ④：A/B 图零悬空引用才允许回放/入缓存）。
     门＝存在性机械证面：任何来源（缓存命中含手工固化、推导新产出）的配方
-    都必须过门，不过＝该配方不回放＝调用方落提交态中性兜底。"""
+    都必须过门，不过＝该配方不回放＝调用方落提交态中性兜底。
+    TSPLIT 换代＝门扩 cond 侧（cond_replayable·无 cond 面恒真＝零扰动）。"""
     if not isinstance(recipe, dict) or "cut" not in recipe:
         return False
     try:
@@ -455,7 +615,8 @@ def replayable(graph, recipe):
         b = apply_b(graph, recipe, "<probe>")
     except Exception:
         return False
-    return not validate_quiet(a) and not validate_quiet(b)
+    return (not validate_quiet(a) and not validate_quiet(b)
+            and cond_replayable(graph, recipe))
 
 
 def store(sig, recipe, graph):
@@ -516,7 +677,7 @@ def resolve_recipe(graph):
         # cut_payload 面值入册＝结构性防同族再固化。受控偏离登记（沿 -7
         # §一.3 同款·回执随链）＝本分支触 resolve_recipe 本体，与票 §三
         # 「零触清单」措辞互斥＝设计 §四注记② 明示写面仍 split_rules＋tests。
-        if cut_payload_stale(graph, rec):
+        if cut_payload_stale(graph, rec) or cond_stale(graph, rec):
             pass                        # 失效腿＝不回放→落下方 derive 覆写
         # 缓存命中路前置点验（§一.3 两路共用闸·落点择一＝本处）：配方
         # cut.save_class 面值反查家族表——家族缺位或载荷型不合＝不回放。
