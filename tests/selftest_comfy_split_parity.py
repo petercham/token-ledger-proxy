@@ -93,7 +93,11 @@ PINNED = {
     # comfy-split-gateway＋face_values.facade_kind 面值滚 comfyui-split（键名沿册
     # ＝票 §裁定五刀二白纸只滚面值）＋method_scope 措辞随更＝本票合法改码＝
     # 载荷后现值现算滚更＝随修口径同上＝P1 随钉重编译沿 b0e2879 先例）
-    "plugin_declaration.json":    ("eccbfcfcf468c3bba21ecc5c8427fb9db806c339", "M-D"),
+    # rev-INTK-0115 随滚（观测卡直修＝observability 段 7→2 节＝status-ports/
+    # status-hosts/lanes-diag/report-tenants/ws-events 五节退场，保留
+    # status-unified＋status-capability＝本票合法改码＝载荷后现值现算滚更
+    # ＝随修口径同上＝eccbfcfc→d03cb52bfa1ca08bed80a7339fd6fd64a4db34ce）
+    "plugin_declaration.json":    ("d03cb52bfa1ca08bed80a7339fd6fd64a4db34ce", "M-D"),
     # rev-TERMDOM 刀二再随修（key 台账族更名＝keys_path() 单点滚
     # facade_keys.json→gateway_keys.json＋print 前缀族清算＋docstring 术语随滚
     # ＝本票合法改码＝载荷后现值现算滚更＝随修口径同上）
@@ -138,7 +142,15 @@ PINNED = {
     # 复用 _ab_leg_b 零改）＋T 宿主缺位/桥面不合/推定名判缺＝run_generic_ab 两腿
     # 兜底（现语义零破坏·兜底中性沿册）＋桥件收口清理沿 h3 形制＝本票合法改码
     # ＝载荷后现值现算滚更＝沿 EXPWLIST/UPLOADR 随修口径＝合法改码非弱化）
-    "comfy_gateway.py":           ("761b37f6978de56566efa16f6f09fcf712b55625", "M-E"),
+    # rev-INTK-0115 随滚（观测卡直修＝_runtime_capability_rows 新臂（runtime
+    # 形制 _DOORS 空时现读受管 D 段实例出行）＋h_ports 分流臂（_DOORS 非空
+    # standalone 形制逐字零变）＋h_gateway_status 顶层三枚聚合标量键
+    # instances_total/instances_up/in_flight_total（fetch-frame 通用腿只渲
+    # 标量＝EXPVIZ 甲案聚合层空卡缺陷直修＝契约加键沿超集律零滚版）＝本票
+    # 合法改码＝载荷后现值现算滚更＝随修口径同上＝旧钉 761b37f→bfd3ba9271ae
+    # 3cd1ae706a9f29d981a54eccb34a（派单所书旧钉 a026f1ad 仓内无此对象＝
+    # git cat-file 直证＝如实随滚以现读册内旧值为准））
+    "comfy_gateway.py":           ("bfd3ba9271ae3cd1ae706a9f29d981a54eccb34a", "M-E"),
 }
 BLADE_ORDER = ["M-B", "M-C", "M-D", "M-E"]
 STAGE = 4  # 终态＝本 commit 覆盖至 M-E＝P0 恰 15 枚转递清单

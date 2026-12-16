@@ -11,13 +11,6 @@
   },
   "observability": [
     {
-      "section_id": "status-ports",
-      "source": "内存实时读数",
-      "render_hint": "fetch-frame",
-      "shape_policy_ref": "dit-only-filter/v0",
-      "source_face": "/comfy/status"
-    },
-    {
       "section_id": "status-capability",
       "source": "内存实时读数",
       "render_hint": "fetch-frame",
@@ -28,29 +21,6 @@
       "source": "内存实时读数",
       "render_hint": "fetch-frame",
       "source_face": "/comfy/status"
-    },
-    {
-      "section_id": "status-hosts",
-      "source": "内存实时读数",
-      "render_hint": "fetch-frame",
-      "source_face": "/comfy/status"
-    },
-    {
-      "section_id": "lanes-diag",
-      "source": "内存实时读数",
-      "render_hint": "fetch-frame",
-      "shape_policy_ref": "lanes-diag/v0",
-      "source_face": "/comfy/status"
-    },
-    {
-      "section_id": "report-tenants",
-      "source": "内存实时读数",
-      "render_hint": "fetch-frame"
-    },
-    {
-      "section_id": "ws-events",
-      "source": "内存实时读数",
-      "render_hint": "fetch-frame"
     }
   ],
   "metering": {

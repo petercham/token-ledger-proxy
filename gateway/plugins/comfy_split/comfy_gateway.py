@@ -2886,6 +2886,61 @@ def _door_capability_rows():
     return rows
 
 
+async def _runtime_capability_rows(request):
+    """INTK-0115 直修·runtime 形制兜底臂（审计取证钉死：runtime 进程内
+    _door_patrol 不起＝该腿操作 TCPSite 开闭而 runtime 零 site（:4340-4342
+    白纸）＝_DOORS 恒空＝_door_capability_rows 恒零行＝/comfy/ports 退化
+    dit_ports:[]/routable:false（2026-12-15 NOTICE 已白纸不得据以判无实例））.
+
+    行源换代＝现读受管实例：_managed_hosts() 中申报 role=="D" 者（对表
+    _decl_roles_by_port() 申报面值＝零端口字面入码；role 缺位/非 D＝该行
+    零出＝缺位不猜沿册）。逐行现测 _probe_tcp（活线律沿 21:14＝不活零外现
+    痕）＋现读该实例 GET /queue（通道＝request.app["sess"] 既有会话＝零新
+    session 对象；超时沿 _QUEUE_READ_TIMEOUT_S 1.5s 先例＝零新常量；失败/
+    形状不合＝available/current_tasks 两键成对缺位＝R-002-2 镜像律＝永不
+    null 第三态，行照出）。行键闭集沿 _door_capability_rows 既有口径＝
+    vport/engine/up/available/current_tasks/max_concurrency（slots 取
+    hosts 行 slots 缺省 1＝契约口径同款；max_concurrency=1 静态上限沿
+    21:17 律）。本臂只在 _DOORS 空时被呼＝standalone 形制（_DOORS 非空）
+    行为逐字零变＝既有 P 钉不红。顺带兑现 2026-12-16 状态面审计呈拍②
+    「补 upstream 实读」方向（①/comfy/status 侧与③LLM available 双口径
+    不在本笔射程＝候裁）。"""
+    rows = []
+    roles = _decl_roles_by_port()
+    sess = request.app["sess"]
+    for h in _managed_hosts():
+        url = h.get("url", "")
+        vport = _port_of(url)
+        if roles.get(vport) != "D":
+            continue                      # 申报段别缺位/非 D＝零行（缺位不猜）
+        up, _ms = _probe_tcp(url)
+        if not up:
+            continue                      # 活线门沿 21:14＝停机零外现痕
+        row = {"vport": vport, "engine": _decl_face("engine"), "up": True,
+               "max_concurrency": 1}      # 21:17 静态上限＝非读数
+        body = None
+        try:
+            async with sess.get(
+                    url.rstrip("/") + "/queue",
+                    timeout=aiohttp.ClientTimeout(total=_QUEUE_READ_TIMEOUT_S)
+            ) as r:
+                if r.status == 200:
+                    body = await r.json(content_type=None)
+        except Exception:
+            body = None                   # 超时/HTTP 死＝两键成对缺位臂（弃权沿册）
+        if isinstance(body, dict):
+            running = body.get("queue_running")
+            pending = body.get("queue_pending")
+            if isinstance(running, list) and isinstance(pending, list):
+                slots = int(h.get("slots", 1))  # contract: default slots=1
+                row["available"] = max(0, slots - max(len(running),
+                                                      len(pending)))
+                row["current_tasks"] = {"in_flight": len(running),
+                                        "queued": len(pending)}
+        rows.append(row)
+    return rows
+
+
 async def h_ports(request):
     """Contract for the NAS: one port, one list of routable DiT doors.
 
@@ -2900,8 +2955,17 @@ async def h_ports(request):
     engine/up/available/current_tasks/max_concurrency). Host-port
     topology is not advertised here (J-8 甲); the native diagnostics
     face h_gateway_status keeps it untouched.
+    INTK-0115 换代注：行源两臂＝_DOORS 非空（standalone 形制＝patrol 在岗
+    喂门表＋_QUEUE_READS 缓存）→ _door_capability_rows 逐字零变；_DOORS 空
+    （runtime 形制＝零 site 零 patrol＝门表恒空）→ _runtime_capability_rows
+    现读受管 D 段实例（行键闭集/活线门/两键成对缺位律同册）。routable 语义
+    沿现腿＝bool(rows) 且逐行 up。
     """
     rows = _door_capability_rows()
+    if not rows and not _DOORS:
+        # runtime 形制兜底臂（_DOORS 空＝门表腿天然零行＝改以现读出行；
+        # standalone 形制 _DOORS 非空时本臂不触＝现行为逐字保全）
+        rows = await _runtime_capability_rows(request)
     return web.json_response({
         "ok": True,
         "gateway": {"port": _SERVE_PORT, "bind": _SERVE_HOST,
@@ -4184,6 +4248,11 @@ async def h_gateway_status(request):
     # A 侧两问机答（§4.4）＝segments 中 role=="D" 行 instances/in_flight 之和。
     # 码面零端口字面沿契约 §二硬律（守卫钉＝写面 grep 数字字面零命中）：段别
     # 枚举与外露白名单全取申报面值，无段别词/端口字面入码。
+    # INTK-0115 直修·聚合层补三枚顶层标量键（instances_total/instances_up/
+    # in_flight_total）：理由＝监视页 /monitor 插件卡 fetch-frame 通用腿只渲染
+    # 标量与纯数值数组（monitor.js fillFrameCard），EXPVIZ 甲案聚合层换代后
+    # segments[]/ports[] 皆对象数组＋字符串标量＝主数值位渲染不出＝空卡。
+    # 值从既有 per_host 现算＝只加键不改既有键＝契约加键沿超集律（零滚版）。
     # 顶层 role 自报键（J-3 甲＝launch arg 或 profile 值，无源＝键缺位）与
     # last_good 档位直读键（4-C d 项/V12＝表缺席时缺位）两腿零动。
     roles = _decl_roles_by_port()
@@ -4221,7 +4290,12 @@ async def h_gateway_status(request):
             row["all_open"] = all(e["open"] for e in rows)
         row["in_flight"] = sum(e["flight"] for e in rows)
         segments.append(row)
-    payload = {"segments": segments}
+    payload = {"segments": segments,
+               # INTK-0115·聚合三标量键（逐受管实例现算＝fetch-frame 通用腿
+               # 主数值位可渲＝对象数组渲不出的换代缺陷直修；超集律只加键）
+               "instances_total": len(per_host),
+               "instances_up": sum(1 for e in per_host if e["up"]),
+               "in_flight_total": sum(e["flight"] for e in per_host)}
     # 申报外露臂（§四.5）：白名单在场非空＝ports[] 恰含白名单行（name→申报
     # port→受管对表＋role 段别键＝与段聚合同源（roles 按 vport 对表直读），
     # role 缺位＝该键缺位＝缺位不猜不造第三态；对不上的 name 零行＝降格臂

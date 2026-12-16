@@ -535,9 +535,13 @@ def t8_declaration_face():
         decl["business_gate"]["route_prefixes"] == ["/comfy", "/facade/status"],
         "got=%s" % decl["business_gate"]["route_prefixes"])
     faces = [s.get("source_face") for s in decl["observability"]]
-    rec("T8b observability source_face rolled (4x /comfy/status +1 /comfy/ports + 2 absent)",
-        faces == ["/comfy/status", "/comfy/ports", "/comfy/status",
-                  "/comfy/status", "/comfy/status", None, None],
+    # rev-INTK-0115 随滚（观测卡直修＝observability 段 7→2 节＝status-ports/
+    # status-hosts/lanes-diag/report-tenants/ws-events 五节退场＝本腿旧钉
+    # 七面值数组所钉对象面退场＝换代律随滚为现值两枚（status-capability
+    # →/comfy/ports＋status-unified→/comfy/status）＝合法改码非弱化＝
+    # 随修口径沿 T7c 面退场钉先例）
+    rec("T8b observability source_face rolled (INTK-0115 7->2 = 1x /comfy/ports +1x /comfy/status)",
+        faces == ["/comfy/ports", "/comfy/status"],
         "got=%s" % faces)
     rec("T8c method_scope wording rolled (旧文零残留)",
         "/comfy" in decl["business_gate"]["method_scope"]
