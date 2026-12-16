@@ -16,7 +16,8 @@ role 值源对表在场。
 
 格子：
   T-0 路由册静态闭集＝_build_app 注册面枚举 == 应到集（11 路更名＋别名过渡腿＋
-     status 面＝恰 13 枚＝rev-TERMDOM 刀二遮位/对内死注册七枚清算退场后形制；
+     status 面＋rev-UPLOADROUTE 补注册 POST /comfy/upload/image＝恰 14 枚＝
+     rev-TERMDOM 刀二遮位/对内死注册七枚清算退场后形制；
      env 闸开＝+1 /comfy/metering）
      ＝控制面三枚 /facade/report /facade/stop /facade/switch 零注册（退场直证）
      ＋/facade/metering 零注册（面值滚尽）＋遮位死注册七枚零注册（刀二⑤清算）；
@@ -63,6 +64,20 @@ rev-TERMDOM 刀二钉（顺位二＝码内/台账面术语迁移·票 §裁定�
   T-9h monitor 徽标随滚零触面＝monitor/ 现读零 "comfy-split-facade" 字面
      （徽标渲染 sec.plugin_id＝随申报滚自动随滚＝构造保证）。
 
+rev-UPLOADROUTE 钉（TK-UNIGW-UPLOADR-20261216-1＝/comfy/upload/image 补注册＝
+A 侧 UPLOADROUTE 工单消费·路由册缺位遗漏补腿）：
+  T0f method×path 注册存在性钉＝POST /comfy/upload/image 在册＋裸
+     /upload/image 零注册（命名空间纪律＝default-deny 不放宽）；
+  T10a 网关层不可解析面具名 400＝空体无 CT／json CT 两式 POST →
+     fixed 400＋三段体 code＝missing_multipart_body／type＝shape_error
+     （不猜上游错误形制＝shape_error 族沿现码三门面）；
+  T10b 上游 stub 透传恒等钉＝in-process ThreadingHTTPServer stub（沿
+     meter_exit/gate_registry/llm_probe 先例形制）收 multipart 回
+     {"name":"foo.png"…} → 门面回同体＋200＋stub 侧收字节/CT 恒等直证
+     （原样字节透传＝boundary 随转＝零改写）；A_URL 临时对表＝夹具面非
+     断言面；活体全链（真图→name 回填 /comfy/prompt）归主理验收窗
+     （票 §要件二）。
+
 解释器口径＝基座 anaconda（aiohttp 在岗）＝邻面回归同口径。
 exit≠0 即红。
 """
@@ -71,8 +86,10 @@ import io
 import json
 import os
 import sys
+import threading
 import time
 import contextlib
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -154,6 +171,10 @@ CUT2_EXIT = {"/facade_status", "/gateway/status", "/v1/ports", "/health",
              "/watchlist", "/v1/capabilities", "/capabilities"}
 CONTROL_EXIT = {"/facade/report", "/facade/stop", "/facade/switch"}
 STATUS_FACE = {"/comfy/status"}
+# rev-UPLOADROUTE（TK-UNIGW-UPLOADR-20261216-1）＝POST /comfy/upload/image
+# 补注册一枚（遗漏补腿＝消费链刚需腿·A 段宿主同源）；裸 /upload/image 维持
+# 不注册＝命名空间纪律（default-deny 不放宽）。
+UPLOAD_LEG = {"/comfy/upload/image"}
 
 
 def t0_router_closure():
@@ -170,8 +191,8 @@ def t0_router_closure():
         os.environ.pop("GATEWAY_METER_EXIT", None)
         if prev is not None:
             os.environ["GATEWAY_METER_EXIT"] = prev
-    expect_off = RENAMED_11 | TRANSITION_LEG | STATUS_FACE
-    rec("T0a route closure env-off == renamed11 + alias + status (13)",
+    expect_off = RENAMED_11 | TRANSITION_LEG | STATUS_FACE | UPLOAD_LEG
+    rec("T0a route closure env-off == renamed11 + alias + status + upload (14)",
         paths_off == expect_off,
         "missing=%s extra=%s" % (sorted(expect_off - paths_off) or "-",
                                  sorted(paths_off - expect_off) or "-"))
@@ -184,6 +205,16 @@ def t0_router_closure():
         "delta=%s" % sorted(paths_on - paths_off))
     rec("T0e cut-2 masked dead registrations exited (7 face zero-registered)",
         not (paths_off & CUT2_EXIT), "hits=%s" % sorted(paths_off & CUT2_EXIT))
+    # rev-UPLOADROUTE＝method×path 注册存在性钉＝路由册缺位补腿在册直证＋
+    # 命名空间纪律钉（裸 /upload/image 零注册＝default-deny 不放宽沿票白纸）
+    method_paths = {(r.method, r.path if hasattr(r, "path")
+                     else r.resource.canonical)
+                    for r in app_off.router.routes()}
+    rec("T0f upload leg registered POST /comfy/upload/image + bare /upload/image zero-registered",
+        ("POST", "/comfy/upload/image") in method_paths
+        and not any(p == "/upload/image" for _m, p in method_paths),
+        "post_face=%s" % sorted(p for _m, p in method_paths
+                                if _m == "POST"))
 
 
 def t1_t5_runtime_face():
@@ -338,6 +369,86 @@ def t1_t5_runtime_face():
             and (e5.get("error") or {}).get("code") == "key_unset"
             and b"route_not_registered" not in (r5.get("body") or b""),
             "status=%s" % r5.get("status"))
+
+        # rev-UPLOADROUTE T10 族（TK-UNIGW-UPLOADR-20261216-1）＝上传腿三钉：
+        # (a) 网关层不可解析面两式（空体无 CT／json CT）→ 400 具名
+        #     missing_multipart_body（shape_error 族沿现码三面＝不猜上游错误形制）；
+        # (b) 上游 stub 透传恒等钉＝in-process ThreadingHTTPServer ephemeral 口
+        #     （meter_exit/gate_registry/llm_probe 先例形制）收 multipart 回
+        #     {"name":"foo.png",…} → 门面回同体＋200＋stub 侧 path/字节/CT(boundary)
+        #     恒等直证＝原样字节透传零改写；A_URL 临时对表＝夹具面非断言面
+        #     （值流转＝码面零端口字面律不破）；活体全链（真图→name 回填
+        #     /comfy/prompt）归主理验收窗（票 §要件二）。
+        multipart_ct = "multipart/form-data; boundary=termdomup1234"
+        part = (b"--termdomup1234\r\n"
+                b'Content-Disposition: form-data; name="image"; '
+                b'filename="foo.png"\r\n'
+                b"Content-Type: image/png\r\n\r\n"
+                + b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
+                + b"\r\n--termdomup1234--\r\n")
+        stub_seen = {}
+
+        class _UpStub(BaseHTTPRequestHandler):
+            def do_POST(self):
+                n = int(self.headers.get("Content-Length") or 0)
+                stub_seen["path"] = self.path
+                stub_seen["ctype"] = self.headers.get("Content-Type")
+                stub_seen["body"] = self.rfile.read(n)
+                out = json.dumps({"name": "foo.png", "subfolder": "",
+                                  "type": "input"}).encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(out)))
+                self.end_headers()
+                self.wfile.write(out)
+
+            def log_message(self, *a):
+                pass
+
+        upstub = ThreadingHTTPServer(("127.0.0.1", 0), _UpStub)
+        threading.Thread(target=upstub.serve_forever, daemon=True).start()
+        stub_url = "http://127.0.0.1:%d" % upstub.server_address[1]
+        _a_prev = cg.A_URL            # A_URL 临时对表＝夹具面非断言面
+        try:
+            cg.A_URL = stub_url
+            for tag, hdrs, body_u in (
+                    ("no-ctype-empty", {"x-api-key": key_raw}, b""),
+                    ("json-ctype", {"x-api-key": key_raw,
+                                    "Content-Type": "application/json"},
+                     b"{}")):
+                ru = call("POST", "/comfy/upload/image",
+                          headers=hdrs, body=body_u)
+                eu = _error_of(ru) or {}
+                rec("T10a upload %s face -> 400 named missing_multipart_body" % tag,
+                    ru.get("kind") == "fixed" and ru.get("status") == 400
+                    and (eu.get("error") or {}).get("code") == "missing_multipart_body"
+                    and (eu.get("error") or {}).get("type") == "shape_error",
+                    "status=%s body=%r" % (ru.get("status"),
+                                           (ru.get("body") or b"")[:160]))
+            rb = call("POST", "/comfy/upload/image",
+                      headers={"x-api-key": key_raw,
+                               "Content-Type": multipart_ct},
+                      body=part)
+            try:
+                decoded_b = json.loads((rb.get("body") or b"").decode())
+            except Exception:
+                decoded_b = None
+            rec("T10b upload passthrough: 200 + stub body verbatim + stub saw path/bytes/CT identity",
+                rb.get("kind") == "fixed" and rb.get("status") == 200
+                and decoded_b == {"name": "foo.png", "subfolder": "",
+                                  "type": "input"}
+                and stub_seen.get("path") == "/upload/image"
+                and stub_seen.get("body") == part
+                and stub_seen.get("ctype") == multipart_ct,
+                "status=%s seen=%r body=%r" % (
+                    rb.get("status"),
+                    {k: (v[:80] if isinstance(v, bytes) else v)
+                     for k, v in stub_seen.items()},
+                    (rb.get("body") or b"")[:160]))
+        finally:
+            cg.A_URL = _a_prev
+            upstub.shutdown()
+            upstub.server_close()
 
         # rev-TERMDOM 刀二 T-9c＝遮位/对内死注册清算 runtime 直证＝插件自面
         # 七枚旧遮位路 → 404 具名 route_not_registered（注册层 default-deny＝

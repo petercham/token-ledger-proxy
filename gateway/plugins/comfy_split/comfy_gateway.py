@@ -2340,6 +2340,37 @@ async def h_view(request):
                             content_type=r.content_type or "image/png")
 
 
+# rev-UPLOADROUTE（TK-UNIGW-UPLOADR-20261216-1＝A 侧 UPLOADROUTE 工单消费＝
+# 路由册缺位遗漏补腿）＝A 段宿主同源律：LoadImage 属采样器祖先＝上传落点必与
+# A 段执行宿主同源＝宿主取 A_URL 对表值现腿（禁硬编码端口字面）。转发姿势＝
+# 原样字节透传：body＋原 Content-Type（含 boundary）直转上游 /upload/image＝
+# 回包 status/body verbatim 零改写（A 消费 name/subfolder/type 回填 /comfy/prompt
+# ＝形制不得改写、不得重打包 multipart）。网关层不解析 multipart＝不可解析面
+# （空体/非 multipart）400 具名（沿现码 400 三段体 shape_error 族）；上游不可达
+# 502 具名（沿 h_* 错误臂惯例）。裸 /upload/image 维持不注册＝命名空间纪律。
+async def h_upload(request):
+    body = await request.read()
+    ct = request.headers.get("Content-Type", "")
+    if "multipart/" not in ct:
+        return web.json_response(
+            {"error": {"message": "missing multipart body",
+                       "type": "shape_error",
+                       "code": "missing_multipart_body"}}, status=400)
+    try:
+        async with request.app["sess"].post(
+                A_URL + "/upload/image", data=body,
+                headers={"Content-Type": ct}) as r:
+            out = await r.read()
+            return web.Response(body=out, status=r.status,
+                                content_type=r.content_type
+                                or "application/json")
+    except Exception:
+        return web.json_response(
+            {"error": {"message": "upstream unreachable",
+                       "type": "upstream_error",
+                       "code": "upstream_unreachable"}}, status=502)
+
+
 async def h_object_info(request):
     async with request.app["sess"].get(A_URL + "/object_info") as r:
         return web.json_response(await r.json())
@@ -4139,6 +4170,9 @@ def _build_app():
     # （merge_declared_guard_entries）替代在册＝fetch_watchlist 现网零喂
     # （config guard_services watch_url 俱缺位现读在册）＝退场零消费者）。
     app.router.add_post("/comfy/prompt", h_prompt)
+    # rev-UPLOADROUTE（TK-UNIGW-UPLOADR-20261216-1）＝POST /comfy/upload/image
+    # 补注册（消费链刚需腿＝A 段宿主同源）；裸 /upload/image 维持不注册。
+    app.router.add_post("/comfy/upload/image", h_upload)
     app.router.add_get("/comfy/history", h_history)
     app.router.add_get("/comfy/history/{pid}", h_history)
     app.router.add_get("/comfy/queue", h_queue)
