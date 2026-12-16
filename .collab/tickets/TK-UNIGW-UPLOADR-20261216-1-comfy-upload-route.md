@@ -1,6 +1,6 @@
 # TK-UNIGW-UPLOADR-20261216-1 · /comfy/upload/image 补注册（A 侧 UPLOADROUTE 工单消费）
 
-- Status: active
+- Status: closed-pending-A（刀体上线＋活体全链闭环＋文档随滚＋回执落 outbox＝C 面全部动作完毕；候 A 侧 F-03/F-04 复跑过账＝D3-R1 复证判据成对后置闭）
 - 类型: 缺陷补注册（路由册缺位）＝BugFix 档·小刀
 - 输入件: .collab/inbox/EXT-2026-12-16-C-A-CGW-UPLOADROUTE-v1.md（A 侧草案·自哈希 2638a1cc 主理复算恒等＝归一 LF 口径吻合）
 - 判责: Q-2 给值定论＝**遗漏**（契约「base64 inline 必支持」承诺与路由册之间的缝隙），非有意不露出——/comfy/* 命名空间 default-deny 是注册纪律不是排除声明，upload 属消费链刚需腿。

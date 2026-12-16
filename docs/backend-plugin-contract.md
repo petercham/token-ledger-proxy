@@ -154,3 +154,5 @@
 **现势对等硬钉**＝落笔时点现网申报本体零 `status_exposure` 节＝缺省态＝查询面回包零实例身份外露＝G4 格（现网对等不破＋守卫全册 exit 0＋内核 plugin_registry 零触碰直证）。rev-EXPWLIST 随滚注（2026-12-16·TK-UNIGW-EXPWLIST-20261216-1）＝申报本体已按对侧申领挂 `status_exposure.expose=["comfy-A"]`（D 段一行外露）＝白名单启用态在岗；同笔 expose 臂命中行五键→六键滚钉（新增 `role` 段别键＝name+vport+role 三元组凑齐＝缺位不猜律沿册）；缺省态语义（节缺位＝`ports` 整键不出现）与守卫面零变（守卫册缺省态钉已夹具隔离＝运行申报件挂白名单不连带缺省态钉）。
 
 **JQ4 射程闭合确认**＝①内核 unified-status/v0 壳（`/gateway/status`）`ports[].vport` 行键＝LLM/内核域门面零触在册；②生成域查询面＝新形制定态；两域分立＝「任何改名须另票」律对两域继续有效。
+
+**rev-UPLOADROUTE 登记（2026-12-16·TK-UNIGW-UPLOADR-20261216-1）**＝生成域路由册补注册 `POST /comfy/upload/image`（在册 12 路）＝ComfyUI 原生 multipart 上载 verbatim 透传臂：转发受管 A 段宿主（宿主与 LoadImage 祖先落点同源律＝A_URL 对表值流转零端口字面）、上游 status/body 零改写（应答 `name` 字段＝对侧提交载荷回填契约位）、非 multipart→400 `missing_multipart_body`／宿主不可达→502 `upstream_unreachable`；裸 `/upload/image` 维持不注册＝命名空间纪律（default-deny 沿册）。守卫册随滚＝T0a 闭集等式 14 值／T0f 注册存在性＋裸径零注册／T10a×2 校验臂具名／T10b 上游 stub 透传恒等（path/字节/CT boundary 三恒等）。

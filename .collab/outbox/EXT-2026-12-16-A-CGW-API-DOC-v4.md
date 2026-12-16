@@ -63,11 +63,12 @@
 
 ## 2. 生成域路由全表（`/comfy/*`）
 
-对外可达闭集＝下表 11 路（history 双形制）。全部两闸必过。
+对外可达闭集＝下表 12 路（history 双形制）。全部两闸必过。
 
 | 路 | 方法 | 用途 |
 |---|---|---|
 | `/comfy/prompt` | POST | 提交工作流 |
+| `/comfy/upload/image` | POST | 输入素材上载 |
 | `/comfy/history` | GET | 完成态列表 |
 | `/comfy/history/{pid}` | GET | 单任务取回 |
 | `/comfy/queue` | GET | 在途队列 |
@@ -243,6 +244,13 @@
 - 回包内 `submit/poll/events` 三值＝进门后的内部裸路径名；**对外可达名一律带 `/comfy` 前缀**（`/comfy/prompt`、`/comfy/history`、`/comfy/ws`）。
 - **`dit_ports: []`＋`routable: false` 是当前整合态的退化形制**——A 侧解析器不得据 `dit_ports: []` 判「无 DiT 实例」；生成域实例数量/占用真值**只认 `GET /comfy/status`（§2.9）**。
 - 生成域能力自述只认 `/comfy/ports`；`/v1/*` 命名空间下无任何生成域承诺。
+
+### 2.11 POST /comfy/upload/image（输入素材上载）
+
+- 请求＝`multipart/form-data`，字段名 **`image`**（ComfyUI 原生形制）；文件落生成域受管宿主 input 目录。
+- 应答＝ComfyUI 原生 JSON verbatim：`{"name": "<引擎文件名>", "subfolder": "", "type": "input"}`——`name` 字段回填后续 `/comfy/prompt` 载荷的 `LoadImage.image` 输入。
+- 校验臂：请求缺 `multipart/` 内容类型 → 400 具名三段体 `{"error": {"message": "missing multipart body", "type": "shape_error", "code": "missing_multipart_body"}}`；受管宿主不可达 → 502 具名 `{"error": {"message": "upstream unreachable", "type": "upstream_error", "code": "upstream_unreachable"}}`。
+- 上载落点与提交执行宿主同源（同一受管宿主），上传后即刻可被同门面提交的图消费。
 
 ## 3. 异步语义与追踪链路
 
@@ -449,7 +457,13 @@ curl -s -H "x-api-key: <API_KEY>" "http://<C机IP>:8080/ledger-metering?stream=r
 
 - 当前外露态＝C 侧已按 A 申领启用白名单 `["comfy-A"]`（D 段）：现探 `ports[]` 恰含 §2.9 表所示六键行；2001/3001 文本级零出现维持。缺省态契约（§2.9/§7 两条款）零变——A 侧解析器仍不得依赖 `ports[]` 键存在性作硬前提。
 
+## rev-UPLOADROUTE（append-only 滚版·2026-12-16）
+
+- 生成域路由闭集 11 路 → **12 路**：新增 `POST /comfy/upload/image`（§2.11），承接 ComfyUI 原生 multipart 上载（字段名 `image`·应答含 `name` 字段 verbatim）。§2 主表与 §2.11 已随滚为现行态正文。
+- 活体终验在案：空体→400 `missing_multipart_body`；真 PNG multipart→200 `{"name": ..., "subfolder": "", "type": "input"}`；该 `name` 回填 `LoadImage` 提交 `/comfy/prompt`→done 出图（上载↔提交↔取回全链闭环）。
+- A 侧随动指引：受册落点 `base_url` 滚值带上 `/comfy` 前缀段后，上传腿与提交腿同时继承前缀进入命名空间。裸 `/upload/image`（无 `/comfy` 前缀）维持不注册＝命名空间纪律。
+
 （件尾自哈希登记＝sha256(本行之前全文·含上一行行末换行，不含本行)见下行）
 
-本件自哈希＝dce5e2e71cfcd8fe134fea64927a39ff19be810401ec32e452d3ff06cd62cf58
+本件自哈希＝1da4cdd6ba9b0509fa1ba7e3cc2d795f9901d468dd86b74cd2a6b7099767cb52
 
