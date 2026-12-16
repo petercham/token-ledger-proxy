@@ -62,9 +62,32 @@ fail-soft＋申报缺位/校验红/装载失败＝零门注册不起拍＝现势
 零引擎词表零路径前缀字面量零装载库字样零动态发现＝守卫册 C7 ast 钉。
 
 fail-soft＋热读口径（票 §②S-1.4）＝接线段整体 try 兜一行归因永不 raise＝挂载
-方零中断；申报热更（mtime 变）运行期不重接线＝生效＝进程重启白纸（热挂归后续
-票＝G-C3 乙驳回沿册）；重复接线＝幂等（register_gate 重指定路＝close+re-add
-在册＝天然幂等直证）。
+方零中断；重复接线＝幂等（register_gate 重指定路＝close+re-add 在册＝天然幂等
+直证）。
+
+---- rev-HOTWIRE 门级热接线段（TK-UNIGW-HOTWIRE-20261216-1 S-1·主理裁定①档）----
+
+G-C3 乙旧白纸（申报热更不重接线＝生效＝进程重启）随本段滚替＝门级热接线在册：
+巡检拍（PATROL 线程＝一 task 一机制＝零新环零新线程）每拍热读申报集
+（load_declarations＝mtime 守卫缓存＝未变零读零解析）→ 派生 want 门实体集
+（_derive_want＝与启动接线段同源一腿＝target 三级链/handler 装载臂逐字共用）→
+交 gate_registry.ensure_gates 差分一条路（增申报＝新门注册＝探活后开；删申报
+＝close+摘除＝门亡账亡；改 target/前缀＝重指定路 close+re-add）。机制本体
+（gate_registry）零触碰＝差分/健康门/一行归因/门亡账亡全沿现路＝消费侧只换
+差分源（启动一次性 → 每拍对账＝供体段「Doors added/removed … travel the same
+diff path」语义对位兑现）。
+
+生效边界白纸＝本段射程＝门级（挂/摘/改路由/改 target＝免重启 ≤ 巡检拍生效）；
+插件代码更新＝不在射程（进程内运行时不卸载＝_RUNTIME_HANDLE 常驻＝删申报只闭门
+不杀运行时线程＝运行时装载的卸载属②档排空重启＝本票不做＝模块热替换新旧代码
+混跑半升级态＝明确不采＝装载库字样不落本件沿 C7 钉）。装载臂幂等＝
+_load_plugin_runtime 已装载复用现 handle＝热增 handler 门复用进程内运行时零重起。
+
+对账拍 fail-soft＝_derive_want 自带 try＝装载面炸＝本拍 None＝零差分＝现门
+照探活照开闭（last-good 保旧语义＝坏 config 不误摘健康门＝H 系钉）；节拍线程
+在岗条件随滚＝bootstrap_gates 常驻起拍（零申报窗亦起＝热增载体＝G-C3 甲「零
+申报不起拍」旧钉随本票滚更为「零申报零门零命中＋对账拍常驻」＝合法改码随修注
+沿 OBSFIX/CTKEYS 形制）。
 """
 from __future__ import annotations
 
@@ -91,6 +114,13 @@ _PATROL_LOCK = threading.Lock()                            # 重复接线不重�
 _RUNTIME_HANDLE = None
 _STOP_HOOK_ON = False
 _STOP_HOOK_LOCK = threading.Lock()
+
+# rev-HOTWIRE 对账跳变标记＝(path, mtime)（最近一次接线用的申报源＝与巡检拍
+# 同值＝零读零解析零差分＝常驻拍成本≈一次 stat；mtime 变＝人工编辑 config 才
+# 派生差分；None＝未接线窗＝不读缺省生产 config＝夹具隔离面＝生产路
+# bootstrap_gates 必先置源）。
+_WIRING_CONFIG_PATH = None
+_WIRING_MARK = None
 
 
 def _stop_hook():
@@ -227,76 +257,21 @@ def _config_target_face(config_path=None):
         return None
 
 
-def _patrol_host():
-    """巡检拍环宿主（door_patrol 常驻＝gate_registry 启动权白纸归消费侧兑现）.
+def _derive_want(decls, config_path=None):
+    """申报集 → want 门实体集（rev-HOTWIRE＝接线派生腿＝启动/热拍同源一腿）.
 
-    「一 task 一机制」＝本线程内 asyncio.run 唯一环＝零第二环零新探针＝数值缺省
-    ＝door_patrol 现值面（cycle 缺省＝GUARD_CYCLE_S＝零新数值键）。环体异常＝
-    吞一行归因＝线程自身退出＝不碰主链（fail-soft＝永不 break 挂载方）。
+    → (want dict, 本派生可对账读数)；永不 raise（整体 try＝坏输入出空册）。
+    逐申报派生＝与旧 bootstrap_gates 内联段逐字同源＝门键 plugin_id 直用／
+    target 三级链（gate_serve→gate_target→config upstream 懒读单源）／
+    kind=="handler" 装载臂（_load_plugin_runtime 幂等复用现 handle＝热增零重起）
+    ／target 缺位跳过一行归因（首枚具名）。派生集交 ensure_gates 差分一条路＝
+    本腿零注册零差分＝只出 want 面（差分归 gate_registry 唯一收口＝零第二差分）。
     """
+    want = {}
     try:
-        asyncio.run(_gate_registry.door_patrol())
-    except Exception as e:
-        print("[plugin-bootstrap] patrol host ended (%s: %s) -> doors stay as "
-              "registered (fail-soft, never breaks the kernel)"
-              % (type(e).__name__, e), flush=True)
-
-
-def _start_patrol_once():
-    """节拍启动＝单 daemon 线程起挂一次（重复接线不重起＝幂等）；永不 raise。"""
-    global _PATROL_THREAD
-    try:
-        with _PATROL_LOCK:
-            if _PATROL_THREAD is not None and _PATROL_THREAD.is_alive():
-                return False
-            th = threading.Thread(target=_patrol_host, name=PATROL_THREAD_NAME,
-                                  daemon=True)
-            th.start()
-            _PATROL_THREAD = th
-            return True
-    except Exception as e:
-        print("[plugin-bootstrap] patrol start failed (%s: %s) -> zero patrol, "
-              "kernel default path (fail-soft, never raises)"
-              % (type(e).__name__, e), flush=True)
-        return False
-
-
-def bootstrap_gates(config_path=None):
-    """申报→门实体接线段＋节拍启动段（票 §②S-1）→ 门注册数；永不 raise.
-
-    缺省律（G-C3 甲）＝申报缺位/键空列表/校验红/装载失败/target 缺位/本段异常
-    ＝零门注册＋不起拍＝现势逐字节对等（REG/HOOK/GATE 三先例同族形制）。
-    门实体＝{target, route_prefixes} 两键＝数值槽零注入＝register_gate 缺省值面；
-    门键＝plugin_id 直用（G-C2 甲-1）＝内核不筛不补不重命名。
-    target＝逐申报三级链（rev-CTKEYS S-2＝契约 §二）＝gate_serve 在场→其面值
-    直用→缺 serve 回退 gate_target 面值直用→两键俱缺回退 config `upstream`
-    面值（懒读单源＝`_config_target_face` 本体零改）＝派生面值缺位＝该申报跳过
-    ＝现势对等（零两键＋无 upstream＝零注册）。
-    四空册零触＝禁预埋值面＝读数腿/周期腿归消费侧按需重挂（GATE G-2 甲律滚用）。
-
-    rev-BHANDLER S-2 装载腿扩段（B-UNIGW-8188-HANDLER-20261215＝契约 v2
-    gate_kind）＝business_gate.gate_kind == "handler" 的申报＝进程内门＝
-    三级链自然派生 target（handler 申报件零 gate_serve＝回退臂＝gate_target
-    面值＝虚拟口身份载体）＋register_gate 实体携 kind/alive/handler/loop 四键
-    （S-1 §⑤ 键位白纸＝gate_registry 注册闸 alive／分发闸 handler/loop）。
-    运行时装载＝_load_plugin_runtime()＝插件自持运行环境注入（RUNTIME_ENV
-    setdefault＝选型 1 主理批形 2026-12-15＝插件自申报环境事实＝内核零解释）
-    →静态显式 import 插件运行时→start_runtime(RUNTIME_ARGS 直递)＝插件独立
-    进程退场（8189 TCPSite 随申报不启用退场＝runtime 形制零监听）。装载失败
-    （ImportError 族/start_runtime raise）＝一行归因＋零注册该门＝现势对等
-    （fail-soft＝F-4 族＝内核主链零中断）。内核退出腿＝atexit 挂
-    stop_runtime（装载腿自带＝collector_proxy 主链零改＝正常退出收口干净；
-    被杀进程走门表 alive 闭态路＝非退出腿射程）。kind 缺省/"url" 臂＝现腿
-    逐字零改（向后兼容＝契约 v2 超集律）。
-    """
-    try:
-        decls = _plugin_registry.load_declarations(config_path)
-        if not decls:
-            return 0
         config_face = None          # 三级链末臂源＝懒读单次（沿现腿同源一次读）
         config_read = False
         no_target_attributed = False
-        n = 0
         for pid in sorted(decls):
             gate_face = decls[pid].get("business_gate") or {}
             prefixes = list(gate_face.get("route_prefixes") or [])
@@ -332,17 +307,146 @@ def bootstrap_gates(config_path=None):
                           "alive": handle["alive"],
                           "handler": handle["handler"],
                           "loop": handle["loop"]}
-                if _gate_registry.register_gate(pid, entity):
-                    n += 1
-                continue
-            if _gate_registry.register_gate(pid, {"target": target,
-                                                  "route_prefixes": prefixes}):
-                n += 1
-        if n:
-            _start_patrol_once()
-        return n
+            else:
+                entity = {"target": target, "route_prefixes": prefixes}
+            want[pid] = entity
+        return want, len(want)
+    except Exception as e:
+        print("[plugin-bootstrap] want derivation failed (%s: %s) -> empty want "
+              "face this beat (fail-soft, never raises)"
+              % (type(e).__name__, e), flush=True)
+        return want, len(want)
+
+
+def _patrol_want_face():
+    """对账拍差分源＝热读申报→派生 want（rev-HOTWIRE 每拍一问讯）.
+
+    对账跳变标记＝(path, mtime)：与最近一次接线同值＝本拍 None＝零读零解析
+    零差分（常驻拍成本≈一次 stat）＝mtime 变（人工编辑 config）才派生差分；
+    装载器 mtime 守卫＋last-good 保旧沿册＝config 坏＝本拍用上一有效集＝不误摘
+    健康门；接线源缺位（未接线窗）＝None＝不读缺省生产 config（夹具隔离面＝
+    生产路 bootstrap_gates 必先置源）；本腿自身异常＝None＝本拍零差分＝现势
+    对等。差分一条路归 gate_registry（want=None＝ensure 直返＝零第二差分）。
+    """
+    try:
+        path = _WIRING_CONFIG_PATH
+        if path is None:
+            return None
+        try:
+            mtime = os.path.getmtime(path)
+        except OSError:
+            return None                     # config 缺位拍＝静默零差分＝装载器路自洽
+        if _WIRING_MARK == (path, mtime):
+            return None
+        decls = _plugin_registry.load_declarations(path)
+        want, _n = _derive_want(decls, path)
+        return want
+    except Exception as e:
+        print("[plugin-bootstrap] hotwire beat skipped (%s: %s) -> doors stay "
+              "as registered (fail-soft, never raises)"
+              % (type(e).__name__, e), flush=True)
+        return None
+
+
+async def _patrol_host():
+    """巡检拍环宿主（door_patrol 等价环体＋rev-HOTWIRE 每拍热读对账）.
+
+    「一 task 一机制」＝本线程内 asyncio.run 唯一环＝零第二环零新探针＝数值缺省
+    ＝门表数值槽/GUARD_CYCLE_S（零新数值键）。每拍＝_patrol_want_face() 热读
+    派生 want → patrol_once 差分一条路＋逐门探活（同拍同机制）。want 面缺位
+    （None）＝本拍零差分＝现势对等。任何一拍异常＝吞一行归因续下一拍＝不碰主链
+    （fail-soft＝永不 break 挂载方＝环不死）。
+    """
+    gr = _gate_registry
+    try:
+        loop = asyncio.get_running_loop()
+        while True:
+            try:
+                want = await loop.run_in_executor(None, _patrol_want_face)
+                await gr.patrol_once(want=want)
+            except Exception as e:
+                print("[plugin-bootstrap] patrol beat failed (%s: %s) -> doors "
+                      "stay as registered (fail-soft, never breaks the kernel)"
+                      % (type(e).__name__, e), flush=True)
+            await asyncio.sleep(gr.GUARD_CYCLE_S)
+    except Exception as e:
+        print("[plugin-bootstrap] patrol host ended (%s: %s) -> doors stay as "
+              "registered (fail-soft, never breaks the kernel)"
+              % (type(e).__name__, e), flush=True)
+
+
+def _start_patrol_once():
+    """节拍启动＝单 daemon 线程起挂一次（重复接线不重起＝幂等）；永不 raise。
+
+    rev-HOTWIRE 随滚＝环体为 async＝线程体经 asyncio.run 驱动（本线程内唯一
+    环＝一 task 一机制律不变＝asyncio 装载沿 door_patrol 现腿同款在册）。
+    """
+    global _PATROL_THREAD
+    try:
+        with _PATROL_LOCK:
+            if _PATROL_THREAD is not None and _PATROL_THREAD.is_alive():
+                return False
+            th = threading.Thread(target=asyncio.run, args=(_patrol_host(),),
+                                  name=PATROL_THREAD_NAME, daemon=True)
+            th.start()
+            _PATROL_THREAD = th
+            return True
+    except Exception as e:
+        print("[plugin-bootstrap] patrol start failed (%s: %s) -> zero patrol, "
+              "kernel default path (fail-soft, never raises)"
+              % (type(e).__name__, e), flush=True)
+        return False
+
+
+def bootstrap_gates(config_path=None):
+    """申报→门实体接线段＋节拍启动段（票 §②S-1）→ 门注册数；永不 raise.
+
+    rev-HOTWIRE 随滚＝派生段抽腿 `_derive_want`（启动/热拍同源一腿＝逐字迁移
+    旧内联段＝门键 plugin_id 直用／target 三级链 gate_serve→gate_target→config
+    `upstream` 懒读单源／handler 装载臂），注册面交 gate_registry.ensure_gates
+    差分一条路（want=派生集＝与巡检拍同一条差分＝零第二差分路）；节拍启动段
+    条件随滚＝**常驻起拍**（旧「≥1 门注册后起拍」滚为「装载腿挂载即起拍」＝
+    零申报窗亦起＝热增门有了生效载体＝G-C3 甲旧「不起拍」钉随本票合法滚更＝
+    随修注沿 OBSFIX/CTKEYS 形制；线程仍单枚幂等＝_start_patrol_once 本体零改）。
+    缺省律随滚口径＝申报缺位/键空列表/校验红/装载失败/target 缺位/本段异常
+    ＝零门注册＋对账拍常驻＝问讯腿恒缺位＝现势逐字节对等（门表空＝零命中）。
+    四空册零触＝禁预埋值面＝读数腿/周期腿归消费侧按需重挂（GATE G-2 甲律滚用）。
+
+    rev-BHANDLER S-2 装载腿扩段（B-UNIGW-8188-HANDLER-20261215＝契约 v2
+    gate_kind）＝business_gate.gate_kind == "handler" 的申报＝进程内门＝
+    三级链自然派生 target（handler 申报件零 gate_serve＝回退臂＝gate_target
+    面值＝虚拟口身份载体）＋register_gate 实体携 kind/alive/handler/loop 四键
+    （S-1 §⑤ 键位白纸＝gate_registry 注册闸 alive／分发闸 handler/loop）。
+    运行时装载＝_load_plugin_runtime()＝插件自持运行环境注入（RUNTIME_ENV
+    setdefault＝选型 1 主理批形 2026-12-15＝插件自申报环境事实＝内核零解释）
+    →静态显式 import 插件运行时→start_runtime(RUNTIME_ARGS 直递)＝插件独立
+    进程退场（8189 TCPSite 随申报不启用退场＝runtime 形制零监听）。装载失败
+    （ImportError 族/start_runtime raise）＝一行归因＋零注册该门＝现势对等
+    （fail-soft＝F-4 族＝内核主链零中断）。内核退出腿＝atexit 挂
+    stop_runtime（装载腿自带＝collector_proxy 主链零改＝正常退出收口干净；
+    被杀进程走门表 alive 闭态路＝非退出腿射程）。kind 缺省/"url" 臂＝现腿
+    逐字零改（向后兼容＝契约 v2 超集律）。
+    """
+    try:
+        global _WIRING_CONFIG_PATH, _WIRING_MARK
+        _start_patrol_once()                # 常驻起拍＝对账拍载体（幂等＝重复挂载不重起）
+        decls = _plugin_registry.load_declarations(config_path)
+        # 对账源置位＝接线用过的 config（巡检拍以此为准跳变对账＝夹具隔离＝
+        # 生产路 = DEFAULT_CONFIG_PATH＝热编辑 mtime 变才派生差分）
+        _WIRING_CONFIG_PATH = os.path.abspath(os.path.expanduser(
+            str(config_path or _plugin_registry.DEFAULT_CONFIG_PATH)))
+        try:
+            _WIRING_MARK = (_WIRING_CONFIG_PATH, os.path.getmtime(_WIRING_CONFIG_PATH))
+        except OSError:
+            _WIRING_MARK = None
+        if not decls:
+            return 0
+        want, n = _derive_want(decls, config_path)
+        asyncio.run(_gate_registry.ensure_gates(want=want))
+        live = [k for k in _gate_registry.door_roster() if k in want]
+        return len(live)
     except Exception as e:
         print("[plugin-bootstrap] declaration wiring failed (%s: %s) -> zero "
-              "gate registration, patrol stays off, kernel default path "
-              "(fail-soft, never raises)" % (type(e).__name__, e), flush=True)
+              "gate registration, kernel default path (fail-soft, never raises)"
+              % (type(e).__name__, e), flush=True)
         return 0

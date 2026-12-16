@@ -182,18 +182,24 @@ def _patrol_threads():
 
 def _reset_registry_state():
     """测试复位腿＝装载器缓存面（_DECL_CACHE/_LAST_GOOD/_LAST_BAD_MARK）＋
-    门容器全清；节拍线程为 daemon 常驻＝以门容器清空＋线程计数判读隔离."""
+    门容器全清＋对账跳变标记拔面（rev-HOTWIRE）；节拍线程为 daemon 常驻＝
+    以门容器清空＋线程计数判读隔离."""
     pr._DECL_CACHE = None
     pr._LAST_GOOD = None
     pr._LAST_BAD_MARK = None
+    pb._WIRING_CONFIG_PATH = None
+    pb._WIRING_MARK = None
     gr.clear_gates()
 
 
 # ---------------------------------------------------------------- C3 缺省零注册
 def c3():
-    """缺省四臂＝键缺位/空列表/装载失败/target 缺位＝零门注册＋不起拍＋零线程.
+    """缺省四臂＝键缺位/空列表/装载失败/target 缺位＝零门注册＋问讯恒缺位.
 
-    本格先跑＝节拍线程尚未在岗＝「零申报零线程」直证窗口（C5 起拍后不可复现）。
+    本格先跑＝节拍线程尚未在岗＝「未挂载零线程」直证窗口（C5 起拍后不可复现）。
+    rev-HOTWIRE 随滚注＝G-C3 甲旧「零申报不起拍」钉滚为「零申报零门零命中＋
+    对账拍常驻」＝节拍线程随装载腿挂载常驻起拍（热增载体＝合法改码随修沿
+    OBSFIX/CTKEYS 形制＝问讯腿恒缺位/门表面空＝现势对等语义不变）。
     """
     fails = []
     _reset_registry_state()
@@ -207,7 +213,7 @@ def c3():
     p3 = os.path.join(SCRATCH, "c3-broken.json")
     with open(p3, "w", encoding="utf-8") as fh:
         fh.write("{ this is not json")
-    # 臂四＝target 缺位（config 无 upstream 键＝申报在岗亦零注册不起拍）
+    # 臂四＝target 缺位（config 无 upstream 键＝申报在岗亦零注册）
     p4 = _cfg("c3-notarget.json", [_decl()], None)
     for tag, path in (("absent", p1), ("empty", p2), ("broken", p3), ("notarget", p4)):
         buf = io.StringIO()
@@ -221,9 +227,10 @@ def c3():
     for path_face in NINE + ["/v1/chat/completions", "/"]:
         if gr.door_hit(path_face) is not None or cp._gate_query(path_face) is not None:
             fails.append("C3 query leg hit on %r with empty registry" % path_face)
-    # 不起拍＝零线程在岗
-    if pb.patrol_thread() is not None or _patrol_threads():
-        fails.append("C3 zero-declaration arms started patrol thread")
+    # rev-HOTWIRE＝对账拍常驻＝线程恰一枚在岗（幂等＝四臂重复挂载不重起）
+    if len(_patrol_threads()) != 1:
+        fails.append("C3 hotwire: patrol thread count %d (want exactly 1)"
+                     % len(_patrol_threads()))
     return fails
 
 
@@ -274,9 +281,13 @@ def c4():
         fails.append("C4 double wiring counts: %r/%r" % (n1, n2))
     if len(gr._DOORS) != 1:
         fails.append("C4 registration face multiplied: %r" % list(gr._DOORS))
+    # rev-HOTWIRE 随滚注＝启动接线改走 ensure_gates 差分一条路＝二次同值接线
+    # ＝差分空转（门在册且 target/prefixes 未变＝零摘零注＝零"re-registered"
+    # 行）＝幂等语义从"重指定一行归因"滚为"差分空转零倍增"（合法改码随修沿
+    # OBSFIX/CTKEYS 形制）；重指定归因路改由 H3 改指定钉射程覆盖。
     attrs = [L for L in buf.getvalue().splitlines() if L.startswith("[gate-registry]")]
-    if not any("re-registered" in L for L in attrs):
-        fails.append("C4 re-specify path attribution missing: %r" % attrs)
+    if any("registered" in L for L in attrs[1:]):
+        fails.append("C4 second wiring re-registered (diff should be a no-op): %r" % attrs)
     th = _patrol_threads()
     if len(th) != 1:
         fails.append("C4 patrol thread count after double wiring: %d (want 1)" % len(th))
@@ -396,8 +407,12 @@ def c6():
         gr.register_gate = saved_reg
     if n2 != 0 or gr._DOORS:
         fails.append("C6 exploding register leaked: n=%r doors=%r" % (n2, list(gr._DOORS)))
-    if "declaration wiring failed" not in buf2.getvalue():
-        fails.append("C6 wiring attribution (register arm) missing")
+    # rev-HOTWIRE 随滚注＝注册面炸现落差分一条路收口（ensure_gates 内吞归因
+    # "ensure diff failed"）＝fail-soft 语义不变＝归因面从接线外层滚至差分腿
+    # ＝合法改码随修＝两路任一在册即绿（接线外层路仍兜装载面炸臂）。
+    out2 = buf2.getvalue()
+    if "declaration wiring failed" not in out2 and "ensure diff failed" not in out2:
+        fails.append("C6 wiring attribution (register arm) missing: %r" % out2[:300])
     # 现路径不变＝问讯腿仍缺位
     if gr.door_hit("/prompt") is not None or cp._gate_query("/prompt") is not None:
         fails.append("C6 query leg hit after fail-soft arms")
@@ -527,6 +542,150 @@ def w4():
     return fails
 
 
+# ------------------------------------------------- H1-H4 rev-HOTWIRE 热接线格
+# （TK-UNIGW-HOTWIRE-20261216-1＝门级热接线＝巡检拍热读对账→ensure_gates 差分
+# 一条路：增/删/改申报 ≤4s 窗内免重启生效＋坏 config last-good 不误摘健康门）
+def _hot_decl(pid, target_face):
+    return _decl(pid=pid, gate_extra={"gate_target": target_face})
+
+
+def _rewrite_cfg(path, plugins, upstream):
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump({"upstream": upstream, "backend_plugins": plugins},
+                  fh, ensure_ascii=False)
+    time.sleep(0.05)                      # mtime 跳变窗（秒级文件系统守卫兜）
+
+
+def h1_hot_add():
+    """热增臂＝接线后追加申报→对账拍 ≤4s 内新门注册（免重启）."""
+    fails = []
+    _reset_registry_state()
+    srvA, portA = _listen()
+    try:
+        path = _cfg("h1-add.json", [_hot_decl("hot-a", "http://127.0.0.1:%d" % portA)],
+                    "http://127.0.0.1:1")
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            n = pb.bootstrap_gates(path)
+        if n != 1:
+            fails.append("H1 initial wiring: %r" % n)
+            return fails
+        srvB, portB = _listen()
+        try:
+            _rewrite_cfg(path, [_hot_decl("hot-a", "http://127.0.0.1:%d" % portA),
+                                _hot_decl("hot-b", "http://127.0.0.1:%d" % portB)],
+                         "http://127.0.0.1:1")
+            got = _wait(lambda: "hot-b" in gr._DOORS, 4.0)
+            if not got:
+                fails.append("H1 hot-added gate not registered within window: %r"
+                             % list(gr._DOORS))
+            else:
+                d = gr._DOORS["hot-b"]
+                if d["target"] != "http://127.0.0.1:%d" % portB:
+                    fails.append("H1 hot-added target face: %r" % d["target"])
+                opened = _wait(lambda: gr._DOORS.get("hot-b", {}).get("open"), 4.0)
+                if not opened:
+                    fails.append("H1 hot-added gate never opened by health gate")
+        finally:
+            srvB.close()
+    finally:
+        srvA.close()
+    return fails
+
+
+def h2_hot_remove():
+    """热删臂＝接线后撤申报→对账拍 ≤4s 内门摘除＋门亡账亡（问讯腿转缺位）."""
+    fails = []
+    _reset_registry_state()
+    srv, port = _listen()
+    try:
+        target = "http://127.0.0.1:%d" % port
+        path = _cfg("h2-rm.json", [_hot_decl("hot-rm", target)], "http://127.0.0.1:1")
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            n = pb.bootstrap_gates(path)
+        if n != 1:
+            fails.append("H2 initial wiring: %r" % n)
+            return fails
+        _wait(lambda: gr._DOORS.get("hot-rm", {}).get("open"), 4.0)
+        gr.put_gate_obs("hot-rm", {"depth": 3})
+        _rewrite_cfg(path, [], "http://127.0.0.1:1")
+        gone = _wait(lambda: "hot-rm" not in gr._DOORS, 4.0)
+        if not gone:
+            fails.append("H2 removed declaration: gate still in face: %r" % list(gr._DOORS))
+        elif "hot-rm" in gr._GATE_READS:
+            fails.append("H2 gate removed but obs ledger kept (门亡账亡 broken)")
+        attrs = buf.getvalue()
+        hit = gr.door_hit("/prompt")
+        if hit is not None and hit.get("gate_key") == "hot-rm":
+            fails.append("H2 query leg still hits removed gate")
+    finally:
+        srv.close()
+    return fails
+
+
+def h3_hot_respecify():
+    """改指定臂＝申报 target 面值改→对账拍重指定（target 面值更新＝差分一条路）."""
+    fails = []
+    _reset_registry_state()
+    srvA, portA = _listen()
+    srvB, portB = _listen()
+    try:
+        path = _cfg("h3-spec.json", [_hot_decl("hot-spec",
+                                               "http://127.0.0.1:%d" % portA)],
+                    "http://127.0.0.1:1")
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            n = pb.bootstrap_gates(path)
+        if n != 1:
+            fails.append("H3 initial wiring: %r" % n)
+            return fails
+        new_face = "http://127.0.0.1:%d" % portB
+        _rewrite_cfg(path, [_hot_decl("hot-spec", new_face)], "http://127.0.0.1:1")
+        moved = _wait(lambda: gr._DOORS.get("hot-spec", {}).get("target") == new_face,
+                      4.0)
+        if not moved:
+            fails.append("H3 respecify not effective: %r"
+                         % gr._DOORS.get("hot-spec", {}).get("target"))
+        if len([k for k in gr._DOORS if k == "hot-spec"]) != 1:
+            fails.append("H3 registration face multiplied")
+    finally:
+        srvA.close()
+        srvB.close()
+    return fails
+
+
+def h4_bad_config_keeps_doors():
+    """坏 config 臂＝门在岗后 config 写坏→装载器 last-good 保旧→门不误摘."""
+    fails = []
+    _reset_registry_state()
+    srv, port = _listen()
+    try:
+        target = "http://127.0.0.1:%d" % port
+        path = _cfg("h4-bad.json", [_hot_decl("hot-keep", target)],
+                    "http://127.0.0.1:1")
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            n = pb.bootstrap_gates(path)
+        if n != 1:
+            fails.append("H4 initial wiring: %r" % n)
+            return fails
+        opened = _wait(lambda: gr._DOORS.get("hot-keep", {}).get("open"), 4.0)
+        if not opened:
+            fails.append("H4 gate not opened before config broke")
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write("{ broken json")
+        time.sleep(0.05)
+        time.sleep(2.5)                   # 两拍以上＝对账窗
+        if "hot-keep" not in gr._DOORS:
+            fails.append("H4 broken config wrongly removed healthy gate")
+        elif not gr._DOORS["hot-keep"]["open"]:
+            fails.append("H4 healthy gate closed by broken config beat")
+    finally:
+        srv.close()
+    return fails
+
+
 # ---------------------------------------------------------------- AST 公共腿
 def _import_roots(path):
     tree = ast.parse(open(path, encoding="utf-8").read())
@@ -643,6 +802,10 @@ def main():
                           ("W4 两键坏形→装载 drop→接线零注册（rev-CTKEYS K-6 贯穿）", w4),
                           ("C5 节拍在岗钉（起拍线程＋门开可达＋hit＋撤 listen 闭＋账亡）", c5),
                           ("C6 fail-soft 独立臂（装载/注册炸→吞归因→现路径不变）", c6),
+                          ("H1 热增臂（追加申报→对账拍免重启注册＋健康门开态）", h1_hot_add),
+                          ("H2 热删臂（撤申报→对账拍摘门＋门亡账亡＋问讯转缺位）", h2_hot_remove),
+                          ("H3 改指定臂（target 面值改→差分重指定 ≤4s 生效）", h3_hot_respecify),
+                          ("H4 坏 config 臂（last-good 保旧→健康门不误摘）", h4_bad_config_keeps_doors),
                           ("C7 词表纯度＋import 纯度＋禁预埋值面 AST 钉", c7),
                           ("C8 零回改钉（五件 blob＋行数恒等对钉）", c8)):
             fails = fn()

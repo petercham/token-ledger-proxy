@@ -571,11 +571,14 @@ def t9_blade2_term_face():
         fv.get("facade_kind") == "comfyui-split",
         "got=%r keys=%s" % (fv.get("facade_kind"), sorted(fv.keys())))
 
-    # T-9b' 门键身份随滚＝装载腿 register_gate(门键＝plugin_id 直用) 源面钉
+    # T-9b' 门键身份随滚＝装载腿派生腿 want[plugin_id] 直用作门键源面钉
+    # （rev-HOTWIRE 随滚注＝注册原语调用收口移 gate_registry.ensure_gates 差分
+    # 一条路＝门键＝plugin_id 直用语义不变＝身份源面从 register_gate(pid,…)
+    # 滚为 want[pid]＝合法改码随修沿 OBSFIX/CTKEYS 形制）
     boot = open(os.path.join(ROOT, "gateway", "plugin_bootstrap.py"),
                 encoding="utf-8-sig").read()
-    rec("T9b' bootstrap leg derives gate_key from plugin_id verbatim (register_gate(pid,…))",
-        "register_gate(pid, entity)" in boot, "")
+    rec("T9b' bootstrap leg derives gate_key from plugin_id verbatim (want[pid] keyed by plugin_id)",
+        "want[pid] = entity" in boot and "for pid in sorted(decls):" in boot, "")
 
     # T-9d key 台账新名册单点＝keys_path() 现读尾段
     rec("T9d keys_path() tail rolled to gateway_keys.json",
