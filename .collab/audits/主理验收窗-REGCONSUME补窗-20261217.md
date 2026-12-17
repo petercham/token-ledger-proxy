@@ -23,6 +23,16 @@
 - 实例侧对拍发走宿主自家 REST（鉴权放行态＝OPENAI_GATEWAY_API_KEYS 空＝本机联调形制在册）＝宿主口零改造零写配置；
 - 产物两枚留 output 目录未删（验收证据件）＋latent cache 10b3e59ab… 留 .work 桥缓存沿既有清理律。
 
+## 追加窗（16:4x HKT）· C1 销账＝AC-2「内容真变换绑」臂补采证成
+
+产品节点5签（product3）条件 C1 补采＝真热改一次（非 touch）全臂活体闭环：
+- 前置＝三队列零在途现读＋models.local.yaml 基线 sha 431f1943… 在册＋preseed 备份＋8080 pid 59744 基线；
+- 基线臂＝假名 c1-hotprobe-1217 提交＝403 not_in_registry 具名拒（改前拒放直证）＋registry 108 行；
+- 增名臂＝models.local.yaml 追加探针条目（沿仓内形制：workflow image_minimax_h3_t2i/bindings/aliases 全格）→ ≤5s 查询面回显 111 行（+3＝名＋别名＋行展开口径）含探针＝回显随动直证；新名提交受理 200（c44176c4…）＝新名可提交直证；
+- 摘名臂＝删除探针块 → ≤5s 旧名＋别名两查询均 403 not_in_registry＋回显回落 108 行零探针＝摘名拒放直证；提交发以 interrupt 即撤（GPU 敞口最小化，计量收口沿册）；
+- 收线＝8080 pid 59744 恒等（全程零重启）＋models.local.yaml cp 级还原逐字节等 preseed（sha 431f1943… 恒等＝注：Python 文本重写臂曾致换行归一化漂移 c723c0dd…，即时以 cp 二进制还原纠正＝如实申报）＋临时 key 64d8e819 两册拔除＋拒拍复核 deadbeef 假 key 仍拒（闸在岗）＋明文文件删除；
+- 结论＝AC-2 内容真变换绑臂证成＝产品签 C1 销账；至此 AC-2 由「证成（半）」升「全证」。
+
 ## 收口状态注（沿 qa5 附带条件三件）
 - 条件①＝**本窗销账**（两锚证成）；
 - 条件②＝DEF-LIVE-2 落缺陷账＋另开修复薄票＝挂主理下一笔（定级 P2 建议候裁沿 §18⑩ 归决策者）；
