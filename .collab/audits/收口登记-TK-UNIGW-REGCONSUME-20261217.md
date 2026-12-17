@@ -33,6 +33,7 @@
 - DEF-3（回执§六-1 措辞与现面不符）＝观察级→措辞勘正随本笔白纸＝现面＝直通模旁路全闸旁路／在册模闸源注册表＝族册拒形照仅在册模 classify 路；处置＝勘正入本件。
 - **DEF-LIVE-2＝真缺陷·定级 P2（qa5 建议＋主理采信沿 DEF-LIVE-1 P2 先例·§18⑩ 终裁归决策者候用户追认）**＝语义路渲染腿对参考图族 workflow 缺参考图输入供给腿＋未用槽剪枝腿＝把带 __REF_N__.png 占位 LoadImage 腿的整图直递实例提交口被 LoadImage.VALIDATE_INPUTS 拒＝合并面 20/36 条目/查询键 61/121 结构性不可用（判词 sha 098603e9…）→挂链＝TK-DEFECT-REFWIRE-20261217-1（.collab/tickets/drafts/·sha e71b947c…·最小刀 references_unsupplied 具名拒＋守卫钉＋W-1 勘正随票·正刀 REFPRUNE 另票候排）；承载形制沿 DEF-LIVE-1 先例（本件案型随登节＝非独立账本文件·qa7 采信在册）。
 - OBS 四目沿 qa4 在册（族册 81 vs 注册面 48 差集 33 枚零实发＝observe_family_book 监测面在岗／模板漂移窗／受理链两腿并存漂移／observe 新名目）＋别名冲突消解方向差（host last-wins↔我方 first-wins·121 查询键 24 碰撞）入观察清单。
+- **OBS-TSPLIT-1（2026-12-17 17:18 活体直证·登记级）**＝ace-step 族三段拆 T 腿必炸案型：TextEncodeAceStepAudio1.5 的 conditioning options 带 `audio_codes`（Python list of int，非 tensor/非 bool-str）＝核心 SaveConditioning（nodes_cond.py:161）存盘臂拒收 `Conditioning option 'audio_codes' (list) can't be saved`＝T 腿（2001 pid 227cd55f node 9102）执行红。网关兜底链按设计兑现＝`_wait` RuntimeError→清 T 痕退两腿（run_generic_ab）→该发 081f1408 收口 done 68.2s legs=[[A,1101],[B,3001]]＝零实害；代价＝每发白烧一次 T 段（TE 重编码＋炸前时长）＋实例日志 ERROR 噪声＋output/conditioning 半件残痕（isfile 判缺路径在册）。归因＝cond_split_info 纯图判据无法预知 conditioning options 的**值型**（音频族 TE 出参带非 tensor options＝结构性必炸面）＝观察项：候选勘治＝cond_split_info 值型黑名单（类面值 TextEncodeAceStep* 族具名不拆）或 cond 配方负缓存（炸一次记一次 sig）——属 TSPLIT 域非本票域，只登不擅动（写域纪律）。
 - 别名/词汇面＝capabilities/aliases 原样零翻译（AC-4 硬闸复绿）。
 
 ## 六、遗留随登
