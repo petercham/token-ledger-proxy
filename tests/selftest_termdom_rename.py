@@ -175,6 +175,11 @@ STATUS_FACE = {"/comfy/status"}
 # 补注册一枚（遗漏补腿＝消费链刚需腿·A 段宿主同源）；裸 /upload/image 维持
 # 不注册＝命名空间纪律（default-deny 不放宽）。
 UPLOAD_LEG = {"/comfy/upload/image"}
+# rev-SWITCHCTRL 随滚（TK-UNIGW-SWITCHCTRL-20261217-1＝控制面两枚补册＝
+# POST /comfy/admin/split-switch 写面＋GET /comfy/admin 管控页＝均落 /comfy
+# 门前缀零扩＝路由册 14→16 枚（开工窗现读在册＝票面「13→14」系起笔时点差＝
+# 主理裁 HU-SWITCHCTRL-1＝按现读数随滚如实登记））
+ADMIN_FACES = {"/comfy/admin/split-switch", "/comfy/admin"}
 
 
 def t0_router_closure():
@@ -191,8 +196,9 @@ def t0_router_closure():
         os.environ.pop("GATEWAY_METER_EXIT", None)
         if prev is not None:
             os.environ["GATEWAY_METER_EXIT"] = prev
-    expect_off = RENAMED_11 | TRANSITION_LEG | STATUS_FACE | UPLOAD_LEG
-    rec("T0a route closure env-off == renamed11 + alias + status + upload (14)",
+    expect_off = (RENAMED_11 | TRANSITION_LEG | STATUS_FACE | UPLOAD_LEG
+                  | ADMIN_FACES)
+    rec("T0a route closure env-off == renamed11 + alias + status + upload + admin2 (16)",
         paths_off == expect_off,
         "missing=%s extra=%s" % (sorted(expect_off - paths_off) or "-",
                                  sorted(paths_off - expect_off) or "-"))

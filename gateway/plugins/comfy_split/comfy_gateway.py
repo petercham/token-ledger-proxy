@@ -2383,7 +2383,18 @@ async def h_prompt(request):
     # kind="passthrough"（两态同值）。配方 miss／桥不可表达＝提交态兜底腿
     # （run_split→run_passthrough），kind 标签保留＝判定态不撤销。
     # kind 只落诊断面 jobs 现键内＝消费者面无感律（11:4x-a）。
-    kind = split_rules.classify(graph)
+    # rev-SWITCHCTRL 双模开关消费腿（TK-UNIGW-SWITCHCTRL-20261217-1 §二-1）＝
+    # 提交时刻读 _split_switch_face()（mtime 守卫缓存＝命中一次 os.stat）：
+    # True＝直通模＝跳过三段拆分判定（classify 零触＝编排判定腿零触），kind
+    # 面值＝"passthrough"＝整图直投 D 段现腿（run_passthrough＝A_URL＝主生产
+    # 段宿主＝legs 单腿 family=full 收口行自然成形＝AC-7）；False＝在册模＝
+    # 现行链路逐字零动。在途任务按提交时模式跑完＝kind 入栈定判＝执行器既有
+    # 语义零新机制（AC-9）。准入闸（_weights_gate 族册）零触＝本票不预动
+    # 准入语义（在册模闸源归一归 REGCONSUME 票刀二＝票 §二-1 白纸）。
+    if _split_switch_face():
+        kind = "passthrough"
+    else:
+        kind = split_rules.classify(graph)
     ext = uuid.uuid4().hex
     # TK-ARCH-20261202-2 域乙（08:53 在册白名单拒放·08:55 作用域闭集）：
     # 入栈前置权重在册校验闸（QUEUE.append 唯一入队点的前置）。拒＝该工作流
@@ -4341,6 +4352,182 @@ async def h_gateway_status(request):
     return web.json_response(payload)
 
 
+# ===========================================================================
+# rev-SWITCHCTRL（TK-UNIGW-SWITCHCTRL-20261217-1）＝控制面基建首刀：申报面
+# 热开关（split-switch）＋首个受闸写面 POST /comfy/admin/split-switch＋审计行
+# ＋管控页骨架 GET /comfy/admin。
+# 控制链契约真源＝HR-20261217-ADMFACE 条目38（通用控制链＝真源在申报面→mtime
+# 守卫热读（≤5s 零重启，HOTWIRE 巡检拍同款常驻成本≈一次 stat）→POST /comfy/
+# admin/* 写面（key 闸复用＋审计行统一形制 ts/key_fp/object/old/new）→管控页
+# 控制卡）。开关真源＝申报面布尔（条目35 白纸）＝git-tracked 申报件＝仓机制层
+# 持有＝专家包零状态宣称不触（票三问②）。key 闸＝auth_key_middleware 同一闸
+# （method×path 全矩阵 default-deny＝闸先于路由）＝AC-11 与提交面同闸语义＝
+# 401 三段体字节对等（handler 零二次闸＝单源律）。
+# ===========================================================================
+
+_SPLIT_SWITCH_CACHE = None   # (path, (mtime_ns,size)|None, value|None, why|None)
+_SPLIT_SWITCH_STAMP = None   # print-once 归因族（path, guard, why）沿 *_REJECT_STAMP 先例
+_ADMIN_WRITE_LOCK = threading.Lock()   # 本写面专属锁（三锁各族独立零共锁沿册律）
+_ADMIN_AUDIT_FILE = "comfy-admin-audit.jsonl"
+# admin 页资产落位＝插件自家目录（票 v1.1 签注＝表2-1 engineer 写域行原样实例化
+# ＝_plugin_decl.__file__ 同包零第二路径源＝_ADMIN_DIR 派生单源）
+_ADMIN_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "admin")
+
+
+def _split_switch_face():
+    """申报段布尔装载腿（票 §二-1 白纸＝(mtime_ns,size) 守卫缓存＝
+    _WEIGHTS_CACHE/_TIER_CACHE 先例逐字形制＝命中一次 os.stat 零开零解析）：
+    读申报件 split_switch.value（真源＝申报面＝条目35＝路径单源取
+    _plugin_decl.DECLARATION_PATH＝装载器同文件零第二源）。缺节/缺键/非布尔
+    ＝last-good 优先、无 good＝缺省 False（直通模须显式开启＝呈拍五裁）＋一行
+    归因 print-once＝禁静默猜值。热改随下一守卫拍生效＝≤5s 承诺面值
+    （呈拍二甲案秒级＝HOTWIRE 撤/增申报 ≤5s 同款读数形制）。"""
+    global _SPLIT_SWITCH_CACHE, _SPLIT_SWITCH_STAMP
+    path = _plugin_decl.DECLARATION_PATH
+    try:
+        st = os.stat(path)
+        guard = (st.st_mtime_ns, st.st_size)
+    except Exception:
+        guard = None                    # absent: its own state, not a hit
+    cache = _SPLIT_SWITCH_CACHE
+    if cache is not None and cache[0] == path and cache[1] == guard:
+        return cache[2] if cache[2] is not None else False   # hit: zero open/parse
+    value, why = None, None
+    if guard is None:
+        why = "declaration face absent"
+    else:
+        try:
+            with open(path, encoding="utf-8") as f:
+                doc = json.load(f)
+        except Exception as exc:
+            doc, why = None, "declaration read/parse failed: %s" % str(exc)[:200]
+        if doc is not None:
+            sec = doc.get("split_switch") if isinstance(doc, dict) else None
+            v = sec.get("value") if isinstance(sec, dict) else None
+            if isinstance(v, bool):
+                value = v
+            else:
+                why = "split_switch section absent or value not bool"
+    good = value
+    if good is None and cache is not None and cache[2] is not None:
+        good = cache[2]                 # last-good 保旧（F-4 族＝坏面不撤已装值）
+    if why is not None:
+        stamp = (path, guard, why)
+        if _SPLIT_SWITCH_STAMP != stamp:
+            print("[gateway] split-switch face degraded %s: %s -- %s"
+                  % (path, why,
+                     ("last-good kept value=%s" % good) if good is not None
+                     else "no good face = default False"), flush=True)
+            _SPLIT_SWITCH_STAMP = stamp
+    else:
+        _SPLIT_SWITCH_STAMP = None
+    _SPLIT_SWITCH_CACHE = (path, guard, good, why)
+    return good if good is not None else False
+
+
+def _admin_audit_row(object_name, key_fp, old_v, new_v):
+    """审计行 append＝out_dir/comfy-admin-audit.jsonl（ADMFACE 条目38 统一形制
+    四键 {ts,key_fp,object,old,new}＝各控制对象共用一条链一本账＝禁对象各立账）；
+    key_fp＝闸校验挂值 fp（单源律＝禁重读 header）。fail-open 壳＝写炸一行归因
+    不拦控制动作（计量 fail-open 先例逐字）；锁本账专属独立。"""
+    try:
+        with _ADMIN_WRITE_LOCK:
+            with open(os.path.join(env.work_dir(), _ADMIN_AUDIT_FILE),
+                      "a", encoding="utf-8") as f:
+                f.write(json.dumps(
+                    {"ts": int(time.time()), "key_fp": key_fp,
+                     "object": object_name, "old": old_v, "new": new_v},
+                    ensure_ascii=False) + "\n")
+    except Exception as exc:
+        print("[gateway] admin audit row write failed: %s" % exc, flush=True)
+
+
+async def h_admin_switch(request):
+    """写面首枚＝POST /comfy/admin/split-switch（key 闸＝middleware 同闸复用
+    现腿＝AC-11 语义与提交面一致＝401 先于路由零新闸面）。请求体闭集
+    {"value": true|false}（严格布尔＝禁真值性猜值沿册；其余形状 400 具名
+    shape_error 族沿现码三面）→ 申报文件重载→只换 split_switch 节→原子写
+    （tmp+os.replace＝零半面窗）→审计行（先落行后回包）→回
+    {ok, value, effective_by_s:5}。申报面不可读＝500 具名（写面前置读败＝
+    不猜不写）；AC-14 控制链同源＝本写面与手改申报文件对巡检/守卫拍恒等
+    （同一真源同一守卫腿）。"""
+    key_id = getattr(request, _KEY_ATTR, None)
+    _klabel, kfp = key_id if key_id is not None else (None, None)
+    try:
+        body = await request.json()
+    except Exception:
+        return web.json_response(
+            {"error": {"message": 'body must be JSON {"value": true|false}',
+                       "type": "shape_error",
+                       "code": "bad_switch_body"}}, status=400)
+    if not isinstance(body, dict) or set(body) != {"value"} \
+            or not isinstance(body.get("value"), bool):
+        return web.json_response(
+            {"error": {"message": 'body closed set = {"value": true|false}',
+                       "type": "shape_error",
+                       "code": "bad_switch_body"}}, status=400)
+    new_v = body["value"]
+    path = _plugin_decl.DECLARATION_PATH
+    with _ADMIN_WRITE_LOCK:
+        try:
+            with open(path, encoding="utf-8") as f:
+                doc = json.load(f)
+        except Exception as exc:
+            print("[gateway] admin switch refused: declaration unreadable: %s"
+                  % exc, flush=True)
+            return web.json_response(
+                {"error": {"message": "declaration face unreadable",
+                           "type": "gateway_error",
+                           "code": "declaration_unreadable"}}, status=500)
+        sec = doc.get("split_switch") if isinstance(doc, dict) else None
+        old_v = sec.get("value") if isinstance(sec, dict) else None
+        if not isinstance(old_v, bool):
+            old_v = False               # 缺省态面值（呈拍五裁 False 白纸＝非猜值）
+        doc["split_switch"] = {"value": new_v}
+        tmp = path + ".sw.tmp"
+        try:
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(doc, f, ensure_ascii=False, indent=2)
+                f.write("\n")
+            os.replace(tmp, path)       # 原子写＝os.replace 单点替换
+        except Exception as exc:
+            print("[gateway] admin switch write failed: %s" % exc, flush=True)
+            return web.json_response(
+                {"error": {"message": "declaration write failed",
+                           "type": "gateway_error",
+                           "code": "declaration_write_failed"}}, status=500)
+    _admin_audit_row("split_switch", kfp, old_v, new_v)
+    print("[gateway] split-switch -> %s by fp=%s (audit row appended)"
+          % (new_v, kfp), flush=True)
+    return web.json_response({"ok": True, "value": new_v,
+                              "effective_by_s": 5})
+
+
+async def h_admin_page(request):
+    """管控页骨架＝GET /comfy/admin（两面分治白纸＝monitor 页零改动零写请求
+    ＝AC-13；本面独立导航互不混卡＝条目36）。GET 只读零闸外语义＝落同矩阵
+    闸内（闸先于路由＝零第二凭证）；页内数据读取走既有 GET 面＋POST 带 key
+    （页体 fetch 沿 monitor 现制凭据载体）。当前读数＝申报面值随页装载注入
+    （BOOT＝一次守卫读＝页零新数据面）；直通模（True）开启态页面常驻警示条
+    （条目35 二次确认＋常驻警示白纸）；闭集其余六对象不预建卡（YAGNI＝
+    条目39 分级排程在册）。样式基线＝/monitor.css 只读引用（monitor 文件零触）。"""
+    try:
+        with open(os.path.join(_ADMIN_DIR, "admin.html"), encoding="utf-8") as f:
+            html = f.read()
+        with open(os.path.join(_ADMIN_DIR, "admin.js"), encoding="utf-8") as f:
+            js = f.read()
+    except Exception as exc:
+        print("[gateway] admin page asset missing: %s" % exc, flush=True)
+        return web.json_response(
+            {"error": {"message": "admin page asset missing",
+                       "type": "gateway_error",
+                       "code": "admin_asset_missing"}}, status=500)
+    boot = json.dumps({"split_switch": bool(_split_switch_face())})
+    html = html.replace("/*__BOOT__*/null", boot)
+    html = html.replace("__ADMIN_JS__", js)
+    return web.Response(text=html, content_type="text/html")
+
+
 def _build_app():
     """B-UNIGW-8188-HANDLER-20261215 S-2＝main() 路由册段原样抽取（语义零重写）.
 
@@ -4395,6 +4582,12 @@ def _build_app():
     _register_meter_exit_route(app.router)
     app.router.add_get("/comfy/ports", h_ports)
     app.router.add_get("/comfy/ws", h_ws)
+    # rev-SWITCHCTRL（TK-UNIGW-SWITCHCTRL-20261217-1）＝控制面两枚＝均落既有
+    # /comfy 门前缀＝申报面 route_prefixes 零扩（AC-14 控制链同源＝门/页/写面
+    # 同一真源）；写面在 auth_key_middleware 全矩阵闸内＝与提交面同闸（AC-11）；
+    # 剥前缀后门辨腿零命中（/admin ∉ _DOOR_NATIVE＝门转发零扰）。
+    app.router.add_post("/comfy/admin/split-switch", h_admin_switch)
+    app.router.add_get("/comfy/admin", h_admin_page)
     return app
 
 

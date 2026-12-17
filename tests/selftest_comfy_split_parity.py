@@ -81,7 +81,11 @@ PINNED = {
     # 应对象/expose 在场应字符串数组携则非空元素）＋check_exposure_face name
     # 命中降格臂（fail-open 族＝不命中降格不采＋归因随 load_declaration 归因
     # 面）＝本票合法改码＝载荷后现值现算滚更＝随修口径同上）
-    "plugin_declaration.py":      ("5fe39064d3011d6902a5f82ea151b0868675d3be", "M-D"),
+    # rev-SWITCHCTRL 再随修（TK-UNIGW-SWITCHCTRL-20261217-1＝DECLARATION_ATTACHMENTS
+    # 白名单扩名分一枚 split_switch＋形状闸（节在场应对象/value 在场应布尔）＝
+    # 主理裁 HU-SWITCHCTRL-1 甲案租约扩目沿 EXPVIZ status_exposure 先例同形制＝
+    # 本票合法改码＝载荷后现值现算滚更＝随修口径同上）
+    "plugin_declaration.py":      ("f07475a5d050ff1ba831dcd08fa7c9b0e4ce4815", "M-D"),
     # rev-OBSFACE 随修（S-4 申报面滚＝contract v3＋七节 hint→fetch-frame＋
     # source_face 指针＋route_prefixes 扩两枚 GET 只读前缀＝本票合法改码＝
     # 载荷后现值现算滚更＝同上口径＝P1 parity 随钉重编译随笔沿 b0e2879 先例）
@@ -97,7 +101,10 @@ PINNED = {
     # status-hosts/lanes-diag/report-tenants/ws-events 五节退场，保留
     # status-unified＋status-capability＝本票合法改码＝载荷后现值现算滚更
     # ＝随修口径同上＝eccbfcfc→d03cb52bfa1ca08bed80a7339fd6fd64a4db34ce）
-    "plugin_declaration.json":    ("d03cb52bfa1ca08bed80a7339fd6fd64a4db34ce", "M-D"),
+    # rev-SWITCHCTRL 再随修（TK-UNIGW-SWITCHCTRL-20261217-1＝申报段新增
+    # split_switch 附挂节 {"value": false}＝开关真源在申报面（条目35 白纸）＝
+    # 本票合法改码＝载荷后现值现算滚更＝随修口径同上）
+    "plugin_declaration.json":    ("e8f28cb715d8089d56880e345e1b3507f5506ca9", "M-D"),
     # rev-TERMDOM 刀二再随修（key 台账族更名＝keys_path() 单点滚
     # facade_keys.json→gateway_keys.json＋print 前缀族清算＋docstring 术语随滚
     # ＝本票合法改码＝载荷后现值现算滚更＝随修口径同上）
@@ -150,7 +157,14 @@ PINNED = {
     # 合法改码＝载荷后现值现算滚更＝随修口径同上＝旧钉 761b37f→bfd3ba9271ae
     # 3cd1ae706a9f29d981a54eccb34a（派单所书旧钉 a026f1ad 仓内无此对象＝
     # git cat-file 直证＝如实随滚以现读册内旧值为准））
-    "comfy_gateway.py":           ("bfd3ba9271ae3cd1ae706a9f29d981a54eccb34a", "M-E"),
+    # rev-SWITCHCTRL 再随修（TK-UNIGW-SWITCHCTRL-20261217-1＝控制面基建首刀＝
+    # _split_switch_face mtime 守卫布尔装载腿（_WEIGHTS_CACHE 先例逐字）＋写面
+    # h_admin_switch（key 闸复用现腿＝401 同闸逐字节对等）＋审计行 append
+    # comfy-admin-audit.jsonl 四键形制 fail-open＋h_admin_page 页骨架＋提交面
+    # 消费腿（直通模＝classify 零触 kind=passthrough 整图直投现腿；在册模逐字
+    # 零动）＋路由册两枚挂 /comfy 前缀＝本票合法改码＝载荷后现值现算滚更＝
+    # 随修口径同上）
+    "comfy_gateway.py":           ("71c39bdcd56a5f59543231e03f6ca9d4974323ac", "M-E"),
 }
 BLADE_ORDER = ["M-B", "M-C", "M-D", "M-E"]
 STAGE = 4  # 终态＝本 commit 覆盖至 M-E＝P0 恰 15 枚转递清单

@@ -27,14 +27,19 @@ DECLARATION_PATH = os.environ.get(
 
 CONTRACT_ID = "backend-plugin/v3"  # 三处一体第三钉（rev-OBSFACE 2026-12-15＝契约 v2→v3＝observability 段扩可选键 source_face＝门内只读路路径面值指针＝向后兼容超集；三钉同源机检＝tests/selftest_plugin_registry.py G-C1 格＝OPS-1215-CONTRACTID-RETRO C-1 整改腿）
 
-# 顶层闭集白名单＝契约八字段＋白纸附挂节五枚（随修注① 黄①＝rev-EXPVIZ 刀一
+# 顶层闭集白名单＝契约八字段＋白纸附挂节六枚（随修注① 黄①＝rev-EXPVIZ 刀一
 # 扩名分一枚 status_exposure＝ADR-EXPVIZ-vport暴露面裁定-20261216 §四.5＝
-# 插件自持装载面消费＝内核零消费＝不入契约闭集＝零契约滚更义务沿 face_values 先例）
+# 插件自持装载面消费＝内核零消费＝不入契约闭集＝零契约滚更义务沿 face_values 先例；
+# rev-SWITCHCTRL 再扩一枚 split_switch＝TK-UNIGW-SWITCHCTRL-20261217-1 条目35
+# 白纸「开关真源在申报面（config 插件申报段布尔）」＝同形制插件自持装载面消费＝
+# 内核 plugin_registry.validate 零顶层野键闸零触＝零契约滚更义务＝租约扩目经
+# 主理裁 HU-SWITCHCTRL-1 甲案在册）
 REQUIRED_FIELDS = ("plugin_id", "domain", "engine", "business_gate",
                    "observability", "metering", "guard_entries",
                    "env_profile_deps")
 DECLARATION_ATTACHMENTS = ("contract", "strategy_refs", "face_values",
-                           "launch_flags_mirror", "status_exposure")
+                           "launch_flags_mirror", "status_exposure",
+                           "split_switch")
 TOP_CLOSED_SET = frozenset(REQUIRED_FIELDS + DECLARATION_ATTACHMENTS)
 
 # guard_entries[i] 16 键闭集＝watch-guard/v0 §2 引用制照登（不缩列不重列）
@@ -274,6 +279,17 @@ def check_shape(decl):
                 isinstance(se["expose"], list)
                 and all(_nonempty_str(x) for x in se["expose"])):
             errors.append("status_exposure.expose 应字符串数组（携则非空元素）")
+    # rev-SWITCHCTRL（TK-UNIGW-SWITCHCTRL-20261217-1 条目35）＝split_switch
+    # 附挂节形状闸：节在场应对象、value 在场应布尔（严格 bool＝int/字符串
+    # 拒＝禁真值性猜值沿册）；节缺位/value 缺位＝缺省态（消费腿 _split_switch_face
+    # 缺省 False＋一行归因＝缺位不猜）。写面 h_admin_switch 唯一在册写手＝
+    # 原子写整节 {"value": true|false}。
+    if "split_switch" in decl:
+        sw = decl["split_switch"]
+        if not isinstance(sw, dict):
+            errors.append("split_switch 节应对象（条目35 申报面真源）")
+        elif "value" in sw and not isinstance(sw["value"], bool):
+            errors.append("split_switch.value 应布尔，得 %r" % (sw["value"],))
     if not _nonempty_str(decl.get("plugin_id")):
         errors.append("plugin_id 应非空具名小写连字符")
     return errors

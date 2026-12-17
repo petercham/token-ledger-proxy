@@ -1,0 +1,93 @@
+// rev-SWITCHCTRL（TK-UNIGW-SWITCHCTRL-20261217-1）＝管控页最小逻辑：
+// split-switch 控制卡＝当前读数回显（BOOT 装载注入＋提交回显更新）→二次确认
+// 弹窗→POST /comfy/admin/split-switch（带 key＝写面在 key 闸内）→回显更新→
+// 直通模（True）开启态常驻警示条。两面分治白纸＝本页零触碰 /monitor 面；
+// 数据读取走既有 GET 面＋POST 带 key（凭据载体沿监视页现制＝localStorage
+// "strata.apikey" 只读同款键名＝monitor 文件零改动）。
+(function () {
+  "use strict";
+
+  var stateEl = document.getElementById("state");
+  var toggleBtn = document.getElementById("toggle");
+  var warnbar = document.getElementById("warnbar");
+  var msgEl = document.getElementById("msg");
+  var keyEl = document.getElementById("key");
+  var saveBtn = document.getElementById("savekey");
+  var keyMsg = document.getElementById("keymsg");
+
+  var current = !!(BOOT && BOOT.split_switch);
+
+  function render() {
+    stateEl.textContent = current ? "直通模（True）" : "在册模（False）";
+    stateEl.className = "state " + (current ? "on" : "off");
+    toggleBtn.textContent = current ? "切换为在册模" : "切换为直通模";
+    warnbar.classList.toggle("show", current);
+  }
+
+  function apiKey() {
+    try {
+      var v = localStorage.getItem("strata.apikey");
+      return v === null ? "" : JSON.parse(v);
+    } catch (e) { return ""; }
+  }
+
+  (function initKey() {
+    var k = apiKey();
+    if (k) keyEl.value = k;
+    saveBtn.addEventListener("click", function () {
+      var v = keyEl.value.trim();
+      try { localStorage.setItem("strata.apikey", JSON.stringify(v)); } catch (e) {}
+      keyMsg.textContent = v ? "已保存，只存在这台浏览器里" : "已清空";
+      keyMsg.className = "msg ok";
+    });
+  })();
+
+  function setMsg(text, cls) {
+    msgEl.textContent = text;
+    msgEl.className = "msg " + (cls || "");
+  }
+
+  toggleBtn.addEventListener("click", function () {
+    var target = !current;
+    var words = target
+      ? "直通模＝任意合法图整图直投主生产段，能力闸旁路（测试兼容模）。确认开启？"
+      : "在册模＝按册三段路由（生产缺省）。确认切回？";
+    if (!window.confirm(words)) return;      // 二次确认（条目35 白纸）
+    toggleBtn.disabled = true;
+    setMsg("提交中…", "");
+    var headers = { "Content-Type": "application/json" };
+    var k = apiKey();
+    if (k) headers["Authorization"] = "Bearer " + k;
+    fetch("/comfy/admin/split-switch", {
+      method: "POST",
+      headers: headers,
+      body: JSON.stringify({ value: target }),
+      cache: "no-store"
+    }).then(function (r) {
+      return r.text().then(function (t) {
+        var j = null;
+        try { j = JSON.parse(t); } catch (e) {}
+        if (r.status === 401) {
+          setMsg("401：key 缺失或不在册（与提交面同闸）。", "err");
+          return;
+        }
+        if (r.status === 200 && j && j.ok) {
+          current = !!j.value;
+          render();
+          setMsg("已切换为" + (current ? "直通模" : "在册模")
+                 + "，" + (j.effective_by_s || 5) + "s 内提交面行为随模生效"
+                 + "（零重启）。", "ok");
+          return;
+        }
+        var code = j && j.error && j.error.code ? j.error.code : ("HTTP " + r.status);
+        setMsg("切换失败：" + code, "err");
+      });
+    }).catch(function (e) {
+      setMsg("切换失败：网络错误 " + e, "err");
+    }).finally(function () {
+      toggleBtn.disabled = false;
+    });
+  });
+
+  render();
+})();

@@ -109,6 +109,9 @@
   "status_exposure": {
     "expose": ["comfy-A"]
   },
+  "split_switch": {
+    "value": false
+  },
   "launch_flags_mirror": {
     "comfy-A": ["--preview-method", "auto", "--cuda-malloc", "--use-ck-attention"],
     "comfy-B": ["--preview-method", "auto", "--cuda-malloc", "--use-ck-attention", "--vram-headroom", "2"],
