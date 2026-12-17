@@ -123,3 +123,57 @@ selftest_facade_route_arm.py      RESULT: 12 passed, 0 failed      ✓（六册�
 - 本判词文件＝落盘后由 commit 笔承载（sha 见 commit 对象＝账本增量登记面·全量对账真相源＝git 提交链）
 
 （节点4 独立验收判词·完）
+
+---
+
+## 追加判定段 · DEF-LIVE-1 定性复核（QA2 追加窗·2026-12-17·只 append 不改前文）
+
+- 触发＝主理验收窗直证新案型呈 QA（`.collab/audits/主理验收窗-SWITCHCTRL活体-20261217.md` 在册·本席现读 sha256＝`098c897be27183107e1a21b87eecaa6f1ab3ac1dbd1402860e1f5baaff647038`）
+- 案型＝split_switch 翻回 False（审计行 `data/comfy-split-leg/comfy-admin-audit.jsonl` 现读：ts=1797480736 False→True＋ts=1797480770 True→False 两行对翻在册）后提交 LoadImage→SaveImage 最小图（prompt_id `d02a46016f68476ba096563e00897a6c`·计量现读 line 17783 submit 行 kind_task=passthrough·line 17784 close 行 legs=[["full",1101]]）
+- 被验面现势＝`comfy_gateway.py` 自载荷笔 `2ab608e` 后零差分（`git diff 2ab608e..HEAD --` 该件＝空输出·HEAD blob `71c39bdcd56a…`＝parity P1 册内钉恒等现读）；HEAD＝`4a34f61`
+
+### 定性＝三择一之①（两析取设计内）·②读序缺陷不成立
+
+h_prompt 判定腿现读（:2394-2397）：
+
+```python
+if _split_switch_face():
+    kind = "passthrough"
+else:
+    kind = split_rules.classify(graph)
+```
+
+- **E1 读序直证**＝开关读取在 kind 判定处最前位，classify 只在 else 分支无条件被调；该点之前全函数仅两条早退路＝缺图 400（无 kind 面）＋`_shape_gate` 拒发（拒行制＝kind_task 缺位不猜·:2373-2375 现读），d02a4601 行带 kind_task 面值＝非拒行＝**False 分支 classify 必被调**＝「直通判定先于开关读取」在码面无对应实体＝②排除；
+- **E2 classify 出界族兜底直读**＝`split_rules.classify`（split_rules.py:640-654）＝`find_samplers(graph) != 1` ⇒ 返回 `"passthrough"`（出界族＝结构判定不可表达·两态同值·ANCHOR 前既有语义）；`git diff 2b463d8..HEAD -- split_rules.py`＝**空输出**（判定腿本体自 ANCHOR 零触）＋`git show 2b463d8` 体内 classify 与现码逐字恒等（现跑）；
+- **E3 QA 探针（内存态·零提交·零生产触）**＝留证 `.scratch/QA-SWITCHCTRL-APPEND-1217/probe_classify_live_shape.py`：classify(LoadImage→SaveImage 同形制图)＝`passthrough`（find_samplers=0）；对照臂入界族图（恰一 KSampler＋下游消费段）＝`split`＝判定腿有判别力且在岗；
+- **E4 历史恒等（最强直证）**＝计量账同形制图 `wf_sig=132605e4f07f4e99` 全账 4 行（grep 现读），最早 ts=1797410710（2026-12-16 UPLOADR验收-1216 窗＝**载荷笔 2ab608e 入场前**）已 kind_task=passthrough＝False 路 kind 标记与 ANCHOR 前历史恒等＝「现行链路逐字零动」语义坐实；
+- **E5 开关面正常排除退化腿**＝生产申报件现读 `split_switch={"value":false}`＋`leg-console.log` grep `split-switch face degraded`＝0 命中＝无 last-good/缺省 False 兜底介入＝提交时刻（ts 1797480790＞翻 False 1797480770）守卫面读到真值 False＝入 else 分支。
+
+**结论**＝DEF-LIVE-1 现象＝两析取正常复合输出：开关假 ∧ 图无可拆段特征（零执行采样器）⇒ classify 自身返回 passthrough 出界族兜底。非缺陷、非读序倒置。
+
+### 判据面判定
+
+- **票面验收「假→现行 classify 逐字零动」相对式＝仍成立**：指调用体零动（diff 直证＝该行逐字移入 else·git show 2ab608e 现跑）非「全图入 classify 必出 split」；classify 输出域本含 passthrough（出界族兜底）系 ANCHOR 前既有语义＝该相对式无违例。
+- **AC-7 语义＝本体不翻、需补面值注记**：AC-7 原文（直通模下任意合法图⇒full 单腿）为真模式断言，未被本案型证伪；需补注＝`kind_task=passthrough` 面值域＝**直通模 ∪ 出界族图（classify 兜底）**＝非模式互斥证据。落点建议＝产品需求书增补段 AC-7 注一行（或票③验收节登记）。
+- **连带复核（同根＝活体证图缺判别力·方法面非码面）**：主理窗 AC-7 活体（ea8ca07f）与 AC-9 在途定判（3f136b7c）所用证图同 wf_sig＝出界族图，该图 kind 面与 legs full 在开关两态下恒等＝**这两枚活体读数无法区分「直通模生效」与「出界族兜底」**＝AC-7/AC-9 活体锚实质未证成（编排行为零扰动结论仍由三段 multi-leg 老账 72 枚＋回归零红支撑，不撤）。建议补采＝以入界族 split 图重采（True 模⇒passthrough/full 单腿 ∧ False 模⇒split 多腿＝kind 面双向判别）；闸三与 AC-10「下一行直通实证」读数同带此歧义，随补采顺收。
+
+### 定级建议与勘正建议
+
+- **DEF-LIVE-1 建议定级＝登记级**（非 P2：生产面零缺陷证据链 E1-E5；如留缺陷账应标「定性＝设计内·处置＝勘正」，与 DEF-1 P2 登记级先例同型归措辞/口径侧）；
+- **措辞勘正建议一句**＝凡「假→现行 classify 逐字零动」处补面值消歧＝「classify 出界族兜底输出亦为 passthrough＝kind=passthrough ⇏ 直通模开启」；
+- OBS-1（写面整档重排×P1 钉）沿前文在册不重复判——本窗实弹面（主理 checkout 翻回 51/51 复绿）与前文仿真申报一致。
+
+### 追加窗席位申报
+
+- 本窗只读被验面＋账本现读＋内存探针；8080/config.json/生产申报件零触（申报件为只读现读）；探针留证 `.scratch/QA-SWITCHCTRL-APPEND-1217/`（gitignore 区现验）；
+- 判词归签字席＝本段为追加复核结论输入件，DEF-LIVE-1 终裁与 AC-7 注记落笔归主理/产品笔；本席 commit 仅记账本追加件（前缀〔QA-SWITCHCTRL-追加〕）·push 不做；
+- 同席多并发＝前窗为另一 QA 实例（已完成）·本窗为追加窗单实例·前文零回改。
+
+### 追加段哈希链
+
+- ← 主理验收窗件 sha256＝`098c897be27183107e1a21b87eecaa6f1ab3ac1dbd1402860e1f5baaff647038`（本席现读实算）
+- ← 票面件 sha256＝`a1923d03dcc5feab5b9dad340efded4cfc82392295151df79dd4908ae3aab2f1`（现读复算＝与前文恒等✓）
+- 被验文件现势 blob＝`comfy_gateway.py:71c39bdcd56a…`（＝P1 钉）／`split_rules.py:762e5fb63bf5…`（HEAD）·HEAD＝`4a34f61`
+- 本追加段＝落盘后由 commit 笔承载（账本增量登记面·全量对账真相源＝git 提交链）
+
+（追加判定段·完）
