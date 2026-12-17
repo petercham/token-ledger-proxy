@@ -1,6 +1,8 @@
 # TK-UNIGW-SWITCHCTRL-20261217-1 · 控制面基建票（写面路由＋key 闸复用＋审计行＋管控页骨架＋split-switch 首挂载）
 
-状态：draft（架构席开票·候放行·放行前零施工）
+状态：released（主理放行 2026-12-17＝串行闸首位；draft→转正搬桶 tickets/；
+租约经架构签注由 B2 lease-issuer 实例化＝两笔入账见 leases.jsonl；票面 v1.1＝签注轮
+随转正笔修＝admin 页资产落位改插件自家目录＝表2-1 engineer 写域行原样实例化零扩权）
 
 ## 票头（登记区）
 
@@ -76,10 +78,13 @@ key 闸落审计行改申报段布尔，巡检/守卫拍 mtime 热读 ≤5s 生�
 2. `gateway/plugins/comfy_split/plugin_declaration.json`
    - 申报段新增 `"split_switch": {"value": false}`（开关真源＝条目35 白纸：真源在
      申报面）；其余段零动。
-3. `admin/admin.html`（新）＋4. `admin/admin.js`（新）
+3. `gateway/plugins/comfy_split/admin/admin.html`（新）＋4. `gateway/plugins/comfy_split/admin/admin.js`（新）
    - 管控页最小骨架：单卡＝split-switch 控制卡（当前读数回显→二次确认→POST→
      回显更新）；直通模开启态页面常驻警示条；两面分治白纸＝monitor 页零改动零写
      请求（AC-13 grep 锁）；闭集其余 6 项对象不预建卡（YAGNI·条目39 分级排程在册）。
+   - 落位注记（签注轮随转正笔修票·v1.1）＝页资产居插件自家目录（`admin/` 顶层不
+     另请扩权＝沿表2-1 engineer 写域行原样实例化）；两面分治＝页面/请求面分治，
+     与目录归属无关（monitor 页零改动零写面白纸不受影响）。
 5. `tests/selftest_termdom_rename.py`
    - 路由册静态闭集钉随滚（在册 13→14 枚含 POST /comfy/admin/split-switch＋
      GET /comfy/admin）；
@@ -129,8 +134,11 @@ REGCONSUME 刀二）；`split_rules.py`/`split_recipes`；`config.json` 运行�
 ## 租约段（票内·经架构签注由 B2 lease-issuer 实例化）
 
 - path_globs：`gateway/plugins/comfy_split/comfy_gateway.py`、
-  `gateway/plugins/comfy_split/plugin_declaration.json`、`admin/*`、
-  `tests/selftest_termdom_rename.py`、`tests/selftest_switchctrl.py`
+  `gateway/plugins/comfy_split/plugin_declaration.json`、
+  `gateway/plugins/comfy_split/admin/**`、`tests/**`
+  （租约目形制＝写域行同款沿 INTK-0115 先例＝tests/** 射程内本票只写声明闭集两枚
+  `tests/selftest_termdom_rename.py`＋`tests/selftest_switchctrl.py`，其余 tests 面
+  写入＝越出票面声明闭集＝施工窗自约）
 - deny_globs：`monitor/**`、`gateway/collector_proxy.py`、`gateway/keyauth.py`、
   `gateway_weights.yaml`、`config.json`、`docs/**`、`data/**`
 - 席位 ID／票 ID／哈希：由状态机签发，非人工填写
