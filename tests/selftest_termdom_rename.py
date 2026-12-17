@@ -180,6 +180,10 @@ UPLOAD_LEG = {"/comfy/upload/image"}
 # 门前缀零扩＝路由册 14→16 枚（开工窗现读在册＝票面「13→14」系起笔时点差＝
 # 主理裁 HU-SWITCHCTRL-1＝按现读数随滚如实登记））
 ADMIN_FACES = {"/comfy/admin/split-switch", "/comfy/admin"}
+# rev-REGCONSUME 随滚（TK-UNIGW-REGCONSUME-20261217-1 刀一＝POST /comfy/generate
+# 语义提交渲染路补册＝路由册 16→17 枚（开工窗现读在册＝票面「14→15」系起笔
+# 时点差＝沿 HU-SWITCHCTRL-1 现读数随滚如实登记口径）＝落 /comfy 门前缀零扩）
+GENERATE_LEG = {"/comfy/generate"}
 
 
 def t0_router_closure():
@@ -197,8 +201,8 @@ def t0_router_closure():
         if prev is not None:
             os.environ["GATEWAY_METER_EXIT"] = prev
     expect_off = (RENAMED_11 | TRANSITION_LEG | STATUS_FACE | UPLOAD_LEG
-                  | ADMIN_FACES)
-    rec("T0a route closure env-off == renamed11 + alias + status + upload + admin2 (16)",
+                  | ADMIN_FACES | GENERATE_LEG)
+    rec("T0a route closure env-off == renamed11 + alias + status + upload + admin2 + generate (17)",
         paths_off == expect_off,
         "missing=%s extra=%s" % (sorted(expect_off - paths_off) or "-",
                                  sorted(paths_off - expect_off) or "-"))

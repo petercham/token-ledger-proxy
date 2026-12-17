@@ -4,6 +4,10 @@ r"""Parity guard for the transferred MMD body (TK-UNIGW-MMDINT-20261214-1 工序
 转递防漂移守卫册（G8 载体·票 §③）＝M-B 开册、M-C/M-D/M-E 随刀扩钉（STAGE 常量滚）。
 被检面＝gateway/plugins/comfy_split/ 现面（MMD 本体追加供物体 15 枚＝
 SUPPLYOBJ-MMD-BODY-v1 格一转递源闭集·插件仓冻结钉 1d3f407 blob 真源）。
+册头随登（rev-REGCONSUME·TK-UNIGW-REGCONSUME-20261217-1＝主理裁 HU-REGCONSUME-2
+甲案＝P0 应到集扩 registry_face 一枚（新读腿件＝P0 目录闭集 15→16）＋P1 三钉
+现算滚更（comfy_gateway/plugin_declaration.py/plugin_declaration.json）＝判定
+结构零变＝非加格非弱化＝沿 rev-SWITCHCTRL 随修注句式与本册历票随修口径惯例）。
 
 格子（自具判定·exit 0/1 形制沿仓内 selftest_* 先例）：
   P0 目录闭集格＝comfy_split/ 现面文件集 == 本刀应到集（终态 STAGE=4＝恰 15 枚
@@ -85,7 +89,12 @@ PINNED = {
     # 白名单扩名分一枚 split_switch＋形状闸（节在场应对象/value 在场应布尔）＝
     # 主理裁 HU-SWITCHCTRL-1 甲案租约扩目沿 EXPVIZ status_exposure 先例同形制＝
     # 本票合法改码＝载荷后现值现算滚更＝随修口径同上）
-    "plugin_declaration.py":      ("f07475a5d050ff1ba831dcd08fa7c9b0e4ce4815", "M-D"),
+    # rev-REGCONSUME 再随修（TK-UNIGW-REGCONSUME-20261217-1＝DECLARATION_ATTACHMENTS
+    # 白名单扩名分一枚 registry_paths＋该节形状闸（节在场应对象/instances 非空
+    # 数组/条目闭集 {name,models,local?,vram_gb?} 形状＝只查形状不查路径存在性
+    # ＝K-6 律＝主理裁 HU-REGCONSUME-1 甲案租约扩目沿 SWITCHCTRL-1 先例同形制＝
+    # 射程内只动两笔白纸在册）＝本票合法改码＝载荷后现值现算滚更＝随修口径同上）
+    "plugin_declaration.py":      ("e5184650b3ff1ad8e74ad92cea4e0813051b2d13", "M-D"),
     # rev-OBSFACE 随修（S-4 申报面滚＝contract v3＋七节 hint→fetch-frame＋
     # source_face 指针＋route_prefixes 扩两枚 GET 只读前缀＝本票合法改码＝
     # 载荷后现值现算滚更＝同上口径＝P1 parity 随钉重编译随笔沿 b0e2879 先例）
@@ -104,7 +113,11 @@ PINNED = {
     # rev-SWITCHCTRL 再随修（TK-UNIGW-SWITCHCTRL-20261217-1＝申报段新增
     # split_switch 附挂节 {"value": false}＝开关真源在申报面（条目35 白纸）＝
     # 本票合法改码＝载荷后现值现算滚更＝随修口径同上）
-    "plugin_declaration.json":    ("e8f28cb715d8089d56880e345e1b3507f5506ca9", "M-D"),
+    # rev-REGCONSUME 再随修（TK-UNIGW-REGCONSUME-20261217-1＝申报段新增
+    # registry_paths 附挂节 instances 三枚（comfy-A/B/V6→实例侧 RoundAbout
+    # models.yaml 绝对路径＋vram_gb 键值＝读腿零路径字面硬律的申报面载体＝
+    # 票 §②-3）＝本票合法改码＝载荷后现值现算滚更＝随修口径同上）
+    "plugin_declaration.json":    ("a4690f0ef05bfc069d00ba5c28f50c6418a1dd99", "M-D"),
     # rev-TERMDOM 刀二再随修（key 台账族更名＝keys_path() 单点滚
     # facade_keys.json→gateway_keys.json＋print 前缀族清算＋docstring 术语随滚
     # ＝本票合法改码＝载荷后现值现算滚更＝随修口径同上）
@@ -164,10 +177,23 @@ PINNED = {
     # 消费腿（直通模＝classify 零触 kind=passthrough 整图直投现腿；在册模逐字
     # 零动）＋路由册两枚挂 /comfy 前缀＝本票合法改码＝载荷后现值现算滚更＝
     # 随修口径同上）
-    "comfy_gateway.py":           ("71c39bdcd56a5f59543231e03f6ca9d4974323ac", "M-E"),
+    # rev-REGCONSUME 再随修（TK-UNIGW-REGCONSUME-20261217-1＝注册表直消费三腿
+    # 载荷＝import registry_face＋_weights_gate 派发位双模归一（直通模全闸旁路／
+    # 在册模闸源＝注册表具名拒 not_in_registry＋族册降格观察拍 observe_ 账行）
+    # ＋POST /comfy/generate 语义提交渲染路＋查询面 registry 键两枚（超集律）＋
+    # 计量行 reg_name 可选键（只增键）＝h_prompt 现腿字节零动（C9 consume_legs
+    # 段哈希恒等钉直证）＝本票合法改码＝载荷后现值现算滚更＝随修口径同上）
+    "comfy_gateway.py":           ("97b01b3b9eda8524f50181778254341b06929287", "M-E"),
+    # rev-REGCONSUME 新目入册（TK-UNIGW-REGCONSUME-20261217-1 §②-1＝注册表
+    # 直读腿新件＝P0 目录闭集扩一枚（主理裁 HU-REGCONSUME-2 甲案租约扩目＝
+    # P0 应到集扩 registry_face 一枚白纸在册＝判定结构零变＝非加格非弱化）＝
+    # import 闭包沿 P2（stdlib∪{aiohttp,yaml}∪兄弟叶名＝本件 import
+    # copy/json/os/threading/yaml＋plugin_declaration 惰性＝闭集内）
+    "registry_face.py":           ("7b63c6e22d48a084ac4fa1bb7390e8c7b570a96b", "M-E"),
 }
 BLADE_ORDER = ["M-B", "M-C", "M-D", "M-E"]
-STAGE = 4  # 终态＝本 commit 覆盖至 M-E＝P0 恰 15 枚转递清单
+STAGE = 4  # 终态＝本 commit 覆盖至 M-E＝P0 恰 16 枚（转递清单 15＋rev-REGCONSUME
+           # 新目一枚＝HU-REGCONSUME-2 甲案裁入＝册头随登注释沿 SWITCHCTRL 先例）
 
 SIBLING_LEAVES = {n[:-3] for n in PINNED if n.endswith(".py")}
 THIRD_PARTY_ALLOWED = {"aiohttp", "yaml"}  # 格二白纸＝aiohttp 直依赖＋yaml 惰性
@@ -307,7 +333,8 @@ def p3_behaviour_baseline():
 
 
 def main():
-    print("comfy_split parity guard (stage=%d of %d, transfer set=15)" % (STAGE, len(BLADE_ORDER)))
+    print("comfy_split parity guard (stage=%d of %d, pinned set=%d)"
+          % (STAGE, len(BLADE_ORDER), len(PINNED)))
     p0_dir_closure()
     p1_blob_pins()
     p2_import_closure()

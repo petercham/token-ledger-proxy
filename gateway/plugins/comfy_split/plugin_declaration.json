@@ -116,5 +116,24 @@
     "comfy-A": ["--preview-method", "auto", "--cuda-malloc", "--use-ck-attention"],
     "comfy-B": ["--preview-method", "auto", "--cuda-malloc", "--use-ck-attention", "--vram-headroom", "2"],
     "comfy-V6": ["--preview-method", "auto", "--cuda-malloc", "--use-ck-attention", "--highvram"]
+  },
+  "registry_paths": {
+    "instances": [
+      {
+        "name": "comfy-A",
+        "models": "C:/Work/ComfyUI-cu130/ComfyUI/custom_nodes/ComfyUI-Roundabout/models.yaml",
+        "vram_gb": 24.0
+      },
+      {
+        "name": "comfy-B",
+        "models": "C:/Work/ComfyUI-cu130/ComfyUI/custom_nodes/ComfyUI-Roundabout/models.yaml",
+        "vram_gb": 71.7
+      },
+      {
+        "name": "comfy-V6",
+        "models": "C:/Work/ComfyUI-cu130/ComfyUI/custom_nodes/ComfyUI-Roundabout/models.yaml",
+        "vram_gb": 71.7
+      }
+    ]
   }
 }

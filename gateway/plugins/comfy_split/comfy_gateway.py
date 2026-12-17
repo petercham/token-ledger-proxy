@@ -84,6 +84,12 @@ from profile import load_full as _load_profile_full  # noqa: E402  (TK-ARCH-2026
 # 阻塞服务＝fail-open）。装载挂点＝main() 启动段（_declaration_refresh 一枚）；
 # 申报缺位/被拒＝_DECL 保持 None/旧面＝现腿照跑＝天然回退面（票 §二-3 T1）。
 import plugin_declaration as _plugin_decl  # noqa: E402
+# rev-REGCONSUME（TK-UNIGW-REGCONSUME-20261217-1 刀一 §②-1）＝实例侧注册表直读腿
+# （单一读腿＝注册数据唯一消费入口＝NAS 换载体只动该一枚件）＝文件直读
+# models.yaml ∪ models.local.yaml＋(mtime_ns,size) 守卫装载器（装载器族同形制）＝
+# 不转存不转义（HR-20261217-REGISTRY-CONSUME 裁文）。路径值源＝申报段 registry_paths
+# 节（码面零路径字面＝缺位具名拒 registry_path_unset）。
+import registry_face as _registry_face  # noqa: E402
 _DECL = None                # 当装申报面（None＝申报面缺位＝回退面在岗）
 
 
@@ -426,6 +432,7 @@ def _hot_clear_by_url(upstream):
 _WEIGHTS_CACHE = None          # (path, (mtime_ns,size)|None, doc|None, why|None)
 _WEIGHTS_REJECT_STAMP = None   # (path, guard, why) — parse/shape print-once
 _WEIGHTS_ABSENT_STAMP = None   # (path, why) — refusal-face ledger stamp family
+_WEIGHTS_OBSERVE_STAMP = None  # rev-REGCONSUME 刀二＝族册观察臂 print-once stamp
 
 
 def _weights_shape_ok(doc):
@@ -524,9 +531,16 @@ def _weights_extract(graph):
     return names
 
 
-def _weights_gate(graph, prompt_ext):
-    """Intake admission gate (h_prompt 入栈前置·QUEUE.append 唯一入队点的
-    前置闸). Returns None = pass, or a (status, body) refusal pair.
+def _family_book_gate(graph, prompt_ext, observe=False):
+    """族册判定腿（rev-REGCONSUME 刀二＝原 `_weights_gate` 判定本体随名平移＝
+    面值/拒形逐字零动＝S 系/G 系拒因钉零翻红；派发面见新 `_weights_gate`）。
+    observe=True＝观察拍（票 §②-2＝族册现腿在在册模下降格为文件准入观察面＝
+    能力真源退役＝PRDDOC 条目33 两闸合一读注册表）＝判定形制照跑照返，账行
+    事件名换 observe_family_book* 前缀（未拒发＝submit_reject_* 词汇归属诚实
+    分立＝回执观察项在册；族册文件本体观察一拍后 OPS 薄票退役沿票边界白纸）。
+
+    Intake admission gate (family book = file dimension). Returns None = pass,
+    or a (status, body) refusal pair (observe 拍返回的拒形由派发侧只归因不入拒).
 
     ① zero extracted literals = weight-free submission: passes regardless
        of the ledger face (修订注A⑤(b) 写死 — the refusal set covers the
@@ -543,34 +557,320 @@ def _weights_gate(graph, prompt_ext):
        submit_reject_weights per refusal. Scope closure = this workflow
        only — doors/routable/sibling jobs untouched (zero face touched).
     """
-    global _WEIGHTS_ABSENT_STAMP
+    global _WEIGHTS_ABSENT_STAMP, _WEIGHTS_OBSERVE_STAMP
     names = _weights_extract(graph)
     if not names:
         return None
     cache = _weights_load()
     if cache[3] is not None:
         # cold/unusable ledger face (absent / unreadable / shape rejected)
+        ev = ("observe_family_book_manifest" if observe
+              else "submit_reject_weights_manifest")
         stamp = (cache[0], cache[3])
-        if _WEIGHTS_ABSENT_STAMP != stamp:
+        held = (_WEIGHTS_OBSERVE_STAMP if observe else _WEIGHTS_ABSENT_STAMP)
+        if held != stamp:
             _profile_events_write({
                 "ts": int(time.time()),
-                "event": "submit_reject_weights_manifest",
+                "event": ev,
                 "path": cache[0], "why": cache[3],
                 "unlock_ref": "weights_register"})
-            _WEIGHTS_ABSENT_STAMP = stamp
+            if observe:
+                _WEIGHTS_OBSERVE_STAMP = stamp
+            else:
+                _WEIGHTS_ABSENT_STAMP = stamp
         return 403, {"error": "weights_manifest_missing",
                      "unlock_ref": "weights_register"}
     registered = {e["file"] for e in (cache[2].get("weights") or [])}
     missing = [n for n in names if n not in registered]
     if missing:
         _profile_events_write({
-            "ts": int(time.time()), "event": "submit_reject_weights",
+            "ts": int(time.time()),
+            "event": "observe_family_book" if observe
+            else "submit_reject_weights",
             "prompt_ext": prompt_ext, "weights": missing,
             "unlock_ref": "weights_register"})
         return 403, {"error": "weights_not_registered",
                      "weights": missing,
                      "unlock_ref": "weights_register"}
     return None
+
+
+# ---------------------------------------------------------------------------
+# rev-REGCONSUME（TK-UNIGW-REGCONSUME-20261217-1）＝注册表直消费三腿：
+#   刀一＝① 语义提交渲染腿 h_generate（注册名→读腿取图/bindings/defaults/params
+#     →渲染整图→进既有受理链）＋② 词汇贯通（查询面注册语义节＝capabilities/
+#     aliases 逐字节原样＝AC-4 零翻译硬闸）＋③ 计量行注册名维度（family 段别
+#     词汇零改＝两维分立互不翻译＝条目30）；
+#   刀二＝在册模（split_switch=False）能力准入闸源归一＝提交面注册语义闸改读读腿
+#     （册外名/册外工作流＝具名拒 not_in_registry）；族册 _weights_gate 现腿在
+#     在册模下降格为文件准入观察面（能力真源退役＝HR-SPLITSWITCH 迁移路径在册
+#     ＝拒放语义仍逐字节现值不动＝防既有 S 系/G 系拒因钉翻红＝如实登记回执）；
+#     直通模（True）全闸旁路＝SWITCHCTRL 票语义零动。
+# 硬闸面：h_prompt 现腿字节零动（禁动面白纸＝AC-5 零回归）；族册 gateway_weights.yaml
+# 不吸收注册数据（不转存）；查询面禁另立第二套在册回显（本票＝形制真源持有者
+# ＝产品席联动①点名）。
+# ---------------------------------------------------------------------------
+
+_REG_FACE = None   # (guard, face|None, why) — 注册面权重集守卫缓存（族四槽形制）
+
+
+def _weights_gate(graph, prompt_ext):
+    """rev-REGCONSUME 刀二＝准入闸派发位（闸源归一＝PRDDOC 条目33/AC-8）＝
+    h_prompt/`_intake_submit` 两提交路调用名零改＝挂点位零动（h_prompt 现腿
+    字节零动＝禁动面白纸）。双模派发：
+      · 直通模（split_switch=True）＝全闸旁路返 None＝册外权重/工作流验证需求
+        在此模内合法化（条目33 白纸）＝SWITCHCTRL 票语义零动（该票「本票不预动
+        准入语义」注记的兑现位＝本票）；
+      · 在册模（False）＝能力准入闸源归一＝判定读注册表（`_registry_gate`＝
+        提交图权重枚 ⊆ 注册面权重集，册外＝403 具名拒 not_in_registry）；
+        族册腿同拍跑观察臂（observe=True＝判定照跑不入拒＝文件准入观察面归因
+        账行 observe_family_book*＝票 §②-2 降格语义＝拒放词汇归属诚实分立）。
+    两闸互不复制数据＝族册不吸收注册数据/注册面不落我方册（AC-3 不转存硬闸＝
+    两路 grep 数据源互不包含＝AC-6 现段直证面）。"""
+    if _split_switch_face():
+        return None                     # 直通模＝全闸旁路（SWITCHCTRL 语义零动）
+    rej = _registry_gate(graph, prompt_ext)
+    _family_book_gate(graph, prompt_ext, observe=True)   # 观察拍＝只归因不入拒
+    return rej
+
+
+def _registry_weight_face():
+    """刀二＝注册面权重集（在册模能力准入闸的判定源＝读腿→各在册条目配套
+    workflow 图→宽口径提权重枚＝「RoundAbout 在册条目＋配套 workflow 图」口径
+    的机器面真值·含 device_weights 本机覆盖后的实际枚名）。
+
+    守卫缓存＝(guard, face|None, why)：guard＝读腿装载守卫值（models.yaml/
+    models.local.yaml mtime_ns+size 元组）＝命中零 stat 零提枚（热改下一守卫拍
+    换generation＝P-2 秒级机制面同款）；模板文件本体漂移＝语义级兜底（AC-1
+    同图一致）＋族册观察面照拍不失明（如实登记回执观察项）。
+    读腿不可用＝(None, why)＝具名缺位（在册模 fail-closed＝沿追加裁定五形制）。"""
+    global _REG_FACE
+    guard, state, why = _registry_face.registry_load()
+    if state is None:
+        return None, (why or "registry_path_unset")
+    if _REG_FACE is not None and _REG_FACE[0] == guard:
+        return _REG_FACE[1], _REG_FACE[2]
+    face, wwhy = set(), None
+    for inst in state["instances"].values():
+        for name, cfg in inst["entries"].items():
+            try:
+                tpl = _registry_face.template_for(inst["base"], cfg["workflow"])
+            except Exception as exc:
+                # 逐条目臂＝该条目模板缺位/坏形＝不入册（该名下提交由渲染腿
+                # 具名拒）＝其余条目照集＝不连坐整面（「取到就能用、取不到
+                # 就拒放」逐条目落点＝票三问③）；一行归因不刷屏（print-once
+                # 由 _REG_FACE 换代天然限频＝同守卫拍零重算）
+                print("[gateway] registry weight face entry skipped %s: %s"
+                      % (name, str(exc)[:160]), flush=True)
+                continue
+            face |= set(_weights_extract(tpl))
+    if not face:
+        wwhy = "registry weight face empty (no consumable entry templates)"
+    _REG_FACE = (guard, face, wwhy)
+    if wwhy:
+        print("[gateway] registry weight face degraded: %s" % wwhy, flush=True)
+    return face, wwhy
+
+
+def _registry_gate(graph, prompt_ext):
+    """刀二＝在册模能力准入闸（源归一＝读注册表·PRDDOC 条目33/AC-8）＝挂在
+    _weights_gate 判定源位（h_prompt 现腿字节零动＝禁动面白纸不破＝AC-5 零回归
+    构造性成立）。
+
+    判定闭集＝提交图提取的权重枚 ⊆ 注册面权重集；任一 miss＝403 具名拒放
+    error=not_in_registry（＋missing 逐枚可反查＝拒放回执词汇原样）。
+    读腿缺位＝403 具名 registry_path_unset（禁猜路径＝在册模 fail-closed＝
+    沿追加裁定五「拒准入不拒启动」形制）。
+    零提取枚＝无权重载荷＝放行沿现律（修订注A⑤(b) 写死语义零变＝零新语义）。
+    计量拒发行 reason 直取拒体 error 面值＝单源律沿制。"""
+    names = _weights_extract(graph)
+    if not names:
+        return None
+    face, fwhy = _registry_weight_face()
+    if face is None:
+        return 403, {"error": "registry_path_unset",
+                     "unlock_ref": "registry_path_declare"}
+    missing = [n for n in names if n not in face]
+    if missing:
+        _profile_events_write({
+            "ts": int(time.time()), "event": "submit_reject_not_in_registry",
+            "prompt_ext": prompt_ext, "weights": missing,
+            "unlock_ref": "registry_register"})
+        return 403, {"error": "not_in_registry", "weights": missing,
+                     "unlock_ref": "registry_register"}
+    return None
+
+
+def _registry_entry_or_none(name):
+    """读腿回读封装＝命中→(instance, base, reg_name, entry, shared, vram_gb)
+    缺位→(None, why)。why ∈ {registry_path_unset, absent, shape/parse...}."""
+    hit = _registry_face.resolve_entry(name)
+    if hit is None:
+        return None, None
+    if len(hit) == 2:
+        return None, hit[1]
+    return hit, None
+
+
+def _registry_rows():
+    """查询面注册语义行（刀一②词汇贯通＝/comfy/ports·/comfy/status 并入现链
+    ＝禁另立第二套在册回显＝本票＝形制真源持有者）：逐受管实例逐注册名一行
+    {name, aliases, capabilities, mode}＋行级 alias 解析面（原样词汇零翻译）。
+
+    读腿缺位/装载不可用＝整键缺位（缺位不猜不造第三态＝键值两臂随体）＝键值
+    缺位＝键不出现；行制＝实例现序×注册名首现序（别名不重复出行＝aliases 段
+    承载＝查询面回显与提交面 alias 解析同源＝单一读腿）。"""
+    _guard, state, why = _registry_face.registry_load()
+    if state is None:
+        return None
+    rows = []
+    for inst_name, inst in state["instances"].items():
+        for name, cfg in inst["entries"].items():
+            bindings = _registry_face.normalize_bindings(cfg)
+            row = {"name": name,
+                   "instance": inst_name,
+                   "mode": cfg.get("mode") or "image",
+                   "capabilities": _registry_face.capabilities_for(cfg, bindings),
+                   "aliases": [str(a) for a in (cfg.get("aliases") or [])]}
+            rows.append(row)
+    return rows
+
+
+async def _registry_h_generate(request):
+    """刀一①语义提交渲染腿＝POST /comfy/generate（P-1 甲案·/comfy 门前缀内＝
+    route_prefixes 零扩；h_prompt 零触）＝注册名＋语义参数→读腿取图→渲染整图
+    →进既有受理链（拆分判定/准入闸/入栈/计量全复用＝两条提交路共用一套词汇）。
+
+    请求体闭集＝{"model": 注册名（含 aliases 解析＝原样词汇）,
+                 "params": {语义参数}, "client_id"?: str, "seed"?: int}
+    拒面具名（全部落既有三门族形制＝400 shape_error／403 准入族）：
+      · 体形不合→400 bad_generate_body（shape_error 族沿现码三面）；
+      · 读腿缺位→403 registry_path_unset（禁猜路径具名）；
+      · 册外名→403 not_in_registry（AC-8 面值具名码＝拒因词汇原样）；
+      · 图/参数渲染败→500 generate_render_failed（注册条目内容质量归注册表
+        维护方＝票三问③「取到就能用、取不到就拒放」＝我方不修条目只具名拒）；
+      · 权重文件准入照过＝渲染图进 _weights_gate 现腿（注册名在册≠权重放行
+        ＝拒因沿用现具名拒词汇 weights_not_registered／weights_manifest_missing
+        ＝产品席候裁⑤口径落点）。
+    成功→与 h_prompt 同形制回包 {prompt_id,node_id}＋计量提交行带注册名维度
+    （reg_name 键＝可寻址性＝family 词汇零改）。"""
+    key_id = getattr(request, _KEY_ATTR, None)
+    try:
+        body = await request.json()
+    except Exception:
+        return web.json_response(
+            {"error": {"message": 'body must be a JSON mapping with "model"',
+                       "type": "shape_error", "code": "bad_generate_body"}},
+            status=400)
+    if not isinstance(body, dict):
+        return web.json_response(
+            {"error": {"message": 'body must be a JSON mapping with "model"',
+                       "type": "shape_error", "code": "bad_generate_body"}},
+            status=400)
+    name = body.get("model")
+    if not (isinstance(name, str) and name.strip()):
+        return web.json_response(
+            {"error": {"message": 'body closed set requires "model" (non-empty '
+                                  'registered name or alias)',
+                       "type": "shape_error", "code": "bad_generate_body"}},
+            status=400)
+    params = body.get("params")
+    if params is None:
+        params = {}
+    if not isinstance(params, dict):
+        return web.json_response(
+            {"error": {"message": '"params" must be a JSON mapping',
+                       "type": "shape_error", "code": "bad_generate_body"}},
+            status=400)
+    hit, why = _registry_entry_or_none(name)
+    if hit is None:
+        # 具名两臂＝读腿缺位（申报段 registry_paths 缺位＝禁猜路径）与册外名
+        # （装载面在岗但该查询名不在册∪别名）＝AC-8/票 §②-2 面值具名码
+        code = ("registry_path_unset" if why == "registry_path_unset"
+                else "not_in_registry")
+        return web.json_response(
+            {"error": {"message": "registered name not consumable: %s" % (why or ""),
+                       "type": "admission_error", "code": code}}, status=403)
+    inst_name, base_dir, reg_name, entry, shared, vram_gb = hit
+    try:
+        template = _registry_face.template_for(base_dir, entry["workflow"])
+        bindings = _registry_face.normalize_bindings(entry)
+        defaults = _registry_face.effective_defaults(entry, shared, vram_gb)
+        graph = _registry_face.build_graph(template, bindings, defaults, params)
+    except Exception as exc:
+        print("[gateway] generate render refused %s (%s)" % (name, str(exc)[:200]),
+              flush=True)
+        return web.json_response(
+            {"error": {"message": "workflow render failed for registered name",
+                       "type": "gateway_error",
+                       "code": "generate_render_failed"}}, status=500)
+    # 进既有受理链＝判定/闸/入栈/计量全复用（两条路共用一套词汇与一套编排）。
+    cid = body.get("client_id")
+    cid = cid if isinstance(cid, str) else None
+    return _intake_submit(graph, key_id=key_id, reg_name=reg_name, client_id=cid)
+
+
+def _intake_submit(graph, key_id=None, reg_name=None, client_id=None):
+    """受理链共用段（h_prompt 语义腿复用＝注册名路不复制判定/闸/入栈/计量码段）.
+
+    形制逐字沿 h_prompt 现腿＝shape_gate→双模开关消费腿→_weights_gate 准入闸
+    →size 语义窄注入→Job 入栈→计量提交行；差异只两处＝注册名维度随体（计量
+    reg_name 键＋print 归因）＝两维分立互不翻译（条目30＝family 词汇零改）。
+    注＝本段不改写 h_prompt 本体（禁动面白纸＝其字节零动＝AC-5 零回归真源）＝
+    注册名路自带同形制腿＝复用＝复制判定语义不复制 handler。"""
+    shape_rej = _shape_gate(graph)
+    if shape_rej is not None:
+        ext = uuid.uuid4().hex
+        print("[gateway] intake refused %s (shape_error: missing_class_type"
+              " nodes=%s)" % (ext, ",".join(shape_rej[1]["nodes"])[:200]),
+              flush=True)
+        _metering_submit_row(graph, ext, None, rej=shape_rej, key_id=key_id,
+                             reg_name=reg_name)
+        return web.json_response(dict(shape_rej[1], prompt_ext=ext),
+                                 status=shape_rej[0])
+    if _split_switch_face():
+        kind = "passthrough"
+    else:
+        kind = split_rules.classify(graph)
+    ext = uuid.uuid4().hex
+    rej = _weights_gate(graph, ext)
+    if rej is not None:
+        print("[gateway] intake refused %s (%s: %s)"
+              % (ext, rej[1].get("error"),
+                 ",".join(rej[1].get("weights", []))[:200]), flush=True)
+        _metering_submit_row(graph, ext, kind, rej=rej, key_id=key_id,
+                             reg_name=reg_name)
+        return web.json_response(rej[1], status=rej[0])
+    try:
+        _sz = _size_semantics_apply(graph)
+        if _sz is not None:
+            _sz_inj, _sz_hit, _sz_meter, _sz_why = _sz
+            _mw, _mh = _sz_meter.get("width"), _sz_meter.get("height")
+            if _sz_hit[1] != _mw or _sz_hit[2] != _mh:
+                print("[gateway] size-semantics warn %s (qwen-merged t2i "
+                      "injected switch=true; EmptyLatentImage #%s w/h=%s/%s"
+                      " vs meter-read %s/%s mismatch)"
+                      % (ext, _sz_hit[0], _sz_hit[1], _sz_hit[2], _mw, _mh),
+                      flush=True)
+    except Exception as exc:
+        print("[gateway] size-semantics inject error: %s" % exc, flush=True)
+    # 刀二闸源归一臂＝上方 `_weights_gate` 派发位已按双模归一（直通模全闸旁路／
+    # 在册模闸源＝注册表＝册外权重枚具名拒 not_in_registry＋族册观察拍归因），
+    # 注册名在册判定另在 h_generate 前置完成（resolve_entry 命中＝在册）＝
+    # 两路共用一套闸派发＝本段零补腿（防双闸＝单源）。
+    cid = client_id
+    klabel, kfp = key_id if key_id is not None else (None, None)
+    job = Job(ext, kind, graph, cid, key=klabel, fp=kfp)
+    if reg_name:
+        job.reg_name = reg_name
+    JOBS[ext] = job
+    with QLOCK:
+        QUEUE.append(job)
+    _metering_submit_row(graph, ext, kind, key_id=key_id, reg_name=reg_name)
+    print("[gateway] queued %s (%s%s)"
+          % (ext, job.kind, (" reg=%s" % reg_name) if reg_name else ""),
+          flush=True)
+    return web.json_response({"prompt_id": ext, "node_id": ext})
 
 
 def _shape_gate(graph):
@@ -828,7 +1128,8 @@ def _size_semantics_apply(graph):
             "qwen-merged t2i injected switch=true")
 
 
-def _metering_submit_row(graph, ext, kind_task, rej=None, key_id=None):
+def _metering_submit_row(graph, ext, kind_task, rej=None, key_id=None,
+                         reg_name=None):
     """提交行/拒发行组装＋写入（挂点保护壳＝票 §挂点 fail-open：计量任何
     异常＝该发缺行＋恰一行 print 归因，提交/拒发语义零扰动）。
     rej is None＝提交行（A1 挂点＝QUEUE.append 成功后才记＝「提交成功后」
@@ -845,6 +1146,11 @@ def _metering_submit_row(graph, ext, kind_task, rej=None, key_id=None):
                "wf_sig": split_rules.structure_signature(graph)}
         if key_id is not None:
             rec["key"], rec["fp"] = key_id
+        # rev-REGCONSUME 刀一③＝注册名维度（可寻址性＝提交行只增 reg_name 键＝
+        # 超集律零滚版；family 段别词汇 T/D/V/A/B/full 零改＝两维分立互不
+        # 翻译＝条目30）；整图路缺位＝键不出现（缺位不猜沿制）。
+        if reg_name:
+            rec["reg_name"] = reg_name
         if fam:
             rec["family"] = fam         # 多族集合原样落行（票 裁定③）
         if rej is None:
@@ -2977,7 +3283,12 @@ async def h_ports(request):
         # runtime 形制兜底臂（_DOORS 空＝门表腿天然零行＝改以现读出行；
         # standalone 形制 _DOORS 非空时本臂不触＝现行为逐字保全）
         rows = await _runtime_capability_rows(request)
-    return web.json_response({
+    # rev-REGCONSUME 刀一②＝词汇贯通（票 §②-2＝查询面注册语义节并入现链＝
+    # 禁另立第二套在册回显＝本票＝形制真源持有者）＝只加顶层 `registry` 键
+    # ＝契约加键沿超集律（INTK-0115 先例＝零滚版）；行制＝_registry_rows()
+    # 单一读腿现出（capabilities/aliases 逐字节原样＝AC-4 零翻译硬闸）；
+    # 读腿缺位＝整键缺位（缺位不猜不造第三态）。dit_ports/routable 现腿零动。
+    payload = {
         "ok": True,
         "gateway": {"port": _SERVE_PORT, "bind": _SERVE_HOST,
                     "submit": "/prompt", "poll": "/history", "events": "/ws",
@@ -2985,7 +3296,11 @@ async def h_ports(request):
         "dit_ports": rows,
         "routable": bool(rows) and all(r["up"] for r in rows),
         "server_time": int(time.time()),
-    })
+    }
+    reg_rows = _registry_rows()
+    if reg_rows is not None:
+        payload["registry"] = reg_rows
+    return web.json_response(payload)
 
 
 async def h_ws(request):
@@ -4349,6 +4664,12 @@ async def h_gateway_status(request):
         _lg = _tier_last_good(_tc[2])
         if _lg:
             payload["last_good"] = _lg
+    # rev-REGCONSUME 刀一②＝/comfy/status 同链并入注册语义节（与 /comfy/ports
+    # 同一行源 _registry_rows()＝单一读腿零第二套回显）＝只加键沿超集律＝
+    # 读腿缺位＝键缺位（缺位不猜沿制）。segments/ports 现腿零动。
+    reg_rows = _registry_rows()
+    if reg_rows is not None:
+        payload["registry"] = reg_rows
     return web.json_response(payload)
 
 
@@ -4557,6 +4878,10 @@ def _build_app():
     # （merge_declared_guard_entries）替代在册＝fetch_watchlist 现网零喂
     # （config guard_services watch_url 俱缺位现读在册）＝退场零消费者）。
     app.router.add_post("/comfy/prompt", h_prompt)
+    # rev-REGCONSUME（TK-UNIGW-REGCONSUME-20261217-1 刀一·P-1 甲案）＝
+    # POST /comfy/generate 语义提交渲染路注册（/comfy 门前缀内＝route_prefixes
+    # 零扩；h_prompt 零触＝两条提交路各自 handler 共用受理链）。
+    app.router.add_post("/comfy/generate", _registry_h_generate)
     # rev-UPLOADROUTE（TK-UNIGW-UPLOADR-20261216-1）＝POST /comfy/upload/image
     # 补注册（消费链刚需腿＝A 段宿主同源）；裸 /upload/image 维持不注册。
     app.router.add_post("/comfy/upload/image", h_upload)

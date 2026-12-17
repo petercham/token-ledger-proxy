@@ -37,9 +37,14 @@ CONTRACT_ID = "backend-plugin/v3"  # 三处一体第三钉（rev-OBSFACE 2026-12
 REQUIRED_FIELDS = ("plugin_id", "domain", "engine", "business_gate",
                    "observability", "metering", "guard_entries",
                    "env_profile_deps")
+# rev-REGCONSUME（TK-UNIGW-REGCONSUME-20261217-1 §②-3）＝再扩一枚 registry_paths
+# ＝每受管实例注册表路径申报节（读腿 registry_face.declared_paths 消费＝码面零
+# 路径字面硬律的申报面载体）＝同形制插件自持装载面消费＝内核 plugin_registry.
+# validate 零顶层野键闸零触＝零契约滚更义务＝租约扩目经主理裁 HU-REGCONSUME-1
+# 甲案在册（leases.jsonl lease_amend 笔）
 DECLARATION_ATTACHMENTS = ("contract", "strategy_refs", "face_values",
                            "launch_flags_mirror", "status_exposure",
-                           "split_switch")
+                           "split_switch", "registry_paths")
 TOP_CLOSED_SET = frozenset(REQUIRED_FIELDS + DECLARATION_ATTACHMENTS)
 
 # guard_entries[i] 16 键闭集＝watch-guard/v0 §2 引用制照登（不缩列不重列）
@@ -290,6 +295,55 @@ def check_shape(decl):
             errors.append("split_switch 节应对象（条目35 申报面真源）")
         elif "value" in sw and not isinstance(sw["value"], bool):
             errors.append("split_switch.value 应布尔，得 %r" % (sw["value"],))
+    # rev-REGCONSUME（TK-UNIGW-REGCONSUME-20261217-1 §②-3·HU-REGCONSUME-1
+    # 甲案两笔之二）＝registry_paths 附挂节形状闸（形状沿 split_switch/
+    # status_exposure 附挂节形制＝只查形状不查路径存在性＝禁查引擎词表同款
+    # K-6 律＝路径可指向未挂载载体＝装载面 declared_paths 现读缺位自具名拒）：
+    # 节在场应对象、instances 应非空数组、条目应 {name:非空串, models:非空串
+    # [必], local?:非空串, vram_gb?:数值}；vram_gb 严格数值（bool 拒＝禁真值性
+    # 猜值沿册）。节缺位＝缺省态合法（读腿具名 registry_path_unset＝缺位不猜）。
+    if "registry_paths" in decl:
+        rp = decl["registry_paths"]
+        if not isinstance(rp, dict):
+            errors.append("registry_paths 节应对象（§②-3 申报面真源）")
+        else:
+            rpw = set(rp) - {"instances"}
+            if rpw:
+                errors.append("registry_paths 段野键 %s" % sorted(rpw))
+            insts = rp.get("instances")
+            if not (isinstance(insts, list) and insts):
+                errors.append("registry_paths.instances 应非空数组")
+            else:
+                seen_names = set()
+                for i, e in enumerate(insts):
+                    if not isinstance(e, dict):
+                        errors.append("registry_paths.instances[%d] 应对象" % i)
+                        continue
+                    if set(e) - {"name", "models", "local", "vram_gb"}:
+                        errors.append("registry_paths.instances[%d] 野键 %s"
+                                      % (i, sorted(set(e)
+                                                   - {"name", "models", "local",
+                                                      "vram_gb"})))
+                    if not _nonempty_str(e.get("name")):
+                        errors.append("registry_paths.instances[%d].name"
+                                      " 应非空字符串" % i)
+                    if not _nonempty_str(e.get("models")):
+                        errors.append("registry_paths.instances[%d].models"
+                                      " 应非空字符串（注册表基路径）" % i)
+                    if "local" in e and not _nonempty_str(e["local"]):
+                        errors.append("registry_paths.instances[%d].local"
+                                      " 缺省则不携键、携则非空字符串" % i)
+                    vg = e.get("vram_gb")
+                    if "vram_gb" in e and (isinstance(vg, bool)
+                                           or not isinstance(vg, (int, float))):
+                        errors.append("registry_paths.instances[%d].vram_gb"
+                                      " 缺省则不携键、携则数值（bool 拒）" % i)
+                    nm = e.get("name")
+                    if _nonempty_str(nm):
+                        if nm in seen_names:
+                            errors.append("registry_paths.instances name"
+                                          " 重复 %r" % nm)
+                        seen_names.add(nm)
     if not _nonempty_str(decl.get("plugin_id")):
         errors.append("plugin_id 应非空具名小写连字符")
     return errors

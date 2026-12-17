@@ -787,6 +787,41 @@ def c8():
     return fails
 
 
+# ---------------------------------------------------------------- C9 rev-REGCONSUME
+# AC-5 整图路零回归钉（TK-UNIGW-REGCONSUME-20261217-1 §②-6 随滚＝只增钉不回改）
+# ＝h_prompt 现行为对表现势读数逐字恒等：AST 段级 sha1＋行数＝施工窗现算现钉
+# （锚＝本票开工基线 HEAD＝段哈希 315d406a…/108 行现读自证＝HEAD 与工作区段
+# 哈希对表同值＝本票对 h_prompt 零字节直证在册）；反转变体零＝本票载荷只在
+# 其外（派发名 _weights_gate 调用位字节零动＝闸源归一发生在其 callee 内）。
+H_PROMPT_PIN = ("315d406a3de9f45bdce8ae3aa26c5d22027eeb96", 108)
+
+
+def c9():
+    import hashlib
+    fails = []
+    rel = os.path.join(ROOT, "gateway", "plugins", "comfy_split",
+                       "comfy_gateway.py")
+    src = open(rel, encoding="utf-8-sig").read()
+    tree = ast.parse(src)
+    target = None
+    for n in tree.body:
+        if (isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
+                and n.name == "h_prompt"):
+            target = n
+            break
+    if target is None:
+        return ["C9 h_prompt def absent on current face"]
+    seg = ast.get_source_segment(src, target)
+    got = hashlib.sha1(seg.encode("utf-8")).hexdigest()
+    lines = seg.count("\n") + 1
+    want_h, want_l = H_PROMPT_PIN
+    if got != want_h:
+        fails.append("C9 h_prompt segment sha1 drifted: %s want %s" % (got, want_h))
+    if lines != want_l:
+        fails.append("C9 h_prompt segment lines: %d want %d" % (lines, want_l))
+    return fails
+
+
 def main():
     if os.path.isdir(SCRATCH):
         shutil.rmtree(SCRATCH, ignore_errors=True)
@@ -807,7 +842,8 @@ def main():
                           ("H3 改指定臂（target 面值改→差分重指定 ≤4s 生效）", h3_hot_respecify),
                           ("H4 坏 config 臂（last-good 保旧→健康门不误摘）", h4_bad_config_keeps_doors),
                           ("C7 词表纯度＋import 纯度＋禁预埋值面 AST 钉", c7),
-                          ("C8 零回改钉（五件 blob＋行数恒等对钉）", c8)):
+                          ("C8 零回改钉（五件 blob＋行数恒等对钉）", c8),
+                          ("C9 rev-REGCONSUME h_prompt 段哈希恒等钉（AC-5 零回归）", c9)):
             fails = fn()
             if fails:
                 for f in fails:
