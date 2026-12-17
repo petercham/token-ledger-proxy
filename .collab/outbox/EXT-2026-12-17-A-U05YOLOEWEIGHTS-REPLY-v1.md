@@ -53,3 +53,19 @@
 ①来件 INTK-0120；②models/ultralytics ls＋文件头 stat；③实调 62845c95 execution_error verbatim（history 面可复核）；④三 venv import 直证；⑤object_info AILab_Yolo 枚举面值；⑥RoundAbout 两 yaml 名册清单（本席现读）。
 
 *回执＝主理现测＋一次许可实调（2026-12-17 02:3x HKT）。INTK-0120 销账登记随本件。*
+
+---
+
+## 增补段 v1.1 · 消费契约下的归因勘正（2026-12-17 09:4x，append-only，v1 原文零改动）
+
+决策者补充口径确认：A 侧不向 C 生产需求，A 与 C 均为消费方，消费对象＝B 声明的注册在册权重**及配套工作流**。据此对归因面勘正如下：
+
+**一、能力判定＝三项连判。** 注册面真源＝RoundAbout（models.yaml∪models.local.yaml 条目＋workflows/∪workflows.local/ 图＋weights.yaml 下载源）。该面自身以一致性测试（test_weights_index.py）锁"条目↔README↔工作流引用"三者同维护——即权重与工作流成对绑定，单项在位不构成能力在册。
+
+**二、yoloe 现势三项直证：** 注册条目❌（两 yaml 现读零命中）；配套工作流❌（workflows 两目录 57 枚 json 现读，utility 类仅 birefnet/sam3/seedvr2，无 detect/yoloe 图）；权重文件✅（12-04 在位）。＝12-04 摆放属册外动作，构成"孤儿权重"（文件面在位、声明面缺席），早于消费契约的既有例外，注册表无条目系面自洽。
+
+**三、U-05 归因勘正定盘：** 真断点主体＝**B 声明面未立三件套**（注册条目＋workflow json＋weights.yaml 同步），非 C 侧供重缺位、非受理/转发链。装 ultralytics 包仅为四条件之一（执行面 import 断点，v1 实调 62845c95 已钉）。三件套施工归属＝B/上游 RoundAbout 维护域，非本域写权。
+
+**四、两消费方判定互证：** 我方分段插件按 HR-20261217-REGISTRY-CONSUME（直消费·不转存不转义）现读该注册面，yoloe＝无条目＝同款拒判；与 A 侧语义路 `model_not_found` 同判互证。消费模型自洽，无矛盾。
+
+**五、出口两则（候裁）：** 修＝B 域立三件套＋环境窗装包，随后两消费方语义路自然贯通；不修＝yoloe 自对外能力清单除名具名申名（v1 Q-2 选项二），U-05 随之自撤。
