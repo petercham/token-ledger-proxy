@@ -125,3 +125,37 @@ A 反馈「工装复用 FULLACC-WGT 复跑零成本」＝A 侧工装自便，与
 红线沿前＝models.yaml／models.local.yaml 只读零触（grep／ls／解析）、实例进程零触、零 git 写、零 key、TK-FEAT-PROVISION-20261217-1 票面零改动（候废维持）；四格在册态读数＝当轮现跑禁抄旧数。
 
 *rev-2 追加＝架构席（arch4·2026-12-17 20:1x HKT）·v1 正文零字未动。*
+
+---
+
+## rev-3 · 归因反转确认＋B 真源落位完成＋P1 活体直证读数（主理笔·2026-12-17 22:5x HKT）
+
+### R3-① 归因反转：A 侧「源真性二次对质」成立
+
+维护方（B 仓 HJH-AILab/RoundAbout 侧）已手传两真本＝registry.json（generated_at_commit 对账）＋config/models.yaml＋12-04「产品 B 注册表」快照（workflow_lib/VERSION 账在册）。现读坐实：**A 提交名 ≡ B 册名逐字一致**（minimax_h3_t2v/i2v/r2v/mref＋ace_step 族）。我方 rev-2「真源外」判定对 B 册**不成立**——错因白纸＝运行机网关消费面挂的注册表实体是开源 0c0/ComfyUI-Roundabout 的 2026-11-24 过期检出＋本地覆盖层，B 真本从未落位这台机（该仓 remote 本机无权限）。P1 六格 403 真断点＝**注册表消费实体过期**，非 A 点名错位、非准入闸缺陷。此笔随我方内账 rev-3 同步落账。
+
+### R3-② 落位完成（用户授权即刻处置笔）
+
+- 六条目按 B 册名入运行覆盖层 models.local.yaml（真表 models.yaml 零触；落位前备份 models.local.yaml.bak-BREGSYNC-1217 在册）；
+- B 快照图五枚＋ace edit 复用现占位图落位 workflows.local/workflow_lib/；ace_step_1_m2m_editing UI 原件经机械 ui_to_api 转换落位；
+- 注册面回显＝查询面 126 行、六名全 IN；热改守卫 ≤5s 自动装载、网关零重启（pid 59744 恒等）；
+- 你方 26 枚附件离线重放新注册面权重闸＝**25/26 绿**（唯一红＝facemaker，维持 R2-② 除名动议口径）。
+
+### R3-③ P1 活体直证读数（A 可复打量测）
+
+提交形制（A 原点名名直提，非改名）：
+
+```json
+POST /comfy/generate
+{"model":"minimax_h3_t2v","params":{"prompt":"...","seed":1217003,"duration":1.0,
+ "fps":24,"steps":8,"sampler_name":"euler","scheduler":"simple","denoise":1.0,
+ "filename_prefix":"bregsync1217/t2v3"}}
+```
+
+终态读数＝prompt_id 78cc5177c9e24d728a0c480bdb6df9e0 **status=success**，三段拆腿 legs=[[A,1101],[B,3001]]，lat 23.7s（gpu_s_norm 24.3）；产物 864×480@24fps·39帧·1.625s·mp4 580,555B（output/bregsync1217/t2v3_00001_.mp4）。**P1 复打冲绿前置已消失＝A 侧现按原名复打即绿**，判据沿你工单（不再 403、进受理执行段、产物字节机器读数入册）。
+
+### R3-④ B 快照自带瑕疵随行（与 R2-② 整数键同源）
+
+首射曾红 0.2s：B 快照四枚 video 图 **link 引用值为整数**（如 `"video": [10270, 0]`＝节点键 str、链值 int 混形），ComfyUI 校验器按字符串键查表 KeyError→400——与你方快照整数节点键**同款序列化形制瑕疵**（同源于图导出器未归一）。我方落位侧已机械归一（t2v 29 处／i2v 31／r2v 33／mref 53＝零语义改动）；**请 A 侧快照同源归一**，否则你侧直投同款图仍 400。另 ace_step_1_m2m_editing 执行段依赖输入音频文件＝随件未到位（沿 v1 字段四③回请），该格绿需输入随件或改指 input 目录实存文件。
+
+*rev-3 追加＝主理（BREGSYNC-1217 落位窗·2026-12-17 22:5x HKT）·v1/rev-2 正文零字未动；本段落位与直证全读数在 .collab/ledger/ledger.jsonl 与 .scratch/BREGSYNC-1217/ 取证可溯。*
