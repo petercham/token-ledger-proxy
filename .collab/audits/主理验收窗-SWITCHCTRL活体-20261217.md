@@ -30,3 +30,24 @@
 ## 状态面注
 - states.json＝本票建立于节点 1（链 hash 2750464d…）；1→2 迁移候签字集＝产品交付签缺席
   ＝P-4 批版未拍＝真闸「候裁未裁」在岗，不伪造签迁。
+
+---
+
+## 补窗（12:1x HKT）· qa2 连带复核项补采＝入界族 A/B 双向判别直证成
+
+qa2 追加判定（ff35a9d）点名：首窗活体锚用出界族图，两态开关下读数恒等＝无法区分
+「直通模生效」与「出界族兜底」＝AC-7/AC-9 活体臂实质未证成。本窗以入界族图重采：
+
+- 构造图＝qwen-image-2.1 t2i（workflows.local/image_qwen_image_2_1.json 去参考腿）＝在册族入界图；
+- **A 相（开关 False＝在册模）**：prompt_id 1fa85e64…→ kind_task=**split**＋family=[qwen-image,qwen3vl]
+  ＋收口 legs=[[A,1101],[B,3001]] **多腿**＝三段路由在岗直证；
+- 翻 True（审计行 ts=1797481388 old:false new:true）＋6s 过巡检拍；
+- **B 相（开关 True＝直通模）同形制图**：prompt_id e58122c6…→ kind_task=**passthrough**
+  ＋收口 legs=[["full",1101]] **单腿**＝True⇒passthrough/full 单腿 ∧ False⇒split 多腿双向判别成立；
+  同图两态对照＝AC-10 直通实证的实质版（出界族兜底无法解释 A 相 split）；
+- AC-9 活体臂随窗顺收＝A 相 split 任务在 True 翻转前已收口，无在途冲突；
+- 收尾＝翻回 False（审计行 ts=1797481522）＋临时 key（5352c36a）两册拔除＋.scratch 残串删；
+  plugin_declaration.json 磁盘面随写面重排再撞 P1 钉（OBS-1 第二发）＝git checkout 翻回 parity 51/51 复绿；
+- 现势＝split_switch.value=false（申报面现读）＝缺省态在岗。
+
+结论＝AC-7/AC-9/AC-10 活体锚补采证成，qa2 连带项销账；开关功能全链（写面→申报面→巡检拍→执行分派→计量回写）活体闭环。
