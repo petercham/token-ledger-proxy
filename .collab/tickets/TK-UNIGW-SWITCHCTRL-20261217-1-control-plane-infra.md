@@ -146,3 +146,26 @@ REGCONSUME 刀二）；`split_rules.py`/`split_recipes`；`config.json` 运行�
 ## 放行登记（票面尾段 append）
 
 （待放行笔）
+
+## AC-13 措辞勘正段（开票席 append·2026-12-17·不改前文）
+
+- 触发＝QA 节点4 判词 DEF-1（`.collab/audits/QA-NODE4-TK-UNIGW-SWITCHCTRL.md` §缺陷清单·
+  定级 P2 登记级·归因开票侧）＋产品签认件 §五口径确认（`.collab/product/2026-12-17-SWITCHCTRL-产品签认-v1.md`·
+  「行为面调用位钉为判据真源」成立·改笔权归开票席）＝本笔核销产品节点 5 预签条件①。
+- 根因沿判词在册＝字面串 `grep -c 'fetch.*POST\|method.*POST' monitor/monitor.js monitor/ext.js`
+  面值＝monitor.js 1／ext.js 0＝≠0 判据恒不可达：命中行＝monitor.js:934 prose 注释＝
+  `git show 2b463d8:monitor/monitor.js | grep -cE` 直证系 ANCHOR 前既有；达成字面 0 需修
+  monitor/＝触票自设禁动面白纸＝两白纸自斥。实施面不因此判红（QA 定性本席同判）。
+- **勘正一（判据真源改锚）**：AC-13 判据真源＝**行为面调用位钉**——
+  `grep -cE 'method\s*[:=]\s*["'\'']POST' monitor/monitor.js monitor/ext.js` 双 0
+  （monitor 零写请求调用位＝0 为真源）＋`git diff 2b463d8..HEAD -- monitor/` 空输出
+  （monitor/ 零差分）＋admin.js 唯一 fetch 目标钉死 `/comfy/admin/split-switch`。
+  AC-13 本体命题＝「monitor 页零写请求＋管控动作不落 monitor 面」以行为面读数判定。
+- **勘正二（字面臂补 ANCHOR 基线注）**：原字面 grep 臂保留为辅助观察面，补基线注＝
+  **基线（ANCHOR＝`f2f0768`／前笔 `2b463d8`）既有命中不判红**——判据改相对式
+  「对基线命中数零新增」（现读数＝基线 1＋新增 0）＝修字面即触 monitor/ 禁动白纸之
+  两白纸自斥已消。
+- 效力＝本段＝票面 append-only 勘正＝前文 AC-13 原文零回改；后续票引用 AC-13 时以本段
+  判据真源为准（同源引用纪律沿④节）。DEF-LIVE-1 面值注记（kind=passthrough ⇏ 直通模开启）
+  措辞落点归产品需求书增补段＝产品席笔已在册（qa2 建议原文点名），本席不代改。
+

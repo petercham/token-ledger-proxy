@@ -1,6 +1,11 @@
 # TK-UNIGW-REGCONSUME-20261217-1 · 注册表直消费票（语义提交路＋读腿＋词汇贯通＋在册模闸源归一）
 
-状态：draft（架构席开票·候放行·放行前零施工）
+状态：released（主理放行 2026-12-17＝串行闸序 SWITCHCTRL→REGCONSUME·放行依据＝
+主理本轮确认 SWITCHCTRL 收口在即＋串行闸序；draft→转正搬桶 tickets/；
+租约经架构签注由 B2 lease-issuer 实例化＝两笔入账见 leases.jsonl（engineer 臂四目
+hash 0a30e565…＋architect 臂对表读数件一枚 hash a9d32967…＝票内租约段实例化＝tests 三枚
+以 tests/** 目实例化沿 SWITCHCTRL db1944a4 先例＝射程内只写声明闭集三枚＝施工窗自约）；
+开工前置＝SWITCHCTRL 收口笔在册（串行闸机械序））
 
 ## 票头（登记区）
 
