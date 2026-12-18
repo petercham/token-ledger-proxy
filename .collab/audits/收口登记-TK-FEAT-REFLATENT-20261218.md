@@ -41,6 +41,7 @@
 - 码面就绪待部署＝full-rollout 签（b054c1a1）生效面界定白纸＝「码面就绪待部署」。
 - 现网直证＝8188 门面 netstat 无 LISTENING（QA 20:2x 现读）＝CONDENSEG＋CONDCACHE＋REFLATENT 三载荷均待下次门面启动窗同窗生效；应采直证清单沿册＝①CONDENSEG＝463c 复投 legs=[[A,1101],[B,3001]] 无 T ②CONDCACHE/REFLATENT＝开关出厂 false＝换码当天现行为字节级不变。
 - 三态分明白纸＝码面在场≠功能开闸≠现网生效；开闸＝cond_cache.value→true／reflatent_cache.value→true＝另笔人工动作不入本票。
+- **换码窗口径勘正（20:3x 用户戳破＝登记级措辞错＝实质读数不变）**＝「下次门面启动」措辞沿退役口径：8188 独立门面进程已不存在＝comfy_split＝handler 门进程内装载（plugin_declaration.json gate_kind:"handler"＋B-UNIGW-8188-HANDLER-20261215 S-1/S-2 装载腿在 collector_proxy 进程内 start_runtime）＝8188 仅剩代码虚拟门牌（独立模式 --port 缺省值）不再对外监听。真实现读＝8080（pid 39540）＋8787 在听／无 8188 监听／8080/comfy/health＝401 有应答＝/comfy 门在 C 网关进程内活着／comfy 独立锁 43179 bind 成功＝无独立门面占锁。**换码窗＝C 网关主进程（8080）重启窗**＝pid 39540 起跑 12-18 12:02:30＝早于当日全部载荷（CONDENSEG 16:29／REFWIRE 契约 16:42／CONDCACHE 17:18／REFLATENT 19:40）＝四载荷均未入活体；重启后看门狗按自带脚本自拉＝三载荷＋REFWIRE 同窗入新码。QA 判词「8188 无 LISTENING」实质读数（＝新码未入活体）成立＝措辞随本勘正重读。
 
 ## §六 纪律案型入账
 
