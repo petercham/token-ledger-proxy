@@ -30,6 +30,12 @@ SUPPLYOBJ-MMD-BODY-v1 格一转递源闭集·插件仓冻结钉 1d3f407 blob 真
 命中段零提交＋搬运段扣押腿）＋申报附挂节两枚 ditout_cache false 出厂／
 ditout_cache_cap 0）＝P0 目录闭集零变（零新文件＝P0 计数 16 不变）＝判定结构
 零变＝非加格非弱化＝随修口径同上。
+册头随登（rev-VISQUERY·TK-DEF-VISQUERY-20261219-1 缺陷票施工＝P1 单钉现算
+滚更（comfy_gateway 一枚＝查询面终态可见性缺口修复＝history_entry 已 close
+任务加 close 具名终态一键＋读侧具名纯函数 _named_close_stub（臂名闭集两枚＝
+legs 单字段派生律）＋h_history 未知 id 具名空态（HTTP 仍 200 零契约扩面）＝
+本体/计量/两查询腿哈希恒等反验在册 termdom 册 G-V4）＝P0 目录闭集零变（零新
+文件＝P0 计数 16 不变）＝判定结构零变＝非加格非弱化＝随修口径同上。
 
 格子（自具判定·exit 0/1 形制沿仓内 selftest_* 先例）：
   P0 目录闭集格＝comfy_split/ 现面文件集 == 本刀应到集（终态 STAGE=4＝恰 15 枚
@@ -334,7 +340,20 @@ PINNED = {
     # 作废随注·DITOUT 收口 O-1 滚正）＋cond
     # 分叉区段哈希恒等子钉）＝本票合法改码＝载荷后现值现算滚更＝随修口径同上
     # ＝f7b03ea47b5da700001a9e4195ae784e6ea03938→adf1c61f8c132da0453176fbd81047208d182c3e）
-    "comfy_gateway.py":           ("adf1c61f8c132da0453176fbd81047208d182c3e", "M-E"),
+    # rev-VISQUERY 再随修（TK-DEF-VISQUERY-20261219-1 缺陷票施工＝查询面终态
+    # 可见性缺口修复（乙案＋甲案）＝三处写面＝① Job.history_entry() 对已 close
+    # 任务补 `close` 一键（既有三键 prompt/outputs/status 逐字段零变＝契约加键
+    # 超集律零滚版沿 INTK-0115 先例）② 新增读侧具名纯函数 _named_close_stub
+    # （修票① b 案＝臂名闭集两枚 submit_rejected／execution_error＝legs 单字段
+    # 派生律（修票② c 案）＝只读 job.legs/state/error＝禁读异常文本律零触＝
+    # error 摘要记号剔除＋截断零宿主身份外露）③ h_history 未知 id 具名空态
+    # unknown_prompt_id（甲案＝HTTP 仍 200 零契约扩面零 v6）＝_lane_worker／
+    # _submit／_wait／计量两腿／h_queue／h_gateway_status／H3／桥面／三载体
+    # 腿族函数体哈希恒等反验在册（termdom 册 G-V4＝_lane_worker 整函数钉
+    # 19ffb017 升格＋新函数新钉施工轮现算自钉沿 O-4）＝本票合法改码＝载荷后
+    # 现值现算滚更＝随修口径同上
+    # ＝adf1c61f8c132da0453176fbd81047208d182c3e→c8409144233f2832ecb175d68861bcd2ead07888）
+    "comfy_gateway.py":           ("c8409144233f2832ecb175d68861bcd2ead07888", "M-E"),
     # rev-REGCONSUME 新目入册（TK-UNIGW-REGCONSUME-20261217-1 §②-1＝注册表
     # 直读腿新件＝P0 目录闭集扩一枚（主理裁 HU-REGCONSUME-2 甲案租约扩目＝
     # P0 应到集扩 registry_face 一枚白纸在册＝判定结构零变＝非加格非弱化）＝

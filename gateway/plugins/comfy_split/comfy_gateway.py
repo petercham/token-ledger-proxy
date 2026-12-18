@@ -312,7 +312,7 @@ class Job:
         self.legs = []
 
     def history_entry(self):
-        return {
+        entry = {
             "prompt": [self.pid, "gateway", self.graph, {}, ""],
             "outputs": self.outputs,
             "status": {
@@ -321,6 +321,43 @@ class Job:
                 "completed": self.state in ("done", "error"),
             },
         }
+        # rev-VISQUERY（TK-DEF-VISQUERY-20261219-1 乙案＝J-1 落裁）＝已 close
+        # 任务经既有出包形制补具名终态 stub＝外层只加 `close` 一键＝既有三键
+        # （prompt/outputs/status）逐字段零变（契约加键沿超集律零滚版＝
+        # INTK-0115 先例）；未 close 态＝stub None＝键不出现（缺位不猜）。
+        stub = _named_close_stub(self)
+        if stub is not None:
+            entry["close"] = stub
+        return entry
+
+
+def _named_close_stub(job):
+    """rev-VISQUERY（TK-DEF-VISQUERY-20261219-1 修票① b 案落字）＝读侧具名
+    纯函数（由查询面出包腿 history_entry/h_history 调用；写侧零挂标＝
+    `_lane_worker` 全体函数体一行不触＝整函数哈希钉 19ffb017 沿册）。
+    已 close（done/error）任务出具名终态 stub：outcome＝state 翻面值直取；
+    arm＝闭集两枚·legs 单字段派生律（修票② c 案裁死）＝legs 空 ⇔
+    submit_rejected（提交前败族）／legs 非空 ⇔ execution_error（执行窗内
+    败族＝_wait 非 success＋总预算耗尽＋其余任务级 raise 同型并一枚）＝
+    只读 job.legs/state/error 三既有属性＝禁读异常对象做语义分支
+    （_post_failure_unload 禁读异常文本律沿册）。
+    零外露律＝error 摘要走 url 记号剔除＋截断＝宿主 url/vport/端口身份
+    零入包（沿 EXPVIZ 零 vport 身份律）；key/fp 身份对零新增（V-d 消费面
+    闭包沿册）。语义域如实＝两枚表达「是否进过执行窗＋收口族」非逐腿
+    归因（票面修票②三则白纸沿册）。口径＝本腿只补我方查询面终态可辨识
+    面＝不承诺 A 侧行为（A 侧消费/派生面成对性＝另账）。"""
+    if job.state not in ("done", "error"):
+        return None
+    stub = {"outcome": job.state}
+    if job.state == "error":
+        stub["arm"] = "execution_error" if job.legs else "submit_rejected"
+        # error 摘要＝job.error 既有属性（收口位 str(exc)[:500]）走机械
+        # 记号剔除（含 :// 的宿主 url 记号整枚换 [host]＝零语义分支＝输出
+        # 卫生腿）＋二次截断＝V-f 零 vport/宿主身份格判据面对象。
+        err = " ".join(t if "://" not in t else "[host]"
+                       for t in (job.error or "").split())
+        stub["error"] = err[:200]
+    return stub
 
 
 JOBS = {}
@@ -4107,7 +4144,18 @@ async def h_history(request):
     done = {j.pid: j.history_entry() for j in JOBS.values()
             if j.state in ("done", "error")}
     if pid:
-        return web.json_response(done.get(pid, {}))
+        # rev-VISQUERY（TK-DEF-VISQUERY-20261219-1 甲案＝J-2 落裁）＝未知 id
+        # （非我方簿键 prompt_ext）具名空态最小语义：HTTP 仍 200＝零契约
+        # 扩面零 v6（API-DOC v5 §2.3 语义面以加键超集律覆盖）；三态可辨＝
+        # 已 close＝entry／已受理未 close＝裸空 dict（执行窗内空面既有形制
+        # 零变）／不在 JOBS＝具名空态键 `unknown_prompt_id`（与执行窗内空面
+        # 可分辨）。JOBS 写入先于 QUEUE.append＝真受理 pid 自受理起即在册＝
+        # 具名化不误伤在途任务＝票面机械安全注沿册。
+        if pid in done:
+            return web.json_response(done[pid])
+        if pid in JOBS:
+            return web.json_response({})
+        return web.json_response({"unknown_prompt_id": pid})
     return web.json_response(done)
 
 

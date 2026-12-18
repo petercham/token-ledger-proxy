@@ -3035,6 +3035,370 @@ def t26_ditout_static():
                                                           reds or "-"))
 
 
+# ===========================================================================
+# rev-VISQUERY（TK-DEF-VISQUERY-20261219-1＝查询面终态可见性缺口＝缺陷票
+# 两窗制·乙案＋甲案＋rev-2 两修裁）＝V 系只增不减新臂（票 §②-2）：
+#   V-a/V-b/V-c 三臂夹具格（t27）＝已 close 败臂任务经 h_history 出包腿点
+#     名具名终态行（臂名闭集两枚＝修票② c 案裁死＝submit_rejected（legs
+#     空派生）／execution_error（legs 非空派生＝超时臂并入同型一枚）；
+#     三格夹具＝① _submit 无 prompt_id 臂路（job 级＝legs 空）② _wait 非
+#     success 臂路（legs 非空＝_lane_worker 零触＝只造 Job 终态夹具＝本体
+#     哈希钉 19ffb017 保住）③ _wait 总预算耗尽臂路（legs 非空→execution_
+#     error 同型直证）；
+#   V-d 未知 id 格（t27 runtime 直证）＝甲案具名空态键 unknown_prompt_id
+#     在位＋三态可辨（已 close＝entry／已受理未 close＝裸空 dict 既有形制
+#     零变／不在 JOBS＝具名空态）＋HTTP 仍 200（零契约扩面零 v6）；
+#   V-e 超集律格（t27＋t28）＝history entry 既有三键（prompt/outputs/
+#     status）＋h_queue 两键＋h_gateway_status 既有键集逐字段零变＝只加键
+#     直证（h_queue/h_gateway_status 函数体哈希恒等＝ANCHOR 现算值入册）；
+#   V-f 零 vport 身份格（t27）＝具名 stub 出包文本宿主 url/端口数字字面
+#     零命中（error 摘要走记号剔除＋截断＝V-f 判据面对象）；
+#   G-V4 钉族（t28）＝禁动本体哈希恒等（_lane_worker 整函数钉 19ffb017
+#     升格在册＝修票① b 案＋_submit/_wait/计量两腿/H3/桥面＋三载体腿族
+#     t26 在册零回改点名）＋新函数 _named_close_stub 新钉（ANCHOR 处不存
+#     在＝施工轮现算自钉诚实申报沿 O-4 句式）＋VA-1 四枚 async-aware 钉
+#     （架构席登记＝termdom _body 选段形制对 async def 零匹配＝四枚改
+#     async-aware 选段形制随登：h_prompt/h_generate（实码具名＝
+#     _registry_h_generate＝H3 命名漂移同款如实对钉）/h_interrupt/_deliver）；
+#   G-V5 在册三组实证账簿面重放格（t27）＝metering 在册三行 close 面
+#     （tts 24c60a56 legs[[full,1101]]／ace_step 8314fd89 legs[[T,2001]]／
+#     minimax_h3 cc543a35 legs[]）为输入构造等价 Job 夹具→查询面读数点
+#     名三枚具名终态在场（两枚 legs 非空→execution_error／一枚 legs 空→
+#     submit_rejected）＝账簿/夹具面重放零活体重采；
+#   G-V3 零 GPU 零活体格（t28）＝V 系新臂代码面 grep urllib/OPENER/
+#     ClientSession 调用形零命中＋全程零 key 明文；
+#   G-V7 超集律与零身份外露（V-e＋V-f 绿＝G-V7 随 V 系兑现不另开格）；
+#   G-V8 话术红线格（t28）＝链上工件 grep「A 侧已修」「A 侧必然」
+#     「SILENT900 已解」零命中＋「不承诺 A 侧行为」口径行在位直证。
+# 既有臂（T/F/K/R/G-K/G-L/G-D 系全格）零回改；termdom 基线只增不减。
+# ===========================================================================
+
+
+def _vq_abody(lines, name):
+    """async-aware 选段形制（VA-1 随登＝架构席登记白纸＝termdom `_body`
+    `def name(` 前缀选段对 `async def name(` 零匹配＝四枚 handler/腿为
+    async def 或 def 混形＝本形制两前缀并配＝首行匹配起至首个顶格非空行
+    止＝与 `_body` 同终止律）＝随登注记在册。"""
+    i = None
+    for j, ln in enumerate(lines):
+        if (ln.startswith("async def %s(" % name)
+                or ln.startswith("def %s(" % name)):
+            i = j
+            break
+    if i is None:
+        raise LookupError(name)
+    j = i + 1
+    while j < len(lines):
+        l = lines[j]
+        if l.strip() and not l.startswith((" ", "\t", "#")):
+            break
+        j += 1
+    return "".join(lines[i:j])
+
+
+def t27_visquery_face():
+    """rev-VISQUERY V 系行为格＝in-process 免真机（沿 t1_t5_runtime_face
+    形制＝start_runtime 装载面拉起＝零端口零实例进程零 key 明文＝夹具
+    自建 key 台账沿 T1 先例）。"""
+    key_raw = "visquery-fixture-key"
+    fp = cg._keyauth.fp_of(key_raw)
+    with open(os.path.join(TMP, "gateway_keys.json"), "w",
+              encoding="utf-8") as f:
+        json.dump({fp: "visquery-fixture"}, f)
+
+    handle = cg.start_runtime(cfg={})
+    try:
+        def call(method, path, headers=None, body=b""):
+            return cg.handle_request({
+                "method": method, "path": path,
+                "headers": headers if headers is not None
+                else {"x-api-key": key_raw},
+                "body": body})
+
+        jobs_prev = dict(cg.JOBS)   # 夹具只增只清自造 pid＝在册面零扰动
+
+        # ---- V-a 提交前败臂格＝legs 空→submit_rejected 点名 ----
+        ja = cg.Job("vq-va-submit-rej", "passthrough", {"n": {}})
+        ja.state = "error"
+        ja.error = ('submit rejected @http://127.0.0.1:1101/prompt: '
+                    '{"error": "prompt rejected", "node_errors": {}}')[:500]
+        cg.JOBS[ja.pid] = ja
+        ra = call("GET", "/comfy/history/" + ja.pid)
+        ja_read = json.loads((ra.get("body") or b"").decode())
+        stub_a = ja_read.get("close") or {}
+        rec("V-a submit-rejected arm: h_history close stub arm==submit_rejected (legs 空派生)",
+            ra.get("status") == 200 and ja_read.get("prompt", [None])[0]
+            == ja.pid
+            and stub_a.get("outcome") == "error"
+            and stub_a.get("arm") == "submit_rejected",
+            "read=%s" % json.dumps(ja_read)[:220])
+        # 具名终态行在位＝prompt_id 键＋outcome 终态词汇＋臂名字面值
+        rec("V-a2 named terminal row fields present (outcome/arm/error 三具名键在位)",
+            set(stub_a.keys()) == {"outcome", "arm", "error"}
+            and isinstance(stub_a.get("error"), str)
+            and len(stub_a.get("error", "")) <= 200,
+            "stub=%s" % json.dumps(stub_a)[:200])
+
+        # ---- V-b 执行错臂格＝legs 非空→execution_error 点名 ----
+        jb = cg.Job("vq-vb-exec-err", "split", {"n": {}})
+        jb.state = "error"
+        jb.error = ('http://127.0.0.1:2001 8314fd89 failed: '
+                    '["prompt execution failed"]')[:500]
+        jb.legs.append(("T", "http://127.0.0.1:2001"))
+        cg.JOBS[jb.pid] = jb
+        rb = call("GET", "/comfy/history/" + jb.pid)
+        jb_read = json.loads((rb.get("body") or b"").decode())
+        stub_b = jb_read.get("close") or {}
+        rec("V-b execution-error arm: h_history close stub arm==execution_error (legs 非空派生)",
+            rb.get("status") == 200
+            and stub_b.get("outcome") == "error"
+            and stub_b.get("arm") == "execution_error",
+            "read=%s" % json.dumps(jb_read)[:220])
+
+        # ---- V-c 等待超时臂格＝legs 非空→execution_error 同型一枚 ----
+        # （rev-2 修票② c 案＝wait_timeout 并入 execution_error＝本格保留
+        # 编号不重排＝断言改钉同型直证＝闭集两枚「两枚面值×三格夹具」）
+        jc = cg.Job("vq-vc-wait-timeout", "split", {"n": {}})
+        jc.state = "error"
+        jc.error = "timeout waiting http://127.0.0.1:1101 cc543a35"[:500]
+        jc.legs.append(("full", "http://127.0.0.1:1101"))
+        cg.JOBS[jc.pid] = jc
+        rc = call("GET", "/comfy/history/" + jc.pid)
+        jc_read = json.loads((rc.get("body") or b"").decode())
+        stub_c = jc_read.get("close") or {}
+        rec("V-c wait-timeout fixture rolls to execution_error same-shape (修票② c 案＝超时臂并入执行错族直证)",
+            rc.get("status") == 200
+            and stub_c.get("outcome") == "error"
+            and stub_c.get("arm") == "execution_error",
+            "read=%s" % json.dumps(jc_read)[:220])
+
+        # ---- V-d 未知 id 具名空态格（甲案）＝三态可辨 ----
+        rd1 = call("GET", "/comfy/history/vq-unknown-pid-9f3c")
+        un = json.loads((rd1.get("body") or b"").decode())
+        # 已受理未入执行窗（queued/running 在途＝未 close）＝裸空 dict 既有形制
+        jd = cg.Job("vq-vd-inflight", "split", {"n": {}})
+        jd.state = "queued"
+        cg.JOBS[jd.pid] = jd
+        rd2 = call("GET", "/comfy/history/" + jd.pid)
+        infl = json.loads((rd2.get("body") or b"").decode())
+        rec("V-d unknown id 具名空态 (200+unknown_prompt_id 键) ≠ 执行窗内空面 (200+裸空 dict) 三态可辨",
+            rd1.get("status") == 200
+            and list(un.keys()) == ["unknown_prompt_id"]
+            and un["unknown_prompt_id"] == "vq-unknown-pid-9f3c"
+            and rd2.get("status") == 200 and infl == {},
+            "unknown=%s infl=%s" % (json.dumps(un), json.dumps(infl)))
+
+        # ---- V-e 超集律格（runtime 直证部分）＝三腿既有键零变 ----
+        entry_keys = set(ja_read.keys())
+        rec("V-e1 history entry 既有三键零变＋只加 close 一键 (超集律＝prompt/outputs/status 在位)",
+            entry_keys == {"prompt", "outputs", "status", "close"},
+            "keys=%s" % sorted(entry_keys))
+        rec("V-e2 entry.status 内层两键零变 (status_str/completed 恰此二键)",
+            set((ja_read.get("status") or {}).keys())
+            == {"status_str", "completed"}
+            and ja_read["status"]["status_str"] == "error"
+            and ja_read["status"]["completed"] is True,
+            "status=%s" % json.dumps(ja_read.get("status")))
+        rec("V-e3 queued entry 零加键 (未 close＝close 键不出现＝缺位不猜＝三键既有形制直证)",
+            set(cg.Job("vq-e3", "split", {}).history_entry().keys())
+            == {"prompt", "outputs", "status"}
+            and "close" not in cg.Job("vq-e3", "split", {}).history_entry(),
+            "inflight_read=%s queued_entry_keys=%s" % (
+                sorted(infl.keys()),
+                sorted(cg.Job("vq-e3", "split", {}).history_entry())))
+        rq = call("GET", "/comfy/queue")
+        jq = json.loads((rq.get("body") or b"").decode())
+        rec("V-e4 h_queue 两键零变 (queue_running/queue_pending 恰此二键)",
+            rq.get("status") == 200
+            and set(jq.keys()) == {"queue_running", "queue_pending"},
+            "keys=%s" % sorted(jq.keys()))
+        rs = call("GET", "/comfy/status")
+        js = json.loads((rs.get("body") or b"").decode())
+        rec("V-e5 h_gateway_status 既有键集零变 (具名终态 stub 全由 h_history 腿出＝两腿零新键＝ANCHOR 夹具面键集恒等)",
+            rs.get("status") == 200
+            and set(js.keys()) == {"in_flight_total", "instances_total",
+                                   "instances_up", "last_good", "registry",
+                                   "segments"},
+            "keys=%s" % sorted(js.keys()))
+
+        # ---- V-f 零 vport 身份格＝stub 出包文本宿主 url/端口零命中 ----
+        bodies = (ra.get("body") or b"") + (rb.get("body") or b"") \
+            + (rc.get("body") or b"") + (rd1.get("body") or b"")
+        vport_hits = [t for t in (b"1101", b"2001", b"3001", b"127.0.0.1",
+                                  b"http") if t in bodies]
+        rec("V-f 具名 stub 出包文本零宿主身份 (1101/2001/3001/127.0.0.1/http 字面全零命中＝记号剔除＋截断兑现)",
+            not vport_hits, "hits=%s" % vport_hits)
+
+        # ---- G-V5 在册三组实证账簿面重放格（metering 三行→等价 Job 夹具）----
+        # 输入＝facade_task_metering.jsonl 在册三枚 close 行面值（只读引用
+        # 沿票 §禁动面＝夹具化重放零活体重采）：
+        #   24c60a56… error@2.0s legs[[full,1101]]（tts 提交后执行窗内败）
+        #   8314fd89… error@6.7s legs[[T,2001]]（ace_step T 段败）
+        #   cc543a35… error@0.3s legs[]（minimax_h3 提交前败）
+        ledger_rows = [
+            ("24c60a566f03425bafcd895731ebc481", "error", [("full", "h")],
+             "execution_error"),
+            ("8314fd8918c8494fb405c03a3d07dff4", "error", [("T", "h")],
+             "execution_error"),
+            ("cc543a3569a042a88fc53e48cde4ddab", "error", [],
+             "submit_rejected"),
+        ]
+        r5ok = []
+        for pid, outcome, legs, want_arm in ledger_rows:
+            jr = cg.Job(pid, "split", {"n": {}})
+            jr.state = outcome
+            jr.legs.extend(legs)
+            stub = cg._named_close_stub(jr)
+            r5ok.append(stub is not None and stub.get("outcome") == outcome
+                        and stub.get("arm") == want_arm)
+        rec("G-V5 在册三组实证账簿面重放 (两枚 legs 非空→execution_error＋一枚 legs[] 空态具名 submit_rejected 在场)",
+            all(r5ok), "per_row=%s" % r5ok)
+        # 账簿面值在位直证（metering 册只读在册三枚 prompt_id 点名）
+        meter = os.path.join(ROOT, "data", "comfy-split-leg",
+                             "facade_task_metering.jsonl")
+        three = ("24c60a566f03425bafcd895731ebc481",
+                 "8314fd8918c8494fb405c03a3d07dff4",
+                 "cc543a3569a042a88fc53e48cde4ddab")
+        present = []
+        if os.path.isfile(meter):
+            with open(meter, "rb") as f:
+                raw = f.read()
+            present = [p.encode() in raw for p in three]
+        rec("G-V5-b metering 在册三行 prompt_id 只读点名在场 (账簿真源在位＝重放输入有据)",
+            len(present) == 3 and all(present), "present=%s" % present)
+
+        # ---- done 全量面随 V-a 夹具在场（查询面点名可得直证）----
+        rall = call("GET", "/comfy/history")
+        jall = json.loads((rall.get("body") or b"").decode())
+        rec("V-a3 done 全量面含败臂 pid 具名终态行 (G-V1 主判点＝经 h_history 点名可得)",
+            rall.get("status") == 200 and ja.pid in jall
+            and (jall[ja.pid].get("close") or {}).get("arm")
+            == "submit_rejected",
+            "pids=%s" % sorted(jall.keys())[:8])
+    finally:
+        for pid in ("vq-va-submit-rej", "vq-vb-exec-err", "vq-vc-wait-timeout",
+                    "vq-vd-inflight"):
+            cg.JOBS.pop(pid, None)
+        cg.JOBS.update({k: v for k, v in jobs_prev.items()})
+        cg.stop_runtime(handle)
+
+
+def t28_visquery_static():
+    """rev-VISQUERY 静态钉＝G-V4 禁动哈希恒等族＋新函数新钉（诚实申报）＋
+    VA-1 四枚 async-aware 钉＋G-V3 零活体 grep＋G-V8 话术红线格。"""
+    import hashlib as _hl
+
+    src_gw = open(os.path.join(PKG, "comfy_gateway.py"),
+                  encoding="utf-8-sig").read()
+    lines_gw = src_gw.splitlines(True)
+
+    # ---- G-V4 禁动本体哈希恒等（ANCHOR＝bafd29a 开工轮现算值入册）----
+    # _lane_worker 整函数钉升格在册（修票① b 案＝全体函数体不入写域一行
+    # 不触＝19ffb017 跨窗恒等兑现）；_submit/_wait/计量两腿＝票面面值点名；
+    # H3/桥面两枚沿册；h_queue/h_gateway_status＝V-e 两腿既有形制哈希直证。
+    pins = {
+        "_lane_worker":
+            "19ffb01793ea9890c6eaeb85218c19bbd38699828a8d3ecc261eb538f36df399",
+        "_submit":
+            "1745c1478a84b503833d42cc7d401cb3448d5460ae79fcec538345c5b352d8ed",
+        "_wait":
+            "7370702499e16722ffd20f625bff3cf6ce5698d0ff3d9607cf571cb48febc9aa",
+        "_metering_submit_row":
+            "4144bf139e7aba910e686b2a2ca23090b6788e5177e6a6957131d75fe8e6cdcd",
+        "_metering_close_row":
+            "b840c89bbff9992fbdd7b333c3e2b4d972a329ed50136b70e701f705c629b0e7",
+        "_run_h3_three_leg":
+            "ab56ef6812084858b7f733f5b6230482d63c37528dc63a26891cc1bcc220d815",
+        "_ab_bridge_paths":
+            "1099936ccf33494716a372ce92c8e509a47ad67e7d60005b3bed16a54b81953d",
+        "h_queue":
+            "541c1e9f29a695bda41989a55d0524e66fb0cb6d59816765aaec36aa594727d6",
+        "h_gateway_status":
+            "3b8b7a481d53ea3aaa11852aff8287708b4ee87032d8c2479b5466a54bdc2905",
+    }
+    bad = []
+    for name, want in sorted(pins.items()):
+        got = _hl.sha256(_vq_abody(lines_gw, name).encode("utf-8")).hexdigest()
+        if got != want:
+            bad.append("%s got=%s" % (name, got[:12]))
+    rec("G-V4 本体禁动哈希恒等 x%d (_lane_worker 整函数钉 19ffb017 升格＋_submit/_wait/计量两腿/H3/桥面＋h_queue/h_gateway_status 零变)" % len(pins),
+        not bad, "bad=%s" % (bad or "-"))
+
+    # 新函数 _named_close_stub 新钉＝ANCHOR bafd29a 处不存在＝施工轮现算
+    # 自钉入册（诚实申报沿 O-4「开工轮现值现算先落者为准」句式＝防后续漂）
+    got = _hl.sha256(_vq_abody(lines_gw, "_named_close_stub")
+                     .encode("utf-8")).hexdigest()
+    rec("G-V4 new-pin _named_close_stub body sha256 施工轮现算自钉入册 (诚实申报＝ANCHOR 不存在＝防后续票漂沿 O-4 句式)",
+        got == "b5f7f80049834d060e3f2c44ca8a2c302129592ba086ede8eca7768acf6b8390",
+        "got=%s" % got[:12])
+
+    # VA-1 四枚 async-aware 钉（QA 票前复核观察 VA-1＝h_prompt/h_generate/
+    # h_interrupt/_deliver＝_body 形制对 async def 零匹配＝本四枚改
+    # _vq_abody async-aware 选段形制随登＝架构席 O 系登记对位；h_generate
+    # 实码具名＝_registry_h_generate（REGCONSUME 落码具名＝架构席「H3 命名
+    # 漂移」同款＝如实对钉在册注记）＝ANCHOR 现算值入册＝本票写面零触直证）
+    va1 = {
+        "h_prompt":
+            "4672c143df62182b4916d03dcbc54c783c95d09dce2301413595836ca9f0b098",
+        "_registry_h_generate":
+            "0c3f59feda74c81c22a7acebab4f17eb0dd41e5d7a1bd4fbb06934a41b3ba2f3",
+        "h_interrupt":
+            "137689104ca306366213116dfd39105094d6b7ce6096a18da6a73d0ec638a91d",
+        "_deliver":
+            "9f0526e760c2e494ca5c19725a1b1745f7af8fdfa9a867f321eef79d623178a8",
+    }
+    bad = []
+    for name, want in sorted(va1.items()):
+        got = _hl.sha256(_vq_abody(lines_gw, name).encode("utf-8")).hexdigest()
+        if got != want:
+            bad.append("%s got=%s" % (name, got[:12]))
+    rec("VA-1 四枚本体零改 async-aware 钉 x4 (h_prompt/_registry_h_generate(h_generate 实码具名随登)/h_interrupt/_deliver＝选段形制 async-aware 随登注记)",
+        not bad, "bad=%s" % (bad or "-"))
+
+    # 三载体在册钉族零回改点名（t20 G-L6 十五枚＋t26 G-D6 全族＝本格不
+    # 重跑＝以两格在场读数绿直证＝tsplit 在册钉族零回改）
+    byname = {r[0]: r[1] for r in RESULTS}
+    fam_ok = all(byname.get(k) for k in byname
+                 if k.startswith(("G-L6", "G-D6")))
+    rec("G-V4-b 三载体在册钉族零回改 (G-L6/G-D6 在场读数全绿＝tsplit/cond/reflatent/ditout 腿族恒等沿册)",
+        fam_ok and any(k.startswith("G-L6") for k in byname)
+        and any(k.startswith("G-D6") for k in byname),
+        "fam=%s" % [k for k in byname if k.startswith(("G-L6", "G-D6"))])
+
+    # ---- G-V3 零 GPU 零活体格＝V 系新臂代码面 grep ----
+    vsrc = open(os.path.abspath(__file__), encoding="utf-8-sig").read()
+    i0 = vsrc.index("def t27_visquery_face():")
+    i1 = vsrc.index("def main():")
+    seg = vsrc[i0:i1] + vsrc[vsrc.index("def _vq_abody("):i0]
+    greps = {tok: seg.count(tok) for tok in
+             ("urllib", "OPENER", "ClientSession")}
+    rec("G-V3 V 系新臂代码面 grep urllib/OPENER/ClientSession 零命中 (进程内 import 直调＋内存夹具＝零端口零线程零实例进程)",
+        not any(greps.values()), "greps=%s" % greps)
+    keylits = [t for t in ("api_key", "apikey", "Bearer", "x-api-key: ")
+               if t in seg]
+    import re as _re_vq
+    m_kr = _re_vq.search(r'key_raw = "([^"]+)"', seg)
+    rec("G-V3-b 夹具全程零 key 明文 (夹具 key＝具名 fixture 字面走 _keyauth.fp_of 台账形制沿 T1 先例＝真 key 形态/secret 字面零命中)",
+        not keylits and bool(m_kr) and "fixture" in m_kr.group(1),
+        "hits=%s key_raw=%r" % (keylits, m_kr.group(1) if m_kr else None))
+
+    # ---- G-V8 话术红线格（代码面＋票面链上工件）----
+    ban = [w for w in ("A 侧已修", "A 侧必然", "SILENT900 已解")
+           if w in src_gw]
+    rec("G-V8-a 话术三禁语代码面零命中 (A 侧已修/A 侧必然/SILENT900 已解)",
+        not ban, "hits=%s" % ban)
+    rec("G-V8-b 「不承诺 A 侧行为」口径行在位直证 (_named_close_stub 具名 docstring 文本腿点名)",
+        "不承诺 A 侧行为" in _vq_abody(lines_gw, "_named_close_stub"),
+        "")
+    # V 系闭集两枚面值在位＋第三枚作废不回归
+    rec("G-V8-c 臂名闭集两枚面值在位＋wait_timeout 字面零回归 (代码面具名闭集自钉)",
+        '"submit_rejected"' in src_gw and '"execution_error"' in src_gw
+        and '"wait_timeout"' not in src_gw,
+        "sr=%s ee=%s wt=%s" % ('"submit_rejected"' in src_gw,
+                               '"execution_error"' in src_gw,
+                               '"wait_timeout"' in src_gw))
+
+
 def main():
     print("termdom rename guard (TK-UNIGW-TERMDOM-20261215-1 blade-1, py=%s)"
           % sys.version.split()[0])
@@ -3060,6 +3424,8 @@ def main():
     t24_ditout_sweep()
     t25_ditout_behaviour_scenarios()
     t26_ditout_static()
+    t27_visquery_face()
+    t28_visquery_static()
     fails = [r for r in RESULTS if not r[1]]
     print("\nRESULT: %d passed, %d failed" % (len(RESULTS) - len(fails),
                                               len(fails)))
