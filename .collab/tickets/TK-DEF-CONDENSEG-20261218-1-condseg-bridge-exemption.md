@@ -1,6 +1,6 @@
 # TK-DEF-CONDENSEG-20261218-1 · 缺陷修复票：cond 外拆桥对不可存盘 conditioning 无形态适用性判定（ACE1.5 族三段拆必红）
 
-状态：**draft**（起草落盘 2026-12-18·未放行未注入租约·票居 drafts/ 未搬桶）
+状态：**released**（放行登记 2026-12-18 主理笔见票尾 append；搬桶 drafts/→tickets/ 随收口笔＝REFWIRE 收口 8cbb6e8 落 HEAD 即开工窗开；租约 engineer 臂已登 leases.jsonl hash `8ddc9c05…`＝path_globs 三目（tests/** 桶行沿 REGCONSUME 0a30e565 先例实例化＝票面两 tests 件居桶内）；定级 P1 建议值＝定级确认签收候决策者（§18⑩）＝进入 4 执行迁移随裁落）
 
 ## 票头（登记区）
 
