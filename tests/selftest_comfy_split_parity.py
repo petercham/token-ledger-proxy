@@ -23,6 +23,13 @@ SUPPLYOBJ-MMD-BODY-v1 格一转递源闭集·插件仓冻结钉 1d3f407 blob 真
 四枚＝跨会话输入 hash 缓存命中机制载体二＝ref latent 识别/指纹纯函数腿＋网关侧
 九腿代码分立实例＋run_generic_ab 三处分叉＋申报附挂节两枚）＝P0 目录闭集零变
 （零新文件＝P0 计数 16 不变）＝判定结构零变＝非加格非弱化＝随修口径同上。
+册头随登（rev-DITOUT·TK-FEAT-DITOUT-20261219-1 载体三施工＝P1 四钉现算滚更
+（split_rules/comfy_gateway/plugin_declaration.py/plugin_declaration.json 四枚
+＝跨会话输入 hash 缓存命中机制载体三＝ditout_fingerprint 具名纯函数腿＋网关侧
+九腿代码分立实例＋run_generic_ab/run_generic_tsplit 各两分叉（提交前查索引＝
+命中段零提交＋搬运段扣押腿）＋申报附挂节两枚 ditout_cache false 出厂／
+ditout_cache_cap 0）＝P0 目录闭集零变（零新文件＝P0 计数 16 不变）＝判定结构
+零变＝非加格非弱化＝随修口径同上。
 
 格子（自具判定·exit 0/1 形制沿仓内 selftest_* 先例）：
   P0 目录闭集格＝comfy_split/ 现面文件集 == 本刀应到集（终态 STAGE=4＝恰 15 枚
@@ -103,7 +110,15 @@ PINNED = {
     # d4d4b9cb＋_condcache_file_digest c07037f1 函数体哈希恒等钉在册（termdom 册
     # G-L6 十五枚）＝本票合法改码＝载荷后现值现算滚更＝随修口径同上
     # ＝fb2a150df84cd2b2b9e4ff000e4510df20a3fee6→ca941e8b5441a955f300b435252a7361de9dd2a9）
-    "split_rules.py":             ("ca941e8b5441a955f300b435252a7361de9dd2a9", "M-C"),
+    # rev-DITOUT 再随修（TK-FEAT-DITOUT-20261219-1 载体三施工＝指纹腿＝
+    # DITOUT_FILE_KEY_FACES/DITOUT_NO_COND_LINE 两常量册＋具名纯函数
+    # ditout_fingerprint（段闭包＝ancestors(cut_node)∪{cut_node} 对原图 g 算
+    # ＝canonical 行制 S/V/F|FV/T 五族含 seed＋sha256[:24]＝旁路＝配方零新增
+    # 字段）＝cond_fingerprint/_condcache_file_digest/_reflatent_fv_line/
+    # latent 族/derive/resolve_recipe/structure_signature 本体零改＝函数体哈希
+    # 恒等钉在册（termdom 册 G-D6）＝本票合法改码＝载荷后现值现算滚更＝随修口径
+    # 同上＝ca941e8b5441a955f300b435252a7361de9dd2a9→6a297574747fe874b9dd64e0a075d6b27cd87608）
+    "split_rules.py":             ("6a297574747fe874b9dd64e0a075d6b27cd87608", "M-C"),
     # rev-TERMDOM 随修（TK-UNIGW-TERMDOM-20261215-1 刀二＝print 前缀族清算
     # [facade]→[gateway] 一枚＝本票合法改码＝载荷后现值现算滚更＝随修口径同上）
     "safety_lines.py":            ("4baacc6aa9547c32849d76f9c2f919039928ed02", "M-C"),
@@ -149,7 +164,14 @@ PINNED = {
     # 整数＝0 合法＝自动派生＝沿 cond_cache 形状闸逐字同制）＝本票合法改码＝
     # 载荷后现值现算滚更＝随修口径同上
     # ＝23a97c6ad227d83d1017221bc98d7a9fe8e10f05→3471672840464927340bac37581f063f113fdd2f）
-    "plugin_declaration.py":      ("3471672840464927340bac37581f063f113fdd2f", "M-D"),
+    # rev-DITOUT 再随修（TK-FEAT-DITOUT-20261219-1 裁定五·§②-3＝沿 S-5 租约扩目
+    # 先例同形制白纸在册＝DECLARATION_ATTACHMENTS 白名单扩名分两枚
+    # ditout_cache／ditout_cache_cap＋两节形状闸（节在场应对象／ditout_cache.
+    # value 在场应布尔／ditout_cache_cap.value 在场应非负整数＝0 合法＝自动
+    # 派生＝沿 reflatent_cache 形状闸逐字同制）＝本票合法改码＝载荷后现值现算
+    # 滚更＝随修口径同上
+    # ＝3471672840464927340bac37581f063f113fdd2f→686cfd18f55fadf0a015552c73d2036ae9acac9c）
+    "plugin_declaration.py":      ("686cfd18f55fadf0a015552c73d2036ae9acac9c", "M-D"),
     # rev-OBSFACE 随修（S-4 申报面滚＝contract v3＋七节 hint→fetch-frame＋
     # source_face 指针＋route_prefixes 扩两枚 GET 只读前缀＝本票合法改码＝
     # 载荷后现值现算滚更＝同上口径＝P1 parity 随钉重编译随笔沿 b0e2879 先例）
@@ -191,7 +213,12 @@ PINNED = {
     # 及其余全部字节级零动＝LF 态钉现值现算滚更沿本册先例＝票面预测
     # 8f2a7347bafe034074f0969fe22516b669e8a1e3 施工轮落盘现值命中＝随修口径
     # ＝b720d86c76dccf0e979ff505b31974699c99c60d→8f2a7347bafe034074f0969fe22516b669e8a1e3）
-    "plugin_declaration.json":    ("8f2a7347bafe034074f0969fe22516b669e8a1e3", "M-D"),
+    # rev-DITOUT 再随修（TK-FEAT-DITOUT-20261219-1 裁定五·J-1 甲案＝申报面新增
+    # 附挂节两枚 ditout_cache {"value": false}／ditout_cache_cap {"value": 0}
+    # （出厂缺省＝总闸零流量＋容量自动派生＝规格件 §12 预宣兑现＝其余节字节
+    # 零动）＝LF 态钉现值现算滚更沿本册先例＝本票合法改码＝随修口径同上
+    # ＝8f2a7347bafe034074f0969fe22516b669e8a1e3→98a243f6f05deb01c56513a810272bad34060ccb）
+    "plugin_declaration.json":    ("98a243f6f05deb01c56513a810272bad34060ccb", "M-D"),
     # rev-TERMDOM 刀二再随修（key 台账族更名＝keys_path() 单点滚
     # facade_keys.json→gateway_keys.json＋print 前缀族清算＋docstring 术语随滚
     # ＝本票合法改码＝载荷后现值现算滚更＝随修口径同上）
@@ -291,7 +318,22 @@ PINNED = {
     # _ab_bridge_paths 1099936c／_run_h3_three_leg ab56ef68 三枚零触）＝本票
     # 合法改码＝载荷后现值现算滚更＝随修口径同上
     # ＝d4536c4dcfe6b006cd2c2943c3e503373420ebba→f7b03ea47b5da700001a9e4195ae784e6ea03938）
-    "comfy_gateway.py":           ("f7b03ea47b5da700001a9e4195ae784e6ea03938", "M-E"),
+    # rev-DITOUT 再随修（TK-FEAT-DITOUT-20261219-1 载体三施工＝缓存内核九腿代码
+    # 分立实例＝ditout_switch_face／ditout_cap_face（mtime 守卫沿 reflatent 版
+    # 逐字同制）＋ditout_disk_free（shutil 单路径 stat）＋ditout_effective_cap
+    # （§5.2 缺省派生）＋_ditout_index_load／_save（tmp＋os.replace 原子写）＋
+    # _ditout_sweep_locked（回收四界）＋ditout_cache_lookup／ditout_cache_store
+    # （含 §5.4 前置检查拒存降级）＋五常量册（TTL/条数界/Σbytes 护城河/安全垫/
+    # 版本）＋缓存根 cache/ditout_cache/＋专属锁＋run_generic_ab 两分叉（A 提交
+    # 前查索引＝命中 A 段零提交＋input 当发件＋b_path 按名替换自收口返回／搬运
+    # 段扣押腿＝copyfile 成功后加拍缓存根＋store）＋run_generic_tsplit 两分叉
+    # （D 提交前查索引／D 搬运段扣押腿）＝_ab_bridge_paths／_run_h3_three_leg／
+    # _ab_save_face／_ab_leg_b／cond_cache_*／_condcache_*／reflatent_cache_*／
+    # _reflatent_* 全腿函数体哈希恒等反验在册（termdom 册 G-D6＝十五枚在册恒等
+    # ＋新落九腿入册＋tsplit 哈希滚值登记＝795897de→0097bc820cef 随注＋cond
+    # 分叉区段哈希恒等子钉）＝本票合法改码＝载荷后现值现算滚更＝随修口径同上
+    # ＝f7b03ea47b5da700001a9e4195ae784e6ea03938→adf1c61f8c132da0453176fbd81047208d182c3e）
+    "comfy_gateway.py":           ("adf1c61f8c132da0453176fbd81047208d182c3e", "M-E"),
     # rev-REGCONSUME 新目入册（TK-UNIGW-REGCONSUME-20261217-1 §②-1＝注册表
     # 直读腿新件＝P0 目录闭集扩一枚（主理裁 HU-REGCONSUME-2 甲案租约扩目＝
     # P0 应到集扩 registry_face 一枚白纸在册＝判定结构零变＝非加格非弱化）＝

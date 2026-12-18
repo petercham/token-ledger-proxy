@@ -1847,6 +1847,53 @@ def run_generic_ab(job, recipe, lane=None):
     # 消指纹名复用×原生 counter 自增＝提交后 _00001_.latent 推定由构造成立）。
     # 开关 False／段不可识别／fp None／盘读数 None＝现路字节级现状
     # （G-L7＋G-L5 零扰动＝分叉全旁路）。
+    # ---- rev-DITOUT 分叉①＝A 提交前查索引（载体三＝开关开＋桥族 img＋fp
+    # 在位→lookup）＝D 段产出＝切点桥 save（recipe save_id 9001）落盘件＝
+    # 扣押面在搬运腿（分叉②）；命中＝A 段整段零提交（零 _submit/零 _wait/
+    # 零 legs ("A",…) 行/零 gauge/零 hot-register 计量＝G-D2 机械判点）＝
+    # 保温件复制 input 根 flat 当发瞬时件→b_path 按名替换→直落 _ab_leg_b
+    # 现腿零改（零新桥节点零新注入号＝裁定三白纸）。复制失败＝判缺降级＝
+    # 现路照常（只紧不松）。开关 False／桥族非 img／fp None／盘读数 None＝
+    # 现路字节级现状（G-D4＋G-D6 零扰动）。
+    # 与载体二正交注＝ditout 命中＝A 段（含 encode 子树）整段不执行＝命中路
+    # 在本分叉直接收口返回＝载体二 A 侧分叉天然旁路（各载体各 key＝零互咬）；
+    # 未命中路＝载体二分叉现状照走。
+    dfp = None
+    ditout_hit = False
+    dout_keep_dst = []                        # 命中路 input 当发件（收口删）
+    if bridge == "img" and ditout_switch_face():
+        dfp = split_rules.ditout_fingerprint(g, recipe)
+        if dfp and ditout_disk_free() is None:
+            dfp = None      # 盘读数腿失败＝该发不可缓存（缺位不猜）＝现路现状
+        dhit = ditout_cache_lookup(dfp) if dfp else None
+        if dhit:
+            dkeep = str(next(iter(dhit.values())))
+            dname = os.path.basename(dkeep)
+            ddst = os.path.join(COMFY_IN, dname)
+            try:
+                shutil.copyfile(dkeep, ddst)
+                dout_keep_dst = [ddst]        # 当发瞬时件（收口删＝不入账）
+                ditout_hit = True
+                b_path = dname                # b_path 按名替换（LoadLatent enum）
+            except OSError:
+                dout_keep_dst = []            # 判缺降级＝现路照常（只紧不松）
+
+    if ditout_hit:
+        # 命中路＝A 段整段零提交（现腿零触＝apply_a/提交/gauge/hot-set 全旁路）
+        # →V/B 段直续（_ab_leg_b 现腿按 b_path＝保温件复制名读取）→收口删
+        # input 当发件（缓存根保温件不清＝单一真相源＝内核 §4「已做的不该丢」
+        # ＝V/B 段异常同此清单＝载体二 _reflatent_ab_clean 同语义随动）。
+        try:
+            _ab_leg_b(job, recipe, b_path)
+            _ab_face(job)
+        finally:
+            for p in dout_keep_dst:
+                try:
+                    os.remove(p)
+                except OSError:
+                    pass
+        return
+
     lfp = None
     latent_hit = False
     lat_keep_name = None                      # 命中路 input 当发件名
@@ -1992,6 +2039,32 @@ def run_generic_ab(job, recipe, lane=None):
         # flat file name — NOT an absolute path, NOT the output dir;
         # nodes.py LoadLatent.INPUT_TYPES enum shape along).
         b_path = fname
+        # ---- rev-DITOUT 扣押腿（未命中路缓存面写入＝搬运腿加拍复制）----
+        # 既有 FileLocator 直读＋isfile 点验＋copyfile 成功后加拍：srcp（切点
+        # save 桥落盘件＝D 段产出本体）复制一枚至缓存根 facade_dfp_<fp>.latent
+        # （网关自定名＝推定名由构造成立）→ditout_cache_store（含 store 前置
+        # 水位检查＝不足先回收→复读→仍不足→拒存＝缓存根零残留＋一行具名归因
+        # ditout refuse-store＋该发现路照常执行＝任务面零扰动＝任务 success
+        # 并存）。复制/store 失败＝缓存面零触＝该发现路照常（禁因缓存面炸
+        # 任务面白纸沿册）。提交点＝D 段产出落缓存根时点＝D 后续（B/V 段）
+        # 成败不清缓存（内核 §4「已做的不该丢」）。零新桥节点零新注入号。
+        if dfp:
+            dkeep = os.path.join(DITOUT_ROOT, _DITOUT_KEEP_PREFIX + dfp
+                                 + ".latent")
+            dtotal = 0
+            dkeep_ok = False
+            try:
+                shutil.copyfile(srcp, dkeep)
+                dtotal = os.path.getsize(dkeep)
+                dkeep_ok = True
+            except OSError:
+                pass
+            if dkeep_ok and not ditout_cache_store(
+                    dfp, {"latent": dkeep}, dtotal):
+                try:
+                    os.remove(dkeep)   # 拒存＝缓存面零增长坐实
+                except OSError:
+                    pass
 
     # ---- rev-REFLATENT 分叉②＝搬运段未命中路缓存面写入（J-2 甲案同制）----
     # 9011 FileLocator 直读（具名 save_id＝禁扫盘沿 _ab_save_face 形制）→
@@ -2030,6 +2103,9 @@ def run_generic_ab(job, recipe, lane=None):
     # 路复制件）一律清；缓存根保温件（REFLATENT_ROOT 内 facade_lfp_ 族）不在
     # 两清单＝收口不清＝保温跨请求在岗（单一真相源＝缓存根＝瞬时件不入 Σbytes
     # 账＝当发删＝增量有界＝载体一收口清理腿形制逐字）。
+    # rev-DITOUT 扩容注＝本腿在位路＝ditout 未命中路（命中路自前半段收口返回
+    # ＝dout_keep_dst 彼路已清）＝未命中路该清单恒空＝清理语义零扰动＝票 §②-2
+    # 「收口清理腿扩容」以命中路自收口兑现（形制如实登＝零死码冗余）。
     for p in lat_dst + lat_out:
         try:
             os.remove(p)
@@ -2337,6 +2413,321 @@ def reflatent_cache_store(fp, keys, nbytes):
                        "sig": ent.get("sig") if isinstance(ent, dict) else None}
         _reflatent_index_save(entries)
         _reflatent_sweep_locked(now)            # 回收四腿＝事件驱动
+        return True
+
+
+# ===========================================================================
+# rev-DITOUT（TK-FEAT-DITOUT-20261219-1）＝跨会话输入 hash 缓存命中机制
+# · 载体三（D→V 桥面扣押 DiT 采样段产出物跨请求保温）适配层：开关装载腿＋
+# 容量配置装载腿＋盘可用读数腿＋索引检索/入库腿（含回收四界与 store 前置
+# 检查拒存降级）＝载体一 cond_cache／载体二 reflatent_cache 九腿**代码分立
+# 实例**（票裁定一＝内核规格层共用、函数实例分立＝两载体全部
+# `_condcache_*`/`cond_cache_*`/`_reflatent_*`/`reflatent_cache_*` 腿零改＝
+# G-D6 哈希恒等钉；调用复用＝_condcache_presweep_presubmit／
+# _condcache_file_digest／_reflatent_fv_line／cond_fingerprint 体零改）。
+# 内核规格真源＝data-defs/cond-cache-kernel-spec.md（Part A 后端无关内核＋
+# Part B 载体接口位＝只指不搬·sha 76efb63b 零触）；本节＝载体三实例面＝缓存
+# 根 GATEWAY_WORK/cache/ditout_cache/（运行时缓存面专属目录＝与 output/ 产出
+# 面物理分离＝内核要素⑤；索引 index.json 同根＝单一真相源＝缓存根；与
+# cache/cond_cache/、cache/reflatent_cache/ 零共目录零共锁零共索引）。
+# 开关与容量两节正交＝ditout_cache.value 总闸（出厂 false＝零流量＝J-1 甲案
+# ＝G-D4）、ditout_cache_cap.value 容量配置项（缺省 0＝自动派生态＝§5.2）。
+# 扣押/命中全在网关中转腿面（裁定三白纸）＝零新桥节点、零新注入号：D 段
+# save 桥（recipe save_id）本就在位＝扣押＝搬运腿加拍复制缓存根；命中＝
+# 保温件复制 input 根 flat 当发瞬时件→b_path 按名替换→_ab_leg_b 现腿零改
+# ＝D/A 段整段零提交（legs 面无 ("A"/"D") 行＋DiT lane 提交计数归零＝G-D2
+# 主机械判点）。
+# 话术契约（票 §④ 红线四条）＝宣「命中返回上次产出物」不宣「等价重算/必同」
+# ＝GPU 非严格位级确定＝同 key 重烧产物可微差＝保温语义本体＝契约面如实登记；
+# 命中率不承诺（输入面字面全等才命中）；同名换血属运维事件＝清缓存根即净＝
+# 零 stat 腿零设防（用户裁白纸）。
+# ===========================================================================
+
+# 内核缺省值册（规格件 §8＝均 tests 夹具面可 monkeypatch）＋载体三实例常量
+# 命名（裁定一具名册＝沿载体一 CONDCACHE_*／载体二 REFLATENT_* 形制逐字）。
+# 单枚 latent 体积大于载体一/二维度＝容量实态候开闸后读数另宣＝本票不预调
+# （YAGNI＝cap 可配沿册＝票 §④ 回收缺省值册行照落）。
+DITOUT_TTL_S = 259200           # 72h（内核 §8 常量）
+DITOUT_MAX_ENTRIES = 64         # 条目数界（内核 §8 常量）
+DITOUT_MAX_TOTAL_B = 8589934592     # 8 GiB＝Σbytes 静态护城河项
+DITOUT_SAFETY_PAD_B = 4294967296    # 4 GiB 安全垫（常量）
+DITOUT_VERSION = 1              # 索引版本键 {"__v__":1}＝不合＝空索引全 miss
+                                # 自然重演＝零迁移零清盘工序（内核 §3 沿制）
+DITOUT_ROOT = os.path.join(env.work_dir(), "cache", "ditout_cache")
+os.makedirs(DITOUT_ROOT, exist_ok=True)
+_DITOUT_INDEX_FILE = os.path.join(DITOUT_ROOT, "index.json")
+_DITOUT_LOCK = threading.Lock()   # 本索引专属锁（三族各立零共锁沿册律＝
+                                  # _CONDCACHE_LOCK/_REFLATENT_LOCK 先例＝非复用）
+_DITOUT_SWITCH_CACHE = None    # (path,(mtime_ns,size)|None,value|None,why|None)
+_DITOUT_SWITCH_STAMP = None    # print-once 归因族沿 *_REJECT_STAMP 先例
+_DITOUT_CAP_CACHE = None       # 同形制＝(path,guard,int|None,why|None)
+_DITOUT_CAP_STAMP = None
+_DITOUT_KEEP_PREFIX = "facade_dfp_"   # 保温落盘件名族（缓存根内＝facade_dfp_
+                                      # <fp>.latent＝网关自定名＝推定名由构造成立）
+
+
+def ditout_switch_face():
+    """载体三总闸装载腿（内核 Part B §12 附挂节 ditout_cache.value＝沿
+    cond_cache_switch_face/_split_switch_face/reflatent_switch_face mtime 守卫
+    形制逐字＝(mtime_ns,size) 守卫缓存＝命中一次 os.stat 零开零解析＝热改随
+    下一守卫拍生效 ≤5s；真源＝申报面 ditout_cache.value＝_plugin_decl.
+    DECLARATION_PATH 装载器同文件零第二源）。缺节/缺键/非布尔＝last-good 优先、
+    无 good＝缺省 False（出厂零流量＝G-D4）＋一行归因 print-once＝禁静默猜值。"""
+    global _DITOUT_SWITCH_CACHE, _DITOUT_SWITCH_STAMP
+    path = _plugin_decl.DECLARATION_PATH
+    try:
+        st = os.stat(path)
+        guard = (st.st_mtime_ns, st.st_size)
+    except Exception:
+        guard = None                    # absent: its own state, not a hit
+    cache = _DITOUT_SWITCH_CACHE
+    if cache is not None and cache[0] == path and cache[1] == guard:
+        return cache[2] if cache[2] is not None else False   # hit: zero open/parse
+    value, why = None, None
+    if guard is None:
+        why = "declaration face absent"
+    else:
+        try:
+            with open(path, encoding="utf-8") as f:
+                doc = json.load(f)
+        except Exception as exc:
+            doc, why = None, "declaration read/parse failed: %s" % str(exc)[:200]
+        if doc is not None:
+            sec = doc.get("ditout_cache") if isinstance(doc, dict) else None
+            v = sec.get("value") if isinstance(sec, dict) else None
+            if isinstance(v, bool):
+                value = v
+            else:
+                why = "ditout_cache section absent or value not bool"
+    good = value
+    if good is None and cache is not None and cache[2] is not None:
+        good = cache[2]                 # last-good 保旧（F-4 族＝坏面不撤已装值）
+    if why is not None:
+        stamp = (path, guard, why)
+        if _DITOUT_SWITCH_STAMP != stamp:
+            print("[gateway] ditout-cache face degraded %s: %s -- %s"
+                  % (path, why,
+                     ("last-good kept value=%s" % good) if good is not None
+                     else "no good face = default False"), flush=True)
+            _DITOUT_SWITCH_STAMP = stamp
+    else:
+        _DITOUT_SWITCH_STAMP = None
+    _DITOUT_SWITCH_CACHE = (path, guard, good, why)
+    return good if good is not None else False
+
+
+def ditout_cap_face():
+    """载体三容量配置项装载腿（沿 cond_cache_cap_face/reflatent_cap_face
+    mtime 守卫形制逐字）：读申报段 ditout_cache_cap.value＝非负整数闸（0 合法
+    ＝自动派生态＝内核 §5.2 缺省派生规则在 ditout_effective_cap 演出）。
+    非整数/负值/非对象＝装载腿拒＝last-good 优先、无 good＝0（＝自动派生）＋
+    print-once 归因＝禁真值性猜值沿册；节缺位/value 缺位＝缺省 0（缺位不猜）。"""
+    global _DITOUT_CAP_CACHE, _DITOUT_CAP_STAMP
+    path = _plugin_decl.DECLARATION_PATH
+    try:
+        st = os.stat(path)
+        guard = (st.st_mtime_ns, st.st_size)
+    except Exception:
+        guard = None
+    cache = _DITOUT_CAP_CACHE
+    if cache is not None and cache[0] == path and cache[1] == guard:
+        return cache[2] if cache[2] is not None else 0
+    value, why = None, None
+    if guard is None:
+        why = "declaration face absent"
+    else:
+        try:
+            with open(path, encoding="utf-8") as f:
+                doc = json.load(f)
+        except Exception as exc:
+            doc, why = None, "declaration read/parse failed: %s" % str(exc)[:200]
+        if doc is not None:
+            sec = doc.get("ditout_cache_cap") if isinstance(doc, dict) else None
+            v = sec.get("value") if isinstance(sec, dict) else None
+            if isinstance(v, bool) or not isinstance(v, int) or v < 0:
+                why = "ditout_cache_cap section absent or value not " \
+                      "non-negative int"
+            else:
+                value = v
+    good = value
+    if good is None and cache is not None and cache[2] is not None:
+        good = cache[2]                 # last-good 保旧
+    if why is not None:
+        stamp = (path, guard, why)
+        if _DITOUT_CAP_STAMP != stamp:
+            print("[gateway] ditout-cache cap face degraded %s: %s -- %s"
+                  % (path, why,
+                     ("last-good kept value=%s" % good) if good is not None
+                     else "no good face = default 0 = auto derived"), flush=True)
+            _DITOUT_CAP_STAMP = stamp
+    else:
+        _DITOUT_CAP_STAMP = None
+    _DITOUT_CAP_CACHE = (path, guard, good, why)
+    return good if good is not None else 0
+
+
+def ditout_disk_free():
+    """盘可用读数腿（内核 §5.5 水位读数同盘律＝读数盘＝落盘目标盘＝载体三
+    缓存根所在盘）：shutil.disk_usage(缓存根).free（标准库·单路径 stat 族
+    读数非列举＝禁扫盘反验注沿 G-K9 口径）；读失败＝None＝该发不可缓存
+    （缺位不猜律＝只紧不松）；tests 夹具面 monkeypatch 垫点（G-D7 场景三）。"""
+    try:
+        return shutil.disk_usage(DITOUT_ROOT).free
+    except Exception:
+        return None
+
+
+def ditout_effective_cap():
+    """有效容量上界＝§5.2 缺省派生规则（cap>0＝用配置值；cap=0＝自动派生
+    max(0, min(盘可用 − 安全垫, 静态护城河))）。配置值不豁免安全垫＝仍受
+    store 前置检查约束（载体一 rev-2 C-2 白纸沿制）。"""
+    cap = ditout_cap_face()
+    if cap > 0:
+        return cap
+    free = ditout_disk_free()
+    if free is None:
+        return 0                        # 读数缺位＝不可缓存腿在调用方承接
+    return max(0, min(free - DITOUT_SAFETY_PAD_B, DITOUT_MAX_TOTAL_B))
+
+
+def _ditout_index_load():
+    """索引读腿（锁内调用＝内核 §3 体例）：单文件 index.json＋版本键 __v__
+    不合＝空索引全 miss 自然重演（零迁移零清盘工序）；读失败/坏 JSON＝空索引
+    （缺位不猜＝索引只是寻址面＝落盘件本身＝唯一真相源）。"""
+    try:
+        with open(_DITOUT_INDEX_FILE, encoding="utf-8") as f:
+            doc = json.load(f)
+    except Exception:
+        return {}
+    if not isinstance(doc, dict) or doc.get("__v__") != DITOUT_VERSION:
+        return {}
+    entries = doc.get("entries")
+    return entries if isinstance(entries, dict) else {}
+
+
+def _ditout_index_save(entries):
+    """索引写腿＝tmp＋os.replace 原子形制（载体一 _condcache_index_save 先例
+    逐字＝内核 §3 原子写）；锁内调用（专属锁 _DITOUT_LOCK）。"""
+    doc = {"__v__": DITOUT_VERSION, "entries": entries}
+    tmp = _DITOUT_INDEX_FILE + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(doc, f, ensure_ascii=False)
+    os.replace(tmp, _DITOUT_INDEX_FILE)
+
+
+def _ditout_sweep_locked(now):
+    """回收四界（内核 §5.3 事件驱动＝store 后演出＋store 前置不足时预触＝
+    §5.4）：①落盘件缺位（isfile 点验）→ 具名删行；②TTL 过期 → 删行＋删文件；
+    ③条目数 > MAX_ENTRIES 或 Σbytes > min(静态护城河, 有效 cap) → 按 ts 最旧
+    LRU 淘汰至界内；④水位界腿＝store 前置检查承接（cap 界并入 ③ 演出面）。
+    删除＝索引具名点删＋该条目 keys 具名删文件＝禁扫盘三族零新面沿册。
+    水位分账＝本缓存根读数（三载体四界共用形制＝cap 节各立＝票裁定一）。
+    同名换血属运维事件＝清缓存根即净＝本腿不加 stat/mtime/内容再校验族
+    （用户裁白纸＝票 §④ 换血风险零设防行照落）。"""
+    entries = _ditout_index_load()
+    total_b = 0
+    changed = False
+    for fp in sorted(entries):
+        ent = entries[fp] or {}
+        keys = ent.get("keys") or {}
+        if any(not os.path.isfile(p) for p in keys.values()):
+            entries.pop(fp, None)       # ① 缺位点删（文件已不在＝零删文件腿）
+            changed = True
+            continue
+        ts = ent.get("ts") or 0
+        if now - ts > DITOUT_TTL_S:     # ② TTL 过期
+            for p in keys.values():
+                try:
+                    os.remove(p)
+                except OSError:
+                    pass
+            entries.pop(fp, None)
+            changed = True
+            continue
+        total_b += ent.get("bytes") or 0
+    if changed:
+        _ditout_index_save(entries)
+    # ③ 条目数/Σbytes（含有效 cap 界）LRU 淘汰至界内
+    cap = ditout_effective_cap()
+    while entries and (len(entries) > DITOUT_MAX_ENTRIES
+                       or (total_b > 0 and (total_b > DITOUT_MAX_TOTAL_B
+                                            or total_b > cap))):
+        oldest = min(sorted(entries),
+                     key=lambda f: ((entries[f] or {}).get("ts") or 0, f))
+        ent = entries.pop(oldest) or {}
+        for p in ((ent.get("keys") or {}).values()):
+            try:
+                os.remove(p)
+            except OSError:
+                pass
+        total_b -= ent.get("bytes") or 0
+        changed = True
+    if changed:
+        _ditout_index_save(entries)
+    return entries
+
+
+def ditout_cache_lookup(fp):
+    """检索腿（内核 §7 lookup 面·载体三实例名）：指纹字面全等＋该条目全部
+    keys 落盘件存在性点验全中＝命中→keys；否则 miss→None（存在性谓词＝isfile
+    具名点验）。不做模糊/部分/近似命中（内核 §4 命中语义律）。命中同时刷新
+    ts（最后使用＝LRU 依据·锁内演出）。读失败＝None（缺位不猜＝只紧不松）。"""
+    if not fp:
+        return None
+    with _DITOUT_LOCK:
+        entries = _ditout_index_load()
+        ent = entries.get(fp)
+        if not isinstance(ent, dict):
+            return None
+        keys = ent.get("keys") or {}
+        if not keys:
+            return None
+        for p in keys.values():
+            if not os.path.isfile(p):
+                return None             # §3 缺位自愈＝判缺重演腿
+        ent["ts"] = int(time.time())    # 最后使用刷新（锁内）
+        _ditout_index_save(entries)
+        return dict(keys)
+
+
+def ditout_cache_store(fp, keys, nbytes):
+    """入库腿（内核 §7 store 面·载体三实例名＝含 §5.4 前置检查与拒存降级）：
+    锁内演出＝①盘可用读数（读失败 None＝拒存）②free ≥ 待存体积＋安全垫？不足
+    →先触回收腿→复读→仍不足→拒存（该条目不落缓存＋该发现路照常执行＝一行
+    具名归因 ditout refuse-store；禁因缓存面炸任务面＝任务面零扰动＝该发
+    success 并存＝G-D7 场景二）③过检查→写行 {keys,bytes,ts,sig}（sig＝消费者
+    侧图签名关联字段＝内核只存不释义）→回收四界演出。落盘件本体由调用方先落
+    缓存根（本腿＝索引面）。拒存不锁后续发（下发现场复判＝事件驱动沿册）。
+    返回 True=存入／False=拒存。"""
+    if not fp or not keys:
+        return False
+    now = int(time.time())
+    with _DITOUT_LOCK:
+        free = ditout_disk_free()
+        need = int(nbytes or 0)
+        if free is None or free < need + DITOUT_SAFETY_PAD_B:
+            _ditout_sweep_locked(now)           # 先回收再复读（C-4 序列沿制）
+            free = ditout_disk_free()
+            if free is None or free < need + DITOUT_SAFETY_PAD_B:
+                print("[gateway] ditout refuse-store @fp=%s free=%s "
+                      "need=%s" % (fp, free, need + DITOUT_SAFETY_PAD_B),
+                      flush=True)
+                return False                    # 拒存降级＝任务面零扰动
+        entries = _ditout_index_load()
+        ent = entries.get(fp)
+        if isinstance(ent, dict):
+            keep = set(keys.values())
+            for p in (ent.get("keys") or {}).values():
+                if p not in keep:
+                    try:
+                        os.remove(p)            # 同 fp 覆写＝旧具名件点删
+                    except OSError:
+                        pass
+        entries[fp] = {"keys": dict(keys), "bytes": int(nbytes or 0),
+                       "ts": now,
+                       "sig": ent.get("sig") if isinstance(ent, dict) else None}
+        _ditout_index_save(entries)
+        _ditout_sweep_locked(now)               # 回收四界＝事件驱动
         return True
 
 
@@ -2800,6 +3191,49 @@ def run_generic_tsplit(job, recipe, lane=None):
     if dg is None or split_rules.validate_quiet(dg):
         return run_generic_ab(job, recipe, lane)
     dg = split_rules.rewrite_arch_suffix(dg, _host_sm((lane or {}).get("host")))
+    # ---- rev-DITOUT 分叉①（tsplit·D 提交前查索引）＝载体三三段侧＝开关开
+    # ＋桥族 img＋fp 在位→lookup。命中＝D 腿整段零提交（零 gauge 计量/零
+    # _submit/零 legs ("D",…) 行＝G-D5 机械判点）＋保温件复制 input 根 flat
+    # 当发瞬时件→b_path 按名替换→V/B 段直续（_ab_leg_b 现腿零改）。cond 面照
+    # 载体一＝两载体独立正交＝「T 命中＋D 命中＝直续 V 段」全命中链＝G-D5
+    # 验收例＝本分叉落在 cond 分叉之后＝T 命中路 emb_names 已填＝D 命中路
+    # 同路承接（T 段当发件入收口清单）。复制失败＝判缺降级＝现路照常（只紧
+    # 不松）。开关 False／桥族非 img／fp None／盘读数 None＝现路字节级现状。
+    dfp = None
+    ditout_hit = False
+    dout_keep_dst = []                        # 命中路 input 当发件（收口删）
+    if bridge == "img" and ditout_switch_face():
+        dfp = split_rules.ditout_fingerprint(g, recipe)
+        if dfp and ditout_disk_free() is None:
+            dfp = None      # 盘读数腿失败＝该发不可缓存（缺位不猜）＝现路现状
+        dhit = ditout_cache_lookup(dfp) if dfp else None
+        if dhit:
+            dkeep = str(next(iter(dhit.values())))
+            dname = os.path.basename(dkeep)
+            ddst = os.path.join(COMFY_IN, dname)
+            try:
+                shutil.copyfile(dkeep, ddst)
+                dout_keep_dst = [ddst]        # 当发瞬时件（收口删＝不入账）
+                ditout_hit = True
+                b_path = dname                # b_path 按名替换（LoadLatent enum）
+            except OSError:
+                dout_keep_dst = []            # 判缺降级＝现路照常（只紧不松）
+    if ditout_hit:
+        # D 腿整段零提交（提交/gauge/hot-set/seg-register 全旁路＝dg 只判不
+        # 提交＝现路 dg 校验语义前置于本分叉＝零扰动）＝V/B 段直续；本发 T 段
+        # 当发件（cond_src/cond_dst）＋input 当发件同清单收口删（finally＝
+        # V/B 异常同此清单＝「已做的不该丢」＝缓存根保温件两载体各自不清）；
+        # 载体二 A 侧分叉在 tsplit 路零在场（现腿白纸）＝正交零触。
+        try:
+            _ab_leg_b(job, recipe, b_path)
+            _ab_face(job)
+        finally:
+            for p in dout_keep_dst + cond_src + cond_dst:
+                try:
+                    os.remove(p)
+                except OSError:
+                    pass
+        return
     dpre = _gauge_pre("D", dit_url, dg)
     _ram_admission_or_reject("D", dit_url)
     # D 腿 submit 校验拒（类面值/入边形制在该 DiT 宿主不可验证）＝三段表达
@@ -2841,6 +3275,30 @@ def run_generic_tsplit(job, recipe, lane=None):
         except OSError:
             return run_passthrough(job)
         b_path = fname
+        # ---- rev-DITOUT 扣押腿（tsplit·D 搬运段未命中路缓存面写入）＝与
+        # run_generic_ab 同款＝既有 copyfile 成功后加拍 srcp→缓存根具名保温
+        # facade_dfp_<fp>.latent→ditout_cache_store（前置水位＝不足先回收→
+        # 复读→仍不足→拒存＝缓存根零残留＋一行具名归因＋该发现路照常＝任务
+        # 面零扰动）。复制/store 失败＝缓存面零触＝该发现路照常。提交点＝D
+        # 段产出落缓存根时点＝后续 B/V 成败不清缓存（内核 §4）。零新桥节点
+        # 零新注入号（save 桥 recipe save_id 本就在位）。
+        if dfp:
+            dkeep = os.path.join(DITOUT_ROOT, _DITOUT_KEEP_PREFIX + dfp
+                                 + ".latent")
+            dtotal_b = 0
+            dkeep_ok = False
+            try:
+                shutil.copyfile(srcp, dkeep)
+                dtotal_b = os.path.getsize(dkeep)
+                dkeep_ok = True
+            except OSError:
+                pass                        # 缓存面零触＝该发现路照常
+            if dkeep_ok and not ditout_cache_store(dfp, {"latent": dkeep},
+                                                   dtotal_b):
+                try:
+                    os.remove(dkeep)   # 拒存＝缓存面零增长坐实
+                except OSError:
+                    pass
     _ab_leg_b(job, recipe, b_path)
     _ab_face(job)
     # 桥件收口清理（沿 h3 成功路形制：cond 落盘件＋embeddings 回填件）＝

@@ -464,6 +464,138 @@ def latent_fingerprint(g, lseg):
         "utf-8")).hexdigest()[:24]
 
 
+# ===========================================================================
+# 跨会话输入 hash 缓存命中机制 · 载体三（D→V 桥面扣押 DiT 采样段产出物
+# 跨请求保温）指纹腿（TK-FEAT-DITOUT-20261219-1 裁定二＝代码载体分立实例＝
+# 内核规格层共用＝规格件 data-defs/cond-cache-kernel-spec.md Part A 四要素＋
+# 索引 schema 共用＝只指不搬·sha 76efb63b 零触；载体一 cond_fingerprint／
+# 摘要腿 _condcache_file_digest／载体二 _reflatent_fv_line **调用复用＝体
+# 零改**＝G-L6 恒等钉反验）
+# ---------------------------------------------------------------------------
+# 语义（票面 §① 用户裁面值照誊）：对象类＝DiT 采样段（切点）产出 latent＝
+# 该段「同一次计算的复现请求」才命中——key＝段输入链全量（素材字节摘要＋
+# 段工作流 canonical 结构/面值行含 seed＋TE 输入面指纹），**seed 在 key 内**
+# ＝改 seed 一字＝key 变＝全量重算＝「重投重新摇」语义零违；与内核 §2.4
+# 「DiT 采样＝语义拒绝」白纸所指（剔 seed 的等价复用）两回事白纸分述不混宣
+# 分述不混宣（票面 §① 与内核关系节照誊）。
+# 对谁算＝**对原图 g 的段闭包算，不对提交图算**（提交图含他载体桥叠注
+# 9011/9012/910x＝对其算会让载体间开关态互相污染 key＝违「机制不认工作流
+# 不认权重」抽象律＝票面裁定二白纸定形）。
+# 段闭包＝ancestors(g, cut_node) ∪ {cut_node}（cut_node＝recipe.cut.cut_node
+# ＝执行采样器＝切点现势不动沿册）；闭包外跨桥边不入行（桥边＝本机制自身面）。
+# canonical 行三族（内核 §2.2·行形制沿载体一 §9.3 沿册）：
+#   结构半面行 "S|nid|class_type|<edges>"＋面值行
+#   "V|nid|key|<json.dumps(v, ensure_ascii=False, sort_keys=True)>"
+#     ＝闭包内逐节点逐键全量非连线入参面值＝DiT 段工作流 canonical 结构＋
+#       参数面值（权重装载节点 widget 名 ckpt_name/vae_name 与采样器全部
+#       widget＝seed/steps/cfg/lora 强度…天然在内＝改 seed 一字＝V 行变）；
+#   素材摘要行 F/FV＝名册类引用文件（复用 _condcache_file_digest／
+#     _reflatent_fv_line 调用＝其函数体零改）；
+#   TE 输入面行 "T|<cond_fingerprint 值>"（沿载体一口径＝同 TE 输入面＝同
+#     cfp＝该腿等）；cond 缺位（两腿路）＝TE 链在闭包 V/S 行内已被全量覆盖
+#     ＝行值 "T|NC" 固定占位（缺位不猜＝零第二语义）。
+# 口径独立律沿册（§2.3）＝本指纹与 structure_signature／cond_fingerprint／
+#   latent_fingerprint 四口径互不复用互不替代＝G-D1 自钉；fp 不入配方＝
+#   配方面零新增字段；返回值只入网关内部寻址面（边界约束④零上报）。
+# ===========================================================================
+
+# 适配层名册·素材引用具名键族（票面裁定二＝两枚既有名册**共用＝本体零改**＝
+# 新建合并点名册只作本载体消费面＝LoadImage/LoadImageMask/LoadAudio 沿用
+# 载体二 REFLATENT_FILE_KEY_FACES 键形制＝upload 键不入摘要沿载体二 G-L8 口径）
+# 现册核点＝REFLATENT_FILE_KEY_FACES（LoadImage/LoadImageMask/LoadAudio/
+# LoadVideo 四枚键族）⊇ CONDCACHE_FILE_REF_CLASSES（LoadImage/LoadAudio/
+# LoadImageMask 三枚）＝合并点名册＝两册现值逐字承接＝两枚既有名册本体零改
+# （G-L6 恒等面＝只读引用不覆写）；再现素材类＝按票面裁定二另笔随件扩册。
+DITOUT_FILE_KEY_FACES = dict(REFLATENT_FILE_KEY_FACES)
+
+# TE 输入面行缺位占位面值（cond 缺位＝两腿路＝TE 链已被闭包 V/S 行全量覆盖）
+DITOUT_NO_COND_LINE = "T|NC"
+
+
+def ditout_fingerprint(g, recipe):
+    """DiT 采样段输入面内容指纹（内核面＝具名纯函数·零 mutation·确定性重跑
+    同值；适配层名＝载体三实例名＝票面裁定二钉死）。入＝生成图描述（原图 g）
+    ＋配方（cut.cut_node 定位切点＝段闭包右端；cond 面定位 TE 输入面）；
+    出＝指纹串 或 None（＝该发不可缓存）。
+
+    canonical 行制与 None 出口见本节头注（内核 §2.2＋票面裁定二）。
+    None 出口清单（只紧不松＝缺位不猜律五型·票面裁定二面值照落）：
+      ① recipe 非对象／无 cut_node／该节点缺位＝段闭包不可解析；
+      ② 素材引用面值非字符串＝不可解析；
+      ③ 素材文件缺位/不可读（getsize/摘要腿 OSError）；
+      ④ 素材字节 > REFLATENT_MEDIA_MAX_B（复用调用＝常量零改）；
+      ⑤ 视频解码失败（容器类 PIL 不解＝载体二 J-1 甲案白纸）／PIL 缺位；
+      ⑥ 键族外未知类面值以素材扩展名族结尾（防漂移腿）；
+      ⑦ cond 面在位而 cond_fingerprint 返 None（TE 输入面不确定＝该发段
+         整体不可缓存＝只紧不松＝缺位不猜承接）。
+    指纹值＝sha256("\\n".join(sorted(全部行))).hexdigest()[:24]（96-bit 截断
+    沿制＝容量 ≤64 规模碰撞概率面登记不追）。本函数零触配方面＝
+    derive/resolve_recipe/cond_split_info/apply_* 本体零改＝旁路纯函数。"""
+    if not isinstance(recipe, dict):
+        return None                             # ① 配方缺位＝不适用
+    cut_node = str(((recipe.get("cut") or {}).get("cut_node")) or "")
+    if not cut_node or cut_node not in g:
+        return None                             # ① 切点缺位＝闭包不可解析
+    closure = ancestors(g, cut_node) | {cut_node}
+    lines = []
+    for nid in sorted(closure, key=lambda x: (len(x), x)):
+        node = g.get(str(nid)) or {}
+        ct = node.get("class_type", "")
+        ins = node.get("inputs") or {}
+        # 结构半面行（S 族）＝同算法限段闭包内（edges 只记连线入参）
+        edges = []
+        for k, v in sorted(ins.items()):
+            if isinstance(v, list) and len(v) >= 2:
+                edges.append("%s<-%s:%s" % (k, v[0], v[1]))
+        lines.append("S|%s|%s|%s" % (nid, ct, ",".join(edges)))
+        # 面值行（V 族）＋素材摘要行（F/FV 族）
+        keyfaces = DITOUT_FILE_KEY_FACES.get(ct)
+        for k, v in sorted(ins.items()):
+            if isinstance(v, list) and len(v) >= 2:
+                continue                        # 连线入参不入面值行（S 族承载）
+            blob = json.dumps(v, ensure_ascii=False, sort_keys=True)
+            lines.append("V|%s|%s|%s" % (nid, k, blob))
+            if keyfaces is not None and k in keyfaces:
+                if not isinstance(v, str):
+                    return None                 # ② 素材键非字符串＝不可解析
+                path = v if os.path.isabs(v) \
+                    else os.path.join(env.comfy_input(), v)
+                try:
+                    size = os.path.getsize(path)
+                except OSError:
+                    return None                 # ③ 素材缺位/不可读
+                if size > REFLATENT_MEDIA_MAX_B:
+                    return None                 # ④ 上界超限＝不可缓存
+                if (ct == "LoadVideo"
+                        or v.lower().endswith(REFLATENT_VIDEO_SUFFIXES)):
+                    # FV 逐帧摘要腿（载体二 J-1 甲案沿册＝PIL 动图族；
+                    # 容器类解码失败→None＝只紧不松）
+                    fv = _reflatent_fv_line(v, path, ins.get("fps"))
+                    if fv is None:
+                        return None             # ⑤ 解码失败/PIL 缺位
+                    lines.append(fv)
+                else:
+                    dig = _condcache_file_digest(path)
+                    if dig is None:
+                        return None             # ③ 摘要腿 IO 异常
+                    lines.append("F|%s|%s|%d" % (v, dig[0], dig[1]))
+            elif (keyfaces is None and isinstance(v, str)
+                    and v.lower().endswith(CONDCACHE_MEDIA_SUFFIXES
+                                           + REFLATENT_VIDEO_SUFFIXES)):
+                return None                     # ⑥ 未知类引素材＝不可摘要
+    # TE 输入面行（T 族）＝沿载体一口径＝cond_fingerprint 调用复用＝体零改
+    cond = recipe.get("cond")
+    if cond:
+        cfp = cond_fingerprint(g, cond)
+        if cfp is None:
+            return None                         # ⑦ TE 输入面不确定
+        lines.append("T|%s" % cfp)
+    else:
+        lines.append(DITOUT_NO_COND_LINE)       # 两腿路＝固定占位（缺位不猜）
+    return hashlib.sha256("\n".join(sorted(lines)).encode(
+        "utf-8")).hexdigest()[:24]
+
+
 def edges_of(g):
     """node -> [(src, out_index, input_key)]"""
     out = {}

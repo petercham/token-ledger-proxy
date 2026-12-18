@@ -2172,7 +2172,11 @@ def t20_reflatent_static():
         ("gw", "_run_h3_three_leg"):
             "ab56ef6812084858b7f733f5b6230482d63c37528dc63a26891cc1bcc220d815",
         ("gw", "run_generic_tsplit"):
-            "795897de538b626b2c3079bd492de29e6bf32a9d02c19e4d4f65dcd931845a8f",
+            # rev-DITOUT 随修滚值（TK-FEAT-DITOUT-20261219-1＝tsplit 本体＝
+            # 本票写面＝哈希滚值登记沿票面 G-D6 白纸＝795897de→a300e05f＋
+            # 「tsplit 内 cond 分叉区段哈希恒等」子钉代位（t26 GD6-cfork 格＝
+            # rev-CONDCACHE 分叉①区段字节恒等＝cond 面零扰动直证）
+            "a300e05f881ad3eb3261c533c080abc5c726c12d440f9773d374f8190a7cf8cf",
         ("sr", "cond_fingerprint"):
             "d4d4b9cb49fe65e7c642e57f62ce8147d8a9dcad52c404ca2294e4a6a68c98da",
         ("sr", "_condcache_file_digest"):
@@ -2231,6 +2235,806 @@ def t20_reflatent_static():
                                                           reds or "-"))
 
 
+def _dt_fixture_env(cg_mod):
+    """rev-DITOUT GD/GD7 系夹具面＝缓存根复位（tmp 内零仓污染＝沿 _rl_fixture_env
+    形制）。"""
+    os.makedirs(cg_mod.DITOUT_ROOT, exist_ok=True)
+
+    def reset():
+        try:
+            os.remove(cg_mod._DITOUT_INDEX_FILE)
+        except OSError:
+            pass
+        for f in os.listdir(cg_mod.DITOUT_ROOT):
+            try:
+                os.remove(os.path.join(cg_mod.DITOUT_ROOT, f))
+            except OSError:
+                pass
+    reset()
+    return reset
+
+
+def _dt_recipe_for(g_mod):
+    """seed 变体图重新 derive 配方（同签名＝同配方文件＝resolve/derive 现腿
+    语义＝夹具不猜＝配方 cut 面与新图一致）＝GD-b 三投用。"""
+    import split_rules as sr
+    r, why = sr.derive(g_mod)
+    return r if why == "ok" else None
+
+
+def t21_ditout_fingerprint():
+    """rev-DITOUT D 系＝ditout_fingerprint 纯函数钉（票 §③ G-D1）：
+      D-a 同图双算 fp 字面等（len 24＝canonical 确定性）；
+      D-b seed 改一值→fp 变（seed-in key 直证＝「重投重新摇」机制闭合）；
+      D-c 权重装载 widget 枚名改一字→fp 变（unet_name/vae_name 天然在内）；
+      D-d 段内任一连边改→fp 变；D-e 素材文件改一字节→fp 变（载体一口径摘要腿）；
+      D-f 仅 seed 不同＝structure_signature 恒等而 ditout fp 不等（口径独立自钉）；
+      D-g cond 在位投＝T|<cfp> 腿在位（cond 面与 cond 缺位两态 fp 不等）＋
+          cond 输入面变（prompt 文本一字）→fp 变（TE 输入面沿载体一口径）；
+      D-h None 出口点名族（cut_node 缺位／未知类扩展名引文件／素材缺位／
+          mp4 解码失败／素材超 REFLATENT_MEDIA_MAX_B 上界＝各 fp None）；
+      D-i 对原图 g 算不对提交图算＝他载体桥叠注（9011 型注入节点）不在原图
+          闭包算面＝两载体开关态互不咬 key（裁定二白纸直证）。"""
+    import split_rules as sr
+    g, recipe, why = _rl_graph_and_recipe()
+    rec("RD0 fixture recipe ok（cond=None 面外＝两腿战场＝bridge=img）",
+        why == "ok" and (recipe or {}).get("cond") is None
+        and (recipe or {}).get("_diag", {}).get("bridge") == "img",
+        "why=%s" % why)
+    if why != "ok":
+        return
+    fp1 = sr.ditout_fingerprint(g, recipe)
+    fp2 = sr.ditout_fingerprint(g, recipe)
+    rec("D-a same graph double-compute fp literal equal (len 24 canonical 确定性)",
+        fp1 is not None and fp1 == fp2 and len(fp1) == 24,
+        "fp1=%s fp2=%s" % (fp1, fp2))
+
+    g_b = {k: dict(v, inputs=dict(v["inputs"])) for k, v in g.items()}
+    g_b["7"]["inputs"]["seed"] = 43                      # D-b
+    rec("D-b seed one-value change -> fp changes (seed-in key 直证)",
+        sr.ditout_fingerprint(g_b, recipe) != fp1, "")
+
+    g_c = {k: dict(v, inputs=dict(v["inputs"])) for k, v in g.items()}
+    g_c["1"]["inputs"]["unet_name"] = "model_B.safetensors"   # D-c
+    rec("D-c weight-loader widget 枚名 one-char change -> fp changes (unet_name 天然在内)",
+        sr.ditout_fingerprint(g_c, recipe) != fp1, "")
+    g_c2 = {k: dict(v, inputs=dict(v["inputs"])) for k, v in g.items()}
+    g_c2["8"]["inputs"]["vae_name"] = "vae_B.safetensors"     # D-c2
+    rec("D-c2 vae_name one-char change -> fp changes (装载节点 widget 族)",
+        sr.ditout_fingerprint(g_c2, recipe) != fp1, "")
+
+    g_d = {k: dict(v, inputs=dict(v["inputs"])) for k, v in g.items()}
+    g_d["4"]["inputs"]["image"] = ["8", 0]               # D-d 连边改
+    rec("D-d segment edge change -> fp changes (结构半面 S 族)",
+        sr.ditout_fingerprint(g_d, recipe) != fp1, "")
+
+    with open(os.path.join(TMP, "input", "rl_ref.png"), "wb") as f:
+        f.write(b"\x89PNG\r\n\x1a\nrl-fixture-v2")       # D-e
+    rec("D-e material one-byte change -> fp changes (素材摘要腿 F 族)",
+        sr.ditout_fingerprint(g, recipe) != fp1, "")
+    with open(os.path.join(TMP, "input", "rl_ref.png"), "wb") as f:
+        f.write(b"\x89PNG\r\n\x1a\nrl-fixture-v1")
+
+    rec("D-f widget-only diff (seed): structure_signature identical while ditout fp differs (口径独立律自钉)",
+        sr.structure_signature(g) == sr.structure_signature(g_b)
+        and sr.ditout_fingerprint(g_b, recipe) != fp1,
+        "sig=%s" % sr.structure_signature(g))
+
+    # D-g cond 在位投（_cc 夹具图＝cond 面在场）＝T|<cfp> 腿族
+    gc, rc, wc = _cc_graph_and_recipe()
+    if wc == "ok" and (rc or {}).get("cond"):
+        fp_c = sr.ditout_fingerprint(gc, rc)
+        rc_nc = dict(rc)
+        rc_nc["cond"] = None                            # T|NC 占位态
+        fp_nc = sr.ditout_fingerprint(gc, rc_nc)
+        cfp_now = sr.cond_fingerprint(gc, rc["cond"])
+        rec("D-g1 cond face present: T|<cfp> leg in force (cond 态与 cond 缺位两态 fp 不等＝T 族在场直证)",
+            fp_c is not None and fp_nc is not None and fp_c != fp_nc
+            and cfp_now is not None, "fp_c=%s fp_nc=%s" % (fp_c, fp_nc))
+        gc2 = {k: dict(v, inputs=dict(v["inputs"])) for k, v in gc.items()}
+        gc2["4"]["inputs"]["text"] = "hello worle"      # cond 输入面一字
+        rec("D-g2 cond input face one-char change -> fp changes (TE 输入面沿载体一口径)",
+            sr.ditout_fingerprint(gc2, rc) != fp_c, "")
+    else:
+        rec("D-g cond fixture carries cond face", False, "why=%s" % wc)
+
+    # D-h None 出口点名族
+    r_no = {"cut": {}}
+    rec("D-h1 cut_node missing -> fp None (闭包不可解析＝出口①)",
+        sr.ditout_fingerprint(g, r_no) is None
+        and sr.ditout_fingerprint(g, {}) is None
+        and sr.ditout_fingerprint(g, None) is None, "")
+    g_e = {k: dict(v, inputs=dict(v["inputs"])) for k, v in g.items()}
+    g_e["3"] = {"class_type": "MysteryLoader",
+                "inputs": {"path": "rl_ref.png"}}       # 未知类引素材
+    rec("D-h2 unknown class value ends with media suffix -> fp None (防漂移腿＝出口⑥)",
+        sr.ditout_fingerprint(g_e, recipe) is None, "")
+    os.remove(os.path.join(TMP, "input", "rl_ref.png"))
+    rec("D-h3 material absent -> fp None (缺位不猜＝出口③)",
+        sr.ditout_fingerprint(g, recipe) is None, "")
+    with open(os.path.join(TMP, "input", "rl_ref.png"), "wb") as f:
+        f.write(b"\x89PNG\r\n\x1a\nrl-fixture-v1")
+    with open(os.path.join(TMP, "input", "dt_bad.mp4"), "wb") as f:
+        f.write(b"not-a-real-mp4-container")
+    g_mp4 = {k: dict(v, inputs=dict(v["inputs"])) for k, v in g.items()}
+    g_mp4["3"] = {"class_type": "LoadVideo",
+                  "inputs": {"file": "dt_bad.mp4"}}
+    rec("D-h4 mp4 container decode fail (PIL 不解容器沿载体二 J-1 甲案) -> fp None (出口⑤)",
+        sr.ditout_fingerprint(g_mp4, recipe) is None, "")
+    max_prev = sr.REFLATENT_MEDIA_MAX_B
+    try:
+        sr.REFLATENT_MEDIA_MAX_B = 10
+        rec("D-h5 material > REFLATENT_MEDIA_MAX_B -> fp None (上界复用调用＝常量零改＝出口④)",
+            sr.ditout_fingerprint(g, recipe) is None, "")
+    finally:
+        sr.REFLATENT_MEDIA_MAX_B = max_prev
+
+    # D-i 对原图算不对提交图算＝原图闭包面对他载体叠注零敏感（裁定二白纸）
+    g_p = {k: dict(v, inputs=dict(v["inputs"])) for k, v in g.items()}
+    g_p["9011"] = {"class_type": "SaveLatent",
+                   "inputs": {"samples": ["4", 0],
+                              "filename_prefix": "Latent/facade_lfp_x_enc"}}
+    g_p["7"]["inputs"]["latent_image"] = ["9011", 0]
+    rec("D-i fp computed on original g face: 提交图叠注腿（9011 型）不在原图闭包算面＝两载体开关态互不咬 key (裁定二白纸)",
+        sr.ditout_fingerprint(g, recipe) == fp1
+        and sr.ditout_fingerprint(g_p, recipe) != fp1, "")
+
+
+def t22_ditout_behaviour_ab():
+    """rev-DITOUT GD 系行为格（ab 两腿·票 §③ G-D2/G-D3/G-D4）：
+      GD-c0/c1 出厂申报面值＝ditout_cache false／cap 0（J-1 甲案入链钉）＋
+          真装载腿答 False（缺场面零写申报沿 K-c0/c1 形制）；
+      GD-c2 开关 False＝A 图字节恒等现路＋缓存根零触（G-D4 缺省臂）；
+      GD-a 同输入链二投（开关 true）＝一发 A 照常提交＋扣押直证（缓存根一枚
+          facade_dfp_<fp>.latent＋索引一行＋DiT lane 提交计数在位）；二发
+          legs 面无 ("A",…) 行＋DiT lane 提交计数归零＋B 图 LoadLatent 入参
+          名＝保温件名＋收口后 input 当发件删尽缓存根保温在位；
+      GD-b seed 改一三投＝A 提交复现（必 miss＝seed-in-key 闭合）；
+      DS-2③ 命中路复制失败＝判缺降级＝现路照常（只紧不松）。"""
+    import shutil
+    import split_rules as sr
+    reset = _dt_fixture_env(cg)
+    g, recipe, why = _rl_graph_and_recipe()
+    if why != "ok":
+        rec("RD0b fixture recipe ok", False, "why=%s" % why)
+        return
+    seen = {"submits": [], "graphs": {}}
+    prev = _rl_install_stubs(cg, seen)
+    sw_prev, cap_prev, df_prev = (cg.ditout_switch_face,
+                                  cg.ditout_cap_face,
+                                  cg.ditout_disk_free)
+    rl_prev = cg.reflatent_switch_face
+    cg.reflatent_switch_face = lambda: False   # 载体二出厂 true＝单点回切隔离
+    try:
+        # ---- GD-c0/c1（G-D4 出厂臂＝J-1 甲案 false）----
+        decl = json.load(open(os.path.join(PKG, "plugin_declaration.json"),
+                              encoding="utf-8"))
+        rec("GD-c0 declaration factory values ditout_cache=false / ditout_cache_cap=0（J-1 甲案入链钉＝开闸另笔 OPS 薄票沿 CACHEON 先例）",
+            (decl.get("ditout_cache") or {}).get("value") is False
+            and (decl.get("ditout_cache_cap") or {}).get("value") == 0,
+            "dt=%r cap=%r" % (decl.get("ditout_cache"),
+                              decl.get("ditout_cache_cap")))
+        rec("GD-c1 switch face factory False from declaration（真装载腿热读真申报件＝出厂零流量在场零 monkeypatch）",
+            cg.ditout_switch_face() is False, "")
+        reset()
+        seen["submits"].clear()
+        jobc = cg.Job("c1c1c1c1c1c10001", "split", g)
+        cg.run_generic_ab(jobc, recipe, None)
+        acg = seen["graphs"].get("A") or {}
+        expect_ag = sr.apply_a(g, recipe,
+                               os.path.join("Latent",
+                                            "facade_"
+                                            + jobc.pid[:12] + "_ab"))
+        rec("GD-c2 switch False: A graph byte-identical to current path + ditout cache root zero touch (G-D4 出厂态字节级不变)",
+            json.dumps(acg, sort_keys=True)
+            == json.dumps(expect_ag, sort_keys=True)
+            and not os.listdir(cg.DITOUT_ROOT)
+            and not os.path.isfile(cg._DITOUT_INDEX_FILE),
+            "nodes=%s root=%s" % (sorted(acg), os.listdir(cg.DITOUT_ROOT)))
+
+        # ---- GD-a（G-D2 主机械判点）开关开＝同输入链二投 ----
+        reset()
+        cg.ditout_switch_face = lambda: True
+        cg.ditout_cap_face = lambda: 1 << 40
+        cg.ditout_disk_free = lambda: 1 << 40
+        dfp = sr.ditout_fingerprint(g, recipe)
+        keep_name = "facade_dfp_%s.latent" % dfp
+        seen["submits"].clear()
+        job1 = cg.Job("a1a1a1a1a1a10001", "split", g)
+        cg.run_generic_ab(job1, recipe, None)
+        idx = json.load(open(cg._DITOUT_INDEX_FILE, encoding="utf-8")) \
+            if os.path.isfile(cg._DITOUT_INDEX_FILE) else {}
+        entries = idx.get("entries") or {}
+        keep_p = os.path.join(cg.DITOUT_ROOT, keep_name)
+        rec("GD-a1 first pass: A/D 照常提交（DiT lane 计数在位）+ 扣押直证（缓存根一枚 facade_dfp_<fp>.latent＋索引一行）",
+            any(c.endswith("-A") for c in seen["submits"])
+            and [l[0] for l in job1.legs] == ["A", "B"]
+            and idx.get("__v__") == 1 and list(entries) == [dfp]
+            and os.path.isfile(keep_p),
+            "submits=%s idx=%s root=%s" % (seen["submits"], sorted(entries),
+                                           os.listdir(cg.DITOUT_ROOT)))
+        seen["submits"].clear()
+        seen["graphs"].clear()
+        job2 = cg.Job("b2b2b2b2b2b20002", "split", g)
+        cg.run_generic_ab(job2, recipe, None)
+        b2 = seen["graphs"].get("B") or {}
+        rec("GD-a2 hit: legs 面无 (\"A\",…) 行＋DiT lane _submit 桩计数归零（零 _wait 零计量）＋legs==[B]",
+            not any(c.endswith("-A") for c in seen["submits"])
+            and [l[0] for l in job2.legs] == ["B"],
+            "submits=%s legs=%s" % (seen["submits"], job2.legs))
+        rec("GD-a3 hit: B 图 LoadLatent(9002) 入参名＝保温件复制名字面等＋收口后 input 当发件删尽＋缓存根保温在位",
+            (b2.get("9002") or {}).get("class_type") == "LoadLatent"
+            and (b2.get("9002") or {}).get("inputs", {}).get("latent")
+            == keep_name
+            and not os.path.isfile(os.path.join(TMP, "input", keep_name))
+            and os.path.isfile(keep_p),
+            "9002=%s" % (b2.get("9002") or {}))
+        rec("GD-a4 hit-path: 缓存根恰一枚（保温跨请求在岗＝单一真相源）",
+            len([f for f in os.listdir(cg.DITOUT_ROOT)
+                 if f.startswith("facade_dfp_")]) == 1,
+            "root=%s" % os.listdir(cg.DITOUT_ROOT))
+
+        # ---- GD-b（G-D3）seed 改一三投＝必 miss ----
+        g_b = {k: dict(v, inputs=dict(v["inputs"])) for k, v in g.items()}
+        g_b["7"]["inputs"]["seed"] = 43
+        recipe_b = _dt_recipe_for(g_b)
+        seen["submits"].clear()
+        job3 = cg.Job("c3c3c3c3c3c30003", "split", g_b)
+        cg.run_generic_ab(job3, recipe_b, None)
+        rec("GD-b third pass seed changed: A/D 提交复现（必 miss＝seed-in-key 闭合＝「重投重新摇」语义零违）",
+            any(c.endswith("-A") for c in seen["submits"])
+            and [l[0] for l in job3.legs] == ["A", "B"],
+            "submits=%s legs=%s" % (seen["submits"], job3.legs))
+
+        # ---- DS-2③ 命中路复制失败＝判缺降级＝现路照常 ----
+        seen["submits"].clear()
+        _cp_prev = shutil.copyfile
+
+        def _cp_fail_dhit(src, dst, *a, **k):
+            if str(dst).endswith(keep_name):
+                raise OSError("fixture copy fail")
+            return _cp_prev(src, dst, *a, **k)
+        shutil.copyfile = _cp_fail_dhit
+        try:
+            job4 = cg.Job("d4d4d4d4d4d40004", "split", g)
+            cg.run_generic_ab(job4, recipe, None)
+        finally:
+            shutil.copyfile = _cp_prev
+        rec("DS-2-3 hit-path copy fail -> 判缺降级＝现路照常（A 提交复现＋legs A/B＋任务面零扰动）",
+            any(c.endswith("-A") for c in seen["submits"])
+            and [l[0] for l in job4.legs] == ["A", "B"],
+            "submits=%s legs=%s" % (seen["submits"], job4.legs))
+    finally:
+        cg.ditout_switch_face, cg.ditout_cap_face = sw_prev, cap_prev
+        cg.ditout_disk_free = df_prev
+        cg.reflatent_switch_face = rl_prev
+        _rl_restore(cg, prev)
+        reset()
+
+
+def t23_ditout_behaviour_tsplit():
+    """rev-DITOUT G-D5 三段全命中链格＝cond（真申报件 true）＋ditout（夹具垫
+    点 true）双开关＋二投＝
+      一发＝T/D/B 三段照常＋ditout 索引一行（cond 索引同发一行）；
+      二发＝legs 面无 ("T",…) 行（载体一命中沿 G-K2 形制复现）＋无 ("D",…)
+      行（载体三命中）＋V/B 腿在位＝「T 命中＋D 命中＝直续 V 段」全链直证；
+      两载体索引/缓存根互零触（独立正交＝各载体各 key）。"""
+    import split_rules as sr
+    reset_cc = _cc_fixture_env(cg)
+    reset_dt = _dt_fixture_env(cg)
+    g, recipe, why = _cc_graph_and_recipe()
+    if why != "ok" or not (recipe or {}).get("cond"):
+        rec("RD0c tsplit fixture cond face", False, "why=%s" % why)
+        return
+    seen = {"submits": [], "graphs": {}}
+    prev = _cc_install_stubs(cg, seen)
+    sw_prev, cap_prev, df_prev = (cg.ditout_switch_face,
+                                  cg.ditout_cap_face,
+                                  cg.ditout_disk_free)
+    try:
+        cg.ditout_switch_face = lambda: True
+        cg.ditout_cap_face = lambda: 1 << 40
+        cg.ditout_disk_free = lambda: 1 << 40
+        dfp = sr.ditout_fingerprint(g, recipe)
+        seen["submits"].clear()
+        job1 = cg.Job("a5a5a5a5a5a50011", "split", g)
+        cg.run_generic_tsplit(job1, recipe, None)
+        idx_dt = json.load(open(cg._DITOUT_INDEX_FILE, encoding="utf-8")) \
+            if os.path.isfile(cg._DITOUT_INDEX_FILE) else {}
+        rec("GD5-1 first pass: T/D/B 三段照常＋ditout 索引一行＋cond 索引在岗（两载体各落各根）",
+            [l[0] for l in job1.legs] == ["T", "D", "B"]
+            and list((idx_dt.get("entries") or {})) == [dfp]
+            and os.path.isfile(cg._CONDCACHE_INDEX_FILE),
+            "legs=%s dt=%s" % (job1.legs, sorted(idx_dt.get("entries") or [])))
+        seen["submits"].clear()
+        seen["graphs"].clear()
+        job2 = cg.Job("b6b6b6b6b6b60012", "split", g)
+        cg.run_generic_tsplit(job2, recipe, None)
+        rec("GD5-2 second pass: legs 面无 (\"T\",…) 行（载体一命中）＋无 (\"D\",…) 行（载体三命中）＋V/B 在位＝T命中＋D命中＝直续 V 段全链直证",
+            [l[0] for l in job2.legs] == ["B"]
+            and not any(c.endswith("-T") or c.endswith("-D")
+                        for c in seen["submits"]),
+            "legs=%s submits=%s" % (job2.legs, seen["submits"]))
+        # 两载体互零触＝各根各自文件族＝cond 根零 ditout 族件／ditout 根零 cond 族件
+        rec("GD5-3 carriers orthogonal: cond 根零 facade_dfp_ 族＋ditout 根零 facade_cfp_ 族＋ditout 索引 keys 具名指本根",
+            not [f for f in os.listdir(cg.CONDCACHE_ROOT)
+                 if f.startswith("facade_dfp_")]
+            and not [f for f in os.listdir(cg.DITOUT_ROOT)
+                     if f.startswith("facade_cfp_")]
+            and all(str(p).startswith(cg.DITOUT_ROOT)
+                    for ent in (idx_dt.get("entries") or {}).values()
+                    for p in (ent.get("keys") or {}).values()),
+            "cc=%s dt=%s" % (os.listdir(cg.CONDCACHE_ROOT),
+                             os.listdir(cg.DITOUT_ROOT)))
+    finally:
+        cg.ditout_switch_face, cg.ditout_cap_face = sw_prev, cap_prev
+        cg.ditout_disk_free = df_prev
+        _cc_restore(cg, prev)
+        reset_cc()
+        reset_dt()
+
+
+def t24_ditout_sweep():
+    """rev-DITOUT G-D7 回收与水位格（沿 G-K9/G-L9 形制）＋R 系四界自钉＋
+    索引具名点删反验（禁扫盘三族零新面）＋场景一（水位不足→LRU 驱逐→复读
+    后存下）。"""
+    reset = _dt_fixture_env(cg)
+    prev = {}
+    names = ("DITOUT_MAX_ENTRIES", "DITOUT_TTL_S",
+             "DITOUT_MAX_TOTAL_B", "DITOUT_SAFETY_PAD_B")
+    df_prev, cap_prev = cg.ditout_disk_free, cg.ditout_cap_face
+    try:
+        for nme in names:
+            prev[nme] = getattr(cg, nme)
+        cg.DITOUT_SAFETY_PAD_B = 0
+        cg.DITOUT_MAX_TOTAL_B = 1 << 40
+        cg.ditout_disk_free = lambda: 1 << 40
+        cg.ditout_cap_face = lambda: 1 << 40
+
+        def _put(fp, size=100, age=0):
+            p = os.path.join(cg.DITOUT_ROOT, "k_" + fp + ".latent")
+            with open(p, "wb") as f:
+                f.write(b"x" * size)
+            ok = cg.ditout_cache_store(fp, {"latent": p}, size)
+            if age and ok:
+                with cg._DITOUT_LOCK:
+                    ent = cg._ditout_index_load()
+                    ent[fp]["ts"] = int(time.time()) - age
+                    cg._ditout_index_save(ent)
+            return p
+
+        # 四界自钉沿 R-a..f/GL-f 形制
+        reset()
+        cg.DITOUT_MAX_ENTRIES = 3
+        for i in range(3):
+            _put("fp%02d" % i, age=4 - i)
+        p3 = _put("fp03", age=0)
+        rows = sorted((json.load(open(cg._DITOUT_INDEX_FILE,
+                                      encoding="utf-8"))
+                       .get("entries") or {}))
+        rec("GD7-a LRU: entries beyond DITOUT_MAX_ENTRIES evicted (rows==MAX) + oldest file deleted",
+            rows == ["fp01", "fp02", "fp03"]
+            and not os.path.isfile(os.path.join(cg.DITOUT_ROOT,
+                                                "k_fp00.latent"))
+            and os.path.isfile(p3), "rows=%s" % rows)
+        reset()
+        p_t = _put("fpttl", age=1)
+        cg.DITOUT_TTL_S = 0
+        with cg._DITOUT_LOCK:
+            cg._ditout_sweep_locked(int(time.time()))
+        rows = sorted((json.load(open(cg._DITOUT_INDEX_FILE,
+                                      encoding="utf-8"))
+                       .get("entries") or {}))
+        rec("GD7-b TTL expiry: row removed + keep file deleted（具名点删＝禁扫盘）",
+            "fpttl" not in rows and not os.path.isfile(p_t), "rows=%s" % rows)
+        reset()
+        p_c = _put("fpmiss")
+        os.remove(p_c)
+        rec("GD7-c manual delete: lookup -> None (isfile 点验判缺) + re-store 覆写行 (缺位自愈)",
+            cg.ditout_cache_lookup("fpmiss") is None
+            and cg.ditout_cache_store(
+                "fpmiss",
+                {"latent": _put("fpmiss2", size=2)}, 2)
+            and "fpmiss" in (json.load(open(cg._DITOUT_INDEX_FILE,
+                                            encoding="utf-8"))
+                              .get("entries") or {}), "")
+        reset()
+        cg.DITOUT_MAX_ENTRIES = 10
+        cg.DITOUT_TTL_S = 259200
+        cg.DITOUT_MAX_TOTAL_B = 250
+        _put("fpa", size=100, age=3)
+        _put("fpb", size=100, age=2)
+        _put("fpc", size=100, age=1)
+        rows = sorted((json.load(open(cg._DITOUT_INDEX_FILE,
+                                      encoding="utf-8"))
+                       .get("entries") or {}))
+        rec("GD7-d total-bytes bound: oldest evicted until sum<=bound (双界自钉沿 R-d 形制)",
+            rows == ["fpb", "fpc"]
+            and not os.path.isfile(os.path.join(cg.DITOUT_ROOT,
+                                                "k_fpa.latent")),
+            "rows=%s" % rows)
+        # 禁扫盘文本反验＝DITOUT 块零扫盘族
+        src = open(os.path.join(PKG, "comfy_gateway.py"),
+                   encoding="utf-8-sig").read()
+        i0 = src.index("# rev-DITOUT（TK-FEAT-DITOUT-20261219-1）")
+        i1 = src.index("# rev-CONDCACHE（TK-FEAT-CONDCACHE-20261218-1）")
+        block = src[i0:i1]
+        scans = [tok for tok in ("os.listdir", "os.walk", "os.glob",
+                                 "glob.glob", "fnmatch", "shutil.rmtree",
+                                 " import glob") if tok in block]
+        rec("GD7-e zero disk-sweep family in DITOUT block (具名点删律反验·shutil.disk_usage=单路径 stat 注沿 R-e 口径)",
+            not scans, "hits=%s" % scans)
+        # 场景一＝水位不足→回收→复读→存下
+        reset()
+        cg.DITOUT_SAFETY_PAD_B = 0
+        cg.DITOUT_MAX_TOTAL_B = 400
+        cg.DITOUT_MAX_ENTRIES = 10
+        _put("fpa", 150, 30)
+        _put("fpb", 100, 20)
+        cg.DITOUT_MAX_TOTAL_B = 200
+        wstate = {"first": True}
+
+        def _df_once_low():
+            if wstate["first"]:
+                wstate["first"] = False
+                return 50
+            return 1 << 40
+        cg.ditout_disk_free = _df_once_low
+        pc = os.path.join(cg.DITOUT_ROOT, "w_fpc.latent")
+        with open(pc, "wb") as f:
+            f.write(b"y" * 100)
+        ok_store = cg.ditout_cache_store("fpc", {"latent": pc}, 100)
+        rows = sorted((json.load(open(cg._DITOUT_INDEX_FILE,
+                                      encoding="utf-8"))
+                       .get("entries") or {}))
+        rec("GD7-f scenario1 waterline: sweep evicts to bound (LRU 一行) then recheck stores",
+            ok_store and rows == ["fpb", "fpc"]
+            and not os.path.isfile(os.path.join(cg.DITOUT_ROOT,
+                                                "w_fpa.latent")),
+            "rows=%s ok=%s" % (rows, ok_store))
+    finally:
+        for nme, v in prev.items():
+            setattr(cg, nme, v)
+        cg.ditout_disk_free, cg.ditout_cap_face = df_prev, cap_prev
+        reset()
+
+
+def t25_ditout_behaviour_scenarios():
+    """rev-DITOUT G-D7 场景二/三（行为面）＋DS-2 四型验收格随码点名：
+      场景二＝拒存降级＝归因日志行字面在位＋该发现路照常（任务 A/B 腿并存）
+      ＋缓存面零增长；
+      场景三＝盘读数 None→该发不可缓存（lookup 前置旁路＝现路字节恒等）；
+      DS-2 四型＝①素材超 REFLATENT_MEDIA_MAX_B→fp None（D-h5 在岗）
+      ②视频解码失败→fp None（D-h4 在岗）③命中路复制失败→判缺降级
+      （DS-2-3 在岗）④ditout_cache_cap 形状闸沿 S-a 形制（GD8-f 静态臂在岗）
+      ＝四型点名汇总（读数绿回查）。"""
+    import split_rules as sr
+    reset = _dt_fixture_env(cg)
+    g, recipe, why = _rl_graph_and_recipe()
+    if why != "ok":
+        rec("RD0d behaviour scenario fixture", False, "why=%s" % why)
+        return
+    seen = {"submits": [], "graphs": {}}
+    prev = _rl_install_stubs(cg, seen)
+    sw_prev, cap_prev, df_prev = (cg.ditout_switch_face,
+                                  cg.ditout_cap_face,
+                                  cg.ditout_disk_free)
+    rl_prev = cg.reflatent_switch_face
+    cg.reflatent_switch_face = lambda: False   # 载体二出厂 true＝单点回切隔离
+    try:
+        # 场景二＝拒存降级＝归因日志行＋任务并存＋缓存面零增长
+        cg.ditout_switch_face = lambda: True
+        cg.ditout_cap_face = lambda: 10
+        cg.ditout_disk_free = lambda: 10
+        reset()
+        seen["submits"].clear()
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            joby = cg.Job("e7e7e7e7e7e70007", "split", g)
+            cg.run_generic_ab(joby, recipe, None)
+        out9 = buf.getvalue()
+        rec("G-D7 scenario2 refuse-store: named log line + task path coexist (A/B 腿) + cache root zero growth",
+            "ditout refuse-store @fp=" in out9
+            and [l[0] for l in joby.legs] == ["A", "B"]
+            and not os.listdir(cg.DITOUT_ROOT),
+            "out=%r root=%s" % (out9[-120:], os.listdir(cg.DITOUT_ROOT)))
+        # 场景三＝盘读数 None→该发不可缓存＝lookup 前置旁路＝现路字节恒等
+        dfp_now = sr.ditout_fingerprint(g, recipe)
+        cg.ditout_disk_free = lambda: None
+        reset()
+        seen["submits"].clear()
+        jobz = cg.Job("f8f8f8f8f8f80008", "split", g)
+        cg.run_generic_ab(jobz, recipe, None)
+        az = seen["graphs"].get("A") or {}
+        expect_az = sr.apply_a(g, recipe,
+                               os.path.join("Latent",
+                                            "facade_" + jobz.pid[:12] + "_ab"))
+        rec("G-D7 scenario3 disk free None -> not cacheable (现路字节恒等＋任务照常 A/B 腿＋缓存面零触)",
+            dfp_now is not None
+            and json.dumps(az, sort_keys=True)
+            == json.dumps(expect_az, sort_keys=True)
+            and [l[0] for l in jobz.legs] == ["A", "B"]
+            and not os.listdir(cg.DITOUT_ROOT),
+            "legs=%s root=%s" % (jobz.legs, os.listdir(cg.DITOUT_ROOT)))
+        # DS-2 四型验收格点名（读数绿回查＝前序格名册）
+        byname = {r[0]: r[1] for r in RESULTS}
+        ds = ["D-h5 material > REFLATENT_MEDIA_MAX_B -> fp None (上界复用调用＝常量零改＝出口④)",
+              "D-h4 mp4 container decode fail (PIL 不解容器沿载体二 J-1 甲案) -> fp None (出口⑤)",
+              "DS-2-3 hit-path copy fail -> 判缺降级＝现路照常（A 提交复现＋legs A/B＋任务面零扰动）"]
+        miss = [n for n in ds if not byname.get(n)]
+        rec("DS-2 四型验收格随码申明（①超限 None ②解码失败 None ③复制失败判缺降级 ④cap 形状闸＝GD8-f 静态臂在岗）",
+            not miss, "missing=%s" % (miss or "-"))
+    finally:
+        cg.ditout_switch_face, cg.ditout_cap_face = sw_prev, cap_prev
+        cg.ditout_disk_free = df_prev
+        cg.reflatent_switch_face = rl_prev
+        _rl_restore(cg, prev)
+        reset()
+
+
+def t26_ditout_static():
+    """rev-DITOUT 静态钉＝G-D6 零触碰与随滚格＋G-D8 注入号零碰撞反验＋
+    G-D9 话术三词零命中格＋G-D4 开闸热随装载腿在场直证＋载体三命名点名臂
+    （沿 G-L4 形制）＋O-4 建议腿（本票 diff 新增行 9xxx 字面零命中）。
+    函数体哈希＝`_body3` 形制（def 行起至首个顶格行为止＝插入稳定形制＝随注
+    登记＝G-L6 `_body` 形制零改＝两形制并行零互扰）。"""
+    import re
+    import hashlib as _hl
+
+    src_gw = open(os.path.join(PKG, "comfy_gateway.py"),
+                  encoding="utf-8-sig").read()
+    lines_gw = src_gw.splitlines(True)
+    src_sr = open(os.path.join(PKG, "split_rules.py"),
+                  encoding="utf-8-sig").read()
+    lines_sr = src_sr.splitlines(True)
+
+    def _body3(lines, name):
+        i = next(j for j, ln in enumerate(lines)
+                 if ln.startswith("def %s(" % name))
+        j = i + 1
+        while j < len(lines):
+            l = lines[j]
+            if l.strip() and not l.startswith((" ", "\t")):
+                break
+            j += 1
+        return "".join(lines[i:j])
+
+    # ---- G-D6 零触碰哈希恒等点名钉（ANCHOR＝32665b8 开工轮现算值入册）----
+    zero_pins = {
+        # 载体一 cond 族九腿（G-L6 在册值恒等＝_body3 顶格终止形制现算）
+        ("gw", "cond_cache_lookup"):
+            "7f744f5ec513de90a7da2e1f2e90417e267b4d0ae4f1e6611e707feed082c0fc",
+        ("gw", "cond_cache_store"):
+            "1ae6ca4ca66c4cbc910a9ea16fe73877d6508adf5eaeca45c006ae4b3792b078",
+        ("gw", "_condcache_index_load"):
+            "c30224d8fa38594c971edf5bad87c9493d92cc47b57ca7ed374b4bd773bf9e76",
+        ("gw", "_condcache_index_save"):
+            "c2631eae4797e477f93827c93a9db61592b799d0cc3085124abc0101b593169a",
+        ("gw", "_condcache_sweep_locked"):
+            "75fa9bebf31f3080657c074574490e90173b066153bf2c609fd1f097a8406967",
+        ("gw", "cond_cache_switch_face"):
+            "634395cb16ba6a6c380a0b13fa9fb722107d0a4b033aa744ece9bd6a2fc7ea82",
+        ("gw", "cond_cache_cap_face"):
+            "aca1d51218c395f12a00af49cf71c031400f5ffdaccbc782a7de2bd56cd78454",
+        ("gw", "cond_cache_disk_free"):
+            "d145144a54f13d2e217b5af63e430d253813abf39ff1f39d35e1cd781f6c5c7c",
+        ("gw", "cond_cache_effective_cap"):
+            "d78c5708130cc08a29d30c21a9ddf4b30b8d4c959ce2d41a27c7102e96889e48",
+        ("gw", "_condcache_presweep_presubmit"):
+            "2ed61b6b1a8fb548ea938283311123abb9cf09e37920a300be8af03814f7de42",
+        # 禁动白纸两枚（票面面值＝_ab_bridge_paths 1099936c／_run_h3 ab56ef68）
+        ("gw", "_ab_bridge_paths"):
+            "1099936ccf33494716a372ce92c8e509a47ad67e7d60005b3bed16a54b81953d",
+        ("gw", "_run_h3_three_leg"):
+            "ab56ef6812084858b7f733f5b6230482d63c37528dc63a26891cc1bcc220d815",
+        # 禁动白纸随件（搬运/收口现腿＋载体二九腿＝体恒等调用复用）
+        ("gw", "_ab_save_face"):
+            "c62ce39ebe86bf5ea85f78efc1bab7c1b22e34f5c54e2368bc89966151025f27",
+        ("gw", "_ab_leg_b"):
+            "0d9152535dee2c61d4d7c8b78e4ea15036fcb16a8edd26db377c69791015530c",
+        ("gw", "reflatent_switch_face"):
+            "af3181ba1cbebc5bdcfb57e345a69aecb7d6e646424782f7c0fd1ed58cf69f06",
+        ("gw", "reflatent_cap_face"):
+            "85c93cf60d28ac2dd794ec1ea93b75ef9433515b9f03b4fb2dd7bb975fc1856a",
+        ("gw", "reflatent_disk_free"):
+            "64106a08d46e73a0ef836d02096f7e00009a979ca1be82361ef9b62969c62f63",
+        ("gw", "reflatent_effective_cap"):
+            "a7746fe7d682e55f83a33223551ee40aa94d3c6675680851a162ca12425f1547",
+        ("gw", "_reflatent_index_load"):
+            "f8805dd1dd8ac7045b6511fa4df9ef8ba58ccca5302f29632584c920c8859dae",
+        ("gw", "_reflatent_index_save"):
+            "a4ba408ee2e405e082083784e3579b3ceb97c43e7c8f98edfe13f7b1e7857567",
+        ("gw", "_reflatent_sweep_locked"):
+            "c0e107dc08c6c8971fd46bdcecaee9c4f50dcb91da48e33a5c381e9ff6510a6f",
+        ("gw", "reflatent_cache_lookup"):
+            "c89ea330df85feefcf51241faa7af6f201790ef213007de47ccc6a88b8578085",
+        ("gw", "reflatent_cache_store"):
+            "ff5230905d67d79643ccedc560c3afcdd06b27ff75cdf43c216bb237e9bc322f",
+        # split_rules 调用复用面＋配方面（fp 不入配方＝derive/resolve 体恒等）
+        ("sr", "cond_fingerprint"):
+            "d4d4b9cb49fe65e7c642e57f62ce8147d8a9dcad52c404ca2294e4a6a68c98da",
+        ("sr", "_condcache_file_digest"):
+            "c07037f179bb5e7a19b75e86bb2613630c87adf64cff84982f0239fcde760770",
+        ("sr", "latent_fingerprint"):
+            "b20af0c2b2a63aaeb5d0ae8b3acbb72bbe1795de764a3bf3f532d593cb1e5380",
+        ("sr", "latent_segment_info"):
+            "345ec1e41210bc268f634c5fd8b0c685b2e8edfff7434c07072db2256cae8b29",
+        ("sr", "_reflatent_fv_line"):
+            "588f04123d0923ff47f3d30a6f2e72f8c979fab75f8863bb0d229e8a10df69f6",
+        ("sr", "cond_split_info"):
+            "750a33f0c7f41385f964c90741922e92b345a7ef1e5b81e3f44126dc65cb7ef5",
+        ("sr", "cond_stale"):
+            "409d4cccbbb2389e01ef51e0a1d23b030d3ecc2bd5f48414ebe9eb35d93abe32",
+        ("sr", "apply_cond_t"):
+            "15d91c47f84d4096b930fb57497de3ba96d6530a9d7484b3473bbb71245bc056",
+        ("sr", "apply_cond_d"):
+            "5e166edcf38a5a830c12187adb947fc9f2bf18732ffb2e8f06c9066713547fac",
+        ("sr", "derive"):
+            "f126ca6523cff86eb6c68bb504e50006ddccea43dbb4156b363ad9a7b1594e17",
+        ("sr", "apply_a"):
+            "9683bc6254b56d98ce81230d3aae96bf04447fc195470f85c246c74b4c196f12",
+        ("sr", "apply_b"):
+            "29baf2e0c6abb694dfa30482ce67654f56a2f98e6729e605fdaef3b8daea3a4a",
+        ("sr", "resolve_recipe"):
+            "fdcdcdfaae6f97e407469c51982d38361f60d09cab6ad10101202b3dfb0ca69d",
+        ("sr", "structure_signature"):
+            "188b2cd0e9bba50f7168503a7ee05758eab20d221069a7d14f183a9343d3aac2",
+        ("sr", "detect_cut_payload"):
+            "6275991360124acfc551b1fa5dfbdb4442dc663d6e6dcde4453c2b0cd4ebeb17",
+        ("sr", "find_bridge"):
+            "52020bff85b8390a9818b63c94490e95ff6637dd243b182a979a9ce5cfa7b1eb",
+        ("sr", "payload_gate"):
+            "b849b8c26dde8c7a4222431271f00b2f55886ccc3e8bf7830a1714d584d3fde3",
+    }
+    bad = []
+    for (face, name), want in sorted(zero_pins.items()):
+        got = _hl.sha256(_body3(lines_gw if face == "gw" else lines_sr,
+                                name).encode("utf-8")).hexdigest()
+        if got != want:
+            bad.append("%s got=%s" % (name, got[:12]))
+    rec("G-D6 zero-touch function-body sha256 pins all identical x%d (载体一/二全腿＋h3/av/桥面禁动白纸＋调用复用面＋配方面零改)" % len(zero_pins),
+        not bad, "bad=%s" % (bad or "-"))
+
+    # 新落九腿＋指纹腿入册（本票落码现算值＝随滚钉＝后续票改动须随注滚更）
+    ditout_pins = {
+        ("gw", "ditout_switch_face"):
+            "050a8dc66829654362a8541b4f32d335036a5a3da605fd9846d73d4b4179ee40",
+        ("gw", "ditout_cap_face"):
+            "f347edac77a1d6695ef52a3a6e0d942056ec58967ab14600e64364da7ea54ced",
+        ("gw", "ditout_disk_free"):
+            "dc0b560650d09eb5e5178a9f7c4fc46c8e92214402a3b8a0fbb141a2e91e44b4",
+        ("gw", "ditout_effective_cap"):
+            "bc2f6b5eced1d91d9a5bbaeac9b70b496a0066cc61b99a11a399a4366211451e",
+        ("gw", "_ditout_index_load"):
+            "f92453ea02de2ec229ff817bacf30559e8acfcbf64be81dfd8873cd4a573af07",
+        ("gw", "_ditout_index_save"):
+            "f27af92ec988e6f64e4f68e35b9a0668d1eab3e3ffa348ec23f62a5100aed354",
+        ("gw", "_ditout_sweep_locked"):
+            "60c519f2831b78ce897b563294b46aed2f5c07c8214a7599f9359a93ac1b4651",
+        ("gw", "ditout_cache_lookup"):
+            "ec01835ef713749240c812359bc7341fad1511c3a192e668cb7c84ce79cf7d7d",
+        ("gw", "ditout_cache_store"):
+            "bb394ac1d3acc36a62fea23bb77a45deae0573e5fce4285abb7f7130030b2e9d",
+        ("sr", "ditout_fingerprint"):
+            "2e37fe61649cf35a11da71c9a766c257f6f5515f25d1999c91ff3c76e9c23e3a",
+    }
+    bad = []
+    for (face, name), want in sorted(ditout_pins.items()):
+        got = _hl.sha256(_body3(lines_gw if face == "gw" else lines_sr,
+                                name).encode("utf-8")).hexdigest()
+        if got != want:
+            bad.append("%s got=%s" % (name, got[:12]))
+    rec("G-D6 ditout nine legs + fingerprint body sha256 pins x10 (新落函数体入册)",
+        not bad, "bad=%s" % (bad or "-"))
+
+    # tsplit 哈希滚值登记（本票写面＝票面 G-D6 白纸＝795897de→a300e05f）
+    got = _hl.sha256(_body3(lines_gw, "run_generic_tsplit").encode(
+        "utf-8")).hexdigest()
+    rec("G-D6 tsplit body pin rolled (本票写面随滚登记＝795897de→a300e05f＝禁动面另证)",
+        got == "a300e05f881ad3eb3261c533c080abc5c726c12d440f9773d374f8190a7cf8cf",
+        "got=%s" % got[:12])
+
+    # 「tsplit 内 cond 分叉区段哈希恒等」子钉（票面白纸＝cond 面零扰动直证）
+    i0 = next(j for j, l in enumerate(lines_gw)
+              if "rev-CONDCACHE 分叉①" in l)
+    i1 = next(j for j, l in enumerate(lines_gw)
+              if l.startswith('    job.phase = "D@D"'))
+    got = _hl.sha256("".join(lines_gw[i0:i1]).encode("utf-8")).hexdigest()
+    rec("G-D6 cond-fork region inside tsplit sha256 identity (b1cb358d＝cond 分叉区段字节恒等＝载体一零扰动子钉代位)",
+        got == "b1cb358dd902da5f20bb3d1765be8cda07d9d6654f96fbc8a70538e78b5d9383",
+        "got=%s" % got[:12])
+
+    # ---- G-D8 注入号零碰撞反验 ----
+    band = [ln for ln in (src_gw.splitlines() + src_sr.splitlines())
+            if re.search(r'"9(0[2-9][0-9])"', ln)]
+    rec("G-D8-a 注入号段位 902x-909x 字面零命中（两写面文件全量扫描＝零新注入号白纸）",
+        not band, "hits=%s" % (band[:2] or "-"))
+    closed = ("9001", "9002", "9003", "9004", "9005", "9006",
+              "9011", "9012")
+    hits = sorted({m for ln in (src_gw.splitlines() + src_sr.splitlines())
+                   for m in re.findall(r'"(9\d{3})"', ln)})
+    rec("G-D8-b 注入号字面值闭集恒等（现册 9001-9006/9011/9012 零扩＝910x/911x 为 % 生成式形制沿册）",
+        set(hits) <= set(closed), "hits=%s" % hits)
+    # derive/apply_a/apply_b 注入号面值函数体哈希恒等（derive/apply_a/apply_b
+    # 已在 G-D6 点名钉＝本格补字面腿＝save_id/load_id 面值行零改）
+    rec("G-D8-c derive 注入号面值行字面恒等（save_id 9001/load_id 9002 在位）",
+        '"save_id": "9001"' in src_sr and '"load_id": "9002"' in src_sr,
+        "")
+    # O-4 建议腿（QA 票前复核观察 O-4＝diff 新增行 9xxx 字符串字面零命中）
+    # 本票写面＝新落 ditout 段位扫描＝9xxx 字符串字面仅在既有注入号闭集行＝
+    # 新增行零命中＝以新落函数体面扫描兑现（零 git 依赖＝两解释器恒等）
+    dn_bodies = "".join(_body3(lines_gw, n) for n in
+                        ("ditout_switch_face", "ditout_cap_face",
+                         "ditout_disk_free", "ditout_effective_cap",
+                         "_ditout_index_load", "_ditout_index_save",
+                         "_ditout_sweep_locked", "ditout_cache_lookup",
+                         "ditout_cache_store"))
+    dn_bodies += _body3(lines_sr, "ditout_fingerprint")
+    nine = re.findall(r'"9\d{3}"', dn_bodies)
+    rec("G-D8-d O-4 腿＝本票新落函数体 9xxx 字符串字面零命中（新行零注入号）",
+        not nine, "hits=%s" % nine)
+
+    # ---- G-D9 话术三词 grep 零命中格（代码面）＋口径行在位抽查 ----
+    ban = []
+    for w in ("省重编", "必然免", "结果缓存"):
+        if w in src_gw or w in src_sr:
+            ban.append(w)
+    rec("G-D9-a 话术三词（省重编/必然免/结果缓存）代码面零命中（红线四条兑现）",
+        not ban, "hits=%s" % ban)
+    rec("G-D9-b 「命中返回上次产出物」口径行在位＋GPU 非严格位级确定契约行＋同名换血运维事件行（§④ 两行文本腿点名）",
+        "命中返回上次产出物" in src_gw
+        and "GPU 非严格位级确定" in src_gw
+        and "同名换血属运维事件" in src_gw,
+        "")
+
+    # ---- DS-2④ 承接地＝ditout 两节形状闸静态臂（沿 RS-a/RS-b 形制） ----
+    import plugin_declaration as pdecl
+    decl_dt = json.load(open(os.path.join(PKG, "plugin_declaration.json"),
+                             encoding="utf-8"))
+    rec("GD8-f check_shape accepts factory declaration with ditout_cache/ditout_cache_cap sections（正臂＝真申报件零错＋附挂节在场）",
+        not pdecl.check_shape(decl_dt)
+        and "ditout_cache" in pdecl.DECLARATION_ATTACHMENTS
+        and "ditout_cache_cap" in pdecl.DECLARATION_ATTACHMENTS,
+        "errors=%s" % pdecl.check_shape(decl_dt)[:2])
+    d_b1 = json.loads(json.dumps(decl_dt))
+    d_b1["ditout_cache"] = {"value": "yes"}
+    d_b2 = json.loads(json.dumps(decl_dt))
+    d_b2["ditout_cache_cap"] = {"value": -1}
+    d_b3 = json.loads(json.dumps(decl_dt))
+    d_b3["ditout_cache_cap"] = {"value": True}
+    rec("GD8-f2 shape gate rejects ditout_cache str-value / negative cap / bool cap (禁真值性猜值沿 RS-b 形制)",
+        any("ditout_cache.value" in e for e in pdecl.check_shape(d_b1))
+        and any("ditout_cache_cap.value" in e
+                for e in pdecl.check_shape(d_b2))
+        and any("ditout_cache_cap.value" in e
+                for e in pdecl.check_shape(d_b3)),
+        "e1=%s e2=%s e3=%s" % (pdecl.check_shape(d_b1)[:1],
+                               pdecl.check_shape(d_b2)[:1],
+                               pdecl.check_shape(d_b3)[:1]))
+
+    # ---- 载体三命名点名臂（沿 G-L4 形制＝G-D 系逐名在场＋零红） ----
+    named = ["RD0", "D-a", "D-b", "D-c", "D-c2", "D-d", "D-e", "D-f",
+             "D-g1", "D-g2", "D-h1", "D-h2", "D-h3", "D-h4", "D-h5", "D-i",
+             "GD-c0", "GD-c1", "GD-c2", "GD-a1", "GD-a2", "GD-a3", "GD-a4",
+             "GD-b", "GD5-1", "GD5-2", "GD5-3",
+             "GD7-a", "GD7-b", "GD7-c", "GD7-d", "GD7-e", "GD7-f",
+             "G-D7 scenario2", "G-D7 scenario3", "DS-2",
+             "GD8-f", "GD8-f2",
+             "G-D6 zero-touch", "G-D6 ditout", "G-D6 tsplit", "G-D6 cond",
+             "G-D8-a", "G-D8-b", "G-D8-c", "G-D8-d", "G-D9-a", "G-D9-b"]
+    byname = {r[0]: r[1] for r in RESULTS}
+    missing = [n for n in named
+               if not any(k == n or k.startswith(n) for k in byname)]
+    reds = [k for k in byname
+            if any(k.startswith(p) for p in
+                   ("D-", "RD0", "GD-", "GD-a", "GD-b", "GD5", "GD7",
+                    "GD8-f", "G-D", "DS-2"))
+            and not byname[k]]
+    rec("G-D 载体三命名点名臂（%d named present + zero red across D/RD0/GD/GD5/GD7/GD8-f/G-D/DS-2 families＝G-L4 形制沿册）" % len(named),
+        not missing and not reds, "missing=%s reds=%s" % (missing or "-",
+                                                          reds or "-"))
+
+
 def main():
     print("termdom rename guard (TK-UNIGW-TERMDOM-20261215-1 blade-1, py=%s)"
           % sys.version.split()[0])
@@ -2250,6 +3054,12 @@ def main():
     t18_reflatent_behaviour()
     t19_reflatent_sweep()
     t20_reflatent_static()
+    t21_ditout_fingerprint()
+    t22_ditout_behaviour_ab()
+    t23_ditout_behaviour_tsplit()
+    t24_ditout_sweep()
+    t25_ditout_behaviour_scenarios()
+    t26_ditout_static()
     fails = [r for r in RESULTS if not r[1]]
     print("\nRESULT: %d passed, %d failed" % (len(RESULTS) - len(fails),
                                               len(fails)))
