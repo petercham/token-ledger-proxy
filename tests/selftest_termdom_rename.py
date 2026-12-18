@@ -1460,6 +1460,706 @@ def t16_condcache_static():
             False, "spec absent: %s" % spec)
 
 
+# ===========================================================================
+# rev-REFLATENT（TK-FEAT-REFLATENT-20261218-1＝载体二 ref latent 缓存）＝
+# 只增不减新臂（票 §②-5）：L 系指纹格（t17）／行为格 GL-a~d（t18）／
+# RG-1 四型 None 出口点名格（t18 内具名）／GL-f 回收四界沿 R 系形制（t19）／
+# G-L6 十五枚哈希钉＋申报面静态（t20）＋载体一 F/K/R/T11/T12 零回改点名
+# （t20 尾）。既有臂（F/K/R/G-K/T11/T12 系）零回改。夹具形制＝in-process
+# 免真机（沿 K/R 系先例＝monkeypatch cg._submit/_wait/_aux_pick/
+# reflatent_disk_free＋四界常量垫点＝GATEWAY_WORK/COMFY_ROOT 指 TMP）。
+# ===========================================================================
+
+
+def _rl_graph_and_recipe():
+    """GL 系夹具图＝SeedVR2 形制两腿配方（derive 现读 ok／cond=None 面外／
+    bridge=img）：LoadImage→VAEEncode→（KSampler latent_image＋
+    SeedVR2Conditioning vae_conditioning 双消费者直证＝票裁定二多消费者面）
+    →KSampler→VAEDecode→SaveImage。返回 (g, recipe, why)。"""
+    import split_rules as sr
+
+    def _n(ct, **ins):
+        return {"class_type": ct, "inputs": ins}
+
+    indir = os.path.join(TMP, "input")
+    os.makedirs(indir, exist_ok=True)
+    with open(os.path.join(indir, "rl_ref.png"), "wb") as f:
+        f.write(b"\x89PNG\r\n\x1a\nrl-fixture-v1")
+    g = {"1": _n("UNETLoader", unet_name="model.safetensors"),
+         "3": _n("LoadImage", image="rl_ref.png"),
+         "4": _n("VAEEncode", image=["3", 0], vae=["8", 0]),
+         "6": _n("SeedVR2Conditioning", vae_conditioning=["4", 0],
+                 model=["1", 0]),
+         "7": _n("KSampler", model=["1", 0], latent_image=["4", 0],
+                 seed=42, steps=20),
+         "8": _n("VAELoader", vae_name="vae.safetensors"),
+         "9": _n("VAEDecode", samples=["7", 0], vae=["8", 0]),
+         "10": _n("SaveImage", images=["9", 0])}
+    r, why = sr.derive(g)
+    return g, r, why
+
+
+def _rl_fixture_env(cg_mod):
+    """GL/RG 系夹具面＝缓存根复位（tmp 内零仓污染＝沿 _cc_fixture_env 形制）。"""
+    os.makedirs(cg_mod.REFLATENT_ROOT, exist_ok=True)
+
+    def reset():
+        try:
+            os.remove(cg_mod._REFLATENT_INDEX_FILE)
+        except OSError:
+            pass
+        for f in os.listdir(cg_mod.REFLATENT_ROOT):
+            try:
+                os.remove(os.path.join(cg_mod.REFLATENT_ROOT, f))
+            except OSError:
+                pass
+    reset()
+    return reset
+
+
+def _rl_install_stubs(cg_mod, seen):
+    """GL 行为格夹具＝monkeypatch _aux_pick/_submit/_wait＋准入/计量腿静默
+    （沿 _cc_install_stubs 形制＝零真机读数依赖）。A 段桩＝按图内 SaveLatent
+    filename_prefix 面值写推定名落盘件＋回 history ui face（9001/9011 逐枚
+    FileLocator 形制＝原生落盘律夹具镜像）；B 段桩＝回 png face。"""
+    prev = {}
+    for name in ("_aux_pick", "_submit", "_wait",
+                 "_weight_admission_or_reject", "_ram_admission_or_reject",
+                 "_weight_gauge_register", "_gauge_pre"):
+        prev[name] = getattr(cg_mod, name)
+
+    def _aux_pick(seg, preferred=None):
+        return {"url": "http://127.0.0.1:9", "name": "rl-fixture"}
+
+    def _submit(base, graph, cid, front=False):
+        seen["submits"].append(cid)
+        seg = cid.rsplit("-", 1)[-1]
+        seen["graphs"][seg] = graph
+        if seg == "A":
+            outs = {}
+            for nid, node in graph.items():
+                if node.get("class_type") == "SaveLatent":
+                    # 原生落盘律夹具镜像＝filename_prefix 分隔符归一
+                    # （os.path.join 在 Windows 产反斜杠形制＝两态并收）
+                    pfx = str(node["inputs"]["filename_prefix"]
+                              ).replace("\\", "/")
+                    sub, _sep, base_name = pfx.rpartition("/")
+                    fn = base_name + "_00001_.latent"
+                    d = os.path.join(TMP, "output", sub) if sub \
+                        else os.path.join(TMP, "output")
+                    os.makedirs(d, exist_ok=True)
+                    with open(os.path.join(d, fn), "wb") as f:
+                        f.write(b"latent-bytes-" + base_name.encode())
+                    outs[nid] = {"images": [{
+                        "filename": fn, "subfolder": sub, "type": "output"}]}
+                if node.get("class_type") == "LoadLatent":
+                    # 命中路＝input 根当发瞬时件在 A 提交时点在位直证
+                    ln = node["inputs"].get("latent") or ""
+                    seen["input_at_Asubmit"] = os.path.isfile(
+                        os.path.join(TMP, "input", ln))
+            seen["A_hist"] = {"status": {"status_str": "success"},
+                              "outputs": outs}
+        return "pid-" + seg + "-" + cid
+
+    def _wait(base, pid, timeout=3600):
+        seg = pid.split("-")[1]
+        if seg == "A":
+            return seen.get("A_hist") or {
+                "status": {"status_str": "success"}, "outputs": {}}
+        return {"status": {"status_str": "success"},
+                "outputs": {"9002": {"images": [{
+                    "filename": "rl_out_00001_.png",
+                    "subfolder": "", "type": "output"}]}}}
+
+    cg_mod._aux_pick = _aux_pick
+    cg_mod._submit = _submit
+    cg_mod._wait = _wait
+    cg_mod._weight_admission_or_reject = lambda *a, **k: None
+    cg_mod._ram_admission_or_reject = lambda *a, **k: None
+    cg_mod._weight_gauge_register = lambda *a, **k: None
+    cg_mod._gauge_pre = lambda *a, **k: (None, None)
+    return prev
+
+
+def _rl_restore(cg_mod, prev):
+    for name, fn in prev.items():
+        setattr(cg_mod, name, fn)
+
+
+def t17_reflatent_fingerprint():
+    """rev-REFLATENT L 系＝latent_segment_info/latent_fingerprint 纯函数钉
+    （票 §③ G-L1）：L-a 同图双算 fp 字面等（len 24）／L-b 素材一字节改 fp 变／
+    L-c vae_name 改一字 fp 变／L-d encode 非连线入参（tiled widget）变 fp 变／
+    L-e 未知类素材引扩展名→None／L-f 素材缺位→None／L-g widget-only 差＝
+    structure_signature 恒等而 fp 变（口径独立自钉）／L-h GIF 逐帧格＝改一帧
+    fp 变＋FV 行帧数/宽高/fps/mode 面值入行直证（J-1 甲案＝PIL 动图族）／
+    L-i 段识别四型各判（encode 在位／Empty 型 None／wrapper 型 None／
+    ReferenceLatent 注入型 None）＋seed 随机面零在场防御判 None。"""
+    import split_rules as sr
+    g, recipe, why = _rl_graph_and_recipe()
+    rec("RL0 fixture recipe ok（cond=None 面外＝两腿战场）",
+        why == "ok" and (recipe or {}).get("cond") is None, "why=%s" % why)
+    lseg = sr.latent_segment_info(g, "7")
+    fp1 = sr.latent_fingerprint(g, lseg)
+    fp2 = sr.latent_fingerprint(g, lseg)
+    rec("L-a same graph double-compute fp literal equal (len 24)",
+        lseg is not None and fp1 is not None and fp1 == fp2
+        and len(fp1) == 24, "fp1=%s fp2=%s" % (fp1, fp2))
+    rec("L-a2 segment shape: encode 4 / carve 3,4 / consumers 6+7 (multi-consumer)",
+        lseg.get("encode") == "4" and lseg.get("carve") == ["3", "4"]
+        and sorted(map(str, [c[0] for c in lseg.get("consumers") or []]))
+        == ["6", "7"], "lseg=%s" % lseg)
+
+    with open(os.path.join(TMP, "input", "rl_ref.png"), "wb") as f:
+        f.write(b"\x89PNG\r\n\x1a\nrl-fixture-v2")           # L-b
+    rec("L-b material one-byte change -> fp changes",
+        sr.latent_fingerprint(g, sr.latent_segment_info(g, "7")) != fp1, "")
+    with open(os.path.join(TMP, "input", "rl_ref.png"), "wb") as f:
+        f.write(b"\x89PNG\r\n\x1a\nrl-fixture-v1")
+
+    g_c = {k: dict(v, inputs=dict(v["inputs"])) for k, v in g.items()}
+    g_c["8"]["inputs"]["vae_name"] = "vae_B.safetensors"     # L-c
+    rec("L-c vae_name one-char change -> fp changes (要素③ VAE loader 面值腿)",
+        sr.latent_fingerprint(g_c, sr.latent_segment_info(g_c, "7")) != fp1,
+        "")
+
+    g_d = {k: dict(v, inputs=dict(v["inputs"])) for k, v in g.items()}
+    g_d["4"]["inputs"]["enable_tiling"] = True               # L-d
+    rec("L-d encode non-link widget change -> fp changes (命中率不承诺机制承继)",
+        sr.latent_fingerprint(g_d, sr.latent_segment_info(g_d, "7")) != fp1,
+        "")
+
+    g_e = {k: dict(v, inputs=dict(v["inputs"])) for k, v in g.items()}
+    g_e["3"] = {"class_type": "MysteryLoader",
+                "inputs": {"path": "rl_ref.png"}}            # L-e
+    rec("L-e unknown class widget value ends with media suffix -> fp None",
+        sr.latent_fingerprint(g_e, sr.latent_segment_info(g_e, "7")) is None,
+        "")
+
+    os.remove(os.path.join(TMP, "input", "rl_ref.png"))      # L-f
+    rec("L-f material absent -> fp None (缺位不猜＝只紧不松)",
+        sr.latent_fingerprint(g, sr.latent_segment_info(g, "7")) is None, "")
+    with open(os.path.join(TMP, "input", "rl_ref.png"), "wb") as f:
+        f.write(b"\x89PNG\r\n\x1a\nrl-fixture-v1")
+
+    g_h = {k: dict(v, inputs=dict(v["inputs"])) for k, v in g.items()}
+    g_h["3"]["inputs"]["retake_batch"] = 2                 # L-g closure widget
+    rec("L-g widget-only diff: structure_signature identical while fp differs (口径独立律自钉)",
+        sr.structure_signature(g) == sr.structure_signature(g_h)
+        and sr.latent_fingerprint(g_h, sr.latent_segment_info(g_h, "7"))
+        != fp1, "sig=%s" % sr.structure_signature(g))
+
+    # L-h GIF 逐帧格（J-1 甲案夹具族＝PIL 动图）
+    gif_path = os.path.join(TMP, "input", "rl_ref.gif")
+    try:
+        from PIL import Image
+
+        def _gif(path, c2):
+            fr = [Image.new("RGB", (8, 8), (255, 0, 0)),
+                  Image.new("RGB", (8, 8), c2)]
+            fr[0].save(path, format="GIF", save_all=True,
+                       append_images=fr[1:], duration=100, loop=0)
+        _gif(gif_path, (0, 255, 0))
+    except ImportError:
+        rec("L-h GIF frame-change leg (PIL 9.4 在册＝解释器缺位＝格红如实呈)",
+            False, "PIL absent in interpreter face")
+        gif_path = None
+    if gif_path is not None:
+        g_v = {k: dict(v, inputs=dict(v["inputs"])) for k, v in g.items()}
+        g_v["3"] = {"class_type": "LoadVideo",
+                    "inputs": {"file": "rl_ref.gif", "fps": 24}}
+        lseg_v = sr.latent_segment_info(g_v, "7")
+        fp_v1 = sr.latent_fingerprint(g_v, lseg_v)
+        fv = sr._reflatent_fv_line("rl_ref.gif", gif_path, 24)
+        rec("L-h1 FV line shape: FV|<value>|2|8x8|24|full|<hex128> (帧数/宽高/fps/缺省 mode 面值入行直证)",
+            fp_v1 is not None and fv is not None
+            and "|".join(fv.split("|")[:6])
+            == "FV|rl_ref.gif|2|8x8|24|full"
+            and len(fv.split("|")[6]) == 128, "fv=%r" % (fv or "")[:80])
+        _gif(gif_path, (0, 0, 255))                           # 改一帧
+        rec("L-h2 GIF one-frame change -> fp changes (字节摘要闭合)",
+            sr.latent_fingerprint(g_v, lseg_v) != fp_v1, "")
+
+    # L-i 段识别四型
+    g_empty = {k: dict(v, inputs=dict(v["inputs"]))
+               for k, v in g.items()}
+    g_empty["30"] = {"class_type": "EmptyLatentImage", "inputs": {}}
+    g_empty["7"]["inputs"]["latent_image"] = ["30", 0]
+    g_wrap = {k: dict(v, inputs=dict(v["inputs"]))
+              for k, v in g.items()}
+    g_wrap["4"]["class_type"] = "MiniMaxH3ImageToVideo"      # wrapper 内化型
+    g_ref = {k: dict(v, inputs=dict(v["inputs"]))
+             for k, v in g.items()}
+    g_ref["30"] = {"class_type": "EmptyLatentImage", "inputs": {}}
+    g_ref["7"]["inputs"]["latent_image"] = ["30", 0]
+    g_ref["6"]["class_type"] = "ReferenceLatent"             # 注入型＝链外
+    g_seed = {k: dict(v, inputs=dict(v["inputs"]))
+              for k, v in g.items()}
+    g_seed["4"]["inputs"]["seed"] = 7                        # 随机面防御判
+    rec("L-i segment four-type: encode=present / Empty=None / wrapper=None / ReferenceLatent-injection=None (+seed-in-closure=None)",
+        sr.latent_segment_info(g, "7") is not None
+        and sr.latent_segment_info(g_empty, "7") is None
+        and sr.latent_segment_info(g_wrap, "7") is None
+        and sr.latent_segment_info(g_ref, "7") is None
+        and sr.latent_segment_info(g_seed, "7") is None, "")
+
+
+def t18_reflatent_behaviour():
+    """rev-REFLATENT GL-a/b/c/d＋RG-1 四型点名格（票 G-L2/L3/L7/L8＋QA RG-1）：
+      GL-c（先跑＝出厂开关 False）＝现路 A 图字节恒等（零 9011/9012 注入）＋
+          缓存根零触＋缺场面装载腿答 False 零写申报（沿 K-c0/c1 形制）；
+      GL-a 同 ref 二投＝一发 A 图 encode 在场＋9011 叠注（推定名前缀面值）＋
+          索引一行＋缓存根一枚保温件；二发 A 图 encode 类节点零在场＋9012
+          LoadLatent 在场（consumers 全量重接）＋input 根当发件名＝保温件名
+          字面等＋提交时点在位直证＋收口后 input 删尽缓存根保温在位；
+      GL-b 素材一字节改三投＝必 miss（encode 复现）；
+      GL-d upload 键形制＝载体二 fp 有效非 None（O-2 假阴闭合）＋载体一
+          cond_fingerprint 现态假阴如实注（白纸承接＝零改零回归）；
+      RG-1 四型＝超限 None／mp4 解码失败 None／盘读数 None 不可缓存／
+          拒存降级并存。"""
+    import split_rules as sr
+    reset = _rl_fixture_env(cg)
+    g, recipe, why = _rl_graph_and_recipe()
+    if why != "ok":
+        rec("RL0b fixture recipe ok", False, "why=%s" % why)
+        return
+    seen = {"submits": [], "graphs": {}}
+    prev = _rl_install_stubs(cg, seen)
+    sw_prev, cap_prev, df_prev = (cg.reflatent_switch_face,
+                                  cg.reflatent_cap_face,
+                                  cg.reflatent_disk_free)
+    try:
+        # ---- GL-c（G-L7）出厂缺省面＝开关 False＝现路字节恒等 ----
+        decl = json.load(open(os.path.join(PKG, "plugin_declaration.json"),
+                              encoding="utf-8"))
+        rec("GL-c0 declaration factory values reflatent_cache=false / reflatent_cache_cap=0",
+            (decl.get("reflatent_cache") or {}).get("value") is False
+            and (decl.get("reflatent_cache_cap") or {}).get("value") == 0,
+            "rl=%r cap=%r" % (decl.get("reflatent_cache"),
+                              decl.get("reflatent_cache_cap")))
+        rec("GL-c1 switch face default False without declaration write",
+            cg.reflatent_switch_face() is False, "")
+        reset()
+        seen["submits"].clear()
+        jobc = cg.Job("c1c1c1c1c1c10001", "split", g)
+        cg.run_generic_ab(jobc, recipe, None)
+        tagc = jobc.pid[:12]
+        acg = seen["graphs"].get("A") or {}
+        # 现路推定名律＝_ab_bridge_paths os.path.join 形制（Windows 反斜杠
+        # 面值两态并收＝夹具同源构造＝零比较面猜值）
+        expect_ag = sr.apply_a(g, recipe,
+                               os.path.join("Latent",
+                                            "facade_" + tagc + "_ab"))
+        rec("GL-c switch False: A graph byte-identical to current path (encode 在场＋零 9011/9012) + cache root zero touch",
+            json.dumps(acg, sort_keys=True)
+            == json.dumps(expect_ag, sort_keys=True)
+            and "9011" not in acg and "9012" not in acg
+            and not os.listdir(cg.REFLATENT_ROOT)
+            and not os.path.isfile(cg._REFLATENT_INDEX_FILE),
+            "nodes=%s root=%s" % (sorted(acg), os.listdir(cg.REFLATENT_ROOT)))
+
+        # ---- GL-a（G-L2）开关开＝同 ref 二投 ----
+        reset()
+        cg.reflatent_switch_face = lambda: True
+        cg.reflatent_cap_face = lambda: 1 << 40
+        cg.reflatent_disk_free = lambda: 1 << 40
+        lseg = sr.latent_segment_info(g, "7")
+        fp = sr.latent_fingerprint(g, lseg)
+        keep_name = "facade_lfp_%s_enc.latent" % fp
+        seen["submits"].clear()
+        job1 = cg.Job("a1a1a1a1a1a10001", "split", g)
+        cg.run_generic_ab(job1, recipe, None)
+        a1 = seen["graphs"].get("A") or {}
+        idx = json.load(open(cg._REFLATENT_INDEX_FILE,
+                             encoding="utf-8")) \
+            if os.path.isfile(cg._REFLATENT_INDEX_FILE) else {}
+        entries = idx.get("entries") or {}
+        keep_p = os.path.join(cg.REFLATENT_ROOT, keep_name)
+        rec("GL-a1 first pass: A graph carries encode + 9011 SaveLatent w/ prefix literal Latent/facade_lfp_<fp>_enc + one index row + one keep file",
+            any(n.get("class_type") in sr.LATENT_ENCODE_CLASSES
+                for n in a1.values())
+            and (a1.get("9011") or {}).get("inputs", {}).get(
+                "filename_prefix") == "Latent/facade_lfp_%s_enc" % fp
+            and idx.get("__v__") == 1 and list(entries) == [fp]
+            and os.path.isfile(keep_p),
+            "9011=%s idx=%s root=%s" % (a1.get("9011"),
+                                        sorted(entries),
+                                        os.listdir(cg.REFLATENT_ROOT)))
+        # 二投＝命中
+        seen["submits"].clear()
+        seen.pop("input_at_Asubmit", None)
+        job2 = cg.Job("b2b2b2b2b2b20002", "split", g)
+        cg.run_generic_ab(job2, recipe, None)
+        a2 = seen["graphs"].get("A") or {}
+        rec("GL-a2 hit: A graph zero encode-class nodes + 9012 LoadLatent present w/ keep name literal + consumers rewired + carve removed",
+            not [n for n in a2.values()
+                 if n.get("class_type") in sr.LATENT_ENCODE_CLASSES]
+            and (a2.get("9012") or {}).get("class_type") == "LoadLatent"
+            and (a2.get("9012") or {}).get("inputs", {}).get("latent")
+            == keep_name
+            and a2.get("7", {}).get("inputs", {}).get("latent_image")
+            == ["9012", 0]
+            and a2.get("6", {}).get("inputs", {}).get("vae_conditioning")
+            == ["9012", 0]
+            and "3" not in a2 and "4" not in a2 and "9011" not in a2,
+            "nodes=%s" % sorted(a2))
+        rec("GL-a2b hit copy: keep file at input root present while A submits",
+            seen.get("input_at_Asubmit") is True,
+            "watch=%r" % seen.get("input_at_Asubmit"))
+        rec("GL-a3 hit collect: input transient deleted while cache root keeps (单一真相源=缓存根)",
+            not [f for f in os.listdir(os.path.join(TMP, "input"))
+                 if f.startswith("facade_lfp_")]
+            and os.path.isfile(keep_p),
+            "input=%s" % [f for f in os.listdir(os.path.join(TMP, "input"))
+                          if "facade_lfp" in f])
+
+        # ---- GL-b（G-L3）素材一字节改＝必 miss ----
+        with open(os.path.join(TMP, "input", "rl_ref.png"), "wb") as f:
+            f.write(b"\x89PNG\r\n\x1a\nrl-fixture-v9")
+        seen["submits"].clear()
+        job3 = cg.Job("b3b3b3b3b3b30003", "split", g)
+        cg.run_generic_ab(job3, recipe, None)
+        a3 = seen["graphs"].get("A") or {}
+        rec("GL-b material one-byte change: must miss -> encode 复现 + 9011 叠注 (新 fp 行)",
+            any(n.get("class_type") in sr.LATENT_ENCODE_CLASSES
+                for n in a3.values()) and "9011" in a3
+            and "9012" not in a3,
+            "nodes=%s" % sorted(a3))
+        with open(os.path.join(TMP, "input", "rl_ref.png"), "wb") as f:
+            f.write(b"\x89PNG\r\n\x1a\nrl-fixture-v1")
+
+        # ---- GL-d（G-L8）O-2 具名键族格 ----
+        g_up = {k: dict(v, inputs=dict(v["inputs"]))
+                for k, v in g.items()}
+        g_up["3"]["inputs"]["upload"] = 'upload:"image"'
+        rec("GL-d1 upload-key LoadImage: latent_fingerprint valid non-None (具名键族点名 image 键＝载体二面 O-2 闭合)",
+            sr.latent_fingerprint(g_up, sr.latent_segment_info(g_up, "7"))
+            is not None, "")
+        # 载体一现态假阴如实注（白纸承接＝零改＝O-2 候名薄票转登不撤）
+        g_cc = {"1": {"class_type": "UNETLoader",
+                      "inputs": {"unet_name": "model.safetensors"}},
+                "2": {"class_type": "CLIPLoader",
+                      "inputs": {"clip_name": "clip_vit.safetensors"}},
+                "3": {"class_type": "EmptyLatentImage", "inputs": {}},
+                "11": {"class_type": "LoadImage",
+                       "inputs": {"image": "rl_ref.png",
+                                  "upload": 'upload:"image"'}},
+                "4": {"class_type": "CLIPTextEncode",
+                      "inputs": {"clip": ["2", 0], "text": "hello",
+                                 "image": ["11", 0]}},
+                "7": {"class_type": "KSampler",
+                      "inputs": {"model": ["1", 0], "positive": ["4", 0],
+                                 "latent_image": ["3", 0], "seed": 42}},
+                "8": {"class_type": "VAELoader",
+                      "inputs": {"vae_name": "vae.safetensors"}},
+                "9": {"class_type": "VAEDecode",
+                      "inputs": {"samples": ["7", 0], "vae": ["8", 0]}},
+                "10": {"class_type": "SaveImage",
+                       "inputs": {"images": ["9", 0]}}}
+        cc = sr.cond_split_info(g_cc, "7")
+        rec("GL-d2 carrier-one cond_fingerprint upload-form = None (现态假阴如实注＝载体一零改白纸承接母票转登)",
+            cc is not None and sr.cond_fingerprint(g_cc, cc) is None,
+            "cc=%s" % (cc is not None))
+
+        # ---- RG-1 四型 None 出口点名格（QA 质量属性审计签补格）----
+        max_prev = sr.REFLATENT_MEDIA_MAX_B
+        try:
+            sr.REFLATENT_MEDIA_MAX_B = 10                    # RG-1-① 超限
+            rec("RG-1-1 over-limit (material > REFLATENT_MEDIA_MAX_B) -> fp None",
+                sr.latent_fingerprint(g, lseg) is None, "")
+        finally:
+            sr.REFLATENT_MEDIA_MAX_B = max_prev
+        with open(os.path.join(TMP, "input", "rl_bad.mp4"), "wb") as f:
+            f.write(b"not-a-real-mp4-container")
+        g_mp4 = {k: dict(v, inputs=dict(v["inputs"]))
+                 for k, v in g.items()}
+        g_mp4["3"] = {"class_type": "LoadVideo",
+                      "inputs": {"file": "rl_bad.mp4"}}
+        rec("RG-1-2 mp4 container decode fail (J-1 甲案＝PIL 不解容器) -> fp None",
+            sr.latent_fingerprint(g_mp4, sr.latent_segment_info(g_mp4, "7"))
+            is None, "")
+        reset()
+        cg.reflatent_disk_free = lambda: None                # RG-1-③
+        seen["submits"].clear()
+        jobz = cg.Job("d3d3d3d3d3d30003", "split", g)
+        cg.run_generic_ab(jobz, recipe, None)
+        az = seen["graphs"].get("A") or {}
+        tagz = jobz.pid[:12]
+        expect_az = sr.apply_a(g, recipe,
+                               os.path.join("Latent",
+                                            "facade_" + tagz + "_ab"))
+        rec("RG-1-3 disk free None -> not cacheable (现路字节恒等＋任务照常 A/B 腿＋缓存面零触)",
+            json.dumps(az, sort_keys=True)
+            == json.dumps(expect_az, sort_keys=True)
+            and [l[0] for l in jobz.legs] == ["A", "B"]
+            and not os.listdir(cg.REFLATENT_ROOT),
+            "legs=%s root=%s" % (jobz.legs, os.listdir(cg.REFLATENT_ROOT)))
+        reset()
+        cg.reflatent_disk_free = lambda: 10                  # RG-1-④ 拒存
+        seen["submits"].clear()
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            joby = cg.Job("e4e4e4e4e4e40004", "split", g)
+            cg.run_generic_ab(joby, recipe, None)
+        out9 = buf.getvalue()
+        rec("RG-1-4 refuse-store: named log line + task path coexist (A/B 腿) + cache root zero growth",
+            "reflatent refuse-store @fp=" in out9
+            and [l[0] for l in joby.legs] == ["A", "B"]
+            and not os.listdir(cg.REFLATENT_ROOT),
+            "out=%r root=%s" % (out9[-120:], os.listdir(cg.REFLATENT_ROOT)))
+    finally:
+        cg.reflatent_switch_face, cg.reflatent_cap_face = sw_prev, cap_prev
+        cg.reflatent_disk_free = df_prev
+        _rl_restore(cg, prev)
+        reset()
+
+
+def t19_reflatent_sweep():
+    """rev-REFLATENT GL-f（G-L9＋R 系四界沿 R-a..f 形制）＝具名函数直调＋
+    四界常量垫点：LRU 条数界／TTL 过期删行删件／缺位点删覆写自愈／Σbytes 界／
+    禁扫盘文本反验（REFLATENT 块零扫盘族）／lookup 字面全等语义／G-L9 场景一
+    水位不足→回收→复读→存下。"""
+    reset = _rl_fixture_env(cg)
+    prev = {}
+    names = ("REFLATENT_MAX_ENTRIES", "REFLATENT_TTL_S",
+             "REFLATENT_MAX_TOTAL_B", "REFLATENT_SAFETY_PAD_B")
+    df_prev, cap_prev = cg.reflatent_disk_free, cg.reflatent_cap_face
+    try:
+        for nme in names:
+            prev[nme] = getattr(cg, nme)
+        cg.REFLATENT_SAFETY_PAD_B = 0
+        cg.REFLATENT_MAX_TOTAL_B = 1 << 40
+        cg.reflatent_disk_free = lambda: 1 << 40
+        cg.reflatent_cap_face = lambda: 1 << 40
+
+        def _put(fp, size=100, age=0):
+            p = os.path.join(cg.REFLATENT_ROOT, "k_" + fp + ".latent")
+            with open(p, "wb") as f:
+                f.write(b"x" * size)
+            ok = cg.reflatent_cache_store(fp, {"latent": p}, size)
+            if age and ok:
+                with cg._REFLATENT_LOCK:
+                    ent = cg._reflatent_index_load()
+                    ent[fp]["ts"] = int(time.time()) - age
+                    cg._reflatent_index_save(ent)
+            return p
+
+        # GL-f1 LRU 条数界
+        reset()
+        cg.REFLATENT_MAX_ENTRIES = 3
+        for i in range(3):
+            _put("fp%02d" % i, age=4 - i)
+        p3 = _put("fp03", age=0)
+        rows = sorted((json.load(open(cg._REFLATENT_INDEX_FILE,
+                                      encoding="utf-8"))
+                       .get("entries") or {}))
+        rec("GL-f1 LRU: entries beyond REFLATENT_MAX_ENTRIES evicted (rows==MAX) + oldest file deleted",
+            rows == ["fp01", "fp02", "fp03"]
+            and not os.path.isfile(os.path.join(cg.REFLATENT_ROOT,
+                                                "k_fp00.latent"))
+            and os.path.isfile(p3), "rows=%s" % rows)
+        # GL-f2 TTL
+        reset()
+        p_t = _put("fpttl", age=1)
+        cg.REFLATENT_TTL_S = 0
+        with cg._REFLATENT_LOCK:
+            cg._reflatent_sweep_locked(int(time.time()))
+        rows = sorted((json.load(open(cg._REFLATENT_INDEX_FILE,
+                                      encoding="utf-8"))
+                       .get("entries") or {}))
+        rec("GL-f2 TTL expiry: row removed + keep file deleted",
+            "fpttl" not in rows and not os.path.isfile(p_t), "rows=%s" % rows)
+        # GL-f3 缺位自愈
+        reset()
+        p_c = _put("fpmiss")
+        os.remove(p_c)
+        rec("GL-f3 manual delete: lookup -> None (isfile 点验判缺) + re-store 覆写行 (缺位自愈)",
+            cg.reflatent_cache_lookup("fpmiss") is None
+            and cg.reflatent_cache_store(
+                "fpmiss",
+                {"latent": _put("fpmiss2", size=2)}, 2)
+            and "fpmiss" in (json.load(open(cg._REFLATENT_INDEX_FILE,
+                                            encoding="utf-8"))
+                              .get("entries") or {}), "")
+        # GL-f4 Σbytes 界
+        reset()
+        cg.REFLATENT_MAX_ENTRIES = 10
+        cg.REFLATENT_TTL_S = 259200
+        cg.REFLATENT_MAX_TOTAL_B = 250
+        _put("fpa", size=100, age=3)
+        _put("fpb", size=100, age=2)
+        _put("fpc", size=100, age=1)
+        rows = sorted((json.load(open(cg._REFLATENT_INDEX_FILE,
+                                      encoding="utf-8"))
+                       .get("entries") or {}))
+        rec("GL-f4 total-bytes bound: oldest evicted until sum<=bound (双界自钉沿 R-d 形制)",
+            rows == ["fpb", "fpc"]
+            and not os.path.isfile(os.path.join(cg.REFLATENT_ROOT,
+                                                "k_fpa.latent")),
+            "rows=%s" % rows)
+        # GL-f5 禁扫盘文本反验
+        src = open(os.path.join(PKG, "comfy_gateway.py"),
+                   encoding="utf-8-sig").read()
+        i0 = src.index("# rev-REFLATENT（TK-FEAT-REFLATENT-20261218-1）")
+        i1 = src.index("# rev-CONDCACHE（TK-FEAT-CONDCACHE-20261218-1）")
+        block = src[i0:i1]
+        scans = [tok for tok in ("os.listdir", "os.walk", "os.glob",
+                                 "glob.glob", "fnmatch", "shutil.rmtree",
+                                 " import glob") if tok in block]
+        rec("GL-f5 zero disk-sweep family in REFLATENT block (具名点删律反验·shutil.disk_usage=单路径 stat 注沿 R-e 口径)",
+            not scans, "hits=%s" % scans)
+        # GL-f6 lookup 字面全等
+        reset()
+        _put("fpX")
+        rec("GL-f6 lookup semantics: fp literal exact + partial prefix lookup misses",
+            cg.reflatent_cache_lookup("fpX") is not None
+            and cg.reflatent_cache_lookup("fp") is None
+            and cg.reflatent_cache_lookup("fpXY") is None, "")
+        # GL-f7 G-L9 场景一＝水位不足→回收→复读→存下
+        reset()
+        cg.REFLATENT_SAFETY_PAD_B = 0
+        cg.REFLATENT_MAX_TOTAL_B = 400
+        cg.REFLATENT_MAX_ENTRIES = 10
+        _put("fpa", 150, 30)
+        _put("fpb", 100, 20)
+        cg.REFLATENT_MAX_TOTAL_B = 200
+        wstate = {"first": True}
+
+        def _df_once_low():
+            if wstate["first"]:
+                wstate["first"] = False
+                return 50
+            return 1 << 40
+        cg.reflatent_disk_free = _df_once_low
+        pc = os.path.join(cg.REFLATENT_ROOT, "w_fpc.latent")
+        with open(pc, "wb") as f:
+            f.write(b"y" * 100)
+        ok_store = cg.reflatent_cache_store("fpc", {"latent": pc}, 100)
+        rows = sorted((json.load(open(cg._REFLATENT_INDEX_FILE,
+                                      encoding="utf-8"))
+                       .get("entries") or {}))
+        rec("G-L9 scenario1 waterline: sweep evicts to bound (LRU 一行) then recheck stores",
+            ok_store and rows == ["fpb", "fpc"]
+            and not os.path.isfile(os.path.join(cg.REFLATENT_ROOT,
+                                                "w_fpa.latent")),
+            "rows=%s ok=%s" % (rows, ok_store))
+    finally:
+        for nme, v in prev.items():
+            setattr(cg, nme, v)
+        cg.reflatent_disk_free, cg.reflatent_cap_face = df_prev, cap_prev
+        reset()
+
+
+def t20_reflatent_static():
+    """rev-REFLATENT 静态钉＝G-L6 十五枚函数体哈希恒等点名（载体一零扰动＋
+    h3/av/tsplit 零触＝票面 ANCHOR 起草轮现算值全值入册）＋申报附挂节形状闸
+    两式（沿 S-a/S-b 形制）＋G-L4 载体一十格零回改点名（F/K/R/T11/T12 系
+    逐名在场全绿）。"""
+    import hashlib as _hl
+
+    src_gw = open(os.path.join(PKG, "comfy_gateway.py"),
+                  encoding="utf-8-sig").read()
+    lines_gw = src_gw.splitlines(True)
+    src_sr = open(os.path.join(PKG, "split_rules.py"),
+                  encoding="utf-8-sig").read()
+    lines_sr = src_sr.splitlines(True)
+
+    def _body(lines, name):
+        i = next(j for j, ln in enumerate(lines)
+                 if ln.startswith("def %s(" % name))
+        j = i + 1
+        while j < len(lines):
+            l = lines[j]
+            if l.strip() and not l.startswith((" ", "\t", "#")):
+                break
+            j += 1
+        return "".join(lines[i:j])
+
+    pins = {
+        ("gw", "cond_cache_lookup"):
+            "7f744f5ec513de90a7da2e1f2e90417e267b4d0ae4f1e6611e707feed082c0fc",
+        ("gw", "cond_cache_store"):
+            "1ae6ca4ca66c4cbc910a9ea16fe73877d6508adf5eaeca45c006ae4b3792b078",
+        ("gw", "_condcache_index_load"):
+            "c30224d8fa38594c971edf5bad87c9493d92cc47b57ca7ed374b4bd773bf9e76",
+        ("gw", "_condcache_index_save"):
+            "c2631eae4797e477f93827c93a9db61592b799d0cc3085124abc0101b593169a",
+        ("gw", "_condcache_sweep_locked"):
+            "75fa9bebf31f3080657c074574490e90173b066153bf2c609fd1f097a8406967",
+        ("gw", "cond_cache_switch_face"):
+            "634395cb16ba6a6c380a0b13fa9fb722107d0a4b033aa744ece9bd6a2fc7ea82",
+        ("gw", "cond_cache_cap_face"):
+            "aca1d51218c395f12a00af49cf71c031400f5ffdaccbc782a7de2bd56cd78454",
+        ("gw", "cond_cache_disk_free"):
+            "d145144a54f13d2e217b5af63e430d253813abf39ff1f39d35e1cd781f6c5c7c",
+        ("gw", "cond_cache_effective_cap"):
+            "d78c5708130cc08a29d30c21a9ddf4b30b8d4c959ce2d41a27c7102e96889e48",
+        ("gw", "_condcache_presweep_presubmit"):
+            "2ed61b6b1a8fb548ea938283311123abb9cf09e37920a300be8af03814f7de42",
+        ("gw", "_ab_bridge_paths"):
+            "1099936ccf33494716a372ce92c8e509a47ad67e7d60005b3bed16a54b81953d",
+        ("gw", "_run_h3_three_leg"):
+            "ab56ef6812084858b7f733f5b6230482d63c37528dc63a26891cc1bcc220d815",
+        ("gw", "run_generic_tsplit"):
+            "795897de538b626b2c3079bd492de29e6bf32a9d02c19e4d4f65dcd931845a8f",
+        ("sr", "cond_fingerprint"):
+            "d4d4b9cb49fe65e7c642e57f62ce8147d8a9dcad52c404ca2294e4a6a68c98da",
+        ("sr", "_condcache_file_digest"):
+            "c07037f179bb5e7a19b75e86bb2613630c87adf64cff84982f0239fcde760770",
+    }
+    bad = []
+    for (face, name), want in sorted(pins.items()):
+        got = _hl.sha256(_body(lines_gw if face == "gw" else lines_sr,
+                               name).encode("utf-8")).hexdigest()
+        if got != want:
+            bad.append("%s got=%s" % (name, got[:12]))
+    rec("G-L6 15 function-body sha256 pins all identical (载体一 cond 三腿＋_condcache_* 调用复用体恒等＋h3/av/tsplit 零触)",
+        not bad, "bad=%s" % (bad or "-"))
+
+    # 申报附挂节形状闸两式（沿 S-a/S-b 形制）
+    import plugin_declaration as pdecl
+    decl = json.load(open(os.path.join(PKG, "plugin_declaration.json"),
+                          encoding="utf-8"))
+    rec("RS-a check_shape accepts factory declaration with reflatent_cache/reflatent_cache_cap sections",
+        not pdecl.check_shape(decl)
+        and "reflatent_cache" in pdecl.DECLARATION_ATTACHMENTS
+        and "reflatent_cache_cap" in pdecl.DECLARATION_ATTACHMENTS,
+        "errors=%s" % pdecl.check_shape(decl)[:2])
+    d_bad1 = json.loads(json.dumps(decl))
+    d_bad1["reflatent_cache"] = {"value": "yes"}
+    d_bad2 = json.loads(json.dumps(decl))
+    d_bad2["reflatent_cache_cap"] = {"value": -1}
+    d_bad3 = json.loads(json.dumps(decl))
+    d_bad3["reflatent_cache_cap"] = {"value": True}
+    rec("RS-b shape gate rejects bool-value string / negative cap / bool cap (禁真值性猜值)",
+        any("reflatent_cache.value" in e for e in pdecl.check_shape(d_bad1))
+        and any("reflatent_cache_cap.value" in e
+                for e in pdecl.check_shape(d_bad2))
+        and any("reflatent_cache_cap.value" in e
+                for e in pdecl.check_shape(d_bad3)),
+        "e1=%s e2=%s e3=%s" % (pdecl.check_shape(d_bad1)[:1],
+                               pdecl.check_shape(d_bad2)[:1],
+                               pdecl.check_shape(d_bad3)[:1]))
+
+    # G-L4 载体一零回改点名＝F/K/R/T11/T12 系逐名在场读数绿
+    named = ["F-a", "F-b", "F-c", "F-d", "F-e", "F-f", "F-g", "F-h",
+             "K-c0", "K-c1", "K-a1", "K-a2", "K-a3", "K-a4", "K-a5", "K-b",
+             "G-K9 scenario1", "G-K9 scenario2", "G-K9 scenario3",
+             "R-a", "R-b", "R-c", "R-d", "R-e", "R-f",
+             "T11a", "T11b", "T11c", "T11d", "T11e", "T11f",
+             "T12a", "T12b", "T12c", "T12d", "T12e"]
+    byname = {r[0]: r[1] for r in RESULTS}
+    missing = [n for n in named
+               if not any(k == n or k.startswith(n) for k in byname)]
+    reds = [k for k in byname
+            if any(k.startswith(p) for p in
+                   ("F-", "K-", "R-", "T11", "T12", "G-K"))
+            and not byname[k]]
+    rec("G-L4 carrier-one named roll-call (37 named present + zero red across F/K/R/T11/T12/G-K families)",
+        not missing and not reds, "missing=%s reds=%s" % (missing or "-",
+                                                          reds or "-"))
+
+
 def main():
     print("termdom rename guard (TK-UNIGW-TERMDOM-20261215-1 blade-1, py=%s)"
           % sys.version.split()[0])
@@ -1475,6 +2175,10 @@ def main():
     t14_condcache_behaviour()
     t15_condcache_sweep()
     t16_condcache_static()
+    t17_reflatent_fingerprint()
+    t18_reflatent_behaviour()
+    t19_reflatent_sweep()
+    t20_reflatent_static()
     fails = [r for r in RESULTS if not r[1]]
     print("\nRESULT: %d passed, %d failed" % (len(RESULTS) - len(fails),
                                               len(fails)))

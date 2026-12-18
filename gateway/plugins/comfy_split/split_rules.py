@@ -36,6 +36,7 @@ D-2 两态分离（rev2 定形）：classify()＝判定态（提交时刻 h_prom
 """
 import copy
 import hashlib
+import importlib
 import json
 import os
 import re
@@ -242,6 +243,225 @@ def is_sampler(ct):
     if ct.endswith("Select"):
         return False
     return ct in EXEC_SAMPLERS or ("Sampler" in ct and "Select" not in ct)
+
+
+# ===========================================================================
+# 跨会话输入 hash 缓存命中机制 · 载体二（参考素材输入面 VAE-encode latent）
+# 识别腿＋指纹腿（TK-FEAT-REFLATENT-20261218-1 裁定二＝代码载体分立实例＝
+# 内核规格层共用＝规格件 Part B §10 接口位兑现；载体一 cond_fingerprint
+# 本体零改＝G-L6 恒等钉 d4d4b9cb）
+# ---------------------------------------------------------------------------
+# 内核面语义（后端无关·规格真源＝data-defs/cond-cache-kernel-spec.md Part A）：
+#   对象类＝确定性编码段产物之二（§2.4 闭集内＝VAE encode＝seed 无关重跑同
+#   值）；机械自证面＝段 closure 子图内采样器类与随机面值零在场（采样器判定
+#   腿＝is_sampler 引用承继零改＝本腿只紧不松扩一枚具名随机面值键「seed」零
+#   在场判＝如实注：随机 widget 面值居多居采样器节点＝采样器类零在场判据
+#   闭合大半，seed 键名判据兜其余＝表外未知随机源再现另票）。
+#   指纹＝三要素＋结构半面（§2.2 canonical 行制＝V/F|FV/S 三族 sorted 换行
+#   连接 sha256[:24]）；任何输入面不确定 → None＝该发不可缓存（只紧不松）。
+# ComfyUI 适配层语义（载体二实例面＝规格件 §10）：
+#   段识别＝唯一执行采样器 latent_image 入边源类 ∈ LATENT_ENCODE_CLASSES
+#   （适配层名册·面值闭集；wrapper 内化 H3 族／Empty 族／ReferenceLatent
+#   注入型／VAEEncodeAudio＝表外＝None＝H3 现网族零命中白纸 §①-4）；
+#   要素①＝图片走 F 行腿（复用 _condcache_file_digest 调用＝其函数体零改
+#   ＝G-L6 恒等钉 c07037f1）＋视频走 FV 逐帧解码摘要腿（J-1 甲案＝PIL 原生
+#   动图族 GIF/APNG/WebP；mp4/mov 等容器类＝解码失败→None＝零新外部依赖
+#   ＝只紧不松＝SeedVR2 视频枚收益随解码载体另案 §④ 白纸）；素材引用键族＝
+#   REFLATENT_FILE_KEY_FACES 具名点名读取（upload 键形制假阴在载体二面闭合
+#   ＝裁定三/G-L8；载体一 cond_fingerprint 的 O-2 面零改＝白纸承接转登）；
+#   要素③＝closure 内逐节点逐键非连线入参面值行全入（V 行承继＝§10 口径
+#   「VAE loader 面值＋encode 节点全部非连线入参面值行」的 superset 承载＝
+#   encode 连线 vae 入参时 loader 面值自然在 closure 内）。
+# 口径独立律沿册（§2.3）＝本指纹与 structure_signature／cond_fingerprint
+#   三口径互不复用互不替代＝G-L1 L-g 自钉；fp 不入配方＝配方面零新增字段。
+# ===========================================================================
+
+# 适配层名册·独立编码段节点类闭集（规格件 §10＝「候选段＝独立 VAEEncode*
+# 族现读闭集」；VAEEncodeAudio 不收＝音频 latent 面本票白纸面外 §①；
+# wrapper 内化族（MiniMaxH3*）不收＝encode 不可外摘＝H3 零命中白纸）。
+LATENT_ENCODE_CLASSES = {"VAEEncode", "VAEEncodeTiled"}
+
+# 适配层名册·素材引用节点具名键族（O-2 整改臂＝裁定二/裁定三·票面面值沿誊＝
+# 类名 → 文件名键点名）：文件名键点名读取入摘要；upload/其余键按普通面值入
+# V 行不入摘要（upload 键形制 LoadImage＝image＋upload 两键＝只点 image 键＝
+# 「upload:"image"」标记串不再被误当路径摘要＝载体二面假阴闭合 G-L8）。
+REFLATENT_FILE_KEY_FACES = {"LoadImage": ("image",),
+                            "LoadImageMask": ("image",),
+                            "LoadAudio": ("audio",),
+                            "LoadVideo": ("file",)}
+
+# 防漂移腿·视频扩展名面值闭集（规格件 §10 票面面值 .mp4/.mov/.webm/.mkv/.avi）：
+# 素材键值以此族结尾＝走 FV 逐帧解码摘要腿；未知类节点面值以「素材扩展名族」
+# （CONDCACHE_MEDIA_SUFFIXES ∪ 本族）结尾＝不可摘要＝fp None（只紧不松沿册）。
+REFLATENT_VIDEO_SUFFIXES = (".mp4", ".mov", ".webm", ".mkv", ".avi")
+
+# 素材字节上界（载体二实例面常量＝规格件 §10 面值 2 GiB＝2147483648；
+# 规格件 §10 现文名 CONDCACHE_MEDIA_MAX_B 属载体实例面命名漂移＝本票按
+# 载体二前缀落码＝勘正候修票另笔另租另票＝不私改 data-defs 落位件）＝
+# 超限＝该素材不可缓存（只紧不松）；tests 夹具面可 monkeypatch。
+REFLATENT_MEDIA_MAX_B = 2147483648
+
+
+def _reflatent_fv_line(value, path, fps_value):
+    """FV 逐帧解码摘要腿（J-1 甲案＝PIL ImageSequence 原生动图族＝GIF/APNG/
+    WebP＝零新外部依赖）：行形制照规格件 §10 逐字＝
+      "FV|<原面值>|<帧数>|<帧宽>x<帧高>|<fps 面值>|<mode>|<逐帧sha256序串联hex>"
+    缺省 mode＝全帧（保守解＝内容变必 miss 完全闭合；采样帧模式＝配置候裁
+    不入缺省＝YAGNI）。mp4/mov 等容器类＝PIL 不可解＝None＝不可缓存（只紧
+    不松＝如实呈 §④）；PIL 缺位（解释器无 Imaging）＝同 None＝缺位不猜。
+    逐帧 tobytes 字节摘要＝帧内容/尺寸/帧数任一变化＝行变＝fp 变（G-L3 机械
+    承继面；一帧改必 miss 的 GIF 直证格＝GL-b）。全帧解码耗时＝网关前置纯
+    函数进程内成本 ≤ 重跑 encode 面＝登记不辩（规格件 §10 随注）。
+    PIL 装载＝importlib 惰性软依赖（J-1 甲案＝宿主解释器既有 PIL 在册＝
+    QA 票前复核 A-5 直证 9.4＝非新装权重＝丙案面外）＝转递 P2 import 闭包
+    面零扩目（白纸闭集 {aiohttp,yaml} 零扩＝判定结构零变＝随修只 P1 沿票
+    §②-6）；装载失败＝None＝不可缓存（缺位不猜＝只紧不松）。"""
+    try:
+        _pil = importlib.import_module("PIL")
+        Image = importlib.import_module(".Image", _pil.__name__)
+        ImageSequence = importlib.import_module(
+            ".ImageSequence", _pil.__name__)
+    except ImportError:
+        return None
+    try:
+        with Image.open(path) as im:
+            w, h = im.size
+            parts = []
+            for fr in ImageSequence.Iterator(im):
+                parts.append(hashlib.sha256(fr.tobytes()).hexdigest())
+    except Exception:
+        return None
+    if not parts:
+        return None
+    return "FV|%s|%d|%dx%d|%s|full|%s" % (
+        value, len(parts), w, h,
+        json.dumps(fps_value, ensure_ascii=False), "".join(parts))
+
+
+def latent_segment_info(g, sampler):
+    """确定性编码段识别（内核 §2.4 机械自证面在该载体的落地·裁定二·具名纯
+    函数·零 mutation·旁路＝配方零新增字段）：切点采样器 latent_image 入边源
+    节点类 ∈ LATENT_ENCODE_CLASSES＝段在位→
+      {"encode": nid, "closure": ancestors(encode)∪{encode},
+       "carve": closure − 共享装载（closure 外有消费者的装载类双留沿 cond
+                面 carve 先例＝bridge 边＝encode 全消费者按 consumers 重接）,
+       "consumers": consumers_of(encode) 全消费者重接面（多消费者不限＝
+                SeedVR2 双消费者直证＝KSampler latent_image＋
+                SeedVR2Conditioning vae_conditioning）}；
+    缺位/源类表外（含 wrapper 内化 H3 族、Empty 族、ReferenceLatent 注入型、
+    VAEEncodeAudio）＝None＝面外（缺位不猜＝只紧不松）；
+    随机面值零在场判（§2.4 自证承继）＝closure 内含采样器类（is_sampler
+    引用承继零改）或含具名随机面值键 "seed"＝None（理论不可达防御面＝随机
+    源在 encode 上游＝确定性编码段不成立＝只紧不松）。"""
+    node = g.get(str(sampler)) or {}
+    li = (node.get("inputs") or {}).get("latent_image")
+    if not (isinstance(li, list) and len(li) >= 2):
+        return None
+    enc = str(li[0])
+    if (g.get(enc) or {}).get("class_type") not in LATENT_ENCODE_CLASSES:
+        return None
+    closure = ancestors(g, enc) | {enc}
+    for nid in closure:
+        ct = (g.get(nid) or {}).get("class_type", "")
+        if is_sampler(ct):
+            return None                    # §2.4 自证＝采样器类零在场
+        if "seed" in (g[nid].get("inputs") or {}):
+            return None                    # §2.4 自证＝具名随机面值零在场
+    consumers = consumers_of(g, enc)
+    if not consumers:
+        return None                        # 无消费者＝段不喂切点＝面外
+    shared = set()
+    for nid in closure:
+        for d, _k, _oi in consumers_of(g, nid):
+            if d in closure or nid == enc:
+                continue                   # closure 内消费／encode bridge 边
+            shared.add(nid)
+            break
+    carve = closure - shared
+    return {"encode": enc,
+            "closure": sorted(closure, key=lambda x: (len(x), x)),
+            "carve": sorted(carve, key=lambda x: (len(x), x)),
+            "consumers": [[d, k, oi] for d, k, oi in consumers]}
+
+
+def latent_fingerprint(g, lseg):
+    """参考素材输入面内容指纹（内核面＝具名纯函数·零 mutation·确定性重跑
+    同值；适配层名＝载体二实例名＝裁定二钉死）。入＝生成图描述（原图 g）＋
+    编码段子图描述（latent_segment_info 产出形制）；出＝指纹串 或 None
+    （＝该发不可缓存）。canonical 行三族（内核 §2.2·实例形制规格件 §10）：
+      面值行 V＝closure 内逐节点逐键非连线入参面值全入（要素③＝VAE loader
+        面值＋encode 节点全部非连线入参面值行＝tiled/width/height 等任何
+        widget 变即 miss＝命中率不承诺 §④ 红线③的机制承继）；
+      素材摘要行 F/FV（要素①）＝具名键族点名读取（REFLATENT_FILE_KEY_FACES）
+        ＝图片＝F 行（复用 _condcache_file_digest 调用＝体零改）；视频扩展名
+        族＝FV 逐帧行（_reflatent_fv_line＝J-1 甲案）；
+      结构半面行 S＝同算法限 closure 内（「encode 计算图同构」自证）。
+    None 出口清单（只紧不松＝缺位不猜律＝RG-1 四型在册 G-L7）：
+      ① lseg 缺位/无 closure 键（段不可识别＝面外）；
+      ② 素材键面值非字符串＝不可解析；
+      ③ 素材文件缺位/不可读（getsize/摘要腿 OSError）；
+      ④ 素材字节 > REFLATENT_MEDIA_MAX_B（2 GiB 上界超限）；
+      ⑤ 视频解码失败（mp4/mov 等容器类 PIL 不解＝J-1 甲案白纸）／PIL 缺位；
+      ⑥ 键族外未知类面值以素材扩展名族结尾（防漂移腿＝含视频族）。
+    指纹值＝sha256("\\n".join(sorted(全部行))).hexdigest()[:24]（96-bit 截断
+    沿制＝容量 ≤64 规模碰撞概率面登记不追）；返回值只入网关内部寻址面
+    （边界约束④零上报）；本函数零触配方面＝derive/resolve_recipe/cond 族
+    全部本体零改（G-L6 十五枚恒等钉反验）。"""
+    if not isinstance(lseg, dict):
+        return None                             # ① 段缺位＝不适用
+    closure = lseg.get("closure")
+    if not closure:
+        return None                             # ① 闭包缺位＝不适用
+    seen = set(map(str, closure))
+    lines = []
+    for nid in sorted(seen, key=lambda x: (len(x), x)):
+        node = g.get(str(nid)) or {}
+        ct = node.get("class_type", "")
+        ins = node.get("inputs") or {}
+        # 结构半面行（S 族）＝同算法限 closure 内（edges 只记连线入参）
+        edges = []
+        for k, v in sorted(ins.items()):
+            if isinstance(v, list) and len(v) >= 2:
+                edges.append("%s<-%s:%s" % (k, v[0], v[1]))
+        lines.append("S|%s|%s|%s" % (nid, ct, ",".join(edges)))
+        # 面值行（V 族）＋素材摘要行（F/FV 族）
+        keyfaces = REFLATENT_FILE_KEY_FACES.get(ct)
+        for k, v in sorted(ins.items()):
+            if isinstance(v, list) and len(v) >= 2:
+                continue                        # 连线入参不入面值行（S 族承载）
+            blob = json.dumps(v, ensure_ascii=False, sort_keys=True)
+            lines.append("V|%s|%s|%s" % (nid, k, blob))
+            if keyfaces is not None and k in keyfaces:
+                if not isinstance(v, str):
+                    return None                 # ② 素材键非字符串＝不可解析
+                path = v if os.path.isabs(v) \
+                    else os.path.join(env.comfy_input(), v)
+                try:
+                    size = os.path.getsize(path)
+                except OSError:
+                    return None                 # ③ 素材缺位/不可读
+                if size > REFLATENT_MEDIA_MAX_B:
+                    return None                 # ④ 上界超限＝不可缓存
+                if (ct == "LoadVideo"
+                        or v.lower().endswith(REFLATENT_VIDEO_SUFFIXES)):
+                    # FV 逐帧摘要腿（J-1 甲案＝PIL 动图族 GIF/APNG/WebP；
+                    # mp4/mov 等容器类解码失败→None＝只紧不松＝SeedVR2 视频
+                    # 枚收益随解码载体另案＝规格件 §10 验收两态）
+                    fv = _reflatent_fv_line(v, path, ins.get("fps"))
+                    if fv is None:
+                        return None             # ⑤ 解码失败/PIL 缺位
+                    lines.append(fv)
+                else:
+                    dig = _condcache_file_digest(path)
+                    if dig is None:
+                        return None             # ③ 摘要腿 IO 异常
+                    lines.append("F|%s|%s|%d" % (v, dig[0], dig[1]))
+            elif (keyfaces is None and isinstance(v, str)
+                    and v.lower().endswith(CONDCACHE_MEDIA_SUFFIXES
+                                           + REFLATENT_VIDEO_SUFFIXES)):
+                return None                     # ⑥ 未知类引素材＝不可摘要
+    return hashlib.sha256("\n".join(sorted(lines)).encode(
+        "utf-8")).hexdigest()[:24]
 
 
 def edges_of(g):

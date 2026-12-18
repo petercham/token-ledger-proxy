@@ -18,6 +18,11 @@ SUPPLYOBJ-MMD-BODY-v1 格一转递源闭集·插件仓冻结钉 1d3f407 blob 真
 计数 16 不变）＝判定结构零变＝非加格非弱化＝plugin_declaration.json 一枚差注
 如实登记（本册旧钉系在途 INTK-0115 申报面退场笔未随滚之旧值＝开工轮现值现算
 沿「先落者为准后滚者为准」律＝随修口径同上）。
+册头随登（rev-REFLATENT·TK-FEAT-REFLATENT-20261218-1 载体二施工＝P1 四钉现算
+滚更（split_rules/comfy_gateway/plugin_declaration.py/plugin_declaration.json
+四枚＝跨会话输入 hash 缓存命中机制载体二＝ref latent 识别/指纹纯函数腿＋网关侧
+九腿代码分立实例＋run_generic_ab 三处分叉＋申报附挂节两枚）＝P0 目录闭集零变
+（零新文件＝P0 计数 16 不变）＝判定结构零变＝非加格非弱化＝随修口径同上。
 
 格子（自具判定·exit 0/1 形制沿仓内 selftest_* 先例）：
   P0 目录闭集格＝comfy_split/ 现面文件集 == 本刀应到集（终态 STAGE=4＝恰 15 枚
@@ -87,7 +92,18 @@ PINNED = {
     # resolve_recipe/structure_signature 本体字节零改＝本票合法改码＝载荷后现值
     # 现算滚更＝随修口径同上
     # ＝7adcb7c98affdc6f4942b2f2677b5f94db710a0d→fb2a150df84cd2b2b9e4ff000e4510df20a3fee6）
-    "split_rules.py":             ("fb2a150df84cd2b2b9e4ff000e4510df20a3fee6", "M-C"),
+    # rev-REFLATENT 再随修（TK-FEAT-REFLATENT-20261218-1 载体二施工＝识别腿＋
+    # 指纹腿：LATENT_ENCODE_CLASSES/REFLATENT_FILE_KEY_FACES（具名键族名册＝O-2
+    # 整改臂）/REFLATENT_VIDEO_SUFFIXES/REFLATENT_MEDIA_MAX_B 四常量册＋具名纯函数
+    # latent_segment_info/latent_fingerprint（canonical 行制 V/F|FV/S 三族＋
+    # sha256[:24]＝旁路＝配方零新增字段）＋_reflatent_fv_line（J-1 甲案＝PIL
+    # ImageSequence 惰性 importlib 装载＝P2 import 闭包面零扩目白纸闭集 {aiohttp,
+    # yaml} 不变）＝cond_fingerprint/_condcache_file_digest/CONDCACHE_* 名册/
+    # cond 判定族/derive/resolve_recipe/structure_signature 本体零改＝cond_fingerprint
+    # d4d4b9cb＋_condcache_file_digest c07037f1 函数体哈希恒等钉在册（termdom 册
+    # G-L6 十五枚）＝本票合法改码＝载荷后现值现算滚更＝随修口径同上
+    # ＝fb2a150df84cd2b2b9e4ff000e4510df20a3fee6→ca941e8b5441a955f300b435252a7361de9dd2a9）
+    "split_rules.py":             ("ca941e8b5441a955f300b435252a7361de9dd2a9", "M-C"),
     # rev-TERMDOM 随修（TK-UNIGW-TERMDOM-20261215-1 刀二＝print 前缀族清算
     # [facade]→[gateway] 一枚＝本票合法改码＝载荷后现值现算滚更＝随修口径同上）
     "safety_lines.py":            ("4baacc6aa9547c32849d76f9c2f919039928ed02", "M-C"),
@@ -126,7 +142,14 @@ PINNED = {
     # S-5 租约扩目确认沿 HU-SWITCHCTRL-1 先例同形制）＝本票合法改码＝载荷后现值
     # 现算滚更＝随修口径同上
     # ＝e5184650b3ff1ad8e74ad92cea4e0813051b2d13→23a97c6ad227d83d1017221bc98d7a9fe8e10f05）
-    "plugin_declaration.py":      ("23a97c6ad227d83d1017221bc98d7a9fe8e10f05", "M-D"),
+    # rev-REFLATENT 再随修（TK-FEAT-REFLATENT-20261218-1 §②-3·沿 S-5 租约扩目
+    # 先例同形制白纸在册＝DECLARATION_ATTACHMENTS 白名单扩名分两枚
+    # reflatent_cache／reflatent_cache_cap＋两节形状闸（节在场应对象／
+    # reflatent_cache.value 在场应布尔／reflatent_cache_cap.value 在场应非负
+    # 整数＝0 合法＝自动派生＝沿 cond_cache 形状闸逐字同制）＝本票合法改码＝
+    # 载荷后现值现算滚更＝随修口径同上
+    # ＝23a97c6ad227d83d1017221bc98d7a9fe8e10f05→3471672840464927340bac37581f063f113fdd2f）
+    "plugin_declaration.py":      ("3471672840464927340bac37581f063f113fdd2f", "M-D"),
     # rev-OBSFACE 随修（S-4 申报面滚＝contract v3＋七节 hint→fetch-frame＋
     # source_face 指针＋route_prefixes 扩两枚 GET 只读前缀＝本票合法改码＝
     # 载荷后现值现算滚更＝同上口径＝P1 parity 随钉重编译随笔沿 b0e2879 先例）
@@ -157,7 +180,13 @@ PINNED = {
     # 按「先落者为准后滚者为准」律以开工轮现值现算＝本票合法改码＝载荷后现值
     # 现算滚更＝随修口径同上
     # ＝a4690f0ef05bfc069d00ba5c28f50c6418a1dd99→0d2000b7919c14f02a886ae3eee877ac3c3e2d6b）
-    "plugin_declaration.json":    ("0d2000b7919c14f02a886ae3eee877ac3c3e2d6b", "M-D"),
+    # rev-REFLATENT 再随修（TK-FEAT-REFLATENT-20261218-1 §②-4＝申报面新增附挂节
+    # 两枚 reflatent_cache {"value": false}／reflatent_cache_cap {"value": 0}
+    # （出厂缺省＝总闸零流量＋容量自动派生＝规格件 §12 预宣兑现＝其余节字节
+    # 零动）＝LF 态钉＝raw CRLF f3159f1729d42b051f85f6b56c3616227515f2f8 双态
+    # 并收沿本册先例＝本票合法改码＝载荷后现值现算滚更＝随修口径同上
+    # ＝0d2000b7919c14f02a886ae3eee877ac3c3e2d6b→b720d86c76dccf0e979ff505b31974699c99c60d）
+    "plugin_declaration.json":    ("b720d86c76dccf0e979ff505b31974699c99c60d", "M-D"),
     # rev-TERMDOM 刀二再随修（key 台账族更名＝keys_path() 单点滚
     # facade_keys.json→gateway_keys.json＋print 前缀族清算＋docstring 术语随滚
     # ＝本票合法改码＝载荷后现值现算滚更＝随修口径同上）
@@ -241,7 +270,23 @@ PINNED = {
     # 哈希恒等反验在册（termdom 册 G-K6 三钉）＝本票合法改码＝载荷后现值现算
     # 滚更＝随修口径同上
     # ＝e33b9e07a536eee520efb3d625c1f1103026b610→d4536c4dcfe6b006cd2c2943c3e503373420ebba）
-    "comfy_gateway.py":           ("d4536c4dcfe6b006cd2c2943c3e503373420ebba", "M-E"),
+    # rev-REFLATENT 再随修（TK-FEAT-REFLATENT-20261218-1 载体二施工＝缓存内核
+    # 九腿代码分立实例＝reflatent_switch_face／reflatent_cap_face（mtime 守卫沿
+    # cond_cache 版逐字同制）＋reflatent_disk_free（shutil 单路径 stat）＋
+    # reflatent_effective_cap（§5.2 缺省派生）＋_reflatent_index_load／_save
+    # （tmp＋os.replace 原子写）＋_reflatent_sweep_locked（回收四腿）＋
+    # reflatent_cache_lookup／reflatent_cache_store（含 §5.4 前置检查拒存降级）
+    # ＋六常量册（TTL/条数界/Σbytes 护城河/安全垫/版本/2GiB 素材上界）＋缓存根
+    # cache/reflatent_cache/＋专属锁＋run_generic_ab 三处分叉（A 提交前查索引＝
+    # 命中摘 encode 子树＋LoadLatent 9012 注入／未命中 SaveLatent 9011 叠注＋
+    # 预清理＝A _wait 后 FileLocator 直读搬缓存根＋store＝收口清理腿）＋异常/
+    # 兜底分支清理腿＝run_generic_tsplit 本体／cond_cache_*／_condcache_*／
+    # _ab_bridge_paths／_ab_save_face／_run_h3_three_leg／h3 T 段命名区段函数体
+    # 哈希恒等反验在册（termdom 册 G-L6 十五枚＝tsplit 795897de／
+    # _ab_bridge_paths 1099936c／_run_h3_three_leg ab56ef68 三枚零触）＝本票
+    # 合法改码＝载荷后现值现算滚更＝随修口径同上
+    # ＝d4536c4dcfe6b006cd2c2943c3e503373420ebba→f7b03ea47b5da700001a9e4195ae784e6ea03938）
+    "comfy_gateway.py":           ("f7b03ea47b5da700001a9e4195ae784e6ea03938", "M-E"),
     # rev-REGCONSUME 新目入册（TK-UNIGW-REGCONSUME-20261217-1 §②-1＝注册表
     # 直读腿新件＝P0 目录闭集扩一枚（主理裁 HU-REGCONSUME-2 甲案租约扩目＝
     # P0 应到集扩 registry_face 一枚白纸在册＝判定结构零变＝非加格非弱化）＝

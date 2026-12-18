@@ -1832,14 +1832,114 @@ def run_generic_ab(job, recipe, lane=None):
     bridge = (recipe.get("_diag") or {}).get("bridge") or "img"
     dit_url = (lane or {}).get("url") or A_URL
     a_path, b_path = _ab_bridge_paths(tag, bridge)
+
+    # ---- rev-REFLATENT 分叉①＝A 提交前查索引（开关开＋段在位＋fp 在位→
+    # lookup）＝仅两腿 A 路＝tsplit/h3/av 全零触（票裁定四禁动白纸）。
+    # 命中＝encode 子树整段零提交（carve＝closure 减共享装载双留沿 cond 面
+    # carve 先例；切点桥 save 9001 在岗＝采样段仍须过桥喂 B＝非 encode 面）
+    # ＋LoadLatent（id "9012"＝CACHE_CLASSES["img"]["load"] 家族表按名承接）
+    # 按 consumers 全量重接＋保温件从缓存根复制到 input 根 flat（LoadLatent
+    # enum＝input 根一层＝D-2.3 先例）＝当发瞬时件·当发收口删（J-2 甲案
+    # 同制）；复制失败＝判缺降级＝现路照常（只紧不松）。
+    # 未命中（fp 在位）＝现路 A 图叠 SaveLatent 注入（具名 id "9011" 吃
+    # [encode_nid,0]＋推定名律 filename_prefix "Latent/facade_lfp_<fp>_enc"）
+    # ＋提交前预清理腿（复用 _condcache_presweep_presubmit 调用＝体零改＝
+    # 消指纹名复用×原生 counter 自增＝提交后 _00001_.latent 推定由构造成立）。
+    # 开关 False／段不可识别／fp None／盘读数 None＝现路字节级现状
+    # （G-L7＋G-L5 零扰动＝分叉全旁路）。
+    lfp = None
+    latent_hit = False
+    lat_keep_name = None                      # 命中路 input 当发件名
+    lat_dst = []                              # input 根当发瞬时件（收口删）
+    lat_out = []                              # 9011 output 落盘件（收口删）
+    lat_face = None                           # 未命中路 9011 注入标记（含前缀）
+    lseg = None
+    if bridge == "img" and reflatent_switch_face():
+        smp = str((recipe.get("cut") or {}).get("cut_node") or "")
+        lseg = split_rules.latent_segment_info(g, smp)
+        if lseg:
+            lfp = split_rules.latent_fingerprint(g, lseg)
+            if lfp and reflatent_disk_free() is None:
+                lfp = None      # 盘读数腿失败＝该发不可缓存（缺位不猜）＝现路现状
+        hit = reflatent_cache_lookup(lfp) if lfp else None
+        if hit:
+            keep_p = str(next(iter(hit.values())))
+            fname = os.path.basename(keep_p)
+            dst = os.path.join(COMFY_IN, fname)
+            try:
+                shutil.copyfile(keep_p, dst)
+                lat_dst = [dst]             # 当发瞬时件（收口删＝不入 Σbytes 账）
+            except OSError:
+                lat_dst = []                # 判缺降级＝现路照常（只紧不松）
+                hit = None
+            if hit:
+                latent_hit = True
+                lat_keep_name = fname
+        elif lfp:
+            lat_face = {"prefix": "Latent/" + _REFLATENT_KEEP_PREFIX + lfp
+                        + "_enc"}
+
+    def _reflatent_ab_clean():
+        """A 路异常/兜底分支清当发落盘件（9011 output 推定名件＋input 根当发
+        件）＝不清缓存根保温件（＝「已做的不该丢」内核 §4＝载体一裁定三同语义
+        随动）；零 9011/零注入发＝两清单空＝清理面零触＝现路清理语义零扰动。"""
+        for p in ([os.path.join(COMFY_OUT, "Latent",
+                                _REFLATENT_KEEP_PREFIX + lfp + "_enc"
+                                + "_00001_.latent")]
+                  if (lat_face and lfp) else []) + lat_dst:
+            try:
+                os.remove(p)
+            except OSError:
+                pass
+
     job.phase = "A@D"
     ag = split_rules.apply_a(g, recipe, a_path)
     # 架构分档改写＝DiT 腿提交前（TK-F-20261128-6 §一·sm 缺位＝不改写＝现状保全）
     ag = split_rules.rewrite_arch_suffix(ag, _host_sm((lane or {}).get("host")))
+    # ---- rev-REFLATENT 分叉①续＝命中路在 apply_a 产物上叠 encode 子树摘除
+    # ＋LoadLatent 注入；未命中路（fp 在位）叠 SaveLatent 9011＋预清理 ----
+    if latent_hit:
+        gone = set(lseg["carve"])
+        ag = {nid: node for nid, node in ag.items() if nid not in gone}
+        ag["9012"] = {
+            "class_type": split_rules.CACHE_CLASSES["img"]["load"],
+            "inputs": {"latent": lat_keep_name},
+            "_meta": {"title": "A: load latent (reflatent hit)"}}
+        for d, k, oi in lseg["consumers"]:
+            if d in ag:
+                ag[d]["inputs"][k] = ["9012", 0]
+        ag.pop(str(lseg["encode"]), None)
+        # 残留悬空入边按 _strip 语义具名摘除（carve 外节点吃被摘节点＝装载
+        # 双留面理论不撞＝防御性零悬空腿＝只紧不松）
+        gone_all = gone | {str(lseg["encode"])}
+        for node in ag.values():
+            ins = node.get("inputs") or {}
+            for k, v in list(ins.items()):
+                if (isinstance(v, list) and len(v) >= 2
+                        and str(v[0]) in gone_all):
+                    ins.pop(k, None)
+    elif lat_face:
+        # ag＝apply_a 新造图（_strip deepcopy 产物＝突变零外溢＝零第二副本）
+        ag["9011"] = {
+            "class_type": split_rules.CACHE_CLASSES["img"]["save"],
+            "inputs": {"samples": [str(lseg["encode"]), 0],
+                       "filename_prefix": lat_face["prefix"]},
+            "_meta": {"title": "A: save latent (reflatent store)"}}
+        _condcache_presweep_presubmit([
+            os.path.join(COMFY_OUT, "Latent",
+                         _REFLATENT_KEEP_PREFIX + lfp + "_enc"
+                         + "_00001_.latent")])
     apre = _gauge_pre("A", dit_url, ag)  # TK-RAM-20261203-42：priv4 登记腿前读（RAM-45＝hand-off 腿随退册）
     _ram_admission_or_reject("A", dit_url)  # TK-RAM-20261201-32 RAM 腿（GR-2 双账）
     # TK-RAM-20261202-38 勘正注④：提交点段宿主传参（dit_url :907 现成＝驻留基数所在）
-    apid = _submit(dit_url, ag, "facade-" + tag + "-A")
+    # rev-REFLATENT＝A submit 异常分支＝只清 output 落盘件（9011 推定名）＋
+    # input 当发瞬时件、不清缓存根保温件（＝载体一裁定三同语义随动＝「已做的
+    # 不该丢」内核 §4）；异常照原样上抛＝任务面零扰动（现腿异常语义零改）。
+    try:
+        apid = _submit(dit_url, ag, "facade-" + tag + "-A")
+    except Exception:
+        _reflatent_ab_clean()
+        raise
     job.legs.append(("A", dit_url))   # TK-RAM-33 腿登记（提交点面值 A·宿主 DiT lane）
     _seg_register(apid, job, "D")
     try:
@@ -1873,22 +1973,371 @@ def run_generic_ab(job, recipe, lane=None):
         # precedent family; kind="split" verdict state kept = two-state
         # separation rev2). Decision = face presence + filesystem
         # existence = mechanical, zero business semantics.
+        # rev-REFLATENT＝兜底分支随动清理＝具名清 9011 output 件＋input 当发
+        # 件不清缓存根保温件（零注入发＝清理面零触＝现路清理语义零扰动）。
         if face is None:
+            _reflatent_ab_clean()
             return run_passthrough(job)
         fname = str(face["filename"])
         srcp = os.path.join(COMFY_OUT, face.get("subfolder") or "", fname)
         if not os.path.isfile(srcp):
+            _reflatent_ab_clean()
             return run_passthrough(job)
         try:
             shutil.copyfile(srcp, os.path.join(COMFY_IN, fname))
         except OSError:
+            _reflatent_ab_clean()
             return run_passthrough(job)
         # B-leg bridge input = LoadLatent enum face value (input-root
         # flat file name — NOT an absolute path, NOT the output dir;
         # nodes.py LoadLatent.INPUT_TYPES enum shape along).
         b_path = fname
+
+    # ---- rev-REFLATENT 分叉②＝搬运段未命中路缓存面写入（J-2 甲案同制）----
+    # 9011 FileLocator 直读（具名 save_id＝禁扫盘沿 _ab_save_face 形制）→
+    # 缓存根搬一份（单一真相源＝索引 keys 指缓存根）→reflatent_cache_store
+    # （含 store 前置水位检查＝不足先回收→复读→仍不足→拒存降级＝缓存根零
+    # 残留＋一行具名归因＋该发现路照常执行＝任务面零扰动）。命中路零执行
+    # （保温已在＝提交点＝latent 落缓存根时点＝A 后续成败不清缓存＝内核 §4）。
+    if lat_face:
+        face2 = _ab_save_face(ah, "9011")
+        if face2 is not None:
+            f2 = str(face2["filename"])
+            src2 = os.path.join(COMFY_OUT, face2.get("subfolder") or "", f2)
+            lat_out.append(src2)            # output 落盘点当发收口删
+            # 具名重命名律＝缓存根保温件名由网关自定（facade_lfp_<fp>_enc
+            # .latent＝推定名由构造成立＝沿载体一 embeddings 重命名搬运先例
+            # J-2 甲案同制＝原生 _00001_ counter 面不入保温名）
+            keep2 = os.path.join(REFLATENT_ROOT, _REFLATENT_KEEP_PREFIX + lfp
+                                 + "_enc.latent")
+            total_b2 = 0
+            keep_ok = False
+            try:
+                shutil.copyfile(src2, keep2)
+                total_b2 = os.path.getsize(keep2)
+                keep_ok = True
+            except OSError:
+                pass
+            if keep_ok and not reflatent_cache_store(lfp, {"latent": keep2},
+                                                     total_b2):
+                try:
+                    os.remove(keep2)   # 拒存＝缓存面零增长坐实
+                except OSError:
+                    pass
     _ab_leg_b(job, recipe, b_path)
     _ab_face(job)
+    # rev-REFLATENT 收口清理腿＝9011 output 落盘件＋input 根当发瞬时件（命中
+    # 路复制件）一律清；缓存根保温件（REFLATENT_ROOT 内 facade_lfp_ 族）不在
+    # 两清单＝收口不清＝保温跨请求在岗（单一真相源＝缓存根＝瞬时件不入 Σbytes
+    # 账＝当发删＝增量有界＝载体一收口清理腿形制逐字）。
+    for p in lat_dst + lat_out:
+        try:
+            os.remove(p)
+        except OSError:
+            pass
+
+
+# ===========================================================================
+# rev-REFLATENT（TK-FEAT-REFLATENT-20261218-1）＝跨会话输入 hash 缓存命中机制
+# · 载体二（参考素材输入面 VAE-encode latent）适配层：开关装载腿＋容量配置
+# 装载腿＋盘可用读数腿＋索引检索/入库腿（含回收四腿与 store 前置检查拒存
+# 降级）＝载体一 cond_cache 九腿**代码分立实例**（票裁定一＝内核规格层共用、
+# 函数实例分立＝载体一全部 `_condcache_*`/`cond_cache_*` 腿零改＝G-L6 恒等
+# 钉；调用复用＝_condcache_presweep_presubmit/_condcache_file_digest 体零改）。
+# 内核规格真源＝data-defs/cond-cache-kernel-spec.md（Part A 后端无关内核＋
+# Part B §10 载体二接口位）；本节＝Part B §10 载体实例面（J-2 甲案同制缓存
+# 根＝GATEWAY_WORK/cache/reflatent_cache/＝运行时缓存面专属目录＝与 output/
+# 产出面物理分离＝内核要素⑤；索引 index.json 同根＝单一真相源＝缓存根；
+# 与载体一缓存根 cache/cond_cache/ 零共目录零共锁零共索引）。
+# 开关与容量两节正交＝reflatent_cache.value 总闸（缺省 false＝出厂零流量＝
+# G-L7）、reflatent_cache_cap.value 容量配置项（缺省 0＝自动派生态＝§5.2）。
+# ===========================================================================
+
+# 内核缺省值册（规格件 §8＝均 tests 夹具面可 monkeypatch）＋载体二实例常量
+# 命名（裁定一具名册＝沿载体一 CONDCACHE_* 形制逐字）：TTL／条目数＝常量；
+# SAFETY_PAD＝安全垫常量（参与派生）；MAX_TOTAL_B＝派生公式静态护城河项。
+# （素材字节上界 REFLATENT_MEDIA_MAX_B＝指纹腿输入面常量＝随件 split_rules.py
+# ＝判定腿侧；＝2 GiB 规格件 §10 面值＝命名漂移勘正候修票另笔＝不私改
+# data-defs 落位件。）
+REFLATENT_TTL_S = 259200          # 72h（内核 §8 常量）
+REFLATENT_MAX_ENTRIES = 64        # 条目数界（内核 §8 常量）
+REFLATENT_MAX_TOTAL_B = 8589934592    # 8 GiB＝Σbytes 静态护城河项
+REFLATENT_SAFETY_PAD_B = 4294967296   # 4 GiB 安全垫（常量）
+REFLATENT_VERSION = 1             # 索引版本键 {"__v__":1}＝不合＝空索引全 miss
+                                  # 自然重演＝零迁移零清盘工序（内核 §3 沿制）
+REFLATENT_ROOT = os.path.join(env.work_dir(), "cache", "reflatent_cache")
+os.makedirs(REFLATENT_ROOT, exist_ok=True)
+_REFLATENT_INDEX_FILE = os.path.join(REFLATENT_ROOT, "index.json")
+_REFLATENT_LOCK = threading.Lock()   # 本索引专属锁（三锁各族独立零共锁沿册律＝
+                                     # _CONDCACHE_LOCK 先例＝非复用）
+_REFLATENT_SWITCH_CACHE = None   # (path,(mtime_ns,size)|None,value|None,why|None)
+_REFLATENT_SWITCH_STAMP = None   # print-once 归因族沿 *_REJECT_STAMP 先例
+_REFLATENT_CAP_CACHE = None      # 同形制＝(path,guard,int|None,why|None)
+_REFLATENT_CAP_STAMP = None
+_REFLATENT_KEEP_PREFIX = "facade_lfp_"   # 保温落盘件名族（缓存根内＝J-2 甲案
+                                         # 同制＝facade_lfp_<fp>_enc.latent）
+
+
+def reflatent_switch_face():
+    """载体二总闸装载腿（内核 Part B §10＋§12 附挂节 reflatent_cache.value＝
+    沿 cond_cache_switch_face/_split_switch_face mtime 守卫形制逐字＝
+    (mtime_ns,size) 守卫缓存＝命中一次 os.stat 零开零解析＝热改随下一守卫拍
+    生效 ≤5s；真源＝申报面 reflatent_cache.value＝_plugin_decl.
+    DECLARATION_PATH 装载器同文件零第二源）。缺节/缺键/非布尔＝last-good 优先、
+    无 good＝缺省 False（出厂零流量＝G-L7）＋一行归因 print-once＝禁静默猜值。"""
+    global _REFLATENT_SWITCH_CACHE, _REFLATENT_SWITCH_STAMP
+    path = _plugin_decl.DECLARATION_PATH
+    try:
+        st = os.stat(path)
+        guard = (st.st_mtime_ns, st.st_size)
+    except Exception:
+        guard = None                    # absent: its own state, not a hit
+    cache = _REFLATENT_SWITCH_CACHE
+    if cache is not None and cache[0] == path and cache[1] == guard:
+        return cache[2] if cache[2] is not None else False   # hit: zero open/parse
+    value, why = None, None
+    if guard is None:
+        why = "declaration face absent"
+    else:
+        try:
+            with open(path, encoding="utf-8") as f:
+                doc = json.load(f)
+        except Exception as exc:
+            doc, why = None, "declaration read/parse failed: %s" % str(exc)[:200]
+        if doc is not None:
+            sec = doc.get("reflatent_cache") if isinstance(doc, dict) else None
+            v = sec.get("value") if isinstance(sec, dict) else None
+            if isinstance(v, bool):
+                value = v
+            else:
+                why = "reflatent_cache section absent or value not bool"
+    good = value
+    if good is None and cache is not None and cache[2] is not None:
+        good = cache[2]                 # last-good 保旧（F-4 族＝坏面不撤已装值）
+    if why is not None:
+        stamp = (path, guard, why)
+        if _REFLATENT_SWITCH_STAMP != stamp:
+            print("[gateway] reflatent-cache face degraded %s: %s -- %s"
+                  % (path, why,
+                     ("last-good kept value=%s" % good) if good is not None
+                     else "no good face = default False"), flush=True)
+            _REFLATENT_SWITCH_STAMP = stamp
+    else:
+        _REFLATENT_SWITCH_STAMP = None
+    _REFLATENT_SWITCH_CACHE = (path, guard, good, why)
+    return good if good is not None else False
+
+
+def reflatent_cap_face():
+    """载体二容量配置项装载腿（沿 cond_cache_cap_face mtime 守卫形制逐字）：
+    读申报段 reflatent_cache_cap.value＝非负整数闸（0 合法＝自动派生态＝内核
+    §5.2 缺省派生规则在 reflatent_effective_cap 演出）。非整数/负值/非对象＝
+    装载腿拒＝last-good 优先、无 good＝0（＝自动派生）＋print-once 归因＝
+    禁真值性猜值沿册；节缺位/value 缺位＝缺省 0（缺位不猜）。"""
+    global _REFLATENT_CAP_CACHE, _REFLATENT_CAP_STAMP
+    path = _plugin_decl.DECLARATION_PATH
+    try:
+        st = os.stat(path)
+        guard = (st.st_mtime_ns, st.st_size)
+    except Exception:
+        guard = None
+    cache = _REFLATENT_CAP_CACHE
+    if cache is not None and cache[0] == path and cache[1] == guard:
+        return cache[2] if cache[2] is not None else 0
+    value, why = None, None
+    if guard is None:
+        why = "declaration face absent"
+    else:
+        try:
+            with open(path, encoding="utf-8") as f:
+                doc = json.load(f)
+        except Exception as exc:
+            doc, why = None, "declaration read/parse failed: %s" % str(exc)[:200]
+        if doc is not None:
+            sec = doc.get("reflatent_cache_cap") if isinstance(doc, dict) else None
+            v = sec.get("value") if isinstance(sec, dict) else None
+            if isinstance(v, bool) or not isinstance(v, int) or v < 0:
+                why = "reflatent_cache_cap section absent or value not " \
+                      "non-negative int"
+            else:
+                value = v
+    good = value
+    if good is None and cache is not None and cache[2] is not None:
+        good = cache[2]                 # last-good 保旧
+    if why is not None:
+        stamp = (path, guard, why)
+        if _REFLATENT_CAP_STAMP != stamp:
+            print("[gateway] reflatent-cache cap face degraded %s: %s -- %s"
+                  % (path, why,
+                     ("last-good kept value=%s" % good) if good is not None
+                     else "no good face = default 0 = auto derived"), flush=True)
+            _REFLATENT_CAP_STAMP = stamp
+    else:
+        _REFLATENT_CAP_STAMP = None
+    _REFLATENT_CAP_CACHE = (path, guard, good, why)
+    return good if good is not None else 0
+
+
+def reflatent_disk_free():
+    """盘可用读数腿（内核 §5.5 水位读数同盘律＝读数盘＝落盘目标盘＝载体二
+    缓存根所在盘）：shutil.disk_usage(缓存根).free（标准库·单路径 stat 族
+    读数非列举＝禁扫盘反验注沿 G-K9 口径）；读失败＝None＝该发不可缓存
+    （缺位不猜律＝只紧不松）；tests 夹具面 monkeypatch 垫点（G-L9）。"""
+    try:
+        return shutil.disk_usage(REFLATENT_ROOT).free
+    except Exception:
+        return None
+
+
+def reflatent_effective_cap():
+    """有效容量上界＝§5.2 缺省派生规则（cap>0＝用配置值；cap=0＝自动派生
+    max(0, min(盘可用 − 安全垫, 静态护城河))）。配置值不豁免安全垫＝仍受
+    store 前置检查约束（载体一 rev-2 C-2 白纸沿制）。"""
+    cap = reflatent_cap_face()
+    if cap > 0:
+        return cap
+    free = reflatent_disk_free()
+    if free is None:
+        return 0                        # 读数缺位＝不可缓存腿在调用方承接
+    return max(0, min(free - REFLATENT_SAFETY_PAD_B, REFLATENT_MAX_TOTAL_B))
+
+
+def _reflatent_index_load():
+    """索引读腿（锁内调用＝内核 §3 体例）：单文件 index.json＋版本键 __v__
+    不合＝空索引全 miss 自然重演（零迁移零清盘工序）；读失败/坏 JSON＝空索引
+    （缺位不猜＝索引只是寻址面＝落盘件本身＝唯一真相源）。"""
+    try:
+        with open(_REFLATENT_INDEX_FILE, encoding="utf-8") as f:
+            doc = json.load(f)
+    except Exception:
+        return {}
+    if not isinstance(doc, dict) or doc.get("__v__") != REFLATENT_VERSION:
+        return {}
+    entries = doc.get("entries")
+    return entries if isinstance(entries, dict) else {}
+
+
+def _reflatent_index_save(entries):
+    """索引写腿＝tmp＋os.replace 原子形制（载体一 _condcache_index_save 先例
+    逐字＝内核 §3 原子写）；锁内调用（专属锁 _REFLATENT_LOCK）。"""
+    doc = {"__v__": REFLATENT_VERSION, "entries": entries}
+    tmp = _REFLATENT_INDEX_FILE + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(doc, f, ensure_ascii=False)
+    os.replace(tmp, _REFLATENT_INDEX_FILE)
+
+
+def _reflatent_sweep_locked(now):
+    """回收四腿（内核 §5.3 事件驱动＝store 后演出＋store 前置不足时预触＝
+    §5.4）：①落盘件缺位（isfile 点验）→ 具名删行；②TTL 过期 → 删行＋删文件；
+    ③条目数 > MAX_ENTRIES 或 Σbytes > min(静态护城河, 有效 cap) → 按 ts 最旧
+    LRU 淘汰至界内；④水位界腿＝store 前置检查承接（cap 界并入 ③ 演出面）。
+    删除＝索引具名点删＋该条目 keys 具名删文件＝禁扫盘三族零新面沿册。
+    水位分账＝本缓存根读数（载体一四界共用形制＝cap 节各立＝票裁定一）。"""
+    entries = _reflatent_index_load()
+    total_b = 0
+    changed = False
+    for fp in sorted(entries):
+        ent = entries[fp] or {}
+        keys = ent.get("keys") or {}
+        if any(not os.path.isfile(p) for p in keys.values()):
+            entries.pop(fp, None)       # ① 缺位点删（文件已不在＝零删文件腿）
+            changed = True
+            continue
+        ts = ent.get("ts") or 0
+        if now - ts > REFLATENT_TTL_S:  # ② TTL 过期
+            for p in keys.values():
+                try:
+                    os.remove(p)
+                except OSError:
+                    pass
+            entries.pop(fp, None)
+            changed = True
+            continue
+        total_b += ent.get("bytes") or 0
+    if changed:
+        _reflatent_index_save(entries)
+    # ③ 条目数/Σbytes（含有效 cap 界）LRU 淘汰至界内
+    cap = reflatent_effective_cap()
+    while entries and (len(entries) > REFLATENT_MAX_ENTRIES
+                       or (total_b > 0 and (total_b > REFLATENT_MAX_TOTAL_B
+                                            or total_b > cap))):
+        oldest = min(sorted(entries),
+                     key=lambda f: ((entries[f] or {}).get("ts") or 0, f))
+        ent = entries.pop(oldest) or {}
+        for p in ((ent.get("keys") or {}).values()):
+            try:
+                os.remove(p)
+            except OSError:
+                pass
+        total_b -= ent.get("bytes") or 0
+        changed = True
+    if changed:
+        _reflatent_index_save(entries)
+    return entries
+
+
+def reflatent_cache_lookup(fp):
+    """检索腿（内核 §7 lookup 面·载体二实例名）：指纹字面全等＋该条目全部
+    keys 落盘件存在性点验全中＝命中→keys；否则 miss→None（存在性谓词＝isfile
+    具名点验）。不做模糊/部分/近似命中（内核 §4 命中语义律）。命中同时刷新
+    ts（最后使用＝LRU 依据·锁内演出）。读失败＝None（缺位不猜＝只紧不松）。"""
+    if not fp:
+        return None
+    with _REFLATENT_LOCK:
+        entries = _reflatent_index_load()
+        ent = entries.get(fp)
+        if not isinstance(ent, dict):
+            return None
+        keys = ent.get("keys") or {}
+        if not keys:
+            return None
+        for p in keys.values():
+            if not os.path.isfile(p):
+                return None             # §3 缺位自愈＝判缺重演腿
+        ent["ts"] = int(time.time())    # 最后使用刷新（锁内）
+        _reflatent_index_save(entries)
+        return dict(keys)
+
+
+def reflatent_cache_store(fp, keys, nbytes):
+    """入库腿（内核 §7 store 面·载体二实例名＝含 §5.4 前置检查与拒存降级）：
+    锁内演出＝①盘可用读数（读失败 None＝拒存）②free ≥ 待存体积＋安全垫？不足
+    →先触回收腿→复读→仍不足→拒存（该条目不落缓存＋该发走现路照常执行＝一行
+    具名归因 reflatent refuse-store；禁因缓存面炸任务面＝任务面零扰动）
+    ③过检查→写行 {keys,bytes,ts,sig}（sig＝消费者侧图签名关联字段＝内核只存
+    不释义）→回收四腿演出。落盘件本体由调用方先落缓存根（本腿＝索引面）。
+    拒存不锁后续发（下发现场复判＝事件驱动沿册）。返回 True=存入／False=拒存。"""
+    if not fp or not keys:
+        return False
+    now = int(time.time())
+    with _REFLATENT_LOCK:
+        free = reflatent_disk_free()
+        need = int(nbytes or 0)
+        if free is None or free < need + REFLATENT_SAFETY_PAD_B:
+            _reflatent_sweep_locked(now)        # 先回收再复读（C-4 序列沿制）
+            free = reflatent_disk_free()
+            if free is None or free < need + REFLATENT_SAFETY_PAD_B:
+                print("[gateway] reflatent refuse-store @fp=%s free=%s "
+                      "need=%s" % (fp, free, need + REFLATENT_SAFETY_PAD_B),
+                      flush=True)
+                return False                    # 拒存降级＝任务面零扰动
+        entries = _reflatent_index_load()
+        ent = entries.get(fp)
+        if isinstance(ent, dict):
+            keep = set(keys.values())
+            for p in (ent.get("keys") or {}).values():
+                if p not in keep:
+                    try:
+                        os.remove(p)            # 同 fp 覆写＝旧具名件点删
+                    except OSError:
+                        pass
+        entries[fp] = {"keys": dict(keys), "bytes": int(nbytes or 0),
+                       "ts": now,
+                       "sig": ent.get("sig") if isinstance(ent, dict) else None}
+        _reflatent_index_save(entries)
+        _reflatent_sweep_locked(now)            # 回收四腿＝事件驱动
+        return True
 
 
 # ===========================================================================

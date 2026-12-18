@@ -118,6 +118,12 @@
   "cond_cache_cap": {
     "value": 0
   },
+  "reflatent_cache": {
+    "value": false
+  },
+  "reflatent_cache_cap": {
+    "value": 0
+  },
   "launch_flags_mirror": {
     "comfy-A": ["--preview-method", "auto", "--cuda-malloc", "--use-ck-attention"],
     "comfy-B": ["--preview-method", "auto", "--cuda-malloc", "--use-ck-attention", "--vram-headroom", "2"],

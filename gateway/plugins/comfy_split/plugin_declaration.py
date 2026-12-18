@@ -48,10 +48,18 @@ REQUIRED_FIELDS = ("plugin_id", "domain", "engine", "business_gate",
 # split_switch/registry_paths 同形制＝插件自持装载面消费＝内核 plugin_registry.
 # validate 零顶层野键闸零触＝零契约滚更义务；开关与容量两节正交＝cond_cache.
 # value 总闸缺省 false 出厂零流量、cond_cache_cap.value 缺省 0＝自动派生态）
+# rev-REFLATENT（TK-FEAT-REFLATENT-20261218-1 裁定四面·§②-3 写面＝沿 S-5 租约
+# 扩目先例同形制白纸在册）＝再扩两枚 reflatent_cache／reflatent_cache_cap＝
+# 跨会话输入 hash 缓存命中机制·载体二（参考素材输入面 VAE-encode latent）总闸
+# ＋容量配置项（规格件 §12 附挂节名册预宣兑现＝同形制插件自持装载面消费＝内核
+# plugin_registry.validate 零顶层野键闸零触＝零契约滚更义务；开关与容量两节
+# 正交＝reflatent_cache.value 总闸缺省 false 出厂零流量（G-L7）、
+# reflatent_cache_cap.value 缺省 0＝自动派生态）
 DECLARATION_ATTACHMENTS = ("contract", "strategy_refs", "face_values",
                            "launch_flags_mirror", "status_exposure",
                            "split_switch", "registry_paths",
-                           "cond_cache", "cond_cache_cap")
+                           "cond_cache", "cond_cache_cap",
+                           "reflatent_cache", "reflatent_cache_cap")
 TOP_CLOSED_SET = frozenset(REQUIRED_FIELDS + DECLARATION_ATTACHMENTS)
 
 # guard_entries[i] 16 键闭集＝watch-guard/v0 §2 引用制照登（不缩列不重列）
@@ -325,6 +333,30 @@ def check_shape(decl):
                                  or cap["value"] < 0):
             errors.append("cond_cache_cap.value 应非负整数（0＝自动派生），"
                           "得 %r" % (cap["value"],))
+    # rev-REFLATENT（TK-FEAT-REFLATENT-20261218-1 §②-3·规格件 §12 附挂节名册
+    # 预宣兑现）＝reflatent_cache／reflatent_cache_cap 附挂节形状闸（沿
+    # cond_cache／split_switch 形状闸逐字同制）：节在场应对象；
+    # reflatent_cache.value 在场应布尔（严格 bool＝int/字符串拒＝禁真值性
+    # 猜值沿册）；reflatent_cache_cap.value 在场应非负整数（0 合法＝自动
+    # 派生态＝内核 §5.2 缺省派生；bool 拒、负值/非整数拒＝禁真值性猜值沿册）。
+    # 节缺位/value 缺位＝缺省态合法（消费腿 reflatent_switch_face 缺省 False／
+    # reflatent_cap_face 缺省 0＝自动派生＋一行归因＝缺位不猜）＝开关与容量
+    # 两节正交＝开关 false 时 cap 面值零效力（出厂零流量语义不动摇）。
+    if "reflatent_cache" in decl:
+        rl = decl["reflatent_cache"]
+        if not isinstance(rl, dict):
+            errors.append("reflatent_cache 节应对象（载体二总闸 申报面真源）")
+        elif "value" in rl and not isinstance(rl["value"], bool):
+            errors.append("reflatent_cache.value 应布尔，得 %r" % (rl["value"],))
+    if "reflatent_cache_cap" in decl:
+        rcap = decl["reflatent_cache_cap"]
+        if not isinstance(rcap, dict):
+            errors.append("reflatent_cache_cap 节应对象（载体二容量配置项）")
+        elif "value" in rcap and (isinstance(rcap["value"], bool)
+                                  or not isinstance(rcap["value"], int)
+                                  or rcap["value"] < 0):
+            errors.append("reflatent_cache_cap.value 应非负整数（0＝自动派生），"
+                          "得 %r" % (rcap["value"],))
     # rev-REGCONSUME（TK-UNIGW-REGCONSUME-20261217-1 §②-3·HU-REGCONSUME-1
     # 甲案两笔之二）＝registry_paths 附挂节形状闸（形状沿 split_switch/
     # status_exposure 附挂节形制＝只查形状不查路径存在性＝禁查引擎词表同款
