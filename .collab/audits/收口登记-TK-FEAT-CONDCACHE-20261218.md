@@ -45,6 +45,8 @@
 - 向已收线席投令只入信箱不唤醒案型＝勘正令投 arch-condcache-spec 未唤醒＝改派 arch-ac1-fix 单实例承接＝投递对象在岗核验教训再登。
 - 租约补录案型＝engineer 臂实例化漏枚 plugin_declaration.py 一枚＝经 S-5 放行白纸补签 52fcc2f8（同票续租通道被 CONDENSEG 收口登记文件名尾段 `-1` 漂未咬合保守拦＝--allow-overlap 显式互斥签注放行照登）＝lease-issuer 两源判定对「收口登记-<票号去-1>」命名漂的口径登记候后续勘正（不构成红）。
 
+- **勘正落地（2026-12-19 01:1x 主理台账清理笔＝lease-issuer 自宣「台账清理归主理人运行期面」授权面）**＝六枚漂尾段收口票（CONDENSEG／CONDCACHE／REFLATENT／CACHEON／REGCONSUME／SWITCHCTRL）已向 ledger.jsonl append `action＝收口登记＋ref＝票号全形` 规范行六枚＝两源判定复算＝收口 34 枚／在飞租约 0 笔＝后臂开闸票起免 --allow-overlap。漂文件名不动（MANIFEST 旧名引用在册＝不改写历史）＝口径随登＝后续新收口登记件名须含票号全形（含尾段）。
+
 ## §七 观察项四枚转登（节点4 判词在册·归主理裁）
 
 - O-1 docstring 出口②「素材面值非字符串→None」实现未拦＝申报自洽性微差＝候维护薄票候名 `DOC-CONDCACHE-1`。
