@@ -98,3 +98,18 @@
   claim 登记表零引用＝全部主张挂仓内现读＋host 真源行锚＝投递前对账槽行不适用·如实申报。
 
 （registry-consume 对表读数·完＝W-1 闭环＝DEF-1 核销笔）
+
+## 四、补宣⑤滚更（TK-DEFECT-REFWIRE-20261217-1 随票勘正·G-W6 哈希对对象）
+
+> **补宣⑤ references 字段族处置目（TK-DEFECT-REFWIRE-20261217-1 随票勘正）**：
+> §二-b 所宣「references 校验族未消费＝我方只渲染图进既有三段链零语义扩面」面
+> 现滚更＝DEF-LIVE-2 定性后 `references` 从「集外字段只透传存目」改判为
+> **第十一入闸字段**（`_FIELD_TYPES` 顶层 dict 闸）＋受理面带参考槽无供给面
+> 具名拒 `references_unsupplied`（403 族）＋渲染后 `__REF` 占位守卫臂。
+> 处置真值＝fail-closed；剪枝/接线臂＝正刀另票在册。原「b 臂 ✓」判语对
+> references 子面作废，对其余编排臂（apply_route/resolve/style_presets）维持。
+
+（誊写源＝票面附录「勘正预拟文」逐字照录·零文风裁量；落笔前被宣面面值现读对齐＝
+`registry_face.py` `_FIELD_TYPES` 现含 `references: dict` 第十一字段（:74·commit 69ddbda
+已落）＋`comfy_gateway.py` `_references_unsupplied` 具名拒 403 admission 族（:742、:820-831）
+＋`__REF` 占位守卫臂（registry_face.py :551-560＋comfy_gateway.py :838）＝三面值与预拟文对齐）
