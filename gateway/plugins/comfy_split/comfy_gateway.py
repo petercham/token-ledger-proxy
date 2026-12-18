@@ -1891,6 +1891,316 @@ def run_generic_ab(job, recipe, lane=None):
     _ab_face(job)
 
 
+# ===========================================================================
+# rev-CONDCACHE（TK-FEAT-CONDCACHE-20261218-1）＝跨会话输入 hash 缓存命中机制
+# · 载体一（ComfyUI 分段 cond 桥）适配层：开关装载腿＋容量配置装载腿＋盘可用
+# 读数腿＋索引检索/入库腿（含回收四腿与 store 前置检查拒存降级）。
+# 内核规格真源＝data-defs/cond-cache-kernel-spec.md（Part A 后端无关内核＋
+# Part B 适配层名册）；本节＝Part B §9 载体实例面（J-2 甲案缓存根＝
+# GATEWAY_WORK/cache/cond_cache/＝运行时缓存面专属目录＝与 output/ 产出面物理
+# 分离＝内核要素⑤；索引 index.json 同根＝单一真相源＝缓存根）。
+# 内核三腿名钉死（S-4 钉值＝执行窗不自选）＝cond_fingerprint（split_rules.py
+# 随件）／cond_cache_lookup／cond_cache_store；开关与容量两节正交＝cond_cache.
+# value 总闸（缺省 false＝出厂零流量＝G-K7）、cond_cache_cap.value 容量配置项
+# （缺省 0＝自动派生态＝§5.2 缺省派生规则）。
+# ===========================================================================
+
+# 内核缺省值册（规格件 §8＝均 tests 夹具面可 monkeypatch）＋载体实例常量命名
+# （Part B §9.4）：TTL／条目数＝常量；SAFETY_PAD＝安全垫常量（参与派生）；
+# MAX_TOTAL_B＝rev-2 降格注记＝派生公式静态护城河项（用户未给 cap 面值时拍值
+# 与派生值取小＝现网既有拍值不劣化＝非内核判据本体）。
+CONDCACHE_TTL_S = 259200          # 72h（内核 §8 常量）
+CONDCACHE_MAX_ENTRIES = 64        # 条目数界（内核 §8 常量）
+CONDCACHE_MAX_TOTAL_B = 8589934592    # 8 GiB＝Σbytes 静态护城河项（rev-2 C-2）
+CONDCACHE_SAFETY_PAD_B = 4294967296   # 4 GiB 安全垫（rev-2 C-2 常量）
+CONDCACHE_VERSION = 1             # 索引版本键 {"__v__":1}＝不合＝空索引全 miss
+                                  # 自然重演＝零迁移零清盘工序（内核 §3 沿
+                                  # RECIPE_VERSION 语义）
+CONDCACHE_ROOT = os.path.join(env.work_dir(), "cache", "cond_cache")
+os.makedirs(CONDCACHE_ROOT, exist_ok=True)
+_CONDCACHE_INDEX_FILE = os.path.join(CONDCACHE_ROOT, "index.json")
+_CONDCACHE_LOCK = threading.Lock()   # 本索引专属锁（三锁各族独立零共锁沿册律＝
+                                     # _ADMIN_WRITE_LOCK 先例＝非复用）
+_CONDCACHE_SWITCH_CACHE = None   # (path,(mtime_ns,size)|None,value|None,why|None)
+_CONDCACHE_SWITCH_STAMP = None   # print-once 归因族沿 *_REJECT_STAMP 先例
+_CONDCACHE_CAP_CACHE = None      # 同形制＝(path,guard,int|None,why|None)
+_CONDCACHE_CAP_STAMP = None
+_COND_EMBED_PREFIX = "facade_cfp_"    # 保温落盘件名族（缓存根内·J-2 甲案）
+
+
+def cond_cache_switch_face():
+    """载体一总闸装载腿（内核 Part B §9.4＝沿 _split_switch_face mtime 守卫
+    形制逐字＝(mtime_ns,size) 守卫缓存＝命中一次 os.stat 零开零解析＝热改随
+    下一守卫拍生效 ≤5s；真源＝申报面 cond_cache.value＝_plugin_decl.
+    DECLARATION_PATH 装载器同文件零第二源）。缺节/缺键/非布尔＝last-good 优先、
+    无 good＝缺省 False（出厂零流量＝G-K7）＋一行归因 print-once＝禁静默猜值。"""
+    global _CONDCACHE_SWITCH_CACHE, _CONDCACHE_SWITCH_STAMP
+    path = _plugin_decl.DECLARATION_PATH
+    try:
+        st = os.stat(path)
+        guard = (st.st_mtime_ns, st.st_size)
+    except Exception:
+        guard = None                    # absent: its own state, not a hit
+    cache = _CONDCACHE_SWITCH_CACHE
+    if cache is not None and cache[0] == path and cache[1] == guard:
+        return cache[2] if cache[2] is not None else False   # hit: zero open/parse
+    value, why = None, None
+    if guard is None:
+        why = "declaration face absent"
+    else:
+        try:
+            with open(path, encoding="utf-8") as f:
+                doc = json.load(f)
+        except Exception as exc:
+            doc, why = None, "declaration read/parse failed: %s" % str(exc)[:200]
+        if doc is not None:
+            sec = doc.get("cond_cache") if isinstance(doc, dict) else None
+            v = sec.get("value") if isinstance(sec, dict) else None
+            if isinstance(v, bool):
+                value = v
+            else:
+                why = "cond_cache section absent or value not bool"
+    good = value
+    if good is None and cache is not None and cache[2] is not None:
+        good = cache[2]                 # last-good 保旧（F-4 族＝坏面不撤已装值）
+    if why is not None:
+        stamp = (path, guard, why)
+        if _CONDCACHE_SWITCH_STAMP != stamp:
+            print("[gateway] cond-cache face degraded %s: %s -- %s"
+                  % (path, why,
+                     ("last-good kept value=%s" % good) if good is not None
+                     else "no good face = default False"), flush=True)
+            _CONDCACHE_SWITCH_STAMP = stamp
+    else:
+        _CONDCACHE_SWITCH_STAMP = None
+    _CONDCACHE_SWITCH_CACHE = (path, guard, good, why)
+    return good if good is not None else False
+
+
+def cond_cache_cap_face():
+    """载体一容量配置项装载腿（rev-2 C-1＝沿 _split_switch_face mtime 守卫
+    形制逐字）：读申报段 cond_cache_cap.value＝非负整数闸（0 合法＝自动派生
+    态＝内核 §5.2 缺省派生规则在 cond_cache_effective_cap 演出）。非整数/负值/
+    非对象＝装载腿拒＝last-good 优先、无 good＝0（＝自动派生）＋print-once
+    归因＝禁真值性猜值沿册；节缺位/value 缺位＝缺省 0（缺位不猜）。"""
+    global _CONDCACHE_CAP_CACHE, _CONDCACHE_CAP_STAMP
+    path = _plugin_decl.DECLARATION_PATH
+    try:
+        st = os.stat(path)
+        guard = (st.st_mtime_ns, st.st_size)
+    except Exception:
+        guard = None
+    cache = _CONDCACHE_CAP_CACHE
+    if cache is not None and cache[0] == path and cache[1] == guard:
+        return cache[2] if cache[2] is not None else 0
+    value, why = None, None
+    if guard is None:
+        why = "declaration face absent"
+    else:
+        try:
+            with open(path, encoding="utf-8") as f:
+                doc = json.load(f)
+        except Exception as exc:
+            doc, why = None, "declaration read/parse failed: %s" % str(exc)[:200]
+        if doc is not None:
+            sec = doc.get("cond_cache_cap") if isinstance(doc, dict) else None
+            v = sec.get("value") if isinstance(sec, dict) else None
+            if isinstance(v, bool) or not isinstance(v, int) or v < 0:
+                why = "cond_cache_cap section absent or value not " \
+                      "non-negative int"
+            else:
+                value = v
+    good = value
+    if good is None and cache is not None and cache[2] is not None:
+        good = cache[2]                 # last-good 保旧
+    if why is not None:
+        stamp = (path, guard, why)
+        if _CONDCACHE_CAP_STAMP != stamp:
+            print("[gateway] cond-cache cap face degraded %s: %s -- %s"
+                  % (path, why,
+                     ("last-good kept value=%s" % good) if good is not None
+                     else "no good face = default 0 = auto derived"), flush=True)
+            _CONDCACHE_CAP_STAMP = stamp
+    else:
+        _CONDCACHE_CAP_STAMP = None
+    _CONDCACHE_CAP_CACHE = (path, guard, good, why)
+    return good if good is not None else 0
+
+
+def cond_cache_disk_free():
+    """盘可用读数腿（rev-2 C-3＝内核 §5.5 水位读数同盘律＝读数盘＝落盘目标盘
+    ＝缓存根所在盘）：shutil.disk_usage(缓存根).free（标准库·单路径 stat 族
+    读数非列举＝禁扫盘反验注沿 G-K3）；读失败＝None＝该发不可缓存（缺位不猜
+    律＝只紧不松）；tests 夹具面 monkeypatch 垫点（G-K9）。"""
+    try:
+        return shutil.disk_usage(CONDCACHE_ROOT).free
+    except Exception:
+        return None
+
+
+def cond_cache_effective_cap():
+    """有效容量上界＝§5.2 缺省派生规则（cap>0＝用配置值；cap=0＝自动派生
+    max(0, min(盘可用 − 安全垫, 静态护城河))）。配置值不豁免安全垫＝仍受
+    store 前置检查约束（rev-2 C-2 白纸）。"""
+    cap = cond_cache_cap_face()
+    if cap > 0:
+        return cap
+    free = cond_cache_disk_free()
+    if free is None:
+        return 0                        # 读数缺位＝不可缓存腿在调用方承接
+    return max(0, min(free - CONDCACHE_SAFETY_PAD_B, CONDCACHE_MAX_TOTAL_B))
+
+
+def _condcache_index_load():
+    """索引读腿（锁内调用＝内核 §3 体例）：单文件 index.json＋版本键 __v__
+    不合＝空索引全 miss 自然重演（零迁移零清盘工序）；读失败/坏 JSON＝空索引
+    （缺位不猜＝索引只是寻址面＝落盘件本身＝唯一真相源）。"""
+    try:
+        with open(_CONDCACHE_INDEX_FILE, encoding="utf-8") as f:
+            doc = json.load(f)
+    except Exception:
+        return {}
+    if not isinstance(doc, dict) or doc.get("__v__") != CONDCACHE_VERSION:
+        return {}
+    entries = doc.get("entries")
+    return entries if isinstance(entries, dict) else {}
+
+
+def _condcache_index_save(entries):
+    """索引写腿＝tmp＋os.replace 原子形制（recipes store 先例逐字＝内核 §3
+    原子写＝tmp＋rename 类形制）；锁内调用（专属锁 _CONDCACHE_LOCK）。"""
+    doc = {"__v__": CONDCACHE_VERSION, "entries": entries}
+    tmp = _CONDCACHE_INDEX_FILE + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(doc, f, ensure_ascii=False)
+    os.replace(tmp, _CONDCACHE_INDEX_FILE)
+
+
+def _condcache_sweep_locked(now):
+    """回收四腿（内核 §5.3 事件驱动＝store 后演出＋store 前置不足时预触＝
+    §5.4）：①落盘件缺位（isfile 点验）→ 具名删行；②TTL 过期 → 删行＋删文件；
+    ③条目数 > MAX_ENTRIES 或 Σbytes > min(静态护城河, 有效 cap) → 按 ts 最旧
+    LRU 淘汰至界内；④水位界腿＝store 前置检查承接（cap 界并入 ③ 演出面）。
+    删除＝索引具名点删＋该条目 keys 具名删文件＝禁扫盘三族零新面沿册。"""
+    entries = _condcache_index_load()
+    total_b = 0
+    changed = False
+    for fp in sorted(entries):
+        ent = entries[fp] or {}
+        keys = ent.get("keys") or {}
+        if any(not os.path.isfile(p) for p in keys.values()):
+            entries.pop(fp, None)       # ① 缺位点删（文件已不在＝零删文件腿）
+            changed = True
+            continue
+        ts = ent.get("ts") or 0
+        if now - ts > CONDCACHE_TTL_S:  # ② TTL 过期
+            for p in keys.values():
+                try:
+                    os.remove(p)
+                except OSError:
+                    pass
+            entries.pop(fp, None)
+            changed = True
+            continue
+        total_b += ent.get("bytes") or 0
+    if changed:
+        _condcache_index_save(entries)
+    # ③ 条目数/Σbytes（含有效 cap 界）LRU 淘汰至界内
+    cap = cond_cache_effective_cap()
+    while entries and (len(entries) > CONDCACHE_MAX_ENTRIES
+                       or (total_b > 0 and (total_b > CONDCACHE_MAX_TOTAL_B
+                                            or total_b > cap))):
+        oldest = min(sorted(entries),
+                     key=lambda f: ((entries[f] or {}).get("ts") or 0, f))
+        ent = entries.pop(oldest) or {}
+        for p in ((ent.get("keys") or {}).values()):
+            try:
+                os.remove(p)
+            except OSError:
+                pass
+        total_b -= ent.get("bytes") or 0
+        changed = True
+    if changed:
+        _condcache_index_save(entries)
+    return entries
+
+
+def cond_cache_lookup(fp):
+    """检索腿（内核三腿名钉死 S-4·§7 lookup 面）：指纹字面全等＋该条目全部
+    keys 落盘件存在性点验全中＝命中→keys；否则 miss→None（存在性谓词＝isfile
+    具名点验＝内核「谓词由适配层供」在本载体的落地）。不做模糊/部分/近似命中
+    （内核 §4 命中语义律）。命中同时刷新 ts（最后使用＝LRU 依据·锁内演出）。
+    读失败＝None（缺位不猜＝只紧不松）。"""
+    if not fp:
+        return None
+    with _CONDCACHE_LOCK:
+        entries = _condcache_index_load()
+        ent = entries.get(fp)
+        if not isinstance(ent, dict):
+            return None
+        keys = ent.get("keys") or {}
+        if not keys:
+            return None
+        for p in keys.values():
+            if not os.path.isfile(p):
+                return None             # §3 缺位自愈＝判缺重演腿
+        ent["ts"] = int(time.time())    # 最后使用刷新（锁内）
+        _condcache_index_save(entries)
+        return dict(keys)
+
+
+def cond_cache_store(fp, keys, nbytes):
+    """入库腿（内核三腿名钉死 S-4·§7 store 面＝含 §5.4 前置检查与拒存降级）：
+    锁内演出＝①盘可用读数（读失败 None＝拒存）②free ≥ 待存体积＋安全垫？不足
+    →先触回收腿→复读→仍不足→拒存（该条目不落缓存＋该发走现 tag 路照常执行
+    ＝一行具名归因 condcache refuse-store；禁因缓存面炸任务面＝任务面零扰动）
+    ③过检查→写行 {keys,bytes,ts,sig}（sig＝消费者侧图签名关联字段＝内核只存
+    不释义）→回收四腿演出。落盘件本体由调用方先落缓存根（本腿＝索引面）。
+    拒存不锁后续发（下发现场复判＝事件驱动沿册）。返回 True=存入／False=拒存。"""
+    if not fp or not keys:
+        return False
+    now = int(time.time())
+    with _CONDCACHE_LOCK:
+        free = cond_cache_disk_free()
+        need = int(nbytes or 0)
+        if free is None or free < need + CONDCACHE_SAFETY_PAD_B:
+            _condcache_sweep_locked(now)        # 先回收再复读（C-4 序列）
+            free = cond_cache_disk_free()
+            if free is None or free < need + CONDCACHE_SAFETY_PAD_B:
+                print("[gateway] condcache refuse-store @fp=%s free=%s "
+                      "need=%s" % (fp, free, need + CONDCACHE_SAFETY_PAD_B),
+                      flush=True)
+                return False                    # 拒存降级＝任务面零扰动
+        entries = _condcache_index_load()
+        ent = entries.get(fp)
+        if isinstance(ent, dict):
+            keep = set(keys.values())
+            for p in (ent.get("keys") or {}).values():
+                if p not in keep:
+                    try:
+                        os.remove(p)            # 同 fp 覆写＝旧具名件点删
+                    except OSError:
+                        pass
+        entries[fp] = {"keys": dict(keys), "bytes": int(nbytes or 0),
+                       "ts": now,
+                       "sig": ent.get("sig") if isinstance(ent, dict) else None}
+        _condcache_index_save(entries)
+        _condcache_sweep_locked(now)            # 回收四腿＝事件驱动
+        return True
+
+
+def _condcache_presweep_presubmit(paths):
+    """预清理腿（票 §②-2＝推定落盘名恰一点删 os.remove(isfile)＝消「指纹名
+    复用 × 原生 counter 自增」推定名失准＝指纹命名下 `_00001` 推定由构造成立）。
+    具名点删＝禁扫盘三族沿册。"""
+    for p in paths:
+        if os.path.isfile(p):
+            try:
+                os.remove(p)
+            except OSError:
+                pass
+
+
 def run_generic_tsplit(job, recipe, lane=None):
     """Generic three-leg replay (TK-UNIGW-TSPLIT-20261216-1): TE closure
     off the sampler's conditioning inputs lands on a declared T aux host
@@ -1910,54 +2220,130 @@ def run_generic_tsplit(job, recipe, lane=None):
     dit_url = (lane or {}).get("url") or A_URL
     a_path, b_path = _ab_bridge_paths(tag, bridge)
 
-    try:
-        aux = _aux_pick("T")
-    except RuntimeError:
-        return run_generic_ab(job, recipe, lane)   # T 宿主缺位＝两腿兜底
-    aux_url = aux.get("url", "")
-    job.phase = "T@" + str(aux.get("name") or "?")
-    prefix_pos = "conditioning/facade_" + tag + "_ts"
-    prefix_neg = "conditioning/facade_" + tag + "_ts_neg"
-    tg = split_rules.apply_cond_t(g, recipe, prefix_pos, prefix_neg)
-    if tg is None or split_rules.validate_quiet(tg):
-        return run_generic_ab(job, recipe, lane)
-    _weight_admission_or_reject("T", aux_url, tg)   # 沿 h3 T 闸形制
-    tpre = _gauge_pre("T", aux_url, tg)
-    # T 腿 submit/wait 异常族＝三段表达对该宿主不可成立（类缺位验证红＝
-    # 网关自选拆法失败，非消费者所求）＝退两腿兜底（会签 §一 兜底条款：
-    # 识别失败不升级错误）；legs 面同步清理＝收口行不留死 T 痕。
-    try:
-        tpid = _submit(aux_url, tg, "facade-" + tag + "-T")
-        job.legs.append(("T", aux_url))
-        _seg_register(tpid, job, "T")
-        try:
-            _wait(aux_url, tpid)
-            _weight_gauge_register("T", aux_url, tg, tpre)
-        finally:
-            _seg_release(tpid)
-    except RuntimeError:
-        job.legs[:] = [l for l in job.legs if l[0] != "T"]
-        return run_generic_ab(job, recipe, lane)
-    # cond 桥搬运＝推定名律（h3 旧账 §三 d 逐字镜像：网关自定名恰一处＋
-    # 原生落盘律 _00001_.safetensors；isfile 恰一次点验·禁扫盘；判缺＝
-    # 桥不可表达＝两腿兜底，非任务级错——TE 重做在兜底图内，语义安全）
+    # ---- rev-CONDCACHE 分叉①＝T 提交前查索引（开关开＋fp 在位→lookup）----
+    # 命中＝T 段整段零提交（零 pick/零 submit/零 wait/零 gauge 计量＝legs 面
+    # 无 ("T",…) 行＝G-K2 机械判点）；保温件从缓存根复制到原生寻址面＝当发
+    # 瞬时件·当发收口删＝单一真相源仍在缓存根（J-2 甲案）。复制失败＝判缺
+    # 降级＝落现 tag 路（只紧不松）。未命中＝预清理腿＋提交（fp 在位＝缓存
+    # 命名；fp None＝现 tag 命名字节级现状）。
+    cfp = None
+    cache_hit = False
     emb_names, cond_src, cond_dst = {}, [], []
-    for key in sorted(refs):
-        pfx = prefix_neg if key == "negative" else prefix_pos
-        base = os.path.basename(pfx)
-        src = os.path.join(COMFY_OUT, "conditioning",
-                           base + "_00001_.safetensors")
-        if not os.path.isfile(src):
-            return run_generic_ab(job, recipe, lane)
-        emb = "facade_" + tag + ("_neg.safetensors" if key == "negative"
-                                 else "_pos.safetensors")
+    if cond_cache_switch_face():
+        cfp = split_rules.cond_fingerprint(g, cond)
+        if cfp and cond_cache_disk_free() is None:
+            cfp = None        # 盘读数腿失败＝该发不可缓存（C-3 缺位不猜）＝现 tag 命名
+        hit = cond_cache_lookup(cfp) if cfp else None
+        if hit and set(hit) == set(refs):       # 条目键集与配方 ref 键集不合＝判缺
+            for key in sorted(hit):
+                emb = os.path.basename(str(hit[key]))
+                dst = os.path.join(EMBEDS, emb)
+                try:
+                    shutil.copyfile(str(hit[key]), dst)
+                except OSError:
+                    break
+                cond_dst.append(dst)   # 当发瞬时件（收口删＝不入 Σbytes 账）
+                emb_names[key] = emb
+            if len(emb_names) == len(hit):
+                cache_hit = True
+            else:
+                # 复制半途中断＝判缺降级＝当发已复制瞬时件具名点删（缓存根
+                # 真相源零触＝只紧不松）→落现 tag 路照常执行
+                for p in cond_dst:
+                    try:
+                        os.remove(p)
+                    except OSError:
+                        pass
+                emb_names, cond_src, cond_dst = {}, [], []   # 判缺降级
+
+    if not cache_hit:
         try:
-            shutil.copyfile(src, os.path.join(EMBEDS, emb))
-        except OSError:
+            aux = _aux_pick("T")
+        except RuntimeError:
+            return run_generic_ab(job, recipe, lane)   # T 宿主缺位＝两腿兜底
+        aux_url = aux.get("url", "")
+        job.phase = "T@" + str(aux.get("name") or "?")
+        if cfp:
+            # 缓存命名（Part B §9.4＝facade_cfp_<fp> 族）＝指纹命名下推定名
+            # 由构造成立（预清理腿消 counter 自增失准）
+            prefix_pos = "conditioning/" + _COND_EMBED_PREFIX + cfp + "_ts"
+            prefix_neg = "conditioning/" + _COND_EMBED_PREFIX + cfp + "_ts_neg"
+        else:
+            prefix_pos = "conditioning/facade_" + tag + "_ts"
+            prefix_neg = "conditioning/facade_" + tag + "_ts_neg"
+        tg = split_rules.apply_cond_t(g, recipe, prefix_pos, prefix_neg)
+        if tg is None or split_rules.validate_quiet(tg):
             return run_generic_ab(job, recipe, lane)
-        cond_src.append(src)
-        cond_dst.append(os.path.join(EMBEDS, emb))
-        emb_names[key] = emb
+        _weight_admission_or_reject("T", aux_url, tg)   # 沿 h3 T 闸形制
+        tpre = _gauge_pre("T", aux_url, tg)
+        # T 腿 submit/wait 异常族＝三段表达对该宿主不可成立（类缺位验证红＝
+        # 网关自选拆法失败，非消费者所求）＝退两腿兜底（会签 §一 兜底条款：
+        # 识别失败不升级错误）；legs 面同步清理＝收口行不留死 T 痕。
+        if cfp:
+            # 预清理腿＝推定落盘名恰一点删（消「指纹名复用 × 原生 counter
+            # 自增」的推定名失准＝提交后 _00001 推定由构造成立）
+            _condcache_presweep_presubmit([
+                os.path.join(COMFY_OUT, "conditioning",
+                             os.path.basename(prefix_neg if key == "negative"
+                                              else prefix_pos)
+                             + "_00001_.safetensors")
+                for key in sorted(refs)])
+        try:
+            tpid = _submit(aux_url, tg, "facade-" + tag + "-T")
+            job.legs.append(("T", aux_url))
+            _seg_register(tpid, job, "T")
+            try:
+                _wait(aux_url, tpid)
+                _weight_gauge_register("T", aux_url, tg, tpre)
+            finally:
+                _seg_release(tpid)
+        except RuntimeError:
+            job.legs[:] = [l for l in job.legs if l[0] != "T"]
+            return run_generic_ab(job, recipe, lane)
+        # cond 桥搬运＝推定名律（h3 旧账 §三 d 逐字镜像：网关自定名恰一处＋
+        # 原生落盘律 _00001_.safetensors；isfile 恰一次点验·禁扫盘；判缺＝
+        # 桥不可表达＝两腿兜底，非任务级错——TE 重做在兜底图内，语义安全）
+        for key in sorted(refs):
+            pfx = prefix_neg if key == "negative" else prefix_pos
+            base = os.path.basename(pfx)
+            src = os.path.join(COMFY_OUT, "conditioning",
+                               base + "_00001_.safetensors")
+            if not os.path.isfile(src):
+                return run_generic_ab(job, recipe, lane)
+            if cfp:
+                emb = _COND_EMBED_PREFIX + cfp + (
+                    "_neg.safetensors" if key == "negative"
+                    else "_pos.safetensors")
+            else:
+                emb = "facade_" + tag + ("_neg.safetensors" if key == "negative"
+                                         else "_pos.safetensors")
+            try:
+                shutil.copyfile(src, os.path.join(EMBEDS, emb))
+            except OSError:
+                return run_generic_ab(job, recipe, lane)
+            cond_src.append(src)
+            cond_dst.append(os.path.join(EMBEDS, emb))
+            emb_names[key] = emb
+        # ---- rev-CONDCACHE 分叉②＝搬运段未命中路缓存面写入（J-2 甲案）----
+        # 保温件落缓存根（单一真相源＝索引 keys 指缓存根路径）→store（含
+        # store 前置水位检查＝不足先回收→复读→仍不足→拒存降级＝缓存根零
+        # 残留＋一行具名归因＋该发现 tag 路照常执行＝任务面零扰动）。
+        if cfp:
+            keep_map, total_b = {}, 0
+            for key in sorted(emb_names):
+                keep = os.path.join(CONDCACHE_ROOT, emb_names[key])
+                try:
+                    shutil.copyfile(os.path.join(EMBEDS, emb_names[key]), keep)
+                    total_b += os.path.getsize(keep)
+                    keep_map[key] = keep
+                except OSError:
+                    pass
+            if keep_map and not cond_cache_store(cfp, keep_map, total_b):
+                for p in keep_map.values():
+                    try:
+                        os.remove(p)   # 拒存＝缓存面零增长坐实
+                    except OSError:
+                        pass
 
     job.phase = "D@D"
     ag0 = split_rules.apply_a(g, recipe, a_path)
@@ -1973,6 +2359,10 @@ def run_generic_tsplit(job, recipe, lane=None):
     try:
         dpid = _submit(dit_url, dg, "facade-" + tag + "-D")
     except Exception:
+        # rev-CONDCACHE 裁定三随动＝D submit 异常分支只清 output 落盘件＋
+        # embeddings 当发瞬时件（cond_src/cond_dst 两型）不清缓存根保温件＝
+        # TE 段结果有效性独立于 D/B 成败＝「已做的不该丢」（两腿兜底图内 TE
+        # 重做语义零动＝兜底路照常）。
         for p in cond_src + cond_dst:
             try:
                 os.remove(p)
@@ -2004,7 +2394,12 @@ def run_generic_tsplit(job, recipe, lane=None):
         b_path = fname
     _ab_leg_b(job, recipe, b_path)
     _ab_face(job)
-    # 桥件收口清理（沿 h3 成功路形制：cond 落盘件＋embeddings 回填件）
+    # 桥件收口清理（沿 h3 成功路形制：cond 落盘件＋embeddings 回填件）＝
+    # rev-CONDCACHE 分叉③收口清理腿＝cond_src（output 落盘点）＋cond_dst
+    # （embeddings 当发瞬时件＝命中路复制件/未命中路搬运件）一律清；缓存根
+    # 保温件（CONDCACHE_ROOT 内 facade_cfp_ 族）不在两清单＝收口不清＝保温
+    # 跨请求在岗（单一真相源＝缓存根＝J-2 甲案＝瞬时件不入 Σbytes 账＝当发
+    # 删＝增量有界）。
     for p in cond_src + cond_dst:
         try:
             os.remove(p)

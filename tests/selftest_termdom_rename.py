@@ -825,6 +825,641 @@ def t12_condseg_unsavable():
         "-")
 
 
+def t13_condcache_fingerprint():
+    """rev-CONDCACHE（TK-FEAT-CONDCACHE-20261218-1）F 系指纹格＝cond_fingerprint
+    纯函数九钉（票 §②-5）：F-a 同图双算字面等／F-b 素材改一字节 fp 变／
+    F-c prompt 改一字 fp 变／F-d TE 权重枚名改 fp 变／F-e 未知类引素材扩展名
+    →None／F-f 素材缺位→None／F-g cond=None 族不适用→None／F-h 同 widget 差图
+    ＝structure_signature 恒等而 fp 不等（口径独立律自钉＝不复用配方签名）。
+    素材路径解析＝相对 join env.comfy_input()＝本册 COMFY_ROOT=TMP 夹具根。
+    夹具内联＝零仓外文件（沿 T11/T12 形制）。"""
+    import split_rules as sr
+
+    def _n(ct, **ins):
+        return {"class_type": ct, "inputs": ins}
+
+    indir = os.path.join(TMP, "input")
+    os.makedirs(indir, exist_ok=True)
+    ref = os.path.join(indir, "cc_ref.png")
+    with open(ref, "wb") as f:
+        f.write(b"\x89PNG\r\n\x1a\ncc-fixture-v1")
+
+    def _mk(text="hello world", clipname="clip_vit.safetensors",
+            seed=42):
+        return {"1": _n("UNETLoader", unet_name="model.safetensors"),
+                "2": _n("CLIPLoader", clip_name=clipname,
+                        type="sd15"),
+                "3": _n("EmptyLatentImage"),
+                "11": _n("LoadImage", image="cc_ref.png"),
+                "4": _n("CLIPTextEncode", clip=["2", 0], text=text,
+                        image=["11", 0]),
+                "5": _n("ConditioningZeroOut", conditioning=["4", 0]),
+                "7": _n("KSampler", model=["1", 0], positive=["4", 0],
+                        negative=["5", 0], latent_image=["3", 0],
+                        seed=seed, steps=20),
+                "8": _n("VAELoader", vae_name="vae.safetensors"),
+                "9": _n("VAEDecode", samples=["7", 0], vae=["8", 0]),
+                "10": _n("SaveImage", images=["9", 0])}
+
+    g = _mk()
+    c = sr.cond_split_info(g, "7")
+    fp1 = sr.cond_fingerprint(g, c)
+    fp2 = sr.cond_fingerprint(g, c)
+    rec("F-a same graph double-compute fp literal equal",
+        bool(c) and fp1 is not None and fp1 == fp2 and len(fp1) == 24,
+        "fp1=%s fp2=%s" % (fp1, fp2))
+
+    with open(ref, "wb") as f:                       # F-b 素材一字节变
+        f.write(b"\x89PNG\r\n\x1a\ncc-fixture-v2")
+    fp_b = sr.cond_fingerprint(g, sr.cond_split_info(g, "7"))
+    rec("F-b material one-byte change -> fp changes",
+        fp_b is not None and fp_b != fp1, "got=%s" % fp_b)
+    with open(ref, "wb") as f:
+        f.write(b"\x89PNG\r\n\x1a\ncc-fixture-v1")
+
+    g_c = _mk(text="hello worlb")                    # F-c prompt 一字变
+    rec("F-c prompt one-char change -> fp changes",
+        sr.cond_fingerprint(g_c, sr.cond_split_info(g_c, "7")) != fp1, "")
+
+    g_d = _mk(clipname="clip_vit_B.safetensors")     # F-d TE 权重枚名变
+    rec("F-d TE weight name change -> fp changes",
+        sr.cond_fingerprint(g_d, sr.cond_split_info(g_d, "7")) != fp1, "")
+
+    g_e = _mk()                                      # F-e 未知类引素材扩展名
+    g_e["4"] = _n("SomeUnknownEncode", clip=["2", 0], text="hello world",
+                  other_file="cc_ref.png")
+    rec("F-e unknown class widget value ends with media suffix -> fp None",
+        sr.cond_fingerprint(g_e, sr.cond_split_info(g_e, "7")) is None, "")
+
+    os.remove(ref)                                   # F-f 素材缺位
+    rec("F-f material file absent -> fp None (缺位不猜＝只紧不松)",
+        sr.cond_fingerprint(g, sr.cond_split_info(g, "7")) is None, "")
+    with open(ref, "wb") as f:
+        f.write(b"\x89PNG\r\n\x1a\ncc-fixture-v1")
+
+    rec("F-g cond=None family -> fp not applicable (None)",
+        sr.cond_fingerprint(g, None) is None
+        and sr.cond_fingerprint(g, {}) is None, "")
+
+    g_h = _mk()                                    # F-h closure 内 widget 差
+    g_h["4"]["inputs"]["weight"] = 0.8             # （TE 侧面值＝签名零含值）
+    rec("F-h widget-only diff: structure_signature identical while fp differs (口径独立律自钉)",
+        sr.structure_signature(g) == sr.structure_signature(g_h)
+        and sr.cond_fingerprint(g_h, sr.cond_split_info(g_h, "7")) != fp1,
+        "sig=%s" % sr.structure_signature(g))
+
+
+def _cc_fixture_env(cg_mod):
+    """rev-CONDCACHE K/R/G9 系夹具面＝落盘三根＋索引复位（tmp 内零仓污染）。
+    返回 (tag_paths, reset_fn)。"""
+    for d in (os.path.join(TMP, "output", "conditioning"),
+              os.path.join(TMP, "models", "embeddings"),
+              cg_mod.CONDCACHE_ROOT):
+        os.makedirs(d, exist_ok=True)
+
+    def reset():
+        try:
+            os.remove(cg_mod._CONDCACHE_INDEX_FILE)
+        except OSError:
+            pass
+        for f in os.listdir(cg_mod.CONDCACHE_ROOT):
+            try:
+                os.remove(os.path.join(cg_mod.CONDCACHE_ROOT, f))
+            except OSError:
+                pass
+    reset()
+    return reset
+
+
+def _cc_graph_and_recipe():
+    import split_rules as sr
+
+    def _n(ct, **ins):
+        return {"class_type": ct, "inputs": ins}
+    indir = os.path.join(TMP, "input")
+    os.makedirs(indir, exist_ok=True)
+    with open(os.path.join(indir, "cc_ref.png"), "wb") as f:
+        f.write(b"\x89PNG\r\n\x1a\ncc-fixture-v1")
+    g = {"1": _n("UNETLoader", unet_name="model.safetensors"),
+         "2": _n("CLIPLoader", clip_name="clip_vit.safetensors"),
+         "3": _n("EmptyLatentImage"),
+         "11": _n("LoadImage", image="cc_ref.png"),
+         "4": _n("CLIPTextEncode", clip=["2", 0], text="hello world",
+                 image=["11", 0]),
+         "5": _n("ConditioningZeroOut", conditioning=["4", 0]),
+         "7": _n("KSampler", model=["1", 0], positive=["4", 0],
+                 negative=["5", 0], latent_image=["3", 0], seed=42),
+         "8": _n("VAELoader", vae_name="vae.safetensors"),
+         "9": _n("VAEDecode", samples=["7", 0], vae=["8", 0]),
+         "10": _n("SaveImage", images=["9", 0])}
+    r, why = sr.derive(g)
+    return g, r, why
+
+
+def _cc_install_stubs(cg_mod, seen):
+    """K 系夹具＝monkeypatch cg._submit/_wait/_aux_pick（票 §②-5 具名夹具面）
+    ＋准入/计量腿静默（夹具不依赖真机 RAM 读数＝零扰动提交面桩）。
+    T 段桩＝按图内 SaveConditioning filename_prefix 面值写推定名落盘件
+    （沿原生落盘律＝推定名律的夹具镜像）；D 段桩＝写 Latent 桥面＋回 ui face。"""
+    prev = {}
+    for name in ("_aux_pick", "_submit", "_wait",
+                 "_weight_admission_or_reject", "_ram_admission_or_reject",
+                 "_weight_gauge_register", "_gauge_pre"):
+        prev[name] = getattr(cg_mod, name)
+
+    def _aux_pick(seg, preferred=None):
+        return {"url": "http://127.0.0.1:9", "name": "cc-fixture"}
+
+    def _submit(base, graph, cid, front=False):
+        seen["submits"].append(cid)
+        seg = cid.rsplit("-", 1)[-1]
+        seen["graphs"][seg] = graph
+        if seg == "T":
+            for node in graph.values():
+                if node.get("class_type") == "SaveConditioning":
+                    pfx = node["inputs"]["filename_prefix"]
+                    dst = os.path.join(TMP, "output", "conditioning",
+                                       os.path.basename(pfx)
+                                       + "_00001_.safetensors")
+                    os.makedirs(os.path.dirname(dst), exist_ok=True)
+                    with open(dst, "wb") as f:
+                        f.write(b"cond-bytes-" + pfx.encode())
+        elif seg == "D":
+            dst = os.path.join(TMP, "output", "cc_latent_00001_.latent")
+            with open(dst, "wb") as f:
+                f.write(b"latent-bytes")
+        return "pid-" + seg + "-" + cid
+
+    def _wait(base, pid, timeout=3600):
+        seg = pid.split("-")[1]
+        if seg == "D":
+            return {"status": {"status_str": "success"},
+                    "outputs": {"9001": {"images": [{
+                        "filename": "cc_latent_00001_.latent",
+                        "subfolder": "", "type": "output"}]}}}
+        return {"status": {"status_str": "success"}, "outputs": {}}
+
+    cg_mod._aux_pick = _aux_pick
+    cg_mod._submit = _submit
+    cg_mod._wait = _wait
+    cg_mod._weight_admission_or_reject = lambda *a, **k: None
+    cg_mod._ram_admission_or_reject = lambda *a, **k: None
+    cg_mod._weight_gauge_register = lambda *a, **k: None
+    cg_mod._gauge_pre = lambda *a, **k: (None, None)
+    return prev
+
+
+def _cc_restore(cg_mod, prev):
+    for name, fn in prev.items():
+        setattr(cg_mod, name, fn)
+
+
+def t14_condcache_behaviour():
+    """rev-CONDCACHE K 系行为格（G-K2＝腿提交计数主判点）＋K-d 开关/容量装载
+    腿格＋G-K7 开关缺省零流量格：
+      K-a 同图二投＝第一次 T 提交计数 1＋索引一行＋缓存根两枚保温件；第二次
+          T 提交计数 0、legs 面无 ("T",…)、D 注入 emb 名＝缓存根件名（命中
+          路＝当发瞬时件复制进 embeddings 供 load 读＝D 提交时点 embeddings
+          两枚在岗直证）、收口后 embeddings 瞬时件删尽缓存根保温件在位；
+      K-b 素材改字节三投＝T 提交计数 1（必 miss）；
+      K-c 开关 False＝命名前缀面值＝"conditioning/facade_"+tag+"_ts" 字面
+          恒等＋收口全删＋缓存根零文件零索引行（现路字节级不变＝G-K7）；
+      K-d 装载腿＝申报夹具 cond_cache true／cap 5000 读到值＋坏面值归因回退
+          ＋check_shape 两式（布尔闸／非负整数闸）。"""
+    reset = _cc_fixture_env(cg)
+    g, recipe, why = _cc_graph_and_recipe()
+    rec("K0 fixture recipe carries cond face",
+        why == "ok" and recipe.get("cond") is not None, "why=%s" % why)
+    if why != "ok" or not recipe.get("cond"):
+        return
+
+    seen = {"submits": [], "graphs": {}}
+    prev = _cc_install_stubs(cg, seen)
+    sw_prev, cap_prev, df_prev = (cg.cond_cache_switch_face,
+                                  cg.cond_cache_cap_face,
+                                  cg.cond_cache_disk_free)
+    outs_dir = os.path.join(TMP, "output", "conditioning")
+    try:
+        # ---- G-K7 缺省面值（真申报件出厂值＝开关 False＝现路字节级不变）----
+        decl = json.load(open(os.path.join(PKG, "plugin_declaration.json"),
+                              encoding="utf-8"))
+        rec("K-c0 declaration factory values cond_cache=false / cond_cache_cap=0",
+            (decl.get("cond_cache") or {}).get("value") is False
+            and (decl.get("cond_cache_cap") or {}).get("value") == 0,
+            "cc=%r cap=%r" % (decl.get("cond_cache"),
+                              decl.get("cond_cache_cap")))
+        reset()
+        seen["submits"].clear()
+        job = cg.Job("aabbccddeeff0011", "split", g)
+        cg.run_generic_tsplit(job, recipe, None)
+        tag = job.pid[:12]
+        tg = seen["graphs"].get("T") or {}
+        prefixes = sorted(n["inputs"]["filename_prefix"]
+                          for n in tg.values()
+                          if n.get("class_type") == "SaveConditioning")
+        rec("K-c switch False: prefix literal identity conditioning/facade_<tag>_ts[_neg] + collect cleans all + cache root zero",
+            prefixes == ["conditioning/facade_" + tag + "_ts",
+                         "conditioning/facade_" + tag + "_ts_neg"]
+            and not os.listdir(cg.CONDCACHE_ROOT)
+            and not os.path.isfile(cg._CONDCACHE_INDEX_FILE)
+            and not [f for f in os.listdir(
+                os.path.join(TMP, "models", "embeddings"))],
+            "prefixes=%s root=%s" % (prefixes, os.listdir(cg.CONDCACHE_ROOT)))
+        rec("K-c1 switch False default face answers False without declaration write",
+            cg.cond_cache_switch_face() is False, "")
+
+        # ---- K-a 开关开＝同图二投＝T 腿零提交直读落盘件 ----
+        reset()
+        cg.cond_cache_switch_face = lambda: True
+        cg.cond_cache_cap_face = lambda: 1 << 40
+        cg.cond_cache_disk_free = lambda: 1 << 40
+        seen["submits"].clear()
+        emb_dir = os.path.join(TMP, "models", "embeddings")
+        job1 = cg.Job("11223344556600aa", "split", g)
+        cg.run_generic_tsplit(job1, recipe, None)
+        t_subs_1 = [c for c in seen["submits"] if c.endswith("-T")]
+        idx = json.load(open(cg._CONDCACHE_INDEX_FILE, encoding="utf-8"))
+        root_files = sorted(os.listdir(cg.CONDCACHE_ROOT))
+        entries = idx.get("entries") or {}
+        fps = list(entries)
+        keep0 = sorted((entries[fps[0]].get("keys") or {}).values()) \
+            if len(fps) == 1 else []
+        rec("K-a1 first submit: T count 1 + one index row + two keep files in cache root (facade_cfp_ family)",
+            len(t_subs_1) == 1 and idx.get("__v__") == 1 and len(fps) == 1
+            and len(keep0) == 2
+            and all(os.path.isfile(p) for p in keep0)
+            and all(os.path.basename(p).startswith("facade_cfp_")
+                    for p in keep0),
+            "T=%s fps=%s root=%s" % (t_subs_1, fps, root_files))
+        rec("K-a2 first pass collect: embeddings transient deleted, cache root kept",
+            not [f for f in os.listdir(emb_dir) if "facade" in f]
+            and len(keep0) == 2 and all(os.path.isfile(p) for p in keep0),
+            "emb=%s" % os.listdir(emb_dir))
+        # 二投＝同图同素材
+        seen["submits"].clear()
+        job2 = cg.Job("998877665544bbee", "split", g)
+        emb_at_dsubmit = []
+        stub_submit = cg._submit       # 当前在位＝桩（写夹具落盘件）
+
+        def _submit_watch(base, graph, cid, front=False):
+            if cid.endswith("-D"):
+                emb_at_dsubmit.extend(
+                    f for f in os.listdir(emb_dir) if "facade_cfp_" in f)
+            return stub_submit(base, graph, cid, front)
+        cg._submit = _submit_watch
+        cg.run_generic_tsplit(job2, recipe, None)
+        cg._submit = stub_submit
+        t_subs_2 = [c for c in seen["submits"] if c.endswith("-T")]
+        dg2 = seen["graphs"].get("D") or {}
+        loader_names = sorted(
+            n["inputs"]["conditioning_name"] for n in dg2.values()
+            if n.get("class_type") == "ConditioningLoader")
+        fp2 = list(json.load(open(cg._CONDCACHE_INDEX_FILE,
+                                  encoding="utf-8")).get("entries") or {})
+        expect_emb = sorted(os.path.basename(p) for p in keep0)
+        rec("K-a3 second submit: T count 0 + legs no (T,..) + D loaders carry cache keep names literal-equal",
+            t_subs_2 == [] and not [l for l in job2.legs if l[0] == "T"]
+            and loader_names == expect_emb and len(fp2) == 1,
+            "T=%s legs=%s loaders=%s" % (t_subs_2, job2.legs, loader_names))
+        rec("K-a4 hit path: keep file copied to embeddings face while D submits (当发瞬时件直读直证)",
+            sorted(emb_at_dsubmit) == expect_emb,
+            "emb@dsubmit=%s expect=%s" % (emb_at_dsubmit, expect_emb))
+        rec("K-a5 hit path collect: embeddings transient deleted while cache root keeps (单一真相源=缓存根)",
+            not [f for f in os.listdir(emb_dir) if "facade_cfp_" in f]
+            and all(os.path.isfile(p) for p in keep0),
+            "emb=%s" % os.listdir(emb_dir))
+
+        # ---- K-b 素材一字节改＝fp 变必 miss＝T 提交计数 1 ----
+        with open(os.path.join(TMP, "input", "cc_ref.png"), "wb") as f:
+            f.write(b"\x89PNG\r\n\x1a\ncc-fixture-v9")
+        seen["submits"].clear()
+        job3 = cg.Job("556677889900ccdd", "split", g)
+        cg.run_generic_tsplit(job3, recipe, None)
+        t_subs_3 = [c for c in seen["submits"] if c.endswith("-T")]
+        rec("K-b material one-byte change: must miss -> T submit count 1",
+            len(t_subs_3) == 1, "T=%s" % t_subs_3)
+
+        # ---- G-K9 场景一＝水位不足→回收界腿驱逐→复读→存下（夹具面＝直调
+        # store 面＝驱逐行数＝超出数坐实＝票 §③ G-K9 形制）----
+        reset()
+        pad_prev, tb_prev, n_prev = (cg.CONDCACHE_SAFETY_PAD_B,
+                                     cg.CONDCACHE_MAX_TOTAL_B,
+                                     cg.CONDCACHE_MAX_ENTRIES)
+        df_prev2 = cg.cond_cache_disk_free
+        cg.CONDCACHE_SAFETY_PAD_B = 0
+        cg.CONDCACHE_MAX_TOTAL_B = 400
+        cg.CONDCACHE_MAX_ENTRIES = 10
+
+        def _put_direct(fp, size, age):
+            p = os.path.join(cg.CONDCACHE_ROOT, "w_" + fp + ".safetensors")
+            with open(p, "wb") as f:
+                f.write(b"y" * size)
+            now = int(time.time())
+            ok = cg.cond_cache_store(fp, {"positive": p}, size)
+            if ok:
+                with cg._CONDCACHE_LOCK:
+                    ent = cg._condcache_index_load()
+                    ent[fp]["ts"] = now - age
+                    cg._condcache_index_save(ent)
+            return p
+        _put_direct("fpa", 150, 30)
+        _put_direct("fpb", 100, 20)
+        cg.CONDCACHE_MAX_TOTAL_B = 200          # 制造回收界（Σbytes 超界）
+        wstate = {"first": True}
+
+        def _df_once_low():
+            if wstate["first"]:
+                wstate["first"] = False
+                return 50                       # 首读＝水位不足
+            return 1 << 40                      # 回收后复读＝充足
+        cg.cond_cache_disk_free = _df_once_low
+        # 首读不足→先触回收腿（LRU 驱逐 fpa＝超出一行）→复读→存下 fpc
+        pc = os.path.join(cg.CONDCACHE_ROOT, "w_fpc.safetensors")
+        with open(pc, "wb") as f:
+            f.write(b"y" * 100)
+        ok_store = cg.cond_cache_store("fpc", {"positive": pc}, 100)
+        idx = json.load(open(cg._CONDCACHE_INDEX_FILE, encoding="utf-8"))
+        rows = sorted(idx.get("entries") or {})
+        rec("G-K9 scenario1 waterline: sweep evicts to bound (1 row evicted) then recheck stores",
+            ok_store and rows == ["fpb", "fpc"]
+            and not os.path.isfile(os.path.join(cg.CONDCACHE_ROOT, "w_fpa.safetensors")),
+            "rows=%s ok=%s" % (rows, ok_store))
+        cg.CONDCACHE_SAFETY_PAD_B, cg.CONDCACHE_MAX_TOTAL_B = pad_prev, tb_prev
+        cg.CONDCACHE_MAX_ENTRIES = n_prev
+        cg.cond_cache_disk_free = df_prev2
+
+        # ---- G-K9 场景二＝驱逐后仍不足＝拒存降级（日志行＋任务路并存）----
+        reset()
+        cg.cond_cache_disk_free = lambda: 10
+        _prev3 = _cc_install_stubs(cg, seen)
+        cg.cond_cache_switch_face = lambda: True
+        seen["submits"].clear()
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            joby = cg.Job("202020202020eeee", "split", g)
+            cg.run_generic_tsplit(joby, recipe, None)
+        _cc_restore(cg, _prev3)
+        out9 = buf.getvalue()
+        rec("G-K9 scenario2 refuse-store: named log line + task path coexist (T submit 1 + D/B legs) + cache root zero growth",
+            "condcache refuse-store @fp=" in out9
+            and len([c for c in seen["submits"] if c.endswith("-T")]) == 1
+            and any(l[0] == "D" for l in joby.legs)
+            and not os.listdir(cg.CONDCACHE_ROOT),
+            "out=%r submits=%s root=%s" % (out9[-120:], seen["submits"],
+                                           os.listdir(cg.CONDCACHE_ROOT)))
+
+        # ---- G-K9 场景三＝盘读数腿 None＝该发不可缓存（现 tag 路＋任务成行）----
+        reset()
+        cg.cond_cache_disk_free = lambda: None
+        _prev4 = _cc_install_stubs(cg, seen)
+        cg.cond_cache_switch_face = lambda: True
+        seen["submits"].clear()
+        jobz = cg.Job("303030303030dddd", "split", g)
+        cg.run_generic_tsplit(jobz, recipe, None)
+        _cc_restore(cg, _prev4)
+        tagz = jobz.pid[:12]
+        tgz = seen["graphs"].get("T") or {}
+        prefixesz = sorted(n["inputs"]["filename_prefix"]
+                           for n in tgz.values()
+                           if n.get("class_type") == "SaveConditioning")
+        rec("G-K9 scenario3 disk_free None -> not cacheable (现 tag 命名 + 任务照常 + 缓存面零触)",
+            prefixesz == ["conditioning/facade_" + tagz + "_ts",
+                          "conditioning/facade_" + tagz + "_ts_neg"]
+            and len([c for c in seen["submits"] if c.endswith("-T")]) == 1
+            and not os.listdir(cg.CONDCACHE_ROOT),
+            "prefixes=%s root=%s" % (prefixesz, os.listdir(cg.CONDCACHE_ROOT)))
+    finally:
+        cg.cond_cache_switch_face, cg.cond_cache_cap_face = sw_prev, cap_prev
+        cg.cond_cache_disk_free = df_prev
+        _cc_restore(cg, prev)
+        reset()
+
+
+def t15_condcache_sweep():
+    """rev-CONDCACHE R 系回收格（G-K3＝落盘面增长有上界自钉）＋禁扫盘反验：
+      R-a 条目 > MAX_ENTRIES → LRU 淘汰行数＝超出数＋文件删除坐实；
+      R-b TTL 过期 → 删行＋删文件；
+      R-c 落盘件手删 → lookup 判缺 → store 覆写行（缺位自愈）；
+      R-d 条目数界与 Σbytes 界双钉各自一击即中；
+      R-e 禁扫盘反验＝CONDCACHE 块源码零 os.listdir/os.walk/glob/fnmatch 新调用。
+    夹具＝具名函数直调（cond_cache_store/lookup/_condcache_sweep_locked）＋
+    常量 monkeypatch＝GATEWAY_WORK 指 temp（P3 子进程环境钉先例承接）。"""
+    reset = _cc_fixture_env(cg)
+    prev = {}
+    names = ("CONDCACHE_MAX_ENTRIES", "CONDCACHE_TTL_S",
+             "CONDCACHE_MAX_TOTAL_B", "CONDCACHE_SAFETY_PAD_B")
+    df_prev, cap_prev = cg.cond_cache_disk_free, cg.cond_cache_cap_face
+    try:
+        for nme in names:
+            prev[nme] = getattr(cg, nme)
+        cg.CONDCACHE_SAFETY_PAD_B = 0
+        cg.CONDCACHE_MAX_TOTAL_B = 1 << 40
+        cg.cond_cache_disk_free = lambda: 1 << 40
+        cg.cond_cache_cap_face = lambda: 1 << 40
+
+        def _put(fp, size=100, age=0):
+            p = os.path.join(cg.CONDCACHE_ROOT, "k_" + fp + ".safetensors")
+            with open(p, "wb") as f:
+                f.write(b"x" * size)
+            ok = cg.cond_cache_store(fp, {"positive": p}, size)
+            if age and ok:
+                with cg._CONDCACHE_LOCK:
+                    ent = cg._condcache_index_load()
+                    ent[fp]["ts"] = int(time.time()) - age
+                    cg._condcache_index_save(ent)
+            return p
+
+        # R-a LRU（ts 相对 now＝TTL 腿不误触＝LRU 序按 age 确定性）
+        reset()
+        cg.CONDCACHE_MAX_ENTRIES = 3
+        for i in range(3):
+            _put("fp%02d" % i, age=4 - i)
+        p3 = _put("fp03", age=0)
+        idx = json.load(open(cg._CONDCACHE_INDEX_FILE, encoding="utf-8"))
+        rows = sorted(idx.get("entries") or {})
+        rec("R-a LRU: entries beyond MAX evicted (rows==MAX) + oldest files deleted",
+            rows == ["fp01", "fp02", "fp03"]
+            and not os.path.isfile(os.path.join(cg.CONDCACHE_ROOT, "k_fp00.safetensors"))
+            and os.path.isfile(p3),
+            "rows=%s" % rows)
+        # R-b TTL（ts 回拨＝age 1s＋TTL 0＋显式回收拍＝回收腿一击即中）
+        reset()
+        p_t = _put("fpttl", age=1)
+        cg.CONDCACHE_TTL_S = 0
+        with cg._CONDCACHE_LOCK:
+            cg._condcache_sweep_locked(int(time.time()))
+        idx = json.load(open(cg._CONDCACHE_INDEX_FILE, encoding="utf-8"))
+        rec("R-b TTL expiry: row removed + keep file deleted",
+            "fpttl" not in (idx.get("entries") or {})
+            and not os.path.isfile(p_t),
+            "rows=%s" % sorted(idx.get("entries") or {}))
+        # R-c 缺位点删＋覆写行
+        reset()
+        p_c = _put("fpmiss")
+        os.remove(p_c)
+        rec("R-c manual delete: lookup -> None (isfile 点验判缺)",
+            cg.cond_cache_lookup("fpmiss") is None, "")
+        p_c2 = os.path.join(cg.CONDCACHE_ROOT, "k_fpmiss2.safetensors")
+        with open(p_c2, "wb") as f:
+            f.write(b"yy")
+        ok = cg.cond_cache_store("fpmiss", {"positive": p_c2}, 2)
+        ent = (json.load(open(cg._CONDCACHE_INDEX_FILE, encoding="utf-8"))
+               .get("entries") or {}).get("fpmiss")
+        rec("R-c overwrite re-store: row back with new named key (缺位自愈＝状态自洽)",
+            ok and (ent or {}).get("keys", {}).get("positive") == p_c2,
+            "ent=%s" % ent)
+        # R-d Σbytes 界
+        reset()
+        cg.CONDCACHE_MAX_ENTRIES = 10
+        cg.CONDCACHE_TTL_S = 259200
+        cg.CONDCACHE_MAX_TOTAL_B = 250
+        _put("fpa", size=100, age=3)
+        _put("fpb", size=100, age=2)
+        p_pc = _put("fpc", size=100, age=1)
+        idx = json.load(open(cg._CONDCACHE_INDEX_FILE, encoding="utf-8"))
+        rows = sorted(idx.get("entries") or {})
+        rec("R-d total-bytes bound: oldest evicted until sum<=bound (self-pinned dual bounds)",
+            rows == ["fpb", "fpc"]
+            and not os.path.isfile(os.path.join(cg.CONDCACHE_ROOT, "k_fpa.safetensors")),
+            "rows=%s" % rows)
+        # R-e 禁扫盘反验＝CONDCACHE 块文本面
+        src = open(os.path.join(PKG, "comfy_gateway.py"),
+                   encoding="utf-8-sig").read()
+        i0 = src.index("# rev-CONDCACHE（TK-FEAT-CONDCACHE-20261218-1）")
+        i1 = src.index("def run_generic_tsplit(")
+        block = src[i0:i1]
+        scans = [tok for tok in ("os.listdir", "os.walk", "os.glob",
+                                 "glob.glob", "fnmatch", "shutil.rmtree",
+                                 " import glob") if tok in block]
+        rec("R-e zero disk-sweep family in CONDCACHE block (具名点删律反验·shutil.disk_usage=单路径 stat 注沿册)",
+            not scans, "hits=%s" % scans)
+        # R-f lookup/store 面命中语义＝字面全等＋keys 点验（内核 §4）
+        reset()
+        _put("fpX")
+        rec("R-f lookup semantics: fp literal exact + partial prefix lookup misses",
+            cg.cond_cache_lookup("fpX") is not None
+            and cg.cond_cache_lookup("fp") is None
+            and cg.cond_cache_lookup("fpXY") is None, "")
+    finally:
+        for nme, v in prev.items():
+            setattr(cg, nme, v)
+        cg.cond_cache_disk_free, cg.cond_cache_cap_face = df_prev, cap_prev
+        reset()
+
+
+def t16_condcache_static():
+    """rev-CONDCACHE 静态钉＝G-K6 零触碰哈希恒等三钉＋G-K8② 内核三腿字面读数
+    （S-4 态乙口径）＋申报面附挂节形状闸两式。"""
+    import hashlib as _hl
+
+    src = open(os.path.join(PKG, "comfy_gateway.py"),
+               encoding="utf-8-sig").read()
+    lines = src.splitlines(True)
+
+    def _body(name):
+        i = next(j for j, ln in enumerate(lines)
+                 if ln.startswith("def %s(" % name))
+        j = i + 1
+        while j < len(lines):
+            l = lines[j]
+            if l.strip() and not l.startswith((" ", "\t", "#")):
+                break
+            j += 1
+        return "".join(lines[i:j])
+
+    # ANCHOR＝2ec6c16 开工轮现算值（票 §②-2 禁改函数体白纸三枚）
+    pins = {
+        "_ab_bridge_paths":
+            "1099936ccf33494716a372ce92c8e509a47ad67e7d60005b3bed16a54b81953d",
+        "_run_h3_three_leg":
+            "ab56ef6812084858b7f733f5b6230482d63c37528dc63a26891cc1bcc220d815",
+    }
+    for name, want in pins.items():
+        got = _hl.sha256(_body(name).encode("utf-8")).hexdigest()
+        rec("G-K6 function-body sha256 identity %s (零触碰反验)" % name,
+            got == want, "got=%s want=%s" % (got[:16], want[:16]))
+    i0 = src.index("# §三 d 条件缓存自定名推定路线")
+    i1 = src.index('_free(aux_url)  # pipe3 policy')
+    got = _hl.sha256(src[i0:i1].encode("utf-8")).hexdigest()
+    rec("G-K6 h3 T-segment naming section sha256 identity (h3 命名区段零触)",
+        got == "fe43862ac6e7b9e92facf6281daab7cfa9757cd0a8ae633947498dd8df2f481f",
+        "got=%s" % got[:16])
+
+    # G-K8②（态乙）＝内核三腿函数体点名字面读数：cond_fingerprint（split_rules）
+    # ＋cond_cache_lookup／cond_cache_store（comfy_gateway）三体内
+    # "LoadImage"/"embeddings"/"conditioning/" 字面读数＝0（ComfyUI 特定项归位
+    # 适配层名册常量/注释＝白名单引用居常量不居函数体＝态乙如实读数）。
+    sr_src = open(os.path.join(PKG, "split_rules.py"),
+                  encoding="utf-8-sig").read()
+    slines = sr_src.splitlines(True)
+
+    def _sbody(name):
+        i = next(j for j, ln in enumerate(slines)
+                 if ln.startswith("def %s(" % name))
+        j = i + 1
+        while j < len(slines):
+            l = slines[j]
+            if l.strip() and not l.startswith((" ", "\t", "#")):
+                break
+            j += 1
+        return "".join(slines[i:j])
+
+    legs = {"cond_fingerprint": _sbody("cond_fingerprint"),
+            "cond_cache_lookup": _body("cond_cache_lookup"),
+            "cond_cache_store": _body("cond_cache_store")}
+    readings = {}
+    zero = True
+    for leg, body in legs.items():
+        cnt = {lit: body.count(lit)
+               for lit in ("LoadImage", "embeddings", "conditioning/")}
+        readings[leg] = cnt
+        if any(cnt.values()):
+            zero = False
+    rec("G-K8② kernel-leg literal readings all zero (态乙口径＝适配层特定项归位名册)",
+        zero, "readings=%s" % readings)
+    # 白名单常量本体在位（随件律＝物理落位 split_rules＝规格归属 Part B §9.2）
+    rec("G-K8② adapter roster constant CONDCACHE_FILE_REF_CLASSES present in split_rules",
+        "CONDCACHE_FILE_REF_CLASSES = {" in sr_src, "")
+
+    # 申报面形状闸两式（check_shape＝节在位应对象／value 布尔闸／非负整数闸）
+    import plugin_declaration as pdecl
+    decl = json.load(open(os.path.join(PKG, "plugin_declaration.json"),
+                          encoding="utf-8"))
+    rec("S-a check_shape accepts factory declaration with cond_cache/cond_cache_cap sections",
+        not pdecl.check_shape(decl), "errors=%s" % pdecl.check_shape(decl)[:2])
+    d_bad1 = json.loads(json.dumps(decl))
+    d_bad1["cond_cache"] = {"value": "yes"}
+    d_bad2 = json.loads(json.dumps(decl))
+    d_bad2["cond_cache_cap"] = {"value": -1}
+    d_bad3 = json.loads(json.dumps(decl))
+    d_bad3["cond_cache_cap"] = {"value": True}
+    rec("S-b shape gate rejects bool-value string / negative cap / bool cap (禁真值性猜值)",
+        any("cond_cache.value" in e for e in pdecl.check_shape(d_bad1))
+        and any("cond_cache_cap.value" in e for e in pdecl.check_shape(d_bad2))
+        and any("cond_cache_cap.value" in e for e in pdecl.check_shape(d_bad3)),
+        "e1=%s e2=%s e3=%s" % (pdecl.check_shape(d_bad1)[:1],
+                               pdecl.check_shape(d_bad2)[:1],
+                               pdecl.check_shape(d_bad3)[:1]))
+    # G-K8① 规格件落位＋Part A grep 点名读数全 0＋验收表述在位
+    spec = os.path.join(ROOT, "data-defs", "cond-cache-kernel-spec.md")
+    ok_spec = os.path.isfile(spec)
+    txt = open(spec, encoding="utf-8").read() if ok_spec else ""
+    if ok_spec:
+        i0 = txt.index("## §1 内核总则")
+        i1 = txt.index("# Part B")
+        partA = txt[i0:i1]
+        greps = {lit: partA.count(lit) for lit in
+                 ("LoadImage", "embeddings", "conditioning/", "910%d",
+                  "GATEWAY_WORK", "safetensors")}
+        rec("G-K8① spec landed at data-defs + Part A (§1-§8) named-literal greps all zero + 验收表述字面在位",
+            not any(greps.values())
+            and txt.count("任何三段式后端可实现") >= 1,
+            "greps=%s" % greps)
+    else:
+        rec("G-K8① spec landed at data-defs + Part A greps zero + 验收表述在位",
+            False, "spec absent: %s" % spec)
+
+
 def main():
     print("termdom rename guard (TK-UNIGW-TERMDOM-20261215-1 blade-1, py=%s)"
           % sys.version.split()[0])
@@ -836,6 +1471,10 @@ def main():
     t9_blade2_term_face()
     t11_tsplit_static()
     t12_condseg_unsavable()
+    t13_condcache_fingerprint()
+    t14_condcache_behaviour()
+    t15_condcache_sweep()
+    t16_condcache_static()
     fails = [r for r in RESULTS if not r[1]]
     print("\nRESULT: %d passed, %d failed" % (len(RESULTS) - len(fails),
                                               len(fails)))

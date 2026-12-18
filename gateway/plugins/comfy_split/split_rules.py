@@ -125,6 +125,115 @@ UNSAVABLE_OPTION_PRODUCERS = {
 # 另一型＝producer 闸门 widget False＝T12c/T12b 各钉）。
 COND_WASH_BARRIER_CLASSES = frozenset({"ConditioningZeroOut"})
 
+# ===========================================================================
+# 跨会话输入 hash 缓存命中机制 · 载体一（ComfyUI cond 桥）指纹腿
+# （TK-FEAT-CONDCACHE-20261218-1 裁定一＋rev-1 裁定二两层结构＋S-4 钉态乙）
+# ---------------------------------------------------------------------------
+# 内核面语义（后端无关·规格真源＝data-defs/cond-cache-kernel-spec.md Part A）：
+#   指纹＝输入面内容摘要＝三要素（被输入面引用的文件类对象字节摘要＋生成图文本
+#   面值＋编码段（TE）权重/参数面值）＋结构半面自证；纯函数、逐行 sorted＝
+#   确定性；任一输入面不确定 → None＝该发不可缓存（只紧不松律）。
+#   canonical 行制与 sha256(全行)[:24] 截断口径＝内核定义（§2.2）。
+# ComfyUI 适配层语义（载体实例面＝Part B §9）：
+#   生成图描述＝原图 g、编码段子图描述＝cond_split_info 产出（refs/closure）、
+#   素材引用节点类名白名单与路径解析（绝对原样／相对 join env.comfy_input() 根）
+#   ＝适配层名册（该常量规格归属＝规格件 §9.2，物理落位随件＝随件律）。
+# 口径独立律（§2.3）＝本指纹与 structure_signature **互不复用互不替代**：
+#   配方签名＝参数值零入（红线沿册），指纹＝面值全入＋素材字节摘要；两口径
+#   独立演出＝G-K1 F-h 自钉。fp 不入配方＝cond 面 recipe 零新增字段。
+# ===========================================================================
+
+# 适配层名册·文件类对象识别（内核要素①在该载体的落地·规格件 §9.2）：
+# 类名 → 载荷类别名（面值仅供归因，不参与摘要算法）。
+CONDCACHE_FILE_REF_CLASSES = {"LoadImage": "image", "LoadAudio": "audio",
+                              "LoadImageMask": "image"}
+# 防漂移腿·素材扩展名面值闭集（适配层名册 §9.2）：白名单外未知类节点的面值
+# 字符串以此族结尾＝未知类引外部文件＝不可摘要＝fp None（只紧不松）。
+CONDCACHE_MEDIA_SUFFIXES = (".png", ".jpg", ".jpeg", ".webp", ".gif",
+                            ".mp3", ".wav", ".flac")
+
+
+def _condcache_file_digest(path):
+    """适配层·素材字节摘要腿（内核要素①在该载体落地·规格件 §9.2）：
+    逐文件 sha256(字节全量)＋字节数；缺位/不可读 → None＝该发不可缓存。
+    单文件具名点读＝零目录列举零通配符（禁扫盘三族沿册）。"""
+    try:
+        h = hashlib.sha256()
+        total = 0
+        with open(path, "rb") as f:
+            while True:
+                chunk = f.read(1 << 20)
+                if not chunk:
+                    break
+                total += len(chunk)
+                h.update(chunk)
+        return h.hexdigest(), total
+    except OSError:
+        return None
+
+
+def cond_fingerprint(g, cond):
+    """TE 输入面内容指纹（内核面＝具名纯函数·零 mutation·确定性重跑同值；
+    适配层名＝载体一实例名 cond_fingerprint＝S-4 钉死三腿名之一）。
+
+    入＝生成图描述（原图 g）＋编码段子图描述（cond_split_info 产出形制：
+    sampler/refs/closure/carve）；出＝指纹串 或 None（＝该发不可缓存）。
+    canonical 行三族（内核 §2.2·实例形制规格件 §9.3）：
+      面值行  "V|nid|key|<json.dumps(v, ensure_ascii=False, sort_keys=True)>"
+              ＝closure 内逐节点逐键**非连线入参面值**全入（要素② prompt 文本
+                ＋要素③ TE 权重/参数面值＝clip_name/ckpt_name/lora 枚名/权重值
+                /bpm/duration/widget 闸门等＝seed 等任何 widget 变即 miss）；
+      素材摘要行 "F|<原面值>|<sha256全量hex>|<字节数>"（要素①＝适配层名册类
+              白名单解析：绝对路径原样／相对 join env.comfy_input() 根；
+              缺位/不可读 → None）；
+      结构半面行 "S|nid|class_type|<edges>"（structure_signature 同算法**限
+              closure 内**＝「TE 计算图同构」自证；与配方级签名口径独立）。
+    指纹值＝sha256("\\n".join(sorted(全部行))).hexdigest()[:24]（96-bit 截断＝
+    容量 ≤64 条目规模下碰撞概率面登记不追）。
+    None 出口清单（只紧不松＝缺位不猜律五型）：
+      ① cond 缺位/无 closure 键（cond=None 族＝cond 不可存判定族＝天然面外）；
+      ② 素材引用节点面值非字符串/不可解析；③ 素材文件缺位或不可读；
+      ④ 白名单外未知类节点面值以素材扩展名结尾（防漂移腿）；
+      ⑤ 素材摘要腿 IO 异常。
+    返回值只入网关内部寻址面（边界约束④零上报）；本函数零触配方面＝
+    cond_split_info/apply_cond_t/apply_cond_d/derive/resolve_recipe 本体零改。"""
+    if not isinstance(cond, dict):
+        return None                             # ① cond=None 族＝不适用
+    closure = cond.get("closure")
+    if not closure:
+        return None                             # ① 闭包缺位＝不适用
+    seen = set(map(str, closure))
+    lines = []
+    for nid in sorted(seen, key=lambda x: (len(x), x)):
+        node = g.get(str(nid)) or {}
+        ct = node.get("class_type", "")
+        ins = node.get("inputs") or {}
+        # 结构半面行（S 族）＝同算法限 closure 内（edges 只记连线入参）
+        edges = []
+        for k, v in sorted(ins.items()):
+            if isinstance(v, list) and len(v) >= 2:
+                edges.append("%s<-%s:%s" % (k, v[0], v[1]))
+        lines.append("S|%s|%s|%s" % (nid, ct, ",".join(edges)))
+        # 面值行（V 族）＋素材摘要行（F 族）
+        is_ref_cls = ct in CONDCACHE_FILE_REF_CLASSES
+        for k, v in sorted(ins.items()):
+            if isinstance(v, list) and len(v) >= 2:
+                continue                        # 连线入参不入面值行（S 族承载）
+            blob = json.dumps(v, ensure_ascii=False, sort_keys=True)
+            lines.append("V|%s|%s|%s" % (nid, k, blob))
+            if is_ref_cls and isinstance(v, str):
+                path = v if os.path.isabs(v) \
+                    else os.path.join(env.comfy_input(), v)
+                dig = _condcache_file_digest(path)
+                if dig is None:
+                    return None                 # ③ 素材缺位/不可读
+                lines.append("F|%s|%s|%d" % (v, dig[0], dig[1]))
+            elif (not is_ref_cls and isinstance(v, str)
+                    and v.lower().endswith(CONDCACHE_MEDIA_SUFFIXES)):
+                return None                     # ④ 未知类引文件＝不可摘要
+    return hashlib.sha256("\n".join(sorted(lines)).encode(
+        "utf-8")).hexdigest()[:24]
+
 
 def is_sampler(ct):
     """执行采样器（吃 latent 出 latent 的那一步）。
