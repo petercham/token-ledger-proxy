@@ -728,6 +728,103 @@ def t11_tsplit_static():
         "-")
 
 
+def t12_condseg_unsavable():
+    """rev-CONDENSEG（TK-DEF-CONDENSEG-20261218-1）＝cond 桥第四族判定钉：
+    conditioning 带不可存盘选项（ACE1.5 audio_codes 型）＝cond 面不落＝两腿
+    现状路（用户 L0 裁「不可拆的就不拆，跟着主生成段即可」）。语义格五枚
+    （票 §②-2 钉死·格名实施定名）：T12a 脏格（widget True／缺位两式）／
+    T12b widget False 拆能力零损失／T12c ZeroOut 洗涤屏障截断＝cond 面在位／
+    T12d unknown TE＝白名单保守面＝cond 面在位／T12e cond_stale 对拍自洽
+    （脏旧配方 stale True＝自愈替换；clean 配方 stale False＝防永久抖动钉）。
+    夹具内联＝零仓外文件（沿 T11 形制）。"""
+    import split_rules as sr
+
+    def _n(ct, **ins):
+        return {"class_type": ct, "inputs": ins}
+
+    def _ace(gate=...):
+        ins = {"clip": ["2", 0], "text": "x"}
+        if gate is not ...:
+            ins["generate_audio_codes"] = gate
+        return _n("TextEncodeAceStepAudio1.5", **ins)
+
+    # 族基＝ACE1.5 positive 直达（脏源在 positive＝与 463c/227cd55f 案型同构：
+    # negative 经 ConditioningZeroOut 洗干净、positive 脏＝错误恰落 9102 段位自洽）
+    def _mk(gate=...):
+        g = {"1": _n("UNETLoader"), "2": _n("CLIPLoader"),
+             "3": _n("EmptyLatentImage"),
+             "4": _ace(gate),
+             "5": _n("ConditioningZeroOut", conditioning=["4", 0]),
+             "7": _n("KSampler", model=["1", 0], positive=["4", 0],
+                     negative=["5", 0], latent_image=["3", 0]),
+             "8": _n("VAELoader"), "9": _n("VAEDecode", samples=["7", 0],
+                                           vae=["8", 0]),
+             "10": _n("SaveImage", images=["9", 0])}
+        return g
+
+    # T12a 脏格两式＝widget True／widget 缺位（缺位按上游默认真值位＝只紧不松）
+    for tag, gate in (("widget-True", True), ("widget-absent", ...)):
+        g = _mk(gate)
+        r, why = sr.derive(g)
+        tg = sr.apply_cond_t(g, r, "conditioning/f_x", "conditioning/f_x_neg")
+        rec("T12a %s: dirty conditioning -> cond None -> two-leg (apply_cond_t None, replayable 恒真)"
+            % tag,
+            why == "ok" and r.get("cond") is None
+            and tg is None and sr.cond_replayable(g, r) is True
+            and sr.cond_unsavable_options(
+                g, {"positive": ["4", 0], "negative": ["5", 0]}) is True,
+            "why=%s cond=%r" % (why, (r or {}).get("cond")))
+
+    # T12b widget False＝自然干净格（88931d14 案型）＝cond 面在位＝拆能力零损失
+    g = _mk(False)
+    r, why = sr.derive(g)
+    c = (r or {}).get("cond") or {}
+    rec("T12b widget False: clean conditioning -> cond face present (拆能力零损失)",
+        why == "ok" and r.get("cond") is not None
+        and c.get("closure") == ["2", "4", "5"]
+        and sr.cond_unsavable_options(
+            g, {"positive": ["4", 0], "negative": ["5", 0]}) is False,
+        "cond=%r" % c)
+
+    # T12c 洗涤屏障＝脏 producer 与 ref 源之间有 ConditioningZeroOut（positive
+    # 也经 ZeroOut）＝扫描截断不再上溯＝cond 面在位（在册干净两型之洗臂）
+    g = _mk(True)
+    g["6"] = _n("ConditioningZeroOut", conditioning=["4", 0])
+    g["7"] = _n("KSampler", model=["1", 0], positive=["6", 0],
+                negative=["5", 0], latent_image=["3", 0])
+    r, why = sr.derive(g)
+    rec("T12c wash barrier: ZeroOut between dirty producer and ref source -> cond face present",
+        why == "ok" and r.get("cond") is not None
+        and sr.cond_unsavable_options(
+            g, {"positive": ["6", 0], "negative": ["5", 0]}) is False,
+        "cond=%r" % (r or {}).get("cond"))
+
+    # T12d unknown TE＝类名不在 producer 闭集＝推定干净＝白名单保守面自钉
+    # （票 §④＝未知不拆判据不扩系有意选择非疏漏＝残留风险登记在册）
+    g = _mk(True)
+    g["4"] = _n("SomeUnknownTextEncode", clip=["2", 0], text="x")
+    r, why = sr.derive(g)
+    rec("T12d unknown TE (not in producer closed-set) -> cond face present (白名单保守面自钉)",
+        why == "ok" and r.get("cond") is not None
+        and sr.cond_unsavable_options(
+            g, {"positive": ["4", 0], "negative": ["5", 0]}) is False,
+        "cond=%r" % (r or {}).get("cond"))
+
+    # T12e cond_stale 对拍自洽＝判定入 cond_split_info＝derive 腿与对拍腿同一
+    # 函数同一语义：脏图旧配方（cond 非 None）×新判定现形（None）＝stale True
+    # （毒配方经既有失效腿自动替换＝零版本换代零清盘）；clean 图新配方＝stale
+    # False（防「stale→覆写→又见 cond 在位」永久抖动钉）
+    gd = _mk(True)
+    rd_clean, _ = sr.derive(_mk(False))       # 同构干净图配方＝脏图旧册载体（cond 非 None）
+    g = _mk(False)
+    r, why = sr.derive(g)
+    rec("T12e cond_stale self-consistent: dirty graph x old cond recipe = stale True (自愈); clean graph x fresh recipe = stale False (防抖动钉)",
+        sr.cond_stale(gd, {"cut": rd_clean["cut"], "cond": rd_clean["cond"],
+                           "_diag": rd_clean["_diag"]}) is True
+        and sr.cond_stale(g, r) is False,
+        "-")
+
+
 def main():
     print("termdom rename guard (TK-UNIGW-TERMDOM-20261215-1 blade-1, py=%s)"
           % sys.version.split()[0])
@@ -738,6 +835,7 @@ def main():
     t8_declaration_face()
     t9_blade2_term_face()
     t11_tsplit_static()
+    t12_condseg_unsavable()
     fails = [r for r in RESULTS if not r[1]]
     print("\nRESULT: %d passed, %d failed" % (len(RESULTS) - len(fails),
                                               len(fails)))

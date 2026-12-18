@@ -108,6 +108,23 @@ COND_BRIDGE = {"save": "SaveConditioning", "load": "ConditioningLoader",
                "load_input": "conditioning_name"}
 COND_INPUT_KEYS = ("positive", "negative")   # 采样器 cond 入边键面值（原生律）
 
+# conditioning 不可存盘选项族（TK-DEF-CONDENSEG-20261218-1 裁定一·第四族判据
+# 常量册①）：类名 →（不可存选项名，widget 闸门键）——producer 类在该闸门真值
+# 位时给 conditioning 挂上「四可存形态闭集全不入」的选项，SaveConditioning 必
+# ValueError（可存闭集真源＝ComfyUI 核心 comfy_extras/nodes_cond.py 现读，只作
+# 判据参照＝语义复刻非回填＝核心与上游插件仓零写·票 §④ 同源引用纪律）。
+# 在册族＝ACE1.5：TextEncodeAceStepAudio1.5 在 generate_audio_codes 真值位产出
+# audio_codes＝list-of-list[int]（comfy/text_encoders/ace15.py 直证）＝四闭集全
+# 不入。白名单语义（保守面）＝表外类推定干净＝上游新增不可存盘选项节点＝同型红
+# 再现时另票（票 §④ 残留风险如实登记·T12d 自钉）＝只紧不松。
+UNSAVABLE_OPTION_PRODUCERS = {
+    "TextEncodeAceStepAudio1.5": ("audio_codes", "generate_audio_codes"),
+}
+# 常量册②＝核心 nodes.py ConditioningZeroOut 清选项语义镜像（现读锚 :274-282）：
+# 扫描沿入边上溯到此即截断不再上溯＝该臂 conditioning 干净（干净路径两型之一，
+# 另一型＝producer 闸门 widget False＝T12c/T12b 各钉）。
+COND_WASH_BARRIER_CLASSES = frozenset({"ConditioningZeroOut"})
+
 
 def is_sampler(ct):
     """执行采样器（吃 latent 出 latent 的那一步）。
@@ -258,14 +275,63 @@ def cut_payload_stale(g, rec):
         rec.get("cut_payload", CUT_PAYLOAD)
 
 
+def cond_unsavable_options(g, refs):
+    """conditioning 不可存盘形态适用性判定（TK-DEF-CONDENSEG-20261218-1
+    裁定一·具名纯函数·零 mutation）：各 ref 源自身＋沿入边上溯祖先（每 ref
+    独立）逐节点扫 producer 闭集（UNSAVABLE_OPTION_PRODUCERS·类面值匹配沿
+    find_by_class 先例＝只读类名与闸门 widget 面值，其余参数值零读＝边界约束①
+    不破）——命中 producer 类且闸门 widget 真值位＝True（该 conditioning 带不可
+    存选项＝SaveConditioning 必 ValueError＝cond 面不落＝调用方落两腿现状路，
+    沿 apply_cond_t 既有「recipe 无 cond 面＝None＝缺位不猜」语义承接）。
+    闸门 widget 面值读取＝该节点 inputs 面值；缺位按上游 INPUT 默认真值位处理
+    （nodes_ace.py generate_audio_codes default=True）＝缺位＝命中＝只紧不松。
+    洗涤屏障（COND_WASH_BARRIER_CLASSES＝核心 zero_out 清选项语义镜像）：扫描
+    到此即截断不再上溯＝该臂干净（在册干净两型＝ZeroOut 洗／widget False，
+    两型同认＝复核注 N-4）。unknown 类＝推定干净＝白名单保守面（T12d 自钉）。
+    上游不可存选项经传播类节点（如 ReferenceTimbreAudio 透传 conditioning）＝
+    沿入边上溯自然捕获＝不需传播类册。"""
+    edges = edges_of(g)
+    for key, (src, _oi) in sorted(refs.items()):
+        seen, stack = set(), [str(src)]
+        while stack:
+            n = stack.pop()
+            if n in seen or n not in g:
+                continue
+            seen.add(n)
+            node = g[n] or {}
+            ct = node.get("class_type", "")
+            if ct in COND_WASH_BARRIER_CLASSES:
+                continue                        # 洗涤屏障＝此臂截断＝干净
+            opt = UNSAVABLE_OPTION_PRODUCERS.get(ct)
+            if opt is not None:
+                _opt_name, gate_key = opt
+                widget = (node.get("inputs") or {}).get(gate_key)
+                if isinstance(widget, list):
+                    return True             # 闸门被连线＝面值不可读＝只紧不松＝命中
+                # 面值位＝读面值真值；缺位＝按上游 INPUT 默认真值位处理
+                # （default=True）＝缺位＝命中＝只紧不松
+                if widget is None or bool(widget):
+                    return True
+            for s, _oi2, _k in edges.get(n, []):
+                stack.append(s)
+    return False
+
+
 def cond_split_info(g, sampler):
     """三段腿侧桥面推导（TK-UNIGW-TSPLIT-20261216-1·具名纯函数）：
     采样器 conditioning 入边（COND_INPUT_KEYS 面值）存在性＝拆的立项条件；
-    闭包＝各入边源的全部祖先；不可表达判据（缺位不猜律三族）——
+    闭包＝各入边源的全部祖先；不可表达判据（缺位不猜律三族＋第四族）——
     ①采样器无 conditioning 入边（纯 latent 链）＝None；
     ②闭包节点在闭包外、采样器外还有消费者＝TE 子树与 D 侧纠缠拆不干净
       ＝None（例：qwen 族 encode 第二出边喂 A 侧开关节点＝跨界边＝不拆）；
-    ③闭包含采样器自身祖先＝理论不可达（闭包按 cond 入边展开），防御性归②。
+    ③闭包含采样器自身祖先＝理论不可达（闭包按 cond 入边展开），防御性归②；
+    ④ref 链带不可存盘选项（cond_unsavable_options 命中＝ACE1.5 audio_codes
+      型）＝None＝该配方走两腿现状路（用户 L0 裁「不可拆的就不拆，跟着主生成
+      段即可」＝沿既有 None 语义承接＝零新语义面）＝TK-DEF-CONDENSEG-20261218-1
+      裁定一＝判定居 derive 侧＝derive 腿与 cond_stale 对拍腿同一函数同一语义
+      ＝缓存脏配方经既有失效腿自动替换（毒配方不落删＝自然替换沿册）。
+      调用位＝缺位不猜律既有三族之后追加＝refs/closure 成形后、return 前
+      （票面裁定一规格钉＝判定序面值入册；三族先判＝现状语义逐字零扰动）。
     返回值只入配方内部面（边界约束④零上报）；None＝该配方走两腿现状腿＝
     现语义零破坏。refs 面值＝[源节点, 输出索引]，供网关 T 腿 SaveConditioning
     注入与 D 腿 ConditioningLoader 回填的键面值定位。"""
@@ -317,6 +383,10 @@ def cond_split_info(g, sampler):
             if d == s or d in carve_set or d in a_strip_look:
                 continue               # 桥接／随 carve／随 B 侧摘除＝无残留
             return None                # D 保留节点断供＝不可表达
+    # 第四族（TK-DEF-CONDENSEG-20261218-1·裁定一）＝ref 链带不可存盘选项＝
+    # cond 面不落＝两腿现状路（TE 子树随主生成段执行＝用户 L0 裁语义承接）。
+    if cond_unsavable_options(g, refs):
+        return None
     return {"sampler": s, "refs": refs,
             "closure": sorted(closure, key=lambda x: (len(x), x)),
             "carve": sorted(carve, key=lambda x: (len(x), x))}

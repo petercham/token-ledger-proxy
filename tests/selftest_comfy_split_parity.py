@@ -8,6 +8,9 @@ SUPPLYOBJ-MMD-BODY-v1 格一转递源闭集·插件仓冻结钉 1d3f407 blob 真
 甲案＝P0 应到集扩 registry_face 一枚（新读腿件＝P0 目录闭集 15→16）＋P1 三钉
 现算滚更（comfy_gateway/plugin_declaration.py/plugin_declaration.json）＝判定
 结构零变＝非加格非弱化＝沿 rev-SWITCHCTRL 随修注句式与本册历票随修口径惯例）。
+册头随登（rev-CONDENSEG·TK-DEF-CONDENSEG-20261218-1＝P1 split_rules 单钉现算
+滚更（cond 桥第四族判定·唯一码面）＝P0 目录闭集零变（零新文件）＝判定结构零变
+＝非加格非弱化＝随修口径同上）。
 
 格子（自具判定·exit 0/1 形制沿仓内 selftest_* 先例）：
   P0 目录闭集格＝comfy_split/ 现面文件集 == 本刀应到集（终态 STAGE=4＝恰 15 枚
@@ -62,7 +65,14 @@ PINNED = {
     # （共享装载双留 carve 几何·ref 源共享＝不可表达）＋apply_cond_t/apply_cond_d
     # 纯函数腿＋cond_replayable 门（无 cond 面恒真＝两腿现状零扰动）＝本票合法
     # 改码＝载荷后现值现算滚更＝沿 EXPWLIST/UPLOADR 随修口径＝合法改码非弱化）
-    "split_rules.py":             ("762e5fb63bf554df207c0c7c3b14a8c227bb917c", "M-C"),
+    # rev-CONDENSEG 再随修（TK-DEF-CONDENSEG-20261218-1 唯一码面刀＝cond 桥第四族
+    # 判定：UNSAVABLE_OPTION_PRODUCERS/COND_WASH_BARRIER_CLASSES 两常量册＋具名纯
+    # 函数 cond_unsavable_options＋cond_split_info 判据段追加第四族调用（refs/
+    # closure 成形后 return 前·命中＝cond 面不落＝两腿现状路）＝apply_cond_t/d、
+    # cond_replayable、cond_stale、derive、resolve_recipe 本体零改＝RECIPE_VERSION
+    # 零滚（缓存失效腿演出自愈）＝本票合法改码＝载荷后现值现算滚更＝随修口径同上
+    # ＝762e5fb63bf554df207c0c7c3b14a8c227bb917c→7adcb7c98affdc6f4942b2f2677b5f94db710a0d）
+    "split_rules.py":             ("7adcb7c98affdc6f4942b2f2677b5f94db710a0d", "M-C"),
     # rev-TERMDOM 随修（TK-UNIGW-TERMDOM-20261215-1 刀二＝print 前缀族清算
     # [facade]→[gateway] 一枚＝本票合法改码＝载荷后现值现算滚更＝随修口径同上）
     "safety_lines.py":            ("4baacc6aa9547c32849d76f9c2f919039928ed02", "M-C"),
