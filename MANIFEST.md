@@ -922,3 +922,15 @@ WebUI「最近请求」「全部」此前＝引擎环形缓冲（12 条）空操
 - 验收读数＝termdom 148/0 双解释器＋parity 55/0 P0 恰 16＋switchctrl 23/0＋守卫族四册恒等零新增红＋回退构造性验证 git show 0fd61dd hash-object 恰 b720d86c＝字节级回退判据成立＋话术三词双 exit 1＋开闸在场直证 K-c1/GL-c1 真装载腿 True。
 - 生效面＝码面零改动＋申报面已入现路（8080 pid45900 在岗消费臂）；收益面＝SeedVR2 图片族＋非 H3 族重复素材口径不外推；H3 收益闸＝实例侧桥候对面表态沿册；首周命中/拒存观察臂另腿＋应采直证清单兼采在册。
 - 案型入账＝工程席 Git Bash 误用 PS here-string→message 游离 @＝回执自报＋主理未 push 前 amend 随正＝纪律正例；raw CRLF 预测未命中（e609d873≠d2148463）＝LF 态钉口径零影响。
+
+### 2.64 TK-FEAT-DITOUT-20261219-1：跨会话输入 hash 缓存命中机制＝载体三 ditout_cache（D→V 桥面扣押 DiT 段产出 latent 跨请求保温·完全抽象＝不认权重不认工作流·用户亲笔设计四轮收口）（2026-12-19 · 功能票·零定级格 · 工程席 · 零 bump 沿插件时代册 · 换码上线独立票闸在册未换码 · 开关出厂 false/0＝零流量＝开闸另笔沿 CACHEON）
+
+- 口径收口四则＝完全抽象（key＝段输入链 hash＋DiT 段 canonical 结构 hash＋seed 全链含 seed）／权重名天然在工作流 canonical 内／同名换血零设防（用户裁）／剔 seed 面永不做（12-18 语义拒绝白纸不触犯）。
+- 候裁甲案裁死＝J-1 declaration 出厂 false/0＋J-2 闭集 bridge=="img" 闸（av 面不触）。
+- 载荷一笔 74d17f1（7 files +1566/-6）＝split_rules ditout_fingerprint 纯函数五族行＋gateway 九腿分立实例（_DITOUT_LOCK/原子写/四界回收/前置拒存/facade_dfp_）＋ab/tsplit 各两分叉（命中 A/D 整段零提交＋搬运段扣押腿零新注入号）＋declaration 两节＋termdom 148→198（G-D6 零触 40 枚 _body3 恒等）＋parity P1 四钉滚更。
+- blob 四对＝ca941e8b→6a297574／f7b03ea4→adf1c61f／34716728→686cfd18／8f2a7347→98a243f6（LF 态）。
+- 链账＝establish a65a4d8d→1→2 137ffb58→3 6bfafe1c→4 fd9d336d→5 0771e1d3（回流＝完成）→6 b50844af→完结 4df35a73＝租约 f00060e3 零冲突零豁免；机械闸两度活体直证（seq218 QA审计签缺席拒＝节点4 先行律；seq220 签名面值案型）。
+- 验收三窗＝节点4 b3a984da 十二格全绿红0黄0观察4（G-D2 主判点 legs==[B]＋桩归零＋保温件名 9002 字面等）／节点5 d130eab8 两枚合一（七册双解释器恒等＋三载体三根三锁三前缀互零碰＋ditout 不落仓）／节点6 3da30eb4 无保留（出厂灰度零流量白纸）。
+- 产品签链＝ad49439c＋0e0aee32＋节点5 b58feabe 无条件＝三载体体系收口（cond/reflatent/ditout 三载体桥面即候 17 枚 img 面）。
+- O-1 parity 册头过渡值文案随收口笔滚正（795897de→a300e05f 作废注）；O-2 环境差/O-3 沿口径/O-4 nul 清洁窗；§2.4 规格件载体三注记滚动修票义务转登规格件维护窗。
+- 纪律案型入册＝席位并发冲突自查拦下（主理误判中断开双实例＝n4b 守则停手上报＝C 案裁退＝零产出收线）＋走账签名面值须照 SIGNSETS 逐字。

@@ -330,7 +330,8 @@ PINNED = {
     # （D 提交前查索引／D 搬运段扣押腿）＝_ab_bridge_paths／_run_h3_three_leg／
     # _ab_save_face／_ab_leg_b／cond_cache_*／_condcache_*／reflatent_cache_*／
     # _reflatent_* 全腿函数体哈希恒等反验在册（termdom 册 G-D6＝十五枚在册恒等
-    # ＋新落九腿入册＋tsplit 哈希滚值登记＝795897de→0097bc820cef 随注＋cond
+    # ＋新落九腿入册＋tsplit 哈希滚值登记＝795897de→a300e05f（过渡值 0097bc82
+    # 作废随注·DITOUT 收口 O-1 滚正）＋cond
     # 分叉区段哈希恒等子钉）＝本票合法改码＝载荷后现值现算滚更＝随修口径同上
     # ＝f7b03ea47b5da700001a9e4195ae784e6ea03938→adf1c61f8c132da0453176fbd81047208d182c3e）
     "comfy_gateway.py":           ("adf1c61f8c132da0453176fbd81047208d182c3e", "M-E"),
