@@ -886,3 +886,11 @@ WebUI「最近请求」「全部」此前＝引擎环形缓冲（12 条）空操
 - 主理换码窗活体面值（pid 39540）：qwen-image-2.1 带槽条目 403 references_unsupplied 字面到位／minimax_h3_i2v 覆盖层零槽 200 属设计内／t2v done 零回归；拒面现值扩 94/124 入缺陷账量化节（去重口径 42 条目/24 带槽/去重 127 键 77 拒 gap=0）。
 - 节点链：节点4 独立验收绿0黄0（G-W1~W6 逐格复跑）→补宣⑤对表读数件 append（G-W6 哈希 38ee6b02→f8080eeb9179）→节点5 产品无条件签＋release-qa 签＋集成验收结论→节点6 full-rollout 无保留签→完结（状态机 4→5→6→完结＝签字集沿 REGCONSUME 先例）。审计四枚＋产品签＋收口登记落 .collab/audits/＋.collab/product/。
 - 文档随滚归主理文档闸＝`references_unsupplied` 入契约 403 族闭集＋APIDOC 拒码随滚（docs/backend-plugin-contract.md :160「修复在开轨」句随滚改宣）。
+
+### 2.60 TK-DEF-CONDENSEG-20261218-1：cond 外拆桥不可存盘 conditioning 形态适用性判定＝ACE1.5 族三段拆必红修复（2026-12-18 · 缺陷票·P1（QA 双复核即生效＝D-20261218-GRADING 新例首案）· 工程席 · 零 bump 沿插件时代册 · 换码上线独立票闸在册未换码）
+
+- split_rules.py 单刀三处 hunk（blob 762e5fb6→7adcb7c9＝parity P1 现钉）：UNSAVABLE_OPTION_PRODUCERS／COND_WASH_BARRIER_CLASSES 两常量册＋具名纯函数 cond_unsavable_options（ref 源＋入边上溯扫 producer 闭集＝widget 真值位/缺位/连线三态只紧不松＝ZeroOut 洗涤屏障截断＝unknown 推定干净白名单保守面）＋cond_split_info 判据段第四族调用（命中＝cond 面不落 None＝两腿现状路＝用户 L0 裁「不可拆的不拆跟主生成段」语义承接零新语义面）＝apply_cond_t/d、cond_replayable、cond_stale、derive、resolve_recipe 本体零改（六函数 AST 恒等三窗交叉直证）＋RECIPE_VERSION=2 零滚（缓存自愈走既有失效腿）。
+- termdom 册 T12a-e（六 rec 只增不减）＝73/0 全绿＋T11 八枚逐名零回改；六册邻面全绿恒等；28 枚快照离线重放＝cond 7→5 恰两枚翻 None（sig a04f072f6f3585d3／eb9af02421d3d180＝两枚 error 直证图）26 枚逐字节零扰动；配方盘 24 枚离线复算＝两脏 stale 自愈＋五 clean（含 H3 族点名钉 b59ff6693f1b058c）逐字节不变。
+- 节点链全走账：施工 533151a→节点4 独立验收五格全绿 c032236→节点1~3 追签六枚 3567d96＋产品范围签/节点5 签 2c4ce5c→节点5 release-qa 零漂移＋集成验收共存零互斥＋节点6 full-rollout 无保留（生效面如实界定＝码面就绪待部署）→完结；收口登记九节落 .collab/audits/收口登记-TK-DEF-CONDENSEG-20261218.md。
+- 定级新例首案＝P1 由 QA 双复核判词（1c3c285b／b67f8614 同值）即生效＝D-20261218-GRADING（用户裁定＝定级归审计席职责不逐件呈拍）。
+- 换码窗＝主理按四段部署流程自主排窗（换码后应采直证＝463c 复投 legs=[[A,1101],[B,3001]] 无 T 随窗登记）；本笔落 HEAD＝CONDCACHE 载体一开工窗开。
