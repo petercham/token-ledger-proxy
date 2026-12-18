@@ -903,3 +903,13 @@ WebUI「最近请求」「全部」此前＝引擎环形缓冲（12 条）空操
 - 节点链全走账＝1→2→3→4（签字八枚）→4→5（return-type 完成）→5→6→完结＝G-K1~K10 十格全绿·缺陷 0（QA 节点4 独立复跑不采信回执＝K-a3 二投 T 计数 1→0 机械兑现需求面值／G-K5 锚码两跑 28 枚四字段 mismatch 0／G-K6 禁动三枚哈希恒等／G-K9 拒存日志行＋任务 success 并存／G-K10③ i2v/r2v/mref encode 内化 wrapper 直证）；节点5 四签＋节点6 full-rollout 无保留（生效面如实界定＝码面就绪待部署＋三态分明）。
 - 纪律案型三枚入收口登记§六＝QA 首窗早退补救（fresh 重开验收窗成功）／向已收线席投令不唤醒（改派单实例）／租约补录 52fcc2f8（S-5 白纸＋--allow-overlap 照登＝收口登记文件名尾段 `-1` 漂未咬合＝lease-issuer 两源判定口径登记候勘正）。
 - 观察项四枚转登（O-1 docstring 微差／O-2 upload 键假阴＝降级安全候具名键族薄票可并载体二／O-3 ROOT 空目录／O-4 gk10 口径注记）；解锁＝载体二实装票 TK-FEAT-REFLATENT-*（票面规格已入册候排）；灰度开闸＝cond_cache.value→true 另笔人工动作候排；换码窗＝与 CONDENSEG 同窗＝下次门面启动两载荷同生效。
+
+### 2.62 TK-FEAT-REFLATENT-20261218-1：跨会话输入 hash 缓存命中机制＝载体二 reflatent_cache（参考素材 VAE-encode latent 跨请求保温·内核腿复用载体一＋分立九腿实例）（2026-12-18 · 功能票·零定级格 · 工程席 · 零 bump 沿插件时代册 · 换码上线独立票闸在册未换码 · 开关出厂 false＝零流量）
+
+- 主理前排裁三枚＝J-1 采甲（mp4 fv 行 importlib 惰性 PIL＝P2 import 闭包零扩目·解码失败→fp None 只紧不松）／排程开／H3 桥面外＝outbox 交接件 EXT-2026-12-18-H3LATENTBRIDGE-REQ-v1（a7d7ea3f＝投递归用户/对面会话取用）。
+- 载荷笔 1447a7d（锚 fdde8de）＝split_rules 四册＋latent_segment_info／latent_fingerprint／_reflatent_fv_line＋comfy_gateway reflatent 九腿分立实例（三锁独立·两缓存根零共）＋run_generic_ab 三叉（命中摘 encode 子树＋9012 重接／未命中 9011 叠注＋推定名预清理／收口具名重命名→store）＋declaration 两附挂节＋termdom +704/−0 只增＋parity P1 四钉滚更（P0 恰 16）。
+- blob 滚值四对＝split_rules fb2a150d→ca941e8b／comfy_gateway d4536c4d→f7b03ea4／plugin_declaration.py 23a97c6a→34716728／plugin_declaration.json 0d2000b7→b720d86c；注入号闭集 9001/9002/9003/9011/9012 与 cond 910%d 零碰撞反验；G-L6 十五枚哈希钉 15/15 三方恒等＝载体一两臂零扰动。
+- 节点链全走账（seq 190~197·末针 e145af5f）＝1→2→3→4（签字八枚）→4→5（完成）→5→6→完结＝G-L1~L9＋RG-1 全绿·缺陷 0（G-L2 独立探针二投 encode 零在场＋9012 字面重接＝需求面值机械兑现／G-L5 28 枚五字段 mismatch 0＋四桶 4/2/4/20／G-L4 载体一 37 枚点名绿＋旧册 109 跑新码／G-L7 缺省三方恒等字节级不变／G-L8 具名键族 O-2 载体二面闭合／G-L9 拒存并存＋禁扫盘反验）；节点5 四签（产品 70d68002／release-qa 4828c7d3／集成验收 0c6d2986／引用继承缺位如实）＋节点6 full-rollout 无保留 b054c1a1（生效面界定＝码面就绪待部署）。
+- 话术红线三节点独立复核＝三词正面表述 0 命中；兑现面窄化口径如实＝SeedVR2 图片面即时可命中一枚＋H3 核心场景零命中＝前置闸＝禁「省重编 VAE」泛化。
+- 观察项四枚转登（gk10 口径沿 O-4／REFLATENT_ROOT 空目录沿 O-3／_wait 失败路推定名律／cap=0 全清面沿册）；纪律案型＝eng 首窗收线未完结→续令完工（落盘工作物律）＋push reset 单发重试沿册。
+- 换码窗＝下次门面启动＝CONDENSEG＋CONDCACHE＋REFLATENT 三载荷同窗生效；灰度开闸＝reflatent_cache.value→true 另笔候排；H3 收益闸＝实例侧桥前置（outbox 在册候对面表态）。
