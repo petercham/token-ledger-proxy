@@ -130,3 +130,13 @@
 （待放行笔）
 
 （缺陷修复票 draft·完·待票前复核转正＋租约签注候主理排程·串行闸两核对见状态机注）
+
+---
+## 放行登记（主理笔 2026-12-18 11:4x）
+- 判定＝**放行**（QA-PREREVIEW-CONDENSEG-CONDCACHE-20261218 票前复核＝可放行，面值钉值全部现读复算吻合）。
+- 次序落字＝本票先于 TK-FEAT-CONDCACHE-20261218-1 施工（G-K4/G-K5 基线依赖）。
+- 随附补项钉值：
+  - S-1 状态机注补句＝「CONDCACHE 票对位：串行义务现由 CONDCACHE 核对③单侧承担，效力无洞」。
+  - S-2 G-C3 枚数口径钉＝「在册配方枚数按开工窗现算（起草轮 23→现盘 24，新笔 a666ab717e5fac55 观测演出属正常派生），五 clean＋两脏 sig（a04f072f6f3585d3／eb9af02421d3d180）点名不漂」。
+  - S-3 T11 逐名清单钉＝T11a／T11b／T11b2／T11b3／T11c／T11d／T11e／T11f（八 rec 名＝七枚计数之拆名形制），验收点名以逐名为准。
+- 租约签注＝engineer 臂按票面写域闭集四件实例化（split_rules.py＋selftest_termdom_rename.py＋selftest_comfy_split_parity.py＋returns-engineer）。

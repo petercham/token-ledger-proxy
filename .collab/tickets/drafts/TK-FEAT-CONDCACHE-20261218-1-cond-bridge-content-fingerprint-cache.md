@@ -194,3 +194,13 @@ av 桥（切点 LATENT 载荷缓存）承载 DiT 段结果，非 TE 段——对
 - 票标题「cond 桥内容指纹缓存」＝历史字符串保留（引用不改写律）＝后续引用该机制的正式称谓＝「跨会话输入 hash 缓存命中机制」。
 
 （rev-1·完·J-1 候裁一枚仍在岗·租约段 architect 臂已随 rev-1 勘正待 B2 实例化·待票前复核转正）
+
+---
+## 放行登记（主理笔 2026-12-18 11:4x）
+- 判定＝**放行**（同份票前复核＝可放行；rev-1 内核-适配边界判据 G-K8 两态皆机检确认）。
+- 次序落字＝本票施工排在 TK-DEF-CONDENSEG-20261218-1 收口之后（G-K4 五格点名依赖）。
+- J-1 落字＝已裁＝甲案（申报面附挂节 cond_cache value:false 出厂缺省）。
+- 随附补项钉值：
+  - S-4 钉态＝G-K8②钉**态乙**（保留 draft 裁定一原形制＋注释归位＋规格件①主判，不强压代码重构）；内核三腿名钉死＝`cond_fingerprint`／`cond_cache_lookup`／`cond_cache_store`（执行窗不自选）。
+  - S-5 租约扩目确认＝declaration 两枚（plugin_declaration.py/.json）入 engineer 臂 path_globs 实例化；parity P1 随滚沿「先落者为准后滚者为准」。
+  - S-6 注释性锚点勘注＝apply 面 load 注入行现读 :569（票头 :568 系一行漂，非验收钉值）。
