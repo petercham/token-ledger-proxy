@@ -1040,14 +1040,21 @@ def t14_condcache_behaviour():
                                   cg.cond_cache_disk_free)
     outs_dir = os.path.join(TMP, "output", "conditioning")
     try:
-        # ---- G-K7 缺省面值（真申报件出厂值＝开关 False＝现路字节级不变）----
+        # ---- G-K7 rev-CACHEON 改判＝开闸态读数（真申报件 value=true 在场＋
+        # 开关单点可回切 false＝回切即字节级回 G-K7 承诺态）----
         decl = json.load(open(os.path.join(PKG, "plugin_declaration.json"),
                               encoding="utf-8"))
-        rec("K-c0 declaration factory values cond_cache=false / cond_cache_cap=0",
-            (decl.get("cond_cache") or {}).get("value") is False
+        rec("K-c0 declaration open-gate values cond_cache=true / cond_cache_cap=0"
+            "（TK-OPS-CACHEON-20261219-1 开闸态在场＝cap 0 自动派生零动）",
+            (decl.get("cond_cache") or {}).get("value") is True
             and (decl.get("cond_cache_cap") or {}).get("value") == 0,
             "cc=%r cap=%r" % (decl.get("cond_cache"),
                               decl.get("cond_cache_cap")))
+        rec("K-c1 switch face open-gate True from declaration"
+            "（真装载腿热读真申报件＝开闸态在场零 monkeypatch·TK-OPS-CACHEON）",
+            cg.cond_cache_switch_face() is True, "")
+        # 开闸态真值路＝tsplit 现路走缓存路读数（首投 miss＝cfp 前缀族命名＋
+        # 缓存根两枚保温件＋索引一行＝真装载腿零 monkeypatch＝真申报件驱动）
         reset()
         seen["submits"].clear()
         job = cg.Job("aabbccddeeff0011", "split", g)
@@ -1057,16 +1064,45 @@ def t14_condcache_behaviour():
         prefixes = sorted(n["inputs"]["filename_prefix"]
                           for n in tg.values()
                           if n.get("class_type") == "SaveConditioning")
-        rec("K-c switch False: prefix literal identity conditioning/facade_<tag>_ts[_neg] + collect cleans all + cache root zero",
-            prefixes == ["conditioning/facade_" + tag + "_ts",
-                         "conditioning/facade_" + tag + "_ts_neg"]
+        cfp_now = None
+        import split_rules as _sr_cc
+        cfp_now = _sr_cc.cond_fingerprint(g, recipe.get("cond") or {})
+        idx_cc = json.load(open(cg._CONDCACHE_INDEX_FILE, encoding="utf-8")) \
+            if os.path.isfile(cg._CONDCACHE_INDEX_FILE) else {}
+        entries_cc = idx_cc.get("entries") or {}
+        rec("K-c switch open-gate: tsplit 现路走缓存路读数（cfp 前缀族面值＋"
+            "缓存根两枚保温件＋索引一行＝开闸态真值路改判·TK-OPS-CACHEON）",
+            cfp_now is not None
+            and prefixes == ["conditioning/facade_cfp_" + cfp_now + "_ts",
+                             "conditioning/facade_cfp_" + cfp_now + "_ts_neg"]
+            and list(entries_cc) == [cfp_now]
+            and len(((entries_cc.get(cfp_now) or {}).get("keys") or {})) == 2
+            and len([f for f in os.listdir(cg.CONDCACHE_ROOT)
+                     if f.startswith("facade_cfp_")]) == 2,
+            "prefixes=%s cfp=%s root=%s" % (prefixes, cfp_now,
+                                            os.listdir(cg.CONDCACHE_ROOT)))
+        # 回切 leg＝开关单点回切 false（夹具垫点＝K-a 系 monkeypatch 同制）
+        # ＝回切即字节级回 G-K7 承诺态（tag 前缀字面恒等＋缓存根零触）
+        cg.cond_cache_switch_face = lambda: False
+        reset()
+        seen["submits"].clear()
+        jobb = cg.Job("aabbccddeeff0012", "split", g)
+        cg.run_generic_tsplit(jobb, recipe, None)
+        tagb = jobb.pid[:12]
+        tgb = seen["graphs"].get("T") or {}
+        prefixesb = sorted(n["inputs"]["filename_prefix"]
+                           for n in tgb.values()
+                           if n.get("class_type") == "SaveConditioning")
+        rec("K-c flip-back False: prefix literal identity conditioning/"
+            "facade_<tag>_ts[_neg] + collect cleans all + cache root zero"
+            "（单点回切＝字节级回 G-K7 承诺态自证）",
+            prefixesb == ["conditioning/facade_" + tagb + "_ts",
+                          "conditioning/facade_" + tagb + "_ts_neg"]
             and not os.listdir(cg.CONDCACHE_ROOT)
             and not os.path.isfile(cg._CONDCACHE_INDEX_FILE)
             and not [f for f in os.listdir(
                 os.path.join(TMP, "models", "embeddings"))],
-            "prefixes=%s root=%s" % (prefixes, os.listdir(cg.CONDCACHE_ROOT)))
-        rec("K-c1 switch False default face answers False without declaration write",
-            cg.cond_cache_switch_face() is False, "")
+            "prefixes=%s root=%s" % (prefixesb, os.listdir(cg.CONDCACHE_ROOT)))
 
         # ---- K-a 开关开＝同图二投＝T 腿零提交直读落盘件 ----
         reset()
@@ -1729,16 +1765,49 @@ def t18_reflatent_behaviour():
                                   cg.reflatent_cap_face,
                                   cg.reflatent_disk_free)
     try:
-        # ---- GL-c（G-L7）出厂缺省面＝开关 False＝现路字节恒等 ----
+        # ---- GL-c（G-L7）rev-CACHEON 改判＝开闸态读数（value=true 在场＋
+        # 开关单点可回切 false＝回切即字节级回 G-L7 承诺态）----
         decl = json.load(open(os.path.join(PKG, "plugin_declaration.json"),
                               encoding="utf-8"))
-        rec("GL-c0 declaration factory values reflatent_cache=false / reflatent_cache_cap=0",
-            (decl.get("reflatent_cache") or {}).get("value") is False
+        rec("GL-c0 declaration open-gate values reflatent_cache=true /"
+            " reflatent_cache_cap=0（TK-OPS-CACHEON-20261219-1 开闸态在场＝"
+            "cap 0 自动派生零动）",
+            (decl.get("reflatent_cache") or {}).get("value") is True
             and (decl.get("reflatent_cache_cap") or {}).get("value") == 0,
             "rl=%r cap=%r" % (decl.get("reflatent_cache"),
                               decl.get("reflatent_cache_cap")))
-        rec("GL-c1 switch face default False without declaration write",
-            cg.reflatent_switch_face() is False, "")
+        rec("GL-c1 switch face open-gate True from declaration"
+            "（真装载腿热读真申报件＝开闸态在场零 monkeypatch·TK-OPS-CACHEON）",
+            cg.reflatent_switch_face() is True, "")
+        # 开闸态真值路＝AB 现路走缓存路读数（首投 miss＝9011 叠注推定名前缀
+        # 面值＋缓存根一枚保温件＋索引一行＝真装载腿零 monkeypatch 驱动）
+        reset()
+        seen["submits"].clear()
+        jobo = cg.Job("c0c0c0c0c0c00001", "split", g)
+        cg.run_generic_ab(jobo, recipe, None)
+        ao = seen["graphs"].get("A") or {}
+        lseg_o = sr.latent_segment_info(g, "7")
+        fp_o = sr.latent_fingerprint(g, lseg_o)
+        idx_gl = json.load(open(cg._REFLATENT_INDEX_FILE,
+                                encoding="utf-8")) \
+            if os.path.isfile(cg._REFLATENT_INDEX_FILE) else {}
+        entries_gl = idx_gl.get("entries") or {}
+        rec("GL-c switch open-gate: AB 现路走缓存路读数（encode 在场＋9011"
+            " 叠注推定名前缀面值＋缓存根一枚保温件＋索引一行＝开闸态真值路"
+            "改判·TK-OPS-CACHEON）",
+            fp_o is not None
+            and any(n.get("class_type") in sr.LATENT_ENCODE_CLASSES
+                    for n in ao.values())
+            and (ao.get("9011") or {}).get("inputs", {}).get(
+                "filename_prefix") == "Latent/facade_lfp_%s_enc" % fp_o
+            and list(entries_gl) == [fp_o]
+            and len([f for f in os.listdir(cg.REFLATENT_ROOT)
+                     if f.startswith("facade_lfp_")]) == 1,
+            "9011=%s fp=%s root=%s" % (ao.get("9011"), fp_o,
+                                       os.listdir(cg.REFLATENT_ROOT)))
+        # 回切 leg＝开关单点回切 false（夹具垫点＝GL-a 系 monkeypatch 同制）
+        # ＝回切即字节级回 G-L7 承诺态（A 图字节恒等＋零 9011/9012＋缓存根零触）
+        cg.reflatent_switch_face = lambda: False
         reset()
         seen["submits"].clear()
         jobc = cg.Job("c1c1c1c1c1c10001", "split", g)
@@ -1750,7 +1819,9 @@ def t18_reflatent_behaviour():
         expect_ag = sr.apply_a(g, recipe,
                                os.path.join("Latent",
                                             "facade_" + tagc + "_ab"))
-        rec("GL-c switch False: A graph byte-identical to current path (encode 在场＋零 9011/9012) + cache root zero touch",
+        rec("GL-c flip-back False: A graph byte-identical to current path"
+            " (encode 在场＋零 9011/9012) + cache root zero touch"
+            "（单点回切＝字节级回 G-L7 承诺态自证）",
             json.dumps(acg, sort_keys=True)
             == json.dumps(expect_ag, sort_keys=True)
             and "9011" not in acg and "9012" not in acg

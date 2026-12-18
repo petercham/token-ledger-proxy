@@ -113,13 +113,13 @@
     "value": false
   },
   "cond_cache": {
-    "value": false
+    "value": true
   },
   "cond_cache_cap": {
     "value": 0
   },
   "reflatent_cache": {
-    "value": false
+    "value": true
   },
   "reflatent_cache_cap": {
     "value": 0

@@ -186,7 +186,12 @@ PINNED = {
     # 零动）＝LF 态钉＝raw CRLF f3159f1729d42b051f85f6b56c3616227515f2f8 双态
     # 并收沿本册先例＝本票合法改码＝载荷后现值现算滚更＝随修口径同上
     # ＝0d2000b7919c14f02a886ae3eee877ac3c3e2d6b→b720d86c76dccf0e979ff505b31974699c99c60d）
-    "plugin_declaration.json":    ("b720d86c76dccf0e979ff505b31974699c99c60d", "M-D"),
+    # rev-CACHEON 再随修（TK-OPS-CACHEON-20261219-1 §②-1 开闸＝两枚 value
+    # 换字面 cond_cache.value／reflatent_cache.value false→true＝cap 两节
+    # 及其余全部字节级零动＝LF 态钉现值现算滚更沿本册先例＝票面预测
+    # 8f2a7347bafe034074f0969fe22516b669e8a1e3 施工轮落盘现值命中＝随修口径
+    # ＝b720d86c76dccf0e979ff505b31974699c99c60d→8f2a7347bafe034074f0969fe22516b669e8a1e3）
+    "plugin_declaration.json":    ("8f2a7347bafe034074f0969fe22516b669e8a1e3", "M-D"),
     # rev-TERMDOM 刀二再随修（key 台账族更名＝keys_path() 单点滚
     # facade_keys.json→gateway_keys.json＋print 前缀族清算＋docstring 术语随滚
     # ＝本票合法改码＝载荷后现值现算滚更＝随修口径同上）
