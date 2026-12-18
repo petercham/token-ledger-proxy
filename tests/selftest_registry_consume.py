@@ -117,6 +117,29 @@ models:
     vram_adaptive: true
     params:
       steps: {bind: "4.inputs.steps"}
+  fxt-ref:
+    workflow: fxt_img.json
+    mode: image
+    references:
+      images: ["L1"]
+      slots: {"L1": "images.image_1"}
+  fxt-ref-agg:
+    workflow: fxt_img.json
+    mode: image
+    references:
+      aggregator: "474"
+      images: ["L1", "L2"]
+      image_keys: ["images.image_1", "images.image_2"]
+  fxt-ref-empty:
+    workflow: fxt_img.json
+    mode: image
+    references: {}
+  fxt-ref-vac:
+    workflow: fxt_vid.json
+    mode: video
+    references:
+      videos: ["V1"]
+      audios: []
 """
 
 FIX_DECL = os.path.join(TMP, "gateway_declaration.json")
@@ -512,6 +535,271 @@ def r6_merge_semantics():
     _restore_std_fixture()
 
 
+# ------------------------- R8 references 形状闸臂（rev-REFWIRE §②-3·R7 撞名顺延）
+def r8_refs_shape_gate():
+    """装载面＝references 第十一入闸字段（顶层 dict 闸＝族内不筛）：
+    非 dict 坏形＝具名拒＋last-good 保旧；七变体（现读真表细粒度枚举＝
+    架构签注记「五型粗粒度标签按现值补齐」）装载放行。"""
+    # 七变体＝真表现读（models.yaml∪local 合并面键组合枚举＝2026-12-17 现算）：
+    # images+slots／aggregator+image_keys／aggregator+frame_params(image_keys)／
+    # aggregator+images+videos+audios／bare images／bare videos／bare audios
+    variants = (
+        ("rv-slots", "references: {images: [L1], slots: {L1: images.image_1}}"),
+        ("rv-agg-ik", "references: {aggregator: \"474\", images: [L1], "
+                      "image_keys: [images.image_1]}"),
+        ("rv-agg-fp", "references: {aggregator: \"474\", images: [L1], "
+                      "image_keys: [images.image_1], frame_params: {count: 2}}"),
+        ("rv-multimedia", "references: {aggregator: \"9\", images: [L1], "
+                          "videos: [V1], audios: [A1]}"),
+        ("rv-bare-images", "references: {images: [L1]}"),
+        ("rv-bare-videos", "references: {videos: [V1]}"),
+        ("rv-bare-audios", "references: {audios: [A1]}"),
+    )
+    body = "models:\n" + "".join(
+        "  %s:\n    workflow: fxt_img.json\n    %s\n" % (n, ref)
+        for n, ref in variants)
+    _write_models(local=body)
+    rf.invalidate()
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        _g, st, w = rf.registry_load()
+    names = set(st["instances"]["fxt-A"]["entries"]) if st else set()
+    rec("R8a references dict seven fine-grained variants load green "
+        "(top-level dict gate = 族内不筛)",
+        st is not None and w is None and all(n in names for n, _ in variants),
+        "why=%r names=%s" % (w, sorted(names)[:12]))
+    _restore_std_fixture()
+
+    # 非 dict 坏形（list/字符串）＝具名拒＋last-good 保旧（十字段闸同款臂照走）
+    # 形制沿 R1d＝改面直读不 invalidate（last-good 对象＝上一份合法缓存面）
+    rf.registry_load()   # seed good face（坏拍前必有一份合法面＝last-good 对象）
+    for tag, bad in (("list", "references: [a, b]"), ("str", "references: nope"),
+                     ("int", "references: 7")):
+        _write_models(local="models:\n  rv-bad-%s:\n    workflow: fxt_img.json\n"
+                            "    %s\n" % (tag, bad))
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            _g2, st2, w2 = rf.registry_load()
+        hit_after = rf.resolve_entry("fxt-img")
+        rec("R8b references non-dict (%s) -> named shape reject + last-good kept"
+            % tag,
+            st2 is not None and w2 is not None and "last-good" in w2
+            and "references" in w2 and len(hit_after) == 6,
+            "why=%r" % (w2 or "")[:160])
+    _restore_std_fixture()
+
+
+# --------------------------- R9 拒放臂（rev-REFWIRE §②-3·references_unsupplied）
+def r9_refs_reject_face():
+    """带参考槽无供给面＝403 references_unsupplied（403 准入族＝受理前拒＝
+    零计量提交行）；空段/空族＝零误拒；非参考族条目照常入受理链（误拒＝红）。"""
+    key_raw = "refwire-fixture-key"
+    fp = cg._keyauth.fp_of(key_raw)
+    with open(os.path.join(TMP, "gateway_keys.json"), "w", encoding="utf-8") as f:
+        json.dump({fp: "refwire-fixture"}, f)
+
+    orig_sp, orig_pp = cg.run_split, cg.run_passthrough
+
+    def stub_split(job, lane=None):
+        pass
+
+    def stub_pass(job):
+        pass
+
+    cg.run_split = stub_split
+    cg.run_passthrough = stub_pass
+    handle = cg.start_runtime(cfg={})
+    meter = os.path.join(TMP, "facade_task_metering.jsonl")
+
+    def _submit_rows():
+        if not os.path.isfile(meter):
+            return []
+        with open(meter, encoding="utf-8") as f:
+            return [json.loads(x) for x in f if x.strip()
+                    and json.loads(x).get("leg") == "submit"]
+
+    try:
+        def call(method, path, body=b""):
+            return cg.handle_request({
+                "method": method, "path": path,
+                "headers": {"x-api-key": key_raw}, "body": body})
+
+        rf.invalidate()
+        rows_before = len(_submit_rows())
+
+        # 带 references 条目＝具名拒（images+slots 型／qwen 型 aggregator+image_keys／
+        # videos 非空＋audios 空＝任一媒体族在场非空规则）
+        for name, bb in (
+                ("fxt-ref", b'{"model": "fxt-ref"}'),
+                ("fxt-ref-agg", b'{"model": "fxt-ref-agg"}'),
+                ("fxt-ref-vac", b'{"model": "fxt-ref-vac"}')):
+            rr = call("POST", "/comfy/generate", body=bb)
+            er = (_error_of(rr) or {}).get("error") or {}
+            rec("R9a ref-slot entry %s -> 403 references_unsupplied "
+                "(admission_error family)" % name,
+                rr.get("status") == 403
+                and er.get("code") == "references_unsupplied"
+                and er.get("type") == "admission_error",
+                "status=%s body=%r" % (rr.get("status"), er))
+
+        # 空段/空族＝无参考载荷＝该臂零误拒（入受理链＝200）
+        rp = call("POST", "/comfy/generate", body=b'{"model": "fxt-ref-empty"}')
+        rec("R9b references:{} entry -> not refused by refs arm (zero mis-refusal)",
+            rp.get("status") == 200,
+            "status=%s body=%r" % (rp.get("status"), _error_of(rp)))
+
+        # 非参考族条目照常入受理链（G-W1 零误拒格＝h3c-t2i 案型＝夹具对位）
+        rn = call("POST", "/comfy/generate",
+                  body=b'{"model": "fxt-img", "params": {"prompt": "unit"}}')
+        rec("R9c non-reference entry unaffected -> 200 (zero mis-refusal)",
+            rn.get("status") == 200,
+            "status=%s body=%r" % (rn.get("status"), _error_of(rn)))
+
+        # 拒行不落计量提交行（403 族形制＝not_in_registry 同款零行）
+        rows_after = len(_submit_rows())
+        rec("R9d refusals leave zero metering submit rows (403 family shape)",
+            rows_after == rows_before + 2,   # 只增 R9b/R9c 两放行＝三拒零行
+            "before=%d after=%d" % (rows_before, rows_after))
+    finally:
+        cg.stop_runtime(handle)
+        cg.run_split = orig_sp
+        cg.run_passthrough = orig_pp
+
+
+# ------------- R10 守卫两臂（rev-REFWIRE 裁定三：进程内五形＋静态 grep 零占位）
+def r10_guard_legs():
+    # 进程内臂＝五形夹具（只检字符串值前缀＝键名含 __REF 不算命中）
+    g_bad = {"1": {"class_type": "LoadImage", "inputs": {"image": "__REF_1__.png"}}}
+    g_list = {"1": {"class_type": "X", "inputs": {"paths": ["ok.png", "__REF_2__.png"]}}}
+    g_key = {"1": {"class_type": "X", "inputs": {"__REF_key": "ok.png"}}}
+    g_mid = {"1": {"class_type": "X", "inputs": {"image": "pre__REF_1__post"}}}
+    g_clean = {"1": {"class_type": "LoadImage", "inputs": {"image": "real.png"}}}
+    try:
+        rf.assert_no_ref_placeholder(g_bad)
+        ok1 = False
+    except ValueError:
+        ok1 = True
+    try:
+        rf.assert_no_ref_placeholder(g_list)
+        ok2 = False
+    except ValueError:
+        ok2 = True
+    try:
+        rf.assert_no_ref_placeholder(g_key)
+        rf.assert_no_ref_placeholder(g_mid)
+        rf.assert_no_ref_placeholder(g_clean)
+        ok3 = True
+    except ValueError:
+        ok3 = False
+    rec("R10a in-process guard: value-prefixed __REF hits -> ValueError "
+        "(direct + list-nested)", ok1 and ok2, "hit-arms=%r/%r" % (ok1, ok2))
+    rec("R10b in-process guard: key-name __REF / mid-string / clean -> no hit "
+        "(only string VALUES checked)", ok3, "")
+
+    # 进程内臂落点＝渲染后进受理链前（comfy_gateway 现读对位＝调用名在场）
+    gw = open(os.path.join(PKG, "comfy_gateway.py"), encoding="utf-8").read()
+    rec("R10c guard call-site present in generate leg before intake "
+        "(assert_no_ref_placeholder wired)",
+        "_registry_face.assert_no_ref_placeholder(graph)" in gw
+        and gw.index("_references_unsupplied(entry)")
+        < gw.index("_registry_face.assert_no_ref_placeholder(graph)"),
+        "refusal-arm-before-guard = ordering pin")
+
+    # 静态臂＝非参考族条目渲染整图序列化面 grep __REF 0 命中
+    rf.invalidate()
+    hit = rf.resolve_entry("fxt-img")
+    if len(hit) != 6:
+        rec("R10d static arm render source resolves", False, "hit=%r" % (hit,))
+    else:
+        _i, base, _n, entry, shared, vg = hit
+        tpl = rf.template_for(base, entry["workflow"])
+        wf = rf.build_graph(tpl, rf.normalize_bindings(entry),
+                            rf.effective_defaults(entry, shared, vg),
+                            {"prompt": "static arm"})
+        blob = json.dumps(wf, ensure_ascii=False)
+        rec("R10d static arm: non-ref entry rendered graph grep __REF = 0 hits",
+            "__REF" not in blob, "graph-bytes=%d" % len(blob))
+
+
+# ------------------- R11 探针同构离线复算格（G-W3·真表只读 sha 恒等自证）
+def r11_probe_iso_readonly():
+    """qa5 探针同构＝真申报件 temp 逐字节副本＋真表只读（读前后 sha256 恒等
+    自证）→ 新码下 qwen-image-2.1 经受理腿＝拒放读数（不再产出占位整图进
+    受理链）。架构签注记③＝改判必经受理腿复算＝build_graph 零改＝直渲路仍
+    产出占位图非违例＝本格判受理腿读数。真表缺位＝格红如实呈（环境白纸
+    在册＝沿 parity P3 同款口径不降级）。"""
+    import hashlib
+    real_decl = os.path.join(PKG, "plugin_declaration.json")
+    decl = json.load(open(real_decl, encoding="utf-8-sig"))
+    insts = ((decl.get("registry_paths") or {}).get("instances") or [])
+    if not insts:
+        rec("R11a real declaration registry_paths present (probe iso face)",
+            False, "real declaration lacks registry_paths")
+        return
+    models = insts[0]["models"]
+    if not os.path.isfile(models):
+        rec("R11a real models.yaml present (probe iso face)", False,
+            "absent: %s（环境白纸在册＝不降级）" % models)
+        return
+    sha_before = hashlib.sha256(open(models, "rb").read()).hexdigest()
+
+    # 真申报件 temp 逐字节副本（副本内路径零改＝仍指真表＝只读律不破）
+    iso_decl = os.path.join(TMP, "refwire_iso_declaration.json")
+    with open(iso_decl, "wb") as f:
+        f.write(open(real_decl, "rb").read())
+
+    key_raw = "refwire-iso-key"
+    fp = cg._keyauth.fp_of(key_raw)
+    with open(os.path.join(TMP, "gateway_keys.json"), "w", encoding="utf-8") as f:
+        json.dump({fp: "refwire-iso"}, f)
+
+    prev_path = pdecl.DECLARATION_PATH
+    prev_key = os.environ.get("GATEWAY_DECLARATION")
+    orig_sp, orig_pp = cg.run_split, cg.run_passthrough
+    cg.run_split = lambda job, lane=None: None
+    cg.run_passthrough = lambda job: None
+    try:
+        with open(iso_decl, encoding="utf-8") as f:
+            dj = json.load(f)
+        dj["registry_paths"]["instances"] = [dj["registry_paths"]["instances"][0]]
+        with open(iso_decl, "w", encoding="utf-8") as f:
+            json.dump(dj, f, ensure_ascii=False)
+        os.environ["GATEWAY_DECLARATION"] = iso_decl
+        pdecl.DECLARATION_PATH = iso_decl
+        rf.invalidate()
+        cg._REG_FACE = None
+        handle = cg.start_runtime(cfg={})
+        try:
+            rr = cg.handle_request({
+                "method": "POST", "path": "/comfy/generate",
+                "headers": {"x-api-key": key_raw},
+                "body": json.dumps({"model": "qwen-image-2.1",
+                                    "params": {"prompt": "probe iso"}})
+                .encode("utf-8")})
+            er = (_error_of(rr) or {}).get("error") or {}
+            rec("R11b real-table qwen-image-2.1 via intake leg -> "
+                "403 references_unsupplied (probe reclass = refusal reading)",
+                rr.get("status") == 403
+                and er.get("code") == "references_unsupplied",
+                "status=%s body=%r" % (rr.get("status"), er))
+        finally:
+            cg.stop_runtime(handle)
+        sha_after = hashlib.sha256(open(models, "rb").read()).hexdigest()
+        rec("R11c real table read-only self-proof (sha256 before == after)",
+            sha_before == sha_after,
+            "before=%s after=%s" % (sha_before[:8], sha_after[:8]))
+    finally:
+        pdecl.DECLARATION_PATH = prev_path
+        if prev_key is None:
+            os.environ.pop("GATEWAY_DECLARATION", None)
+        else:
+            os.environ["GATEWAY_DECLARATION"] = prev_key
+        rf.invalidate()
+        cg._REG_FACE = None
+        cg.run_split = orig_sp
+        cg.run_passthrough = orig_pp
+
+
 # ------------------------------------------------- 静态钉（码面零路径字面/零翻译词汇）
 def r7_static_pins():
     src = open(os.path.join(PKG, "registry_face.py"), encoding="utf-8").read()
@@ -538,6 +826,10 @@ def main():
     r3_vocab_passthrough()
     r4_r5_runtime()
     r6_merge_semantics()
+    r8_refs_shape_gate()
+    r9_refs_reject_face()
+    r10_guard_legs()
+    r11_probe_iso_readonly()
     r7_static_pins()
     fails = [r for r in RESULTS if not r[1]]
     print("\nRESULT: %d passed, %d failed" % (len(RESULTS) - len(fails),

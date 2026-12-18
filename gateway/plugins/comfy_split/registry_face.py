@@ -58,6 +58,9 @@ _LOCK = threading.Lock()    # 装载面锁（三锁各族独立零共锁沿册�
 # bindings/defaults/params/vram_adaptive/route/timeout/output_node）：逐在场键
 # 查类型；集外键不拒（不转义律＝词汇面全收＝条目内容质量归注册表维护方＝
 # 票三问③「取到就能用、取不到就拒放」）。mode 闭集随 host _build 语义钉。
+# rev-REFWIRE（TK-DEFECT-REFWIRE-20261217-1 §②-1）＝真表第十一字段 references
+# 入闸＝只闸顶层 dict 类型（集内在场非 dict 坏形具名拒＋last-good 臂照走；
+# references 内部形状不校验＝族内不筛＝内容质量归注册表维护方沿册）。
 _FIELD_TYPES = {
     "capabilities": list,
     "aliases": list,
@@ -68,6 +71,7 @@ _FIELD_TYPES = {
     "vram_adaptive": bool,
     "timeout": (int, float),
     "output_node": (str, int),
+    "references": dict,
 }
 _MODE_CLOSED = ("image", "video", "audio")
 
@@ -538,6 +542,41 @@ def build_graph(template, bindings, defaults, values):
         for path in (bindings or {}).get(key, []):
             set_path(wf, path, value)
     return wf
+
+
+# ---------------------------------------------------------------------------
+# 渲染后守卫（rev-REFWIRE·TK-DEFECT-REFWIRE-20261217-1 裁定三·进程内臂＝纯件）
+# ---------------------------------------------------------------------------
+# 占位字面前缀＝真表参考图族模板 LoadImage 占位值词汇（qwen/h3 族
+# `__REF_N__.png` 案型＝qa5 判词锚1）＝只检字符串**值**前缀＝键名含该字面
+# 不算命中（五形夹具在册＝selftest_registry_consume R10 臂）；本臂居读腿件
+# ＝单一渲染语义面＝受理腿渲染后、进受理链前调用＝命中抛 ValueError 落调用侧
+# 既有 500 `generate_render_failed` 臂＝零新码（守卫＝渲染失败臂内衬＝YAGNI）。
+_REF_PLACEHOLDER_PREFIX = "__REF"
+
+
+def assert_no_ref_placeholder(graph):
+    """渲染整图序列化面占位字面检测（纯件·零 IO）：任一字符串**值**以
+    `__REF` 前缀起头＝参考图槽未接线未剪枝＝具名 ValueError（归因携带命中
+    路径＝可回读可修）。dict/list 递归＝只走访值＝键面词汇不判（不转义律）。
+    命中＝raise ValueError；干净＝返回 None（调用侧照走受理链）。"""
+    hits = []
+
+    def _walk(node, path):
+        if isinstance(node, dict):
+            for key, value in node.items():
+                _walk(value, "%s.%s" % (path, key))
+        elif isinstance(node, list):
+            for i, value in enumerate(node):
+                _walk(value, "%s[%d]" % (path, i))
+        elif isinstance(node, str) and node.startswith(_REF_PLACEHOLDER_PREFIX):
+            hits.append(path)
+
+    _walk(graph, "$")
+    if hits:
+        raise ValueError("rendered graph carries reference placeholder "
+                         "literal(s) %r at %s"
+                         % (_REF_PLACEHOLDER_PREFIX, ",".join(hits[:8])))
 
 
 def alias_index(entries):

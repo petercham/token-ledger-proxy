@@ -736,6 +736,26 @@ def _registry_rows():
     return rows
 
 
+_REF_MEDIA_FAMILIES = ("images", "videos", "audios")
+
+
+def _references_unsupplied(entry):
+    """rev-REFWIRE（TK-DEFECT-REFWIRE-20261217-1 裁定一）＝带参考槽无供给面
+    判定（纯件·零 IO）。
+
+    条目 `references` 段（注册面第十一字段＝装载面顶层 dict 形状闸已保形）
+    任一媒体族（images/videos/audios）在场非空＝本路零供给面（最小刀阶段＝
+    语义提交路既不供给参考图输入、也不剪枝未用槽＝「既不用也不拒」敞口＝
+    DEF-LIVE-2 病灶）＝fail-closed 无条件拒放读数。
+    空段/空族（references:{} 或 images:[]）＝无参考图载荷＝放行（零误拒＝
+    G-W1 非参考族臂）；正刀（供给＋剪枝臂）到场后该码收窄为「本次请求未供」
+    臂＝同一码平滑收窄＝消费者侧规避面（换非参考族条目）从码名即可读。"""
+    refs = entry.get("references") if isinstance(entry, dict) else None
+    if not isinstance(refs, dict):
+        return False
+    return any(refs.get(fam) for fam in _REF_MEDIA_FAMILIES)
+
+
 async def _registry_h_generate(request):
     """刀一①语义提交渲染腿＝POST /comfy/generate（P-1 甲案·/comfy 门前缀内＝
     route_prefixes 零扩；h_prompt 零触）＝注册名＋语义参数→读腿取图→渲染整图
@@ -747,8 +767,12 @@ async def _registry_h_generate(request):
       · 体形不合→400 bad_generate_body（shape_error 族沿现码三面）；
       · 读腿缺位→403 registry_path_unset（禁猜路径具名）；
       · 册外名→403 not_in_registry（AC-8 面值具名码＝拒因词汇原样）；
+      · 带参考槽无供给面→403 references_unsupplied（rev-REFWIRE 裁定一＝
+        403 准入族同族同位＝渲染前拒＝不落计量提交行＝词素 references ＝
+        真表字段名原样复用＝AC-4 零翻译律兼容）；
       · 图/参数渲染败→500 generate_render_failed（注册条目内容质量归注册表
-        维护方＝票三问③「取到就能用、取不到就拒放」＝我方不修条目只具名拒）；
+        维护方＝票三问③「取到就能用、取不到就拒放」＝我方不修条目只具名拒；
+        rev-REFWIRE 守卫臂命中 __REF* 占位字面＝ValueError 同落本臂＝零新码）；
       · 权重文件准入照过＝渲染图进 _weights_gate 现腿（注册名在册≠权重放行
         ＝拒因沿用现具名拒词汇 weights_not_registered／weights_manifest_missing
         ＝产品席候裁⑤口径落点）。
@@ -792,11 +816,29 @@ async def _registry_h_generate(request):
             {"error": {"message": "registered name not consumable: %s" % (why or ""),
                        "type": "admission_error", "code": code}}, status=403)
     inst_name, base_dir, reg_name, entry, shared, vram_gb = hit
+    # rev-REFWIRE 拒放臂（裁定一落点＝注册名命中后、渲染前）＝条目 references
+    # 段任一媒体族在场非空 → 403 具名拒 references_unsupplied（403 admission
+    # _error 族同族同位＝受理前拒＝不落计量提交行＝not_in_registry 同款零行）
+    # ＝「取到就能用、取不到就拒放」在册口径的实施面兑现（DEF-LIVE-2 病灶闭）。
+    if _references_unsupplied(entry):
+        print("[gateway] generate refused %s (%s) references_unsupplied"
+              % (name, reg_name), flush=True)
+        return web.json_response(
+            {"error": {"message": "registered entry carries reference slots "
+                                  "(references images/videos/audios) but this "
+                                  "path has no reference supply face",
+                       "type": "admission_error",
+                       "code": "references_unsupplied"}}, status=403)
     try:
         template = _registry_face.template_for(base_dir, entry["workflow"])
         bindings = _registry_face.normalize_bindings(entry)
         defaults = _registry_face.effective_defaults(entry, shared, vram_gb)
         graph = _registry_face.build_graph(template, bindings, defaults, params)
+        # rev-REFWIRE 守卫调用（裁定三·进程内臂＝渲染后进受理链前）＝渲染图
+        # 序列化面值含 __REF* 占位字面 → ValueError 落本既有 except 臂＝500
+        # generate_render_failed＝零新码（纵深内衬＝拒放刀在岗后真表现路理论
+        # 不可达＝禁无守卫裸递的反面落点）
+        _registry_face.assert_no_ref_placeholder(graph)
     except Exception as exc:
         print("[gateway] generate render refused %s (%s)" % (name, str(exc)[:200]),
               flush=True)

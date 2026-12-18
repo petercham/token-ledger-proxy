@@ -183,13 +183,26 @@ PINNED = {
     # ＋POST /comfy/generate 语义提交渲染路＋查询面 registry 键两枚（超集律）＋
     # 计量行 reg_name 可选键（只增键）＝h_prompt 现腿字节零动（C9 consume_legs
     # 段哈希恒等钉直证）＝本票合法改码＝载荷后现值现算滚更＝随修口径同上）
-    "comfy_gateway.py":           ("97b01b3b9eda8524f50181778254341b06929287", "M-E"),
+    # rev-REFWIRE 再随修（TK-DEFECT-REFWIRE-20261217-1 最小刀＝语义提交路参考图
+    # 字段族消费缺口 DEF-LIVE-2 修复＝_references_unsupplied 判定纯件＋受理腿
+    # 注册名命中后渲染前 403 references_unsupplied 拒放臂（403 准入族＝不落计量
+    # 提交行）＋渲染后守卫调用（__REF* 占位字面 ValueError 落既有 500
+    # generate_render_failed 臂＝零新码）＝h_prompt 本体与 _intake_submit 共用段
+    # 字节零动＝本票合法改码＝载荷后现值现算滚更＝随修口径同上
+    # ＝97b01b3b9eda8524f50181778254341b06929287→e33b9e07a536eee520efb3d625c1f1103026b610）
+    "comfy_gateway.py":           ("e33b9e07a536eee520efb3d625c1f1103026b610", "M-E"),
     # rev-REGCONSUME 新目入册（TK-UNIGW-REGCONSUME-20261217-1 §②-1＝注册表
     # 直读腿新件＝P0 目录闭集扩一枚（主理裁 HU-REGCONSUME-2 甲案租约扩目＝
     # P0 应到集扩 registry_face 一枚白纸在册＝判定结构零变＝非加格非弱化）＝
     # import 闭包沿 P2（stdlib∪{aiohttp,yaml}∪兄弟叶名＝本件 import
     # copy/json/os/threading/yaml＋plugin_declaration 惰性＝闭集内）
-    "registry_face.py":           ("7b63c6e22d48a084ac4fa1bb7390e8c7b570a96b", "M-E"),
+    # rev-REFWIRE 再随修（TK-DEFECT-REFWIRE-20261217-1 §②-1＝_FIELD_TYPES
+    # 十字段闭集扩 references: dict（真表第十一字段入闸＝只闸顶层类型＝族内
+    # 不筛）＋守卫纯件 assert_no_ref_placeholder（渲染整图序列化面字符串值
+    # __REF 前缀检测＝ValueError 具名归因）＝build_graph 本体零改（AC-1 注入
+    # 语义零动）＝本票合法改码＝载荷后现值现算滚更＝随修口径同上
+    # ＝7b63c6e22d48a084ac4fa1bb7390e8c7b570a96b→af8931ba2fcf43841ddd6537bcd81bc4e1509578）
+    "registry_face.py":           ("af8931ba2fcf43841ddd6537bcd81bc4e1509578", "M-E"),
 }
 BLADE_ORDER = ["M-B", "M-C", "M-D", "M-E"]
 STAGE = 4  # 终态＝本 commit 覆盖至 M-E＝P0 恰 16 枚（转递清单 15＋rev-REGCONSUME
