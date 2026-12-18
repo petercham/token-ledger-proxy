@@ -913,3 +913,12 @@ WebUI「最近请求」「全部」此前＝引擎环形缓冲（12 条）空操
 - 话术红线三节点独立复核＝三词正面表述 0 命中；兑现面窄化口径如实＝SeedVR2 图片面即时可命中一枚＋H3 核心场景零命中＝前置闸＝禁「省重编 VAE」泛化。
 - 观察项四枚转登（gk10 口径沿 O-4／REFLATENT_ROOT 空目录沿 O-3／_wait 失败路推定名律／cap=0 全清面沿册）；纪律案型＝eng 首窗收线未完结→续令完工（落盘工作物律）＋push reset 单发重试沿册。
 - 换码窗＝下次门面启动＝CONDENSEG＋CONDCACHE＋REFLATENT 三载荷同窗生效；灰度开闸＝reflatent_cache.value→true 另笔候排；H3 收益闸＝实例侧桥前置（outbox 在册候对面表态）。
+
+### 2.63 TK-OPS-CACHEON-20261219-1：两载体缓存开闸＝declaration 两枚 value→true 换值随滚（维护票·微档减签档·承接两收口白纸「开闸另笔候排」）（2026-12-19 · 零 bump 沿插件时代册 · mtime 热读＝换值落盘即入现路＝非换码票）
+
+- 微档三判据＝文件数 3≤5 沿 OPS-1211 先例＋准入四判据（零 API／零迁移／单域／可逆）逐条自证入票面；draft 5e04a7c5（ANCHOR a9a5a15）＝架构席戳破主理指令 docs/drafts/ 落位违例改定 .collab/tickets/drafts/＝席位守则正例入册。
+- 载荷一笔 159fc24（amend 随正）＝declaration 两枚 false→true（LF 钉 b720d86c→8f2a7347＝预测命中·cap 零动）＋termdom 六格改判开闸态读数＋新增 flip-back 回切自证两枚（146→148 只增不减·格名保持·G-L4 点名零回改）＋parity P1 滚钉旧→新对注。
+- 链账＝establish fbad09cd→1→2（微档入界自证 1b341c9b）→3（d8dae929）→4（f4d777f6·租约 1107c23e 显式互斥签注沿 b31131a4 先例三度触发两源漂案型）→5（完成 aa19f8aa）→6（b13d1cc9）→完结（cf7bef03）＝QA full-rollout 无保留 8301ff9b。
+- 验收读数＝termdom 148/0 双解释器＋parity 55/0 P0 恰 16＋switchctrl 23/0＋守卫族四册恒等零新增红＋回退构造性验证 git show 0fd61dd hash-object 恰 b720d86c＝字节级回退判据成立＋话术三词双 exit 1＋开闸在场直证 K-c1/GL-c1 真装载腿 True。
+- 生效面＝码面零改动＋申报面已入现路（8080 pid45900 在岗消费臂）；收益面＝SeedVR2 图片族＋非 H3 族重复素材口径不外推；H3 收益闸＝实例侧桥候对面表态沿册；首周命中/拒存观察臂另腿＋应采直证清单兼采在册。
+- 案型入账＝工程席 Git Bash 误用 PS here-string→message 游离 @＝回执自报＋主理未 push 前 amend 随正＝纪律正例；raw CRLF 预测未命中（e609d873≠d2148463）＝LF 态钉口径零影响。
