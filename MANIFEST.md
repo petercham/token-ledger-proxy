@@ -876,3 +876,13 @@ WebUI「最近请求」「全部」此前＝引擎环形缓冲（12 条）空操
 - tests/selftest_observability_container.py＝reset_state 清记忆随钉＋T7 去重回归加项（四拍 1/0/0/1 行全文恒等）＝21→22 格。
 - 随修枚 684e99a＝CONSUME 守卫册 C8 observability 两钉滚载荷后现值（脱针归因＝本票载荷＝因果归位制落裁(a)）；节点4 独立验收红0黄0备注4（独立夹具 17 项全绿＝两族混排逐签名独立去重＋异常注入臂）。
 - 教训入册＝载荷票 G5 邻面名册必含一切钉该载荷 blob 的守卫册（consume_legs C8 五钉面）＝本票开票名册缺它＝Y1 同案型二度登记级。
+
+### 2.59 TK-DEFECT-REFWIRE-20261217-1：语义提交路参考图字段族消费缺口（DEF-LIVE-2）＝REFWIRE 最小刀三件＋守卫两臂（2026-12-17 · 缺陷票·工程席 · 零 bump（版本针沿插件时代册不动）· 仓根受版本文件恒等）
+
+- registry_face.py：`_FIELD_TYPES` 十字段闭集扩 `references: dict`（真表第十一字段入闸＝只闸顶层类型＝族内不筛）＋守卫纯件 `assert_no_ref_placeholder`（序列化面 `__REF` 前缀检测＝ValueError 具名归因＝build_graph 本体零改）。blob 7b63c6e2→af8931ba。
+- comfy_gateway.py：`_references_unsupplied` 判定纯件＋受理腿注册名命中后渲染前 403 `references_unsupplied` 拒放臂（403 准入族同族同位＝不落计量提交行）＋渲染后守卫调用落既有 500 `generate_render_failed` 臂＝零新码；h_prompt 本体与 _intake_submit 共用段字节零动（C9 段哈希 315d406a/108 恒等直证）。blob 97b01b3b→e33b9e07。
+- 随码臂 R8 形状闸（七变体细粒度现值枚举＋非 dict 三臂 last-good）／R9 拒放臂（qwen 型＋任一媒体族规则＋零误拒＋零计量行）／R10 守卫五形＋顺序钉＋静态 grep 零占位／R11 探针同构受理腿复算改判＝真表只读 sha 恒等自证（R7 撞名顺延命名在册）。
+- parity P1 两枚载荷钉现值现算滚更（97b01b3b→e33b9e07／7b63c6e2→af8931ba）＝consume_legs C8 零触零回改；六册完工轮全绿＝registry_consume 46/0（只增）＋parity 55/0＋consume_legs 17/17＋monitor 92/92＋plugin_registry 53/0＋termdom 67/0。
+- 主理换码窗活体面值（pid 39540）：qwen-image-2.1 带槽条目 403 references_unsupplied 字面到位／minimax_h3_i2v 覆盖层零槽 200 属设计内／t2v done 零回归；拒面现值扩 94/124 入缺陷账量化节（去重口径 42 条目/24 带槽/去重 127 键 77 拒 gap=0）。
+- 节点链：节点4 独立验收绿0黄0（G-W1~W6 逐格复跑）→补宣⑤对表读数件 append（G-W6 哈希 38ee6b02→f8080eeb9179）→节点5 产品无条件签＋release-qa 签＋集成验收结论→节点6 full-rollout 无保留签→完结（状态机 4→5→6→完结＝签字集沿 REGCONSUME 先例）。审计四枚＋产品签＋收口登记落 .collab/audits/＋.collab/product/。
+- 文档随滚归主理文档闸＝`references_unsupplied` 入契约 403 族闭集＋APIDOC 拒码随滚（docs/backend-plugin-contract.md :160「修复在开轨」句随滚改宣）。
