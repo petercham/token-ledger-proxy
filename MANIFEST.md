@@ -894,3 +894,12 @@ WebUI「最近请求」「全部」此前＝引擎环形缓冲（12 条）空操
 - 节点链全走账：施工 533151a→节点4 独立验收五格全绿 c032236→节点1~3 追签六枚 3567d96＋产品范围签/节点5 签 2c4ce5c→节点5 release-qa 零漂移＋集成验收共存零互斥＋节点6 full-rollout 无保留（生效面如实界定＝码面就绪待部署）→完结；收口登记九节落 .collab/audits/收口登记-TK-DEF-CONDENSEG-20261218.md。
 - 定级新例首案＝P1 由 QA 双复核判词（1c3c285b／b67f8614 同值）即生效＝D-20261218-GRADING（用户裁定＝定级归审计席职责不逐件呈拍）。
 - 换码窗＝主理按四段部署流程自主排窗（换码后应采直证＝463c 复投 legs=[[A,1101],[B,3001]] 无 T 随窗登记）；本笔落 HEAD＝CONDCACHE 载体一开工窗开。
+
+### 2.61 TK-FEAT-CONDCACHE-20261218-1：跨会话输入 hash 缓存命中机制＝载体一 cond_cache（TE 段跨请求保温·内核后端无关＋ComfyUI 适配层）（2026-12-18 · 功能票·零定级格（功能票＝D-20261218-GRADING 不适用）· 工程席 · 零 bump 沿插件时代册 · 换码上线独立票闸在册未换码 · 开关出厂 false＝零流量）
+
+- 内核规格件＝data-defs/cond-cache-kernel-spec.md（architect 内容稿照录＝内容真源两臂分立形制首案；sha 1ef69299→76efb63b＝AC-1 安全垫口径勘正随滚笔 3b07b79＝落位件字节恒等；Part A 内核节 G-K8① 六字面 grep 全 0＋「任何三段式后端可实现」三处在位）。
+- 载荷笔 f912c12（锚 2ec6c16）＝split_rules 指纹纯函数 cond_fingerprint（canonical V/F/S 行制·sha256[:24]·五型 None 出口只紧不松＝既有六函数本体零改·配方零新增字段）＋comfy_gateway 开关装载腿/水位 cap 腿/disk_free 腿/索引 lookup-store 腿/回收四腿（缺位点删→TTL→条目数/Σbytes LRU→水位）＋tsplit 三叉（T 前查索引＝命中跳 T 段零提交／搬运段缓存命名+store 前置水位拒存降级／收口清理腿缓存根保温不清）＋declaration 两附挂节（cond_cache value:false／cond_cache_cap value:0）＋termdom 册 F/K/R/静态四臂只增不减＋parity P1 四钉滚更（P0 恰 16 不变）。
+- blob 滚值四对＝split_rules 7adcb7c9→fb2a150d／comfy_gateway e33b9e07→d4536c4d／plugin_declaration.py e5184650→23a97c6a／plugin_declaration.json 册钉 a4690f0e→0d2000b7（INTK-0115 漂移沿「先落者为准后滚者为准」律现算随修注在册）。
+- 节点链全走账＝1→2→3→4（签字八枚）→4→5（return-type 完成）→5→6→完结＝G-K1~K10 十格全绿·缺陷 0（QA 节点4 独立复跑不采信回执＝K-a3 二投 T 计数 1→0 机械兑现需求面值／G-K5 锚码两跑 28 枚四字段 mismatch 0／G-K6 禁动三枚哈希恒等／G-K9 拒存日志行＋任务 success 并存／G-K10③ i2v/r2v/mref encode 内化 wrapper 直证）；节点5 四签＋节点6 full-rollout 无保留（生效面如实界定＝码面就绪待部署＋三态分明）。
+- 纪律案型三枚入收口登记§六＝QA 首窗早退补救（fresh 重开验收窗成功）／向已收线席投令不唤醒（改派单实例）／租约补录 52fcc2f8（S-5 白纸＋--allow-overlap 照登＝收口登记文件名尾段 `-1` 漂未咬合＝lease-issuer 两源判定口径登记候勘正）。
+- 观察项四枚转登（O-1 docstring 微差／O-2 upload 键假阴＝降级安全候具名键族薄票可并载体二／O-3 ROOT 空目录／O-4 gk10 口径注记）；解锁＝载体二实装票 TK-FEAT-REFLATENT-*（票面规格已入册候排）；灰度开闸＝cond_cache.value→true 另笔人工动作候排；换码窗＝与 CONDENSEG 同窗＝下次门面启动两载荷同生效。
