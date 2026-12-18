@@ -204,3 +204,77 @@ av 桥（切点 LATENT 载荷缓存）承载 DiT 段结果，非 TE 段——对
   - S-4 钉态＝G-K8②钉**态乙**（保留 draft 裁定一原形制＋注释归位＋规格件①主判，不强压代码重构）；内核三腿名钉死＝`cond_fingerprint`／`cond_cache_lookup`／`cond_cache_store`（执行窗不自选）。
   - S-5 租约扩目确认＝declaration 两枚（plugin_declaration.py/.json）入 engineer 臂 path_globs 实例化；parity P1 随滚沿「先落者为准后滚者为准」。
   - S-6 注释性锚点勘注＝apply 面 load 注入行现读 :569（票头 :568 系一行漂，非验收钉值）。
+
+---
+## rev-2 段（append 2026-12-18·用户两笔裁定入票·append-only·前文零改写）
+
+用户 2026-12-18 11:4x 两笔裁定（主理转达）＝**裁定 A＝磁盘水位判据入内核（回收第四界）**／**裁定 B＝可缓存对象类扩＝「确定性编码段」闭集·latent 缓存立第二载体**。本段与 draft v1／rev-1 冲突处**以本段为准**；前文以效力指针指向本段，不回头改写。**放行效力照誊主理口径：本票放行仍成立，rev-2 属票面扩充——施工放行以 rev-2 收讫为准（收讫登记笔由主理补）。**
+
+### rev-2·裁定 A＝磁盘水位判据入内核（回收第四界）
+
+内核四要素**④随滚新口径**：回收判据＝TTL／条目数／总字节／**磁盘水位**四界＋LRU 淘汰＋落盘件缺位点删；其中总字节界与水位界＝**配置项口径**（非常量），缺省派生规则由内核定义；三回收腿 API 面扩四腿（`sweep()` 语义扩＝＋水位界腿）。新增内核要素**⑤＝缓存落盘面物理分离**：运行时缓存面专属目录（缓存根）与用户标的物产出面（output/ 类）物理分离——口径照誊：**「产出物＝用户真实需求标的物；conditioning/latent＝流水线中间产物只留运行时缓存」**。
+
+- **C-1 容量上界＝配置项**＝申报面再增附挂节一枚 `"cond_cache_cap": {"value": 0}`（**出厂落值 0＝自动派生态**）；J-1 甲案同制沿册＝DECLARATION_ATTACHMENTS 白名单随滚扩一枚＋形状闸沿 split_switch/registry_paths 逐字同制（节在位应对象；value 在场应**非负整数**＝0 合法＝自动派生；**非整数/负值＝装载腿拒＝last-good 优先、无 good＝0＋print-once 归因**＝禁真值性猜值沿册）。装载腿 `cond_cache_cap_face()`＝沿 `_split_switch_face`（comfy_gateway.py:4698 现读在场）mtime 守卫形制逐字。开关与水位两节**正交**：`cond_cache.value`＝总闸，cap＝开后的容量参数——开关 false 时 cap 面值零效力＝出厂零流量语义（G-K7）不因新增节动摇。**非候裁沿例申明**：本枚＝J-1 甲案先例的容量参数随滚，不重开开关载体之争＝若主理判该枚应另候裁，本段随裁（删留只此一枚节，C-2 缺省派生兜全部缺省态）。
+- **C-2 缺省派生规格**：`cap_default = max(0, min(盘可用字节 − CONDCACHE_SAFETY_PAD_B, CONDCACHE_MAX_TOTAL_B))`——`CONDCACHE_SAFETY_PAD_B = 4294967296`（4 GiB 安全垫＝模块级常量＝tests 夹具可 monkeypatch）；`CONDCACHE_MAX_TOTAL_B = 8589934592`（8 GiB）降格注记＝派生公式**静态护城河项**（＝用户未给 cap 面值时拍值与派生值取小＝现网既有拍值不劣化，非内核判据本体）；cap>0＝用配置值（仍受 store 前置检查约束＝cap 配置不豁免安全垫）。
+- **C-3 盘可用读数腿**＝具名小函数 `cond_cache_disk_free()`：`shutil.disk_usage(缓存根路径).free`（标准库＝comfy_gateway.py `import shutil` :41 在册＝零新 import）；Windows/Linux 统一走 shutil 口径；**读失败＝返回 None＝该发不可缓存**（缺位不猜律＝只紧不松）；夹具可 monkeypatch＝G-K9 垫点。
+- **C-4 store 前置检查＝内核语义（拒存降级）**：store 前 `disk_free ≥ 待存条目体积 + CONDCACHE_SAFETY_PAD_B`→存；不足→先触回收腿（TTL/条目/Σbytes LRU）→**复读**→仍不足→**拒存**＝该条目不落缓存＋该发任务**走现 tag 路照常执行**＋一行具名归因日志行 `condcache refuse-store @fp=<fp> free=<bytes> need=<bytes>`（**只紧不松＝禁因缓存面炸任务面**＝任务面零扰动白纸）。拒存不锁后续发（下发现场复判＝事件驱动沿册）。前置检查腿随 store 演出（锁内读一次＝非每节点散读）。
+- **C-5 运行时缓存面专属目录白纸入内核规格**：缓存根＝网关侧专属目录 `GATEWAY_WORK/cache/<载体名>/`（落盘件＋index.json 居该根＝`.work/` gitignore 观测域沿册；载体一既有实例路径 `.work/cond_cache/` 照旧有效＝载体实例面命名不受勘正，内核规格件写抽象口径）；**缓存根所在盘＝水位读数盘＝落盘目标盘**（「避免磁盘撑爆」语义闭合＝读数与写入同盘）；缓存根禁与 output/ 产出面同目录（同盘可以、专属目录必须分离）。命中路搬运＝保温件从缓存根复制到原生寻址面（EMBEDS 等 load 可读面）＝**当发瞬时件·当发收口删**；保温真相源＝缓存根一枚（单一真相源律随滚＝索引 keys 指缓存根路径）；瞬时件不入 Σbytes 账（当发删＝增量有界）如实登记。缓存根落位＝**候裁 J-2**（见候裁增笔）。
+
+### rev-2·裁定 B＝可缓存对象类闭集＝「确定性编码段产物」·latent 立第二载体
+
+- **内核口径增笔（对象类判据入内核四要素①域）**：可缓存对象类闭集＝**确定性编码段产物**＝该段产物为**输入内容的确定性函数**（seed 无关、重跑同值）才可缓存；机械自证面＝该段 closure 子图内 `is_sampler`（split_rules 在册判定腿零改引用）与随机类面值零在场。**DiT 采样结果缓存语义拒绝不变**——diagram：DiT 采样段含随机性＝不满足该判据＝白纸拒绝有内核判据承载（draft 裁定四效力随滚、判据升格入内核）。
+- **载体一＝cond_cache（TE/conditioning）**：口径随 C-1…C-5 滚新；其余 draft/rev-1 规格零改。
+- **载体二＝ref latent（参考素材输入面 VAE-encode latent）**：新载体实例名 **`reflatent_cache`**（rev-1 命名收口律随滚＝载体实例面命名，模块称谓仍＝「跨会话输入 hash 缓存命中机制」）；开关/水位各立一枚附挂节（`reflatent_cache {"value": false}`／`reflatent_cache_cap {"value": 0}`＝同制各立单点＝**单点开/单点关**）；**代码实装归后续载体二实装票**（票内规格就位即可另票照规格开工——本票落＝内核对象类闭集＋适配规格入册＋名册增行＋租约预留扩目；「实现可留后续票」＝主理转达口径照誊）。载体二适配层规格要点（本席出规格）：
+  - 需求面值照誊＝「ref 输入多段 image/video 生成多段视频时，每次重跑 VAE encode 成 latent 浪费性能」（用户裁定 2026-12-18 11:4x）；
+  - 素材摘要面（指纹要素① latent 面实例化）＝图片＝文件字节全量摘要行（沿 F 系口径）；**视频＝逐帧解码字节摘要**——行形制 `"FV|<原面值>|<帧数>|<帧宽>x<帧高>|<fps 面值>|<mode>|<逐帧sha256序串联hex>"`；缺省 **mode＝全帧**（＝保守解＝内容变必 miss 的完全闭合；采样帧模式＝配置候裁不入缺省＝YAGNI）；素材字节上界 `CONDCACHE_MEDIA_MAX_B = 2147483648`（2 GiB·夹具可 monkeypatch）超限／解码失败＝fp None＝不可缓存（只紧不松）；全帧解码耗时如实登记＝网关前置纯函数进程内成本 ≤ 重跑 encode 面＝登记不辩；
+  - 要素③（VAE 权重/参数面值）＝closure 内 VAE loader 类面值（vae_name/ckpt_name 枚名沿 cond 面口径）＋encode 节点全部非连线入参面值行；
+  - 命中＝**跳过 VAE encode 子树直注 latent load 注入面**＝腿提交计数机械判点沿 G-K2 形制；**素材一改（哪怕一帧）必 miss**＝字节摘要闭合直证；
+  - 落盘＝载体二缓存根 `cache/reflatent_cache/`＋索引体例共用内核（复用同 index schema 版本键机制＝`__v__` 不合空索引自然重演＝载体二实装滚版本零迁移工序沿 RECIPE_VERSION 语义）；过盘桥家族候选＝原生 img 桥（`CACHE_CLASSES["img"]` SaveLatent/LoadLatent＝split_rules.py:67 现读在册）／实例侧自有节点＝**枚名开工轮现读 B 快照 i2v/r2v/mref 三枚实证后入适配层名册＝票面不自拍**（识别只读旁路＝derive/cond 读数零扰动）；
+  - 回收与水位＝内核四界共用（cap 节各立＝水位界语义按缓存根分账各判）。
+- **消费者名册增行（rev-1 立册随滚）**：
+
+| 消费者 | 状态 | 说明 |
+|---|---|---|
+| ComfyUI 分段 ref latent 载体（`reflatent_cache`） | **在册·第二载体·本票规格入册·实装另票** | 对象类＝确定性编码段产物之二＝参考素材输入面 VAE-encode latent；规格＝rev-2 裁定 B 段；代码落点＝split_rules.py／comfy_gateway.py 现件内随件（租约已预留＝零扩目）＝载体二实装票照规格开工 |
+
+  tela 用例登记行**不动**（照誊）。
+
+### rev-2·内核规格件口径随滚（落点不变）
+
+`data-defs/cond-cache-kernel-spec.md`（architect 臂·本席产出·落点不变）内容口径随 rev-2＝**对象类闭集（确定性编码段产物）＋四界与配置项口径＋缓存根抽象与落盘面物理分离（要素⑤）＋store 前置检查与拒存降级语义（只紧不松）**；内核面写抽象（「被输入面引用的文件类对象」「缓存根」「盘可用读数由适配层供」），具体路径语义/shutil 读数 API/节点类名册＝适配层名册节（G-K8① 判据随滚延至新增节）。
+
+### rev-2·租约路径集勘正
+
+- path_globs（engineer 臂）**零变**＝七件＋scratch（载体二代码落点＝split_rules.py/comfy_gateway.py **现枚内随件**＝零扩目；tests 随码增目＝termdom 册 F/K/R 系只增不减沿册＝现枚在册零扩；J-1 甲案 declaration 两枚已在册＝rev-2 新增附挂节两型四枚（cond_cache_cap/reflatent_cache/reflatent_cache_cap 节）落点仍此两枚内）；
+- path_globs（architect 臂）＝`data-defs/cond-cache-kernel-spec.md`（rev-1 已扩＝零变）；
+- deny_globs 零变。
+
+### rev-2·验收格增两格
+
+- **G-K9 磁盘水位格**：夹具面 monkeypatch `cond_cache_disk_free` 读数腿＋四界常量（垫点）；场景一＝水位不足→先 LRU 驱逐→复读后存下（驱逐行数＝超出数坐实）；场景二＝驱逐后仍不足→**拒存降级**＝归因日志行字面在位＋该发走现 tag 路＋**任务 success**（机械可判＝**拒存日志行＋任务 success 并存**）＋缓存面零增长坐实；场景三＝盘读数腿返回 None→该发不可缓存（现 tag 路＋任务 success）；禁扫盘反验沿 G-K3（`shutil.disk_usage`＝单路径 stat 族读数非列举＝如实注）。
+- **G-K10 ref latent 格**：③在岗＝以 `.scratch/BREGSYNC-1217/facade-history-probe.json` 28 枚快照重放＝derive/cond_split_info 读数与 rev-1 基线**逐字节一致**（latent 面识别＝只读旁路＝零扰动）＋段识别读数逐枚照登（候选段在位枚/无段枚各归因）＋**i2v/r2v/mref 三枚点名**；**①同素材二投＝VAE encode 节点零提交、②一帧改必 miss＝随载体二实装票兑现＝本票登记预留**（如实注＝主理转达格面三判点两格跨票＝若主理裁 ①② 入本票必判格＝载体二代码随票入施工＝租约已预留零扩目＝本席照办）。
+- G-K1…G-K7 零改；G-K3 夹具随滚**四界**（水位界格面由 G-K9 承＝两格不重叠）；G-K4/G-K5/G-K6/G-K8 零改（G-K8① 判据域随 rev-2 新增节延用）。
+
+### rev-2·前文白纸勘正笔（正文不回头改）
+
+- draft 裁定三「三常量（含 `CONDCACHE_MAX_TOTAL_B`=8 GiB）」与 §② 件 2「三常量册」＝**容量上界静态拍值降格**＝内核判据实例值改配置项口径＋缺省派生（C-2）＝8 GiB 存续为派生公式静态护城河项；回收「三界」全部读为「四界」；
+- rev-1 内核四要素④「TTL／条目数／总字节三界」＝随滚四界＋配置项口径（见裁定 A）；rev-1「回收 API 面规格＝三回收腿」＝随滚四腿；
+- rev-1 命名收口条随滚注＝`reflatent_cache`/`reflatent_cache_cap` 与 `cond_cache_cap` 均为**载体实例面命名**（同 `cond_cache` 降级律＝非模块名）。
+
+### rev-2·候裁增笔（一枚·呈裁不自拍）
+
+- **J-2 运行时缓存根落位**：甲案（建议）＝**网关侧专属缓存根** `GATEWAY_WORK/cache/<载体>/`（字面「运行时缓存面专属目录」最贴＋与 output/ 产出面天然分离＋索引同根自洽）＝代价＝命中路搬运腿复制保温件至原生寻址面（EMBEDS 等）为**当发瞬时件·当发收口删**＝单一真相源仍在缓存根＝G-K10「直注」释为「复制注入名＋load 读＝内容字节恒等」；乙案＝保温件常驻原生寻址面内专属子目录（EMBEDDINGS 面 `cond_keep/` 类；`env.embeds()` 现读＝models/embeddings/ 根）＝零搬运代价＝代价＝与 ComfyUI 原生加载面混址＋手删暴露面＋「专属目录」字面弱于甲案。随裁＝C-5 落位与搬运腿删留（G-K2 命中 emb 名面值格随裁滚字面）。
+
+### rev-2·状态机注随滚
+
+- 施工放行以 **rev-2 收讫**为准（本段落盘即候收讫＝收讫登记笔主理补＝照誊）；串行闸三核对（REFWIRE/INTK-0115/CONDENSEG）零改；CONDENSEG 次序注零改（G-K4 依赖不变）；G-K5 重放基线随 rev-2 读数面扩（cond 面＋latent 面识别只读）＝两票互欠零增。
+
+（rev-2·完·J-1 已在放行登记落字甲案·J-2 候裁一枚在岗·内核四要素现值＝指纹口径（含对象类闭集）／索引体例／命中语义／回收四界＋配置项口径／落盘面物理分离·待主理收讫登记笔）
+
+---
+## rev-2 收讫＋J-2 判甲案（主理笔 2026-12-18 11:5x）
+- rev-2 收讫＝**施工放行生效**（磁盘水位第四界入内核＋reflatent 第二载体立册实装另票＋G-K9/G-K10 落格）。
+- J-2 判＝**甲案**（GATEWAY_WORK/cache/<载体>/＝缓存根专属目录＋命中路当发瞬时件复制至原生寻址面＋当发收口删＋单一真相源＝缓存根）＝用户 11:4x 裁定「中间产物只留运行时缓存／与产出物物理分离」字面形制；乙案混址＋手删暴露面相悖不采。随裁落定＝C-5 甲案落位＋搬运腿入册＋G-K2 命中 emb 名面值格随滚。
+- C-1 容量配置项（cond_cache_cap value:0＝自动派生）认可为非候裁随滚（J-1 先例）＝候裁清零。
+- G-K10 两态如实认可＝①②随载体二实装票兑现登记预留，本票在岗③。
+- 载体二实装票（TK-FEAT-REFLATENT）＝CONDENSEG＋CONDCACHE 载体一收口后立案排程，内核规格件（data-defs/cond-cache-kernel-spec.md）为其开工前置。
