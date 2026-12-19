@@ -63,5 +63,6 @@ termdom 221/0×2（198 基线跑新码 198/0 零回改最强直证）＋parity 5
 - 票前复核抓票面自相矛盾两枚（哈希钉×挂点互斥／闭集无机械落点）→修票 rev-2 消解＝QA 前窗＋架构修票窗互锁直证＝治理机件正例。
 - 定级确认链完整＝用户三裁（AskUserQuestion 落账）→票面 J-3 落字→走账 --severity P2 --severity-confirmed 三笔随挂。
 - 全链首呈即过零拒笔（四签面值沿 DITOUT 案型教训照 SIGNSETS 逐字＝面值案型不再复发＝前案收益直证）。
+- **主理误开通用席案型（用户戳破纠正）**＝施工窗 eng-visquery 派发时漏挂 subagent_type＝落默认 general-purpose＝工程工作面须归工程专家席＝主理自认入册。纠正形制（票已完结不覆写不重写）＝工程专家席 eng-visquery-exp（software-team-engineer）承接确认窗＝逐格复核载荷 f96f7a2 十格对位全过零偏差＋三册双解释器恒等复跑＋钉族 14 枚独立现算全 MATCH＝确认件 59bfe8ec 判定「维持有效」＝载荷有效性与票链结论零动摇。随登观察＝workbuddy binaries python shim 无 aiohttp＝测试窗须改指实体解释器路径（anaconda／ComfyUI-cu130）防 import 红误判。
 
 （收口登记·七节·完）
