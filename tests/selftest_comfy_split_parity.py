@@ -36,6 +36,13 @@ ditout_cache_cap 0）＝P0 目录闭集零变（零新文件＝P0 计数 16 不�
 legs 单字段派生律）＋h_history 未知 id 具名空态（HTTP 仍 200 零契约扩面）＝
 本体/计量/两查询腿哈希恒等反验在册 termdom 册 G-V4）＝P0 目录闭集零变（零新
 文件＝P0 计数 16 不变）＝判定结构零变＝非加格非弱化＝随修口径同上。
+册头随登（rev-P5GATE·TK-FEAT-P5GATE-20261219-1 载荷施工＝P1 三钉现算滚更
+（comfy_gateway/plugin_declaration.py/plugin_declaration.json 三枚＝Pro5000
+同卡对门面互斥闸＝派发侧 lane 取工前段同 uuid「D 段×非 D 段」互斥判定腿＋
+aux 归属挂记四点对称臂＋transition 一行制归因腿（落账复用现成账＝禁第二本账）
+＋_lane_worker J-2 甲落点前置判定段＋申报附挂节一枚 samecard_gate false 出厂）
+＝split_rules 零触＝2235a0ee 零滚沿票面白纸＝P0 目录闭集零变（零新文件＝P0
+计数 16 不变）＝判定结构零变＝非加格非弱化＝随修口径同上。
 
 格子（自具判定·exit 0/1 形制沿仓内 selftest_* 先例）：
   P0 目录闭集格＝comfy_split/ 现面文件集 == 本刀应到集（终态 STAGE=4＝恰 15 枚
@@ -185,7 +192,14 @@ PINNED = {
     # 派生＝沿 reflatent_cache 形状闸逐字同制）＝本票合法改码＝载荷后现值现算
     # 滚更＝随修口径同上
     # ＝3471672840464927340bac37581f063f113fdd2f→686cfd18f55fadf0a015552c73d2036ae9acac9c）
-    "plugin_declaration.py":      ("686cfd18f55fadf0a015552c73d2036ae9acac9c", "M-D"),
+    # rev-P5GATE 再随修（TK-FEAT-P5GATE-20261219-1 §②-4·J-4 甲落裁＝沿 S-5
+    # 租约扩目先例同形制白纸在册＝DECLARATION_ATTACHMENTS 白名单扩名分一枚
+    # samecard_gate＋该节形状闸（节在场应对象／value 在场应布尔＝沿
+    # ditout_cache/split_switch 形状闸逐字同制＝主理裁 DEC-HOST-2026-12-19-
+    # P5GATE-ADJ 四甲一承解在册）＝本票合法改码＝载荷后现值现算滚更＝随修
+    # 口径同上
+    # ＝686cfd18f55fadf0a015552c73d2036ae9acac9c→58c4029ae823aca7e793b5f81c7b9f87eb5f4bb1）
+    "plugin_declaration.py":      ("58c4029ae823aca7e793b5f81c7b9f87eb5f4bb1", "M-D"),
     # rev-OBSFACE 随修（S-4 申报面滚＝contract v3＋七节 hint→fetch-frame＋
     # source_face 指针＋route_prefixes 扩两枚 GET 只读前缀＝本票合法改码＝
     # 载荷后现值现算滚更＝同上口径＝P1 parity 随钉重编译随笔沿 b0e2879 先例）
@@ -238,7 +252,12 @@ PINNED = {
     # 先例＝票面预测 da5f2bab387647de169c06ab9e95a4aed31c09e5 施工轮落盘现值命中
     # （raw CRLF 态预测 030893a8 随注沿双态并收先例）＝随修口径同上
     # ＝98a243f6f05deb01c56513a810272bad34060ccb→da5f2bab387647de169c06ab9e95a4aed31c09e5）
-    "plugin_declaration.json":    ("da5f2bab387647de169c06ab9e95a4aed31c09e5", "M-D"),
+    # rev-P5GATE 再随修（TK-FEAT-P5GATE-20261219-1 §②-4·J-4 甲＝申报面新增
+    # 附挂节一枚 samecard_gate {"value": false}（出厂缺省＝总闸零挂＝装载零
+    # 行为差＝其余节字节零动）＝LF 态钉现值现算滚更沿本册先例（raw CRLF 态
+    # df691f63 随注沿双态并收先例）＝本票合法改码＝随修口径同上
+    # ＝da5f2bab387647de169c06ab9e95a4aed31c09e5→447421e461b93578e62c7bc5cd175762f70e8edb）
+    "plugin_declaration.json":    ("447421e461b93578e62c7bc5cd175762f70e8edb", "M-D"),
     # rev-TERMDOM 刀二再随修（key 台账族更名＝keys_path() 单点滚
     # facade_keys.json→gateway_keys.json＋print 前缀族清算＋docstring 术语随滚
     # ＝本票合法改码＝载荷后现值现算滚更＝随修口径同上）
@@ -367,7 +386,26 @@ PINNED = {
     # 19ffb017 升格＋新函数新钉施工轮现算自钉沿 O-4）＝本票合法改码＝载荷后
     # 现值现算滚更＝随修口径同上
     # ＝adf1c61f8c132da0453176fbd81047208d182c3e→c8409144233f2832ecb175d68861bcd2ead07888）
-    "comfy_gateway.py":           ("c8409144233f2832ecb175d68861bcd2ead07888", "M-E"),
+    # rev-P5GATE 再随修（TK-FEAT-P5GATE-20261219-1 载荷＝Pro5000 同卡对门面
+    # 互斥闸（rev-2 定稿·J 系四甲一承解）＝三处写面＝① 新码段五具名
+    # （samecard_switch_face mtime 守卫装载腿沿 ditout_switch_face 形制＋
+    # _aux_gate_mark/_aux_gate_release 挂记/卸记对称臂＋_samecard_gate_conflict
+    # 判定腿 uuid 现算零新查表＋_samecard_gate_note transition 一行制归因腿
+    # ＝落账复用现成账 facade_profile_events.jsonl＝QA-GA-1 禁第二本账）
+    # ② _lane_worker popleft 前置判定段（J-2 甲落点＝票面白纸点名＝不 pop
+    # 顺延＝G-6 一行制）③ aux 挂记四点（_ab_leg_b/run_generic_tsplit/
+    # _run_h3_three_leg T/V 两腿＝Y2 口径＝job.legs.append＋finally
+    # _seg_release 先例点位邻域对称形制）＋申报附挂节 samecard_gate 出厂
+    # false＝_submit/_wait/计量两腿/h_queue/h_gateway_status/桥面/三载体
+    # 其余腿族函数体哈希恒等反验在册（termdom 册 G-K6/G-L6/G-D6/G-V4 随修
+    # 滚值＝一次改判一钉零二次滚）＝本票合法改码＝载荷后现值现算滚更＝
+    # 随修口径同上
+    # ＝c8409144233f2832ecb175d68861bcd2ead07888→c541d2dac62e3f7064c62b1ec783440eea2edd13
+    # （同轮内两随笔＝① G-4 纯度整改＝新码段头注一枚禁族字面改述＝注释面
+    # ② QLOCK 卫生随笔＝判定/归因面居锁外（pop 现律零变）＝_lane_worker
+    # 钉随滚 19ffb017→7476f929＝其余函数体钉族零滚＝一次改判一钉零二次滚
+    # 兑现直证）
+    "comfy_gateway.py":           ("c541d2dac62e3f7064c62b1ec783440eea2edd13", "M-E"),
     # rev-REGCONSUME 新目入册（TK-UNIGW-REGCONSUME-20261217-1 §②-1＝注册表
     # 直读腿新件＝P0 目录闭集扩一枚（主理裁 HU-REGCONSUME-2 甲案租约扩目＝
     # P0 应到集扩 registry_face 一枚白纸在册＝判定结构零变＝非加格非弱化）＝

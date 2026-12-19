@@ -1407,11 +1407,15 @@ def t16_condcache_static():
         return "".join(lines[i:j])
 
     # ANCHOR＝2ec6c16 开工轮现算值（票 §②-2 禁改函数体白纸三枚）
+    # rev-P5GATE 随修（TK-FEAT-P5GATE-20261219-1 §②-2 Y2 aux 归属挂记＝
+    # _run_h3_three_leg T/V 两腿挂记/卸记两点＝写域内既有函数体新码段＝本票
+    # 合法改码＝载荷后现值现算滚更＝沿 OBSFIX/CONDCACHE 随修口径＝合法改码
+    # 非弱化＝ab56ef681208→4c76700942f3；_ab_bridge_paths 零触恒等沿册）
     pins = {
         "_ab_bridge_paths":
             "1099936ccf33494716a372ce92c8e509a47ad67e7d60005b3bed16a54b81953d",
         "_run_h3_three_leg":
-            "ab56ef6812084858b7f733f5b6230482d63c37528dc63a26891cc1bcc220d815",
+            "4c76700942f398dd7700112ceac25d8cb885746d5e7de16dbf49cd215f6eb9e2",
     }
     for name, want in pins.items():
         got = _hl.sha256(_body(name).encode("utf-8")).hexdigest()
@@ -2203,13 +2207,20 @@ def t20_reflatent_static():
         ("gw", "_ab_bridge_paths"):
             "1099936ccf33494716a372ce92c8e509a47ad67e7d60005b3bed16a54b81953d",
         ("gw", "_run_h3_three_leg"):
-            "ab56ef6812084858b7f733f5b6230482d63c37528dc63a26891cc1bcc220d815",
+            # rev-P5GATE 随修滚值（TK-FEAT-P5GATE-20261219-1 §②-2 Y2 aux 归属
+            # 挂记＝本票写面＝T/V 两腿挂记/卸记两点＝ab56ef68→4c76700942f3＝
+            # 随修口径同上）
+            "4c76700942f398dd7700112ceac25d8cb885746d5e7de16dbf49cd215f6eb9e2",
         ("gw", "run_generic_tsplit"):
             # rev-DITOUT 随修滚值（TK-FEAT-DITOUT-20261219-1＝tsplit 本体＝
             # 本票写面＝哈希滚值登记沿票面 G-D6 白纸＝795897de→a300e05f＋
             # 「tsplit 内 cond 分叉区段哈希恒等」子钉代位（t26 GD6-cfork 格＝
             # rev-CONDCACHE 分叉①区段字节恒等＝cond 面零扰动直证）
-            "a300e05f881ad3eb3261c533c080abc5c726c12d440f9773d374f8190a7cf8cf",
+            # rev-P5GATE 再随修滚值（TK-FEAT-P5GATE-20261219-1 §②-2 Y2＝
+            # T 提交腿挂记/卸记两点居 cond 分叉①区内＝本票合法写面＝
+            # a300e05f→d08c73e541db＝cond 分叉①区内 cond 面字节零动＝
+            # 该子钉随滚直证见下 GD6-cfork 格随修注＝随修口径同上）
+            "d08c73e541db291744e9e67430eab5bf4193a4b7d8f50ab88e1ea4b859f180ee",
         ("sr", "cond_fingerprint"):
             # rev-REFPARSE 随修滚值（TK-OPS-REFPARSE-CONDCACHE-1 §②-1＋②-4＝
             # 素材摘要腿具名键族点名＋出口②落点臂＝函数体改判＝预期内哈希滚值
@@ -2938,15 +2949,23 @@ def t26_ditout_static():
         ("gw", "_condcache_presweep_presubmit"):
             "2ed61b6b1a8fb548ea938283311123abb9cf09e37920a300be8af03814f7de42",
         # 禁动白纸两枚（票面面值＝_ab_bridge_paths 1099936c／_run_h3 ab56ef68）
+        # rev-P5GATE 随修（TK-FEAT-P5GATE-20261219-1 §②-2 Y2 aux 归属挂记＝
+        # _run_h3_three_leg＝本票写面 T/V 两腿挂记/卸记两点＝ab56ef68→
+        # 4c76700942f3 滚值随登（与 t16 G-K6 同笔收敛＝一次改判一钉滚值＝
+        # 零二次滚）；_ab_bridge_paths 零触恒等沿册）
         ("gw", "_ab_bridge_paths"):
             "1099936ccf33494716a372ce92c8e509a47ad67e7d60005b3bed16a54b81953d",
         ("gw", "_run_h3_three_leg"):
-            "ab56ef6812084858b7f733f5b6230482d63c37528dc63a26891cc1bcc220d815",
+            "4c76700942f398dd7700112ceac25d8cb885746d5e7de16dbf49cd215f6eb9e2",
         # 禁动白纸随件（搬运/收口现腿＋载体二九腿＝体恒等调用复用）
         ("gw", "_ab_save_face"):
             "c62ce39ebe86bf5ea85f78efc1bab7c1b22e34f5c54e2368bc89966151025f27",
         ("gw", "_ab_leg_b"):
-            "0d9152535dee2c61d4d7c8b78e4ea15036fcb16a8edd26db377c69791015530c",
+            # rev-P5GATE 随修滚值（TK-FEAT-P5GATE-20261219-1 §②-2 Y2＝B 腿
+            # 挂记/卸记两点居先例点位邻域（job.legs.append＋finally
+            # _seg_release 对称形制）＝本票合法写面＝0d915253→05f58e6db5e8
+            # ＝随修口径同上）
+            "05f58e6db5e88407c22afb3c52308520a3e76a4af83428ed22ee7ff4f6c9cbe8",
         ("gw", "reflatent_switch_face"):
             "af3181ba1cbebc5bdcfb57e345a69aecb7d6e646424782f7c0fd1ed58cf69f06",
         ("gw", "reflatent_cap_face"):
@@ -3046,20 +3065,26 @@ def t26_ditout_static():
         not bad, "bad=%s" % (bad or "-"))
 
     # tsplit 哈希滚值登记（本票写面＝票面 G-D6 白纸＝795897de→a300e05f）
+    # rev-P5GATE 再随修滚值（TK-FEAT-P5GATE-20261219-1 §②-2 Y2＝T 提交腿
+    # 挂记/卸记两点＝a300e05f→d08c73e541db＝与 G-L6 同笔收敛＝随修口径同上）
     got = _hl.sha256(_body3(lines_gw, "run_generic_tsplit").encode(
         "utf-8")).hexdigest()
-    rec("G-D6 tsplit body pin rolled (本票写面随滚登记＝795897de→a300e05f＝禁动面另证)",
-        got == "a300e05f881ad3eb3261c533c080abc5c726c12d440f9773d374f8190a7cf8cf",
+    rec("G-D6 tsplit body pin rolled (本票写面随滚登记＝795897de→a300e05f→d08c73e5＝禁动面另证)",
+        got == "d08c73e541db291744e9e67430eab5bf4193a4b7d8f50ab88e1ea4b859f180ee",
         "got=%s" % got[:12])
 
     # 「tsplit 内 cond 分叉区段哈希恒等」子钉（票面白纸＝cond 面零扰动直证）
+    # rev-P5GATE 再随修滚值（TK-FEAT-P5GATE-20261219-1 §②-2 Y2＝挂记/卸记
+    # 两点居该区内（T 提交腿先例点位邻域）＝区段哈希随滚 b1cb358d→5013f794
+    # ＝cond 判定/搬运面字节零动（区内新增恰两行挂记＋一行卸记＝diff 面直证
+    # 随回执登记）＝随修口径同上）
     i0 = next(j for j, l in enumerate(lines_gw)
               if "rev-CONDCACHE 分叉①" in l)
     i1 = next(j for j, l in enumerate(lines_gw)
               if l.startswith('    job.phase = "D@D"'))
     got = _hl.sha256("".join(lines_gw[i0:i1]).encode("utf-8")).hexdigest()
-    rec("G-D6 cond-fork region inside tsplit sha256 identity (b1cb358d＝cond 分叉区段字节恒等＝载体一零扰动子钉代位)",
-        got == "b1cb358dd902da5f20bb3d1765be8cda07d9d6654f96fbc8a70538e78b5d9383",
+    rec("G-D6 cond-fork region inside tsplit sha256 identity (b1cb358d→5013f794＝P5GATE 挂记两点入区随滚＝cond 判定面零扰动＝diff 面直证)",
+        got == "5013f794f1471da4416bd26ae919c25e79ca65ae797769e2a6b007a8c9ca18a6",
         "got=%s" % got[:12])
 
     # ---- G-D8 注入号零碰撞反验 ----
@@ -3414,9 +3439,15 @@ def t28_visquery_static():
     # _lane_worker 整函数钉升格在册（修票① b 案＝全体函数体不入写域一行
     # 不触＝19ffb017 跨窗恒等兑现）；_submit/_wait/计量两腿＝票面面值点名；
     # H3/桥面两枚沿册；h_queue/h_gateway_status＝V-e 两腿既有形制哈希直证。
+    # rev-P5GATE 随修（TK-FEAT-P5GATE-20261219-1 §②-2 J-2 甲落点＝本票写面
+    # ＝_lane_worker popleft 前置判定段＝票面白纸点名落点＝J-2 裁死甲案＝
+    # 19ffb017→7476f929b5c2 滚值随登（QLOCK 卫生随笔＝判定/归因面居锁外
+    # ＝同票内一次改判一钉零二次滚）；_run_h3_three_leg＝Y2 挂记两点＝
+    # ab56ef68→4c76700942f3（与 t16 G-K6／t24 G-L6 同笔收敛＝零二次滚）；
+    # 其余七枚零触恒等＝随修口径同上）
     pins = {
         "_lane_worker":
-            "19ffb01793ea9890c6eaeb85218c19bbd38699828a8d3ecc261eb538f36df399",
+            "7476f92956736f335f83eb20134fd91462175e686de2a6c4af699150f4ffd47c",
         "_submit":
             "1745c1478a84b503833d42cc7d401cb3448d5460ae79fcec538345c5b352d8ed",
         "_wait":
@@ -3426,7 +3457,7 @@ def t28_visquery_static():
         "_metering_close_row":
             "b840c89bbff9992fbdd7b333c3e2b4d972a329ed50136b70e701f705c629b0e7",
         "_run_h3_three_leg":
-            "ab56ef6812084858b7f733f5b6230482d63c37528dc63a26891cc1bcc220d815",
+            "4c76700942f398dd7700112ceac25d8cb885746d5e7de16dbf49cd215f6eb9e2",
         "_ab_bridge_paths":
             "1099936ccf33494716a372ce92c8e509a47ad67e7d60005b3bed16a54b81953d",
         "h_queue":

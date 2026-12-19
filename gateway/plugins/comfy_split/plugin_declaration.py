@@ -62,12 +62,19 @@ REQUIRED_FIELDS = ("plugin_id", "domain", "engine", "business_gate",
 # 内核 plugin_registry.validate 零顶层野键闸零触＝零契约滚更义务；开关与
 # 容量两节正交＝ditout_cache.value 总闸缺省 false 出厂零流量（J-1 甲案＝
 # G-D4）、ditout_cache_cap.value 缺省 0＝自动派生态）
+# rev-P5GATE（TK-FEAT-P5GATE-20261219-1 §②-4·J-4 甲落裁＝沿 S-5 租约扩目
+# 先例同形制白纸在册）＝再扩一枚 samecard_gate＝Pro5000 同卡对门面互斥闸
+# 总闸（派发侧「同 uuid 上 D 段工作 × 非 D 段工作」互斥顺延闸·开关形制＝
+# 沿 ditout_cache/split_switch 同形制插件自持装载面消费＝内核 plugin_registry.
+# validate 零顶层野键闸零触＝零契约滚更义务；value 出厂 false＝装载零行为差
+# ＝开闸＝value→true 另笔沿 CACHEON/DITOUTON 开闸案型）
 DECLARATION_ATTACHMENTS = ("contract", "strategy_refs", "face_values",
                            "launch_flags_mirror", "status_exposure",
                            "split_switch", "registry_paths",
                            "cond_cache", "cond_cache_cap",
                            "reflatent_cache", "reflatent_cache_cap",
-                           "ditout_cache", "ditout_cache_cap")
+                           "ditout_cache", "ditout_cache_cap",
+                           "samecard_gate")
 TOP_CLOSED_SET = frozenset(REQUIRED_FIELDS + DECLARATION_ATTACHMENTS)
 
 # guard_entries[i] 16 键闭集＝watch-guard/v0 §2 引用制照登（不缩列不重列）
@@ -389,6 +396,17 @@ def check_shape(decl):
                                   or dcap["value"] < 0):
             errors.append("ditout_cache_cap.value 应非负整数（0＝自动派生），"
                           "得 %r" % (dcap["value"],))
+    # rev-P5GATE（TK-FEAT-P5GATE-20261219-1 §②-4·J-4 甲）＝samecard_gate
+    # 附挂节形状闸（沿 ditout_cache／split_switch 形状闸逐字同制）：节在场
+    # 应对象；samecard_gate.value 在场应布尔（严格 bool＝int/字符串拒＝禁真值性
+    # 猜值沿册）。节缺位/value 缺位＝缺省态合法（消费腿 samecard_switch_face
+    # 缺省 False＝出厂零挂＋一行归因＝缺位不猜）。
+    if "samecard_gate" in decl:
+        scg = decl["samecard_gate"]
+        if not isinstance(scg, dict):
+            errors.append("samecard_gate 节应对象（同卡对互斥闸总闸 申报面真源）")
+        elif "value" in scg and not isinstance(scg["value"], bool):
+            errors.append("samecard_gate.value 应布尔，得 %r" % (scg["value"],))
     # rev-REGCONSUME（TK-UNIGW-REGCONSUME-20261217-1 §②-3·HU-REGCONSUME-1
     # 甲案两笔之二）＝registry_paths 附挂节形状闸（形状沿 split_switch/
     # status_exposure 附挂节形制＝只查形状不查路径存在性＝禁查引擎词表同款

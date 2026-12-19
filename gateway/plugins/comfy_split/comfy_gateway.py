@@ -1804,12 +1804,14 @@ def _ab_leg_b(job, recipe, b_path):
     bpid = _submit(aux_url, bg, "facade-" + job.pid[:12] + "-B", front=True)
     job.legs.append(("B", aux_url))   # TK-RAM-33 腿登记（提交点面值 B·宿主 aux）
     _seg_register(bpid, job, "V")
+    _aux_gate_mark(job, aux)          # P5GATE Y2 挂记（同点位＝legs 登记邻域）
     try:
         bh = _wait(aux_url, bpid)
         job.ab_entry = bh
         _weight_gauge_register("B", aux_url, bg, bpre)
     finally:
         _seg_release(bpid)
+        _aux_gate_release(job)        # P5GATE 对称卸记（沿 _seg_release 臂形制）
 
 
 def _ab_bridge_paths(tag, bridge):
@@ -3169,11 +3171,13 @@ def run_generic_tsplit(job, recipe, lane=None):
             tpid = _submit(aux_url, tg, "facade-" + tag + "-T")
             job.legs.append(("T", aux_url))
             _seg_register(tpid, job, "T")
+            _aux_gate_mark(job, aux)  # P5GATE Y2 挂记（同点位形制沿 _ab_leg_b）
             try:
                 _wait(aux_url, tpid)
                 _weight_gauge_register("T", aux_url, tg, tpre)
             finally:
                 _seg_release(tpid)
+                _aux_gate_release(job)  # P5GATE 对称卸记（同 _ab_leg_b 形制）
         except RuntimeError:
             job.legs[:] = [l for l in job.legs if l[0] != "T"]
             return run_generic_ab(job, recipe, lane)
@@ -3383,6 +3387,7 @@ def _run_h3_three_leg(job, lane=None):
     tpid = _submit(aux_url, tg, "facade-" + tag + "-T")
     job.legs.append(("T", aux_url))   # TK-RAM-33 腿登记（提交点面值 T·宿主 aux）
     _seg_register(tpid, job, "T")
+    _aux_gate_mark(job, aux)          # P5GATE Y2 挂记（同点位形制沿 _ab_leg_b）
     try:
         th = _wait(aux_url, tpid)
         # TK-RAM-20261203-42 B3 登记腿＝提交成功回收时点（成功路＝装载完成
@@ -3390,6 +3395,7 @@ def _run_h3_three_leg(job, lane=None):
         _weight_gauge_register("T", aux_url, tg, tpre)
     finally:
         _seg_release(tpid)
+        _aux_gate_release(job)        # P5GATE 对称卸记（同 _ab_leg_b 形制）
     # §三 c 一致性校验腿（fail-fast·非缺陷本体·预裁申明）：读取路径具名＝
     # th["outputs"]["9003"]["cache_path"] 列表直读首成员＋str 类型点验（M-1
     # 定形）；不合形＝报形缺位＝中性放行（现行为保全）。报出值与自建
@@ -3490,12 +3496,14 @@ def _run_h3_three_leg(job, lane=None):
     vpid = _submit(aux_url, vg, "facade-" + tag + "-V", front=True)
     job.legs.append(("V", aux_url))   # TK-RAM-33 腿登记（提交点面值 V·宿主 aux）
     _seg_register(vpid, job, "V")
+    _aux_gate_mark(job, aux)          # P5GATE Y2 挂记（同点位形制沿 _ab_leg_b）
     try:
         vh = _wait(aux_url, vpid)
         # TK-RAM-20261203-42 B3 登记腿＝V 段回收时点（VAE 台阶现读面）
         _weight_gauge_register("V", aux_url, vg, vpre)
     finally:
         _seg_release(vpid)
+        _aux_gate_release(job)        # P5GATE 对称卸记（同 _ab_leg_b 形制）
     mp4 = _pick_output(vh, ".mp4")
     if not mp4:
         raise RuntimeError("V reported no video outputs (换源直取·"
@@ -3770,6 +3778,164 @@ def _lane_alive(url):
     return _probe_tcp(url)[0]
 
 
+# ---------------------------------------------------------------------------
+# TK-FEAT-P5GATE-20261219-1 — Pro5000 同卡对门面互斥闸（派发侧薄闸·rev-2 定稿）.
+# 判定语义闭集（§②-1/J-3 承解）＝同一 gpu_uuid 上「D 段工作 × 非 D 段工作
+# （T/V/AUX）」互斥；T×V 同卡并行＝拆段流水设计面＝不在闸射程（G-3）；
+# 在岗常驻 LLM（Basalt 8787）＝本闸非触发放侧＝放行侧永真（Y1 分账口径＝
+# 网关码面对 8787 活跃度零在岗信号腿＝LLM 对位互斥归看护守界侧＋信箱族）。
+# 信号源两枚＝零新探针臂（O-A2）：①同 uuid 他 lane busy 旗（:3796/:3833
+# 现成面只读）②aux 归属挂记（Y2 口径＝`_aux_pick` 选中后纯 dict 记号＝
+# 提交/取工路径落记·收口/释放臂对称卸记沿 job.legs/_seg_release 先例形制；
+# 跨线程无锁读容忍＝benign race 按拍自净）。
+# 动作面闭集（§②-3/J-5 甲）＝取工顺延（不 pop＝队头零扰动）＋归因一行
+# （transition 一行制＝状态变更才打＝差分先例沿 _want_admission_ledger
+# flip-only 族 G-6）＝永不启停任何引擎/实例（决策者专属律 :688/:160-164
+# 封堵＝G-4 机械核验臂＝新码段对启停四族字面零命中＝本注只载语义不载字面）。
+# 缺位不猜律族沿 _host_sm docstring＝uuid 缺位/宿主行缺位＝判定零动作＝现路
+# 逐字节（G-5）。开关＝申报附挂节 samecard_gate.value 出厂 false（J-4 甲＝
+# 装载零行为差＝判定腿零挂）＋mtime 守卫热读 ≤5s（沿 ditout_switch_face
+# 形制）。落账归因复用现成账 facade_profile_events.jsonl（QA-GA-1 禁第二本账）。
+# ---------------------------------------------------------------------------
+_AUX_GATE = {}            # pid -> aux host name（纯 dict 记号·无锁＝benign race）
+_SCG_DEFER = {}           # lane host -> None(首判基线)/""(非冲突)/key(冲突中)
+_SCG_SWITCH_CACHE = None  # (path,(mtime_ns,size)|None,value|None,why|None)
+_SCG_SWITCH_STAMP = None  # print-once 归因族沿 *_REJECT_STAMP 先例
+
+
+def samecard_switch_face():
+    """同卡对互斥闸总闸装载腿（P5GATE §②-4·J-4 甲＝申报附挂节
+    samecard_gate.value＝沿 ditout_switch_face/cond_cache_switch_face mtime
+    守卫形制逐字＝(mtime_ns,size) 守卫缓存＝命中一次 os.stat 零开零解析＝
+    热改随下一守卫拍生效 ≤5s；真源＝申报面 samecard_gate.value＝_plugin_decl.
+    DECLARATION_PATH 装载器同文件零第二源）。缺节/缺键/非布尔＝last-good 优先、
+    无 good＝缺省 False（出厂零挂＝G-5 缺位/出厂臂）＋一行归因 print-once＝
+    禁静默猜值。"""
+    global _SCG_SWITCH_CACHE, _SCG_SWITCH_STAMP
+    path = _plugin_decl.DECLARATION_PATH
+    try:
+        st = os.stat(path)
+        guard = (st.st_mtime_ns, st.st_size)
+    except Exception:
+        guard = None                    # absent: its own state, not a hit
+    cache = _SCG_SWITCH_CACHE
+    if cache is not None and cache[0] == path and cache[1] == guard:
+        return cache[2] if cache[2] is not None else False   # hit: zero open/parse
+    value, why = None, None
+    if guard is None:
+        why = "declaration face absent"
+    else:
+        try:
+            with open(path, encoding="utf-8") as f:
+                doc = json.load(f)
+        except Exception as exc:
+            doc, why = None, "declaration read/parse failed: %s" % str(exc)[:200]
+        if doc is not None:
+            sec = doc.get("samecard_gate") if isinstance(doc, dict) else None
+            v = sec.get("value") if isinstance(sec, dict) else None
+            if isinstance(v, bool):
+                value = v
+            else:
+                why = "samecard_gate section absent or value not bool"
+    good = value
+    if good is None and cache is not None and cache[2] is not None:
+        good = cache[2]                 # last-good 保旧（F-4 族＝坏面不撤已装值）
+    if why is not None:
+        stamp = (path, guard, why)
+        if _SCG_SWITCH_STAMP != stamp:
+            print("[gateway] samecard-gate face degraded %s: %s -- %s"
+                  % (path, why,
+                     ("last-good kept value=%s" % good) if good is not None
+                     else "no good face = default False"), flush=True)
+            _SCG_SWITCH_STAMP = stamp
+    else:
+        _SCG_SWITCH_STAMP = None
+    _SCG_SWITCH_CACHE = (path, guard, good, why)
+    return good if good is not None else False
+
+
+def _aux_gate_mark(job, aux):
+    """aux 归属挂记（Y2 口径＝`_aux_pick` 选中后纯 dict 记号＝零新探针零查表
+    外扩）。开关 false＝零挂＝出厂逐字节现路；job/pid/宿主名缺位＝零挂不猜。"""
+    if not samecard_switch_face():
+        return
+    if job is None or aux is None or not getattr(job, "pid", None):
+        return
+    _AUX_GATE[job.pid] = aux.get("name")
+
+
+def _aux_gate_release(job):
+    """对称卸记（沿 finally: _seg_release(bpid) :1811-1812 释放臂形制）＝
+    收口/释放臂一点卸＝跨线程 pop 幂等。"""
+    if not samecard_switch_face():
+        return
+    if job is None or not getattr(job, "pid", None):
+        return
+    _AUX_GATE.pop(job.pid, None)
+
+
+def _samecard_gate_conflict(lane):
+    """判定腿＝lane 宿主名→gpu_uuid（档案 hosts 行 join 先例沿 _report_gpu
+    :4494 同款＝零新查表）→同 uuid 活跃非 D 信号两枚比对。缺位不猜＝宿主行
+    缺位/gpu_uuid 缺位＝None＝判定零动作（G-5）。开关 false＝零挂＝None＝
+    现路逐字节。冲突＝返回归因键（uuid, source）；非冲突＝None。
+    按 lane 取工动作归类不按 kind 过滤（O-A1＝passthrough 全卡作业同型纳闸
+    ＝本判定居取工前段＝kind 分支之前）。"""
+    if not samecard_switch_face():
+        return None                     # 判定腿零挂＝逐字节现路（G-5 出厂臂）
+    host = lane.get("host")
+    h = next((x for x in _HOSTS if x.get("name") == host), None)
+    if not h or not h.get("gpu_uuid"):
+        return None                     # 缺位不猜＝判定零动作＝现路逐字节
+    uuid = h["gpu_uuid"]
+    # 信号①：同 uuid 他 lane busy 旗（dispatcher-owned 面只读＝零新探针）
+    for name, l in list(_LANES.items()):
+        if name == host or l.get("retired") or not l.get("busy"):
+            continue
+        h2 = next((x for x in _HOSTS if x.get("name") == name), None)
+        if h2 and h2.get("gpu_uuid") == uuid:
+            return uuid, "lane@" + str(name)
+    # 信号②：aux 归属挂记在册活跃腿（Y2＝uuid 比对同走档案 hosts 行 join）
+    for pid, aux_name in list(_AUX_GATE.items()):
+        if not aux_name:
+            continue
+        h3 = next((x for x in _HOSTS if x.get("name") == aux_name), None)
+        if h3 and h3.get("gpu_uuid") == uuid:
+            return uuid, "aux@" + str(aux_name) + ":" + str(pid)[:12]
+    return None
+
+
+def _samecard_gate_note(lane, conflict):
+    """归因一行（transition 一行制＝状态变更才打＝G-6＝差分先例沿
+    _want_admission_ledger flip-only 族：首判只记基线零行；相对基线翻转到
+    冲突＝一行 print＋一行的现成账 facade_profile_events.jsonl（QA-GA-1
+    禁第二本账＝_profile_events_write 复用腿）；翻回非冲突＝一行 print
+    恢复（gate 开闭差分先例）；持续冲突/持续非冲突＝零行＝不刷屏（M-3 沿
+    :1662-1663 先例）。返回 None＝调用侧无感。"""
+    key = lane.get("host")
+    state = _SCG_DEFER.get(key)
+    if conflict is None:
+        if state is not None and state != "":
+            # 翻回非冲突＝gate 开闭差分先例＝恰一行恢复归因（账面无 pass
+            # 行型＝A6 同律＝只 print 不落账）
+            print("[gateway] samecard gate resume lane=%s" % key, flush=True)
+        _SCG_DEFER[key] = ""
+        return None
+    uuid, source = conflict
+    if state != uuid:
+        if state is not None:           # 相对基线翻转到冲突＝恰一行＋现成账一行
+            print("[gateway] samecard gate defer lane=%s gpu_uuid=%s "
+                  "conflict=%s" % (key, uuid, source), flush=True)
+            _profile_events_write({
+                "ts": int(time.time()), "event": "samecard_gate_defer",
+                "lane": str(key), "gpu_uuid": uuid, "conflict": source,
+                "unlock_ref": "conflict_clear"})
+        else:
+            pass                        # 首判只记基线零行（D-1 同律）；顺延照做
+        _SCG_DEFER[key] = uuid
+    return None
+
+
 def _lane_worker(lane):
     """One lane = one thread = in-lane FIFO, concurrency 1 (ARCH §6-a
     边界①②③). Dead lanes idle-poll (no pickup); retired lanes exit and
@@ -3784,9 +3950,22 @@ def _lane_worker(lane):
             continue
         lane["up"] = True
         job = None
+        # TK-FEAT-P5GATE-20261219-1 J-2 甲落点＝popleft 前置判定（有队头才
+        # 判定＝取工前段语义）：冲突在场＝本拍不取（不 pop＝队头零扰动）
+        # 沿 _LANE_PROBE_S 节律顺延；开关 false＝判定腿零挂＝逐字节现路
+        # （G-5 出厂臂）。判定/归因（含申报面热读与现成账 IO）全居 QLOCK
+        # 外＝零锁内文件 IO；`if QUEUE` 居锁外＝存在性探针（GIL 内 bool
+        # 原语），pop 仍在 QLOCK 内复查现律。
+        scg = None
+        scg_eval = False
+        if QUEUE:
+            scg = _samecard_gate_conflict(lane)
+            scg_eval = True
         with QLOCK:
-            if QUEUE and not lane.get("retired"):
+            if scg is None and QUEUE and not lane.get("retired"):
                 job = QUEUE.popleft()
+        if scg_eval:
+            _samecard_gate_note(lane, scg)
         if job is None:
             time.sleep(_LANE_PROBE_S)
             continue
