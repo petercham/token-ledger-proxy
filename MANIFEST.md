@@ -981,3 +981,8 @@ WebUI「最近请求」「全部」此前＝引擎环形缓冲（12 条）空操
 - 走账＝establish 46040c89→2 ba466bfa→3 cae09f1b→4 86b43f9b→5 7b9b47f8→6 af0460ff→完结 80a042fe＝租约 410953a1（countersign architect:a98c620d）＝候裁四甲一承解（落裁性质注记＝按建议推进授权案型入册＝呈拍失守自纠 DECISIONS CLOSE-ADJ）。
 - 验收＝节点4 fbb3f152 红0黄0缺陷0（QA自写band_runner三带×13 BAND_DIFF=PASS＋OFF带=ANCHOR全等逐字节现路＋pid四值StartTime多窗恒等禁重启过关）＝节点6 full-rollout 45d35fee 无保留签（出厂关闸态按声明判据口径沿DITOUT案型）。
 - 换码窗冻结名册滚更承值＝七笔在册（六笔＋P5GATE载荷86b0a04）＝观察臂随登（defer读数归换码窗＋drift野键fail-open登记级）＝候名P5GATE-O1（热翻残留挂记卸记无条件化薄修）入候办＝清洁窗扩目pid13916＋.scratch两留档。
+### 2.71 TK-OPS-SETPATH-DEF-20261219-1：registry 注入缺键具名归因＝build_graph 消费侧归因腿补齐（2026-12-19 · 维护票·微档 · 无开关随码 · 生效候换码窗第八笔）
+- 载荷 6dd1efb＝registry_face af8931ba→9ec63256（消费侧具名归因行＝host registry.py:917-918 对位腿补齐＝W-1 照登兑现＋_INJECT_REJECT_STAMP (path,key) print-once）＋registry_consume 46→52 R2h 六格＋parity P1 滚钉＝set_path/get_path 本体零改（QA 段哈希恒等 ab03d0560ff4＋diff 恰三 hunk 全落注入循环邻域）。
+- 走账＝establish 7caf7161→2 3e81d394→3 1304f214→4 2ee1d10b→5 6f7e2287→6 38104923→完结 9a9b4b1b＝租约 a7606606（countersign architect:f951ef02）＝微档三签链＋两直通。
+- 验收＝节点4 2c99369b 红0黄0（QA自写夹具缺键两型恰两行具名归因＋G-5 键控粒度直证＋pid四值三窗恒等禁重启过关）＝节点6 full-rollout 62668f4b 无保留签＝回退 revert af8931ba 可取可算直证。
+- 换码窗冻结名册滚更承值＝八笔在册（七笔＋SETPATHDEF载荷6dd1efb）＝缘起对账＝EXT-DISPATCH-STALL A侧认盘候排＋VISQUERY另案白纸＝归因回读随SEATLIVE console册重拉观察随登。
