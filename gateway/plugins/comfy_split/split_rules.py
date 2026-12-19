@@ -144,8 +144,10 @@ COND_WASH_BARRIER_CLASSES = frozenset({"ConditioningZeroOut"})
 #   独立演出＝G-K1 F-h 自钉。fp 不入配方＝cond 面 recipe 零新增字段。
 # ===========================================================================
 
-# 适配层名册·文件类对象识别（内核要素①在该载体的落地·规格件 §9.2）：
-# 类名 → 载荷类别名（面值仅供归因，不参与摘要算法）。
+# 适配层名册·文件类对象识别＋具名文件名键指针（内核要素①在该载体的落地·
+# 规格件 §9.2·语义 rev-REFPARSE 扩注＝TK-OPS-REFPARSE-CONDCACHE-1 J-1 乙案）：
+# 类名 → 具名文件名键名（类别面值恰＝该类的文件名键名＝双载「类别归因＋键名
+# 点名」＝素材摘要腿只点该具名键入摘要；upload 等非具名键按普通 V 行不入摘要）。
 CONDCACHE_FILE_REF_CLASSES = {"LoadImage": "image", "LoadAudio": "audio",
                               "LoadImageMask": "image"}
 # 防漂移腿·素材扩展名面值闭集（适配层名册 §9.2）：白名单外未知类节点的面值
@@ -215,21 +217,25 @@ def cond_fingerprint(g, cond):
             if isinstance(v, list) and len(v) >= 2:
                 edges.append("%s<-%s:%s" % (k, v[0], v[1]))
         lines.append("S|%s|%s|%s" % (nid, ct, ",".join(edges)))
-        # 面值行（V 族）＋素材摘要行（F 族）
-        is_ref_cls = ct in CONDCACHE_FILE_REF_CLASSES
+        # 面值行（V 族）＋素材摘要行（F 族）＝具名文件名键点名读取（rev-REFPARSE
+        # 改判＝J-1 乙案·名册面值恰＝键名指针＝upload 等非具名键按普通 V 行不入
+        # 摘要＝O-2 假阴闭合；载体二 REFLATENT_FILE_KEY_FACES 点名形制同族）
+        keyface = CONDCACHE_FILE_REF_CLASSES.get(ct)
         for k, v in sorted(ins.items()):
             if isinstance(v, list) and len(v) >= 2:
                 continue                        # 连线入参不入面值行（S 族承载）
             blob = json.dumps(v, ensure_ascii=False, sort_keys=True)
             lines.append("V|%s|%s|%s" % (nid, k, blob))
-            if is_ref_cls and isinstance(v, str):
+            if keyface is not None and k == keyface:
+                if not isinstance(v, str):
+                    return None                 # ② 素材引用节点具名键面值非字符串
                 path = v if os.path.isabs(v) \
                     else os.path.join(env.comfy_input(), v)
                 dig = _condcache_file_digest(path)
                 if dig is None:
-                    return None                 # ③ 素材缺位/不可读
+                    return None                 # ③ 素材缺位/不可读（⑤ IO 异常同臂）
                 lines.append("F|%s|%s|%d" % (v, dig[0], dig[1]))
-            elif (not is_ref_cls and isinstance(v, str)
+            elif (keyface is None and isinstance(v, str)
                     and v.lower().endswith(CONDCACHE_MEDIA_SUFFIXES)):
                 return None                     # ④ 未知类引文件＝不可摘要
     return hashlib.sha256("\n".join(sorted(lines)).encode(

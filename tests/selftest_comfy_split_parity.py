@@ -124,7 +124,15 @@ PINNED = {
     # latent 族/derive/resolve_recipe/structure_signature 本体零改＝函数体哈希
     # 恒等钉在册（termdom 册 G-D6）＝本票合法改码＝载荷后现值现算滚更＝随修口径
     # 同上＝ca941e8b5441a955f300b435252a7361de9dd2a9→6a297574747fe874b9dd64e0a075d6b27cd87608）
-    "split_rules.py":             ("6a297574747fe874b9dd64e0a075d6b27cd87608", "M-C"),
+    # rev-REFPARSE 再随修（TK-OPS-REFPARSE-CONDCACHE-1 载体一 cond 指纹素材键
+    # 改判具名键族＝CONDCACHE_FILE_REF_CLASSES 语义扩注（定义行面值零动＝J-1
+    # 乙案）＋cond_fingerprint 素材摘要腿点名读取（upload 等非具名键按普通 V
+    # 行不入摘要＝O-2 假阴闭合）＋出口②落点臂（具名键面值非字符串→None＝
+    # J-2 并案＝DOC-CONDCACHE-1 随收口销名）＝F 行形制/_condcache_file_digest/
+    # 防漂移腿零改＝其余函数本体字节级零动＝termdom GL-d2 翻正＋GL-d3/d4 新格
+    # ＝本票合法改码＝载荷后现值现算滚更＝随修口径同上
+    # ＝6a297574747fe874b9dd64e0a075d6b27cd87608→2235a0eed2b0eb1074d4a47ef4bc9fbd5477b668）
+    "split_rules.py":             ("2235a0eed2b0eb1074d4a47ef4bc9fbd5477b668", "M-C"),
     # rev-TERMDOM 随修（TK-UNIGW-TERMDOM-20261215-1 刀二＝print 前缀族清算
     # [facade]→[gateway] 一枚＝本票合法改码＝载荷后现值现算滚更＝随修口径同上）
     "safety_lines.py":            ("4baacc6aa9547c32849d76f9c2f919039928ed02", "M-C"),

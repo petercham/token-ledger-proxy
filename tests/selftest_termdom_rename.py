@@ -1933,9 +1933,36 @@ def t18_reflatent_behaviour():
                 "10": {"class_type": "SaveImage",
                        "inputs": {"images": ["9", 0]}}}
         cc = sr.cond_split_info(g_cc, "7")
-        rec("GL-d2 carrier-one cond_fingerprint upload-form = None (现态假阴如实注＝载体一零改白纸承接母票转登)",
-            cc is not None and sr.cond_fingerprint(g_cc, cc) is None,
+        # rev-REFPARSE 改判格（TK-OPS-REFPARSE-CONDCACHE-1 §②-2＝格名 GL-d2 保持
+        # ＝断言翻正＝具名键族点名 image 键后 upload 形制 fp 非 None＝载体一面
+        # O-2 假阴闭合直证＝旧断言「现态假阴＝None」作废＝旧值两枚在册：现态
+        # 假阴探针 .scratch/TK-OPS-REFPARSE-CONDCACHE-1/probe_fp.py 改判前跑）
+        rec("GL-d2 carrier-one cond_fingerprint upload-form non-None (具名键族点名 image 键＝载体一面 O-2 闭合直证＝rev-REFPARSE 断言翻正)",
+            cc is not None and sr.cond_fingerprint(g_cc, cc) is not None,
             "cc=%s" % (cc is not None))
+        # rev-REFPARSE 新增格①（§②-2）＝upload 形制下素材一字节改必 miss
+        # （named-key upload-form material one-byte change＝F-b 同族＝摘要真在
+        # 素材字节不只键名＝键名恒定素材变＝fp 变＝缓存必 miss）
+        fp_d3a = sr.cond_fingerprint(g_cc, cc)
+        with open(os.path.join(TMP, "input", "rl_ref.png"), "wb") as f:
+            f.write(b"\x89PNG\r\n\x1a\nrl-fixture-v9")
+        fp_d3b = sr.cond_fingerprint(g_cc, cc)
+        rec("GL-d3 named-key upload-form material one-byte change -> fp changes (必 miss＝摘要腿真在素材字节不只键名)",
+            fp_d3a is not None and fp_d3b is not None and fp_d3b != fp_d3a,
+            "fp_a=%s fp_b=%s" % (fp_d3a, fp_d3b))
+        with open(os.path.join(TMP, "input", "rl_ref.png"), "wb") as f:
+            f.write(b"\x89PNG\r\n\x1a\nrl-fixture-v1")
+        # rev-REFPARSE 新增格②（§②-2＋§②-4 并案）＝具名键面值非字符串→fp None
+        # （出口②实现落点臂直证＝closure 在场排除①＝同图只翻 image 键面值型态
+        # ＝J-2 已裁并案＝DOC-CONDCACHE-1 申报-实现自洽化随收口销名）
+        g_cc3 = {k: dict(v, inputs=dict(v["inputs"]))
+                 for k, v in g_cc.items()}
+        g_cc3["11"]["inputs"]["image"] = 7
+        cc3 = sr.cond_split_info(g_cc3, "7")
+        rec("GL-d4 named-key face value non-string -> fp None (出口②落点臂直证＝closure 在场排除①＝rev-REFPARSE 并案改动面)",
+            cc3 is not None
+            and sr.cond_fingerprint(g_cc3, cc3) is None,
+            "cc3=%s" % (cc3 is not None))
 
         # ---- RG-1 四型 None 出口点名格（QA 质量属性审计签补格）----
         max_prev = sr.REFLATENT_MEDIA_MAX_B
@@ -2184,7 +2211,10 @@ def t20_reflatent_static():
             # rev-CONDCACHE 分叉①区段字节恒等＝cond 面零扰动直证）
             "a300e05f881ad3eb3261c533c080abc5c726c12d440f9773d374f8190a7cf8cf",
         ("sr", "cond_fingerprint"):
-            "d4d4b9cb49fe65e7c642e57f62ce8147d8a9dcad52c404ca2294e4a6a68c98da",
+            # rev-REFPARSE 随修滚值（TK-OPS-REFPARSE-CONDCACHE-1 §②-1＋②-4＝
+            # 素材摘要腿具名键族点名＋出口②落点臂＝函数体改判＝预期内哈希滚值
+            # ＝旧→新对注沿随修口径 d4d4b9cb…98da→d7be1615…ed2a＝G-D6 同笔收敛）
+            "d7be16152e2bb9eb007a8b27ac7efc6bc69506b4878f63be9dff3d85a7daed2a",
         ("sr", "_condcache_file_digest"):
             "c07037f179bb5e7a19b75e86bb2613630c87adf64cff84982f0239fcde760770",
     }
@@ -2937,7 +2967,10 @@ def t26_ditout_static():
             "ff5230905d67d79643ccedc560c3afcdd06b27ff75cdf43c216bb237e9bc322f",
         # split_rules 调用复用面＋配方面（fp 不入配方＝derive/resolve 体恒等）
         ("sr", "cond_fingerprint"):
-            "d4d4b9cb49fe65e7c642e57f62ce8147d8a9dcad52c404ca2294e4a6a68c98da",
+            # rev-REFPARSE 随修滚值（TK-OPS-REFPARSE-CONDCACHE-1＝与 G-L6 同笔
+            # 收敛＝_body3 顶格终止形制现算＝同值 d7be1615…ed2a＝一次改判一钉
+            # 滚值＝零二次滚＝G-R3 三方恒等直证面）
+            "d7be16152e2bb9eb007a8b27ac7efc6bc69506b4878f63be9dff3d85a7daed2a",
         ("sr", "_condcache_file_digest"):
             "c07037f179bb5e7a19b75e86bb2613630c87adf64cff84982f0239fcde760770",
         ("sr", "latent_fingerprint"):
