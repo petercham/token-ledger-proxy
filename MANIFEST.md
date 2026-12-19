@@ -985,4 +985,9 @@ WebUI「最近请求」「全部」此前＝引擎环形缓冲（12 条）空操
 - 载荷 6dd1efb＝registry_face af8931ba→9ec63256（消费侧具名归因行＝host registry.py:917-918 对位腿补齐＝W-1 照登兑现＋_INJECT_REJECT_STAMP (path,key) print-once）＋registry_consume 46→52 R2h 六格＋parity P1 滚钉＝set_path/get_path 本体零改（QA 段哈希恒等 ab03d0560ff4＋diff 恰三 hunk 全落注入循环邻域）。
 - 走账＝establish 7caf7161→2 3e81d394→3 1304f214→4 2ee1d10b→5 6f7e2287→6 38104923→完结 9a9b4b1b＝租约 a7606606（countersign architect:f951ef02）＝微档三签链＋两直通。
 - 验收＝节点4 2c99369b 红0黄0（QA自写夹具缺键两型恰两行具名归因＋G-5 键控粒度直证＋pid四值三窗恒等禁重启过关）＝节点6 full-rollout 62668f4b 无保留签＝回退 revert af8931ba 可取可算直证。
-- 换码窗冻结名册滚更承值＝八笔在册（七笔＋SETPATHDEF载荷6dd1efb）＝缘起对账＝EXT-DISPATCH-STALL A侧认盘候排＋VISQUERY另案白纸＝归因回读随SEATLIVE console册重拉观察随登。
+- 换码窗冻结名册滚更承值＝八笔在册（七笔＋SETPATHDEF载荷6dd1efb）＝缘起对账＝EXT-DISPATCH-STALL A侧认盘候排＋VISQUERY另案白纸＝归因回读随SEATLIVE console册重拉观察随登。### 2.72 TK-OPS-P5GATE-O1-20261219-1：aux 卸记无条件化＝O-1 销案薄修（2026-12-19 · 维护票·微档 · 无开关随码 · 生效候换码窗第九笔）
+
+- 载荷：comfy_gateway.py c541d2da→b8b8f753（_aux_gate_release 开关守卫两行摘除＝卸记无条件化＋docstring随修登）；p5gate册 52db71bc→6bab9e63（P-8a热翻窗卸记直证24→25＝先验红在册）；parity册 2aae3fa2→19c2d13e（P1滚钉）；段哈希四锚零改逐枚HIT＝mark/switch/conflict/note 本体字节零动。
+- 走账：establish 1f8e55c3→2 bc04b734→3 0bee81e4→4 3bc95be0→5 f8556c58→6 866c5e8f→完结 a5563d55；租约 79225a28（countersign architect:7a1b4e3e）；微档三签链沿 SETPATHDEF 案型。
+- 验收：节点4 f43a4071 红0黄0观察1（先验红QA独立复现＝自搭改前码包副本24/1红格恰P-8a）；节点6 full-rollout bbba2f98 无保留签；回退 revert c541d2da 可取可算直证。
+- 换码冻结名册滚更承值＝九笔在册（第八笔SETPATHDEF 6dd1efb＋第九笔P5GATE-O1 ec49dd2）；缘起＝P5GATE节点4 O-1候名当窗销案。
