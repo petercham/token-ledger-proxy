@@ -969,3 +969,9 @@ WebUI「最近请求」「全部」此前＝引擎环形缓冲（12 条）空操
 - 验收＝节点4 76023c32 九格全 PASS 红0黄0（selftest 38/38×两解释器恒等＋缺省扫描 20 全豁免 BLOCK=0＋G-S4 三夹具 QA 独立自造正反格）／节点6 a0a85cb6 无保留（档位自限无隐藏升档腿＋回退即净）。
 - 案型随登＝施工三席接力（席一零落盘→席二 lexicon 完工件→席三闸体收尾＝完工件字节级承接链上恒等）＝今日最长接力票；宿主删除保护 50/turn 拦夹具清理＝分窗分笔 ≤31 形制入册；run-gates 需路由表规范件（60-gates.md 两径）＝包侧前置缺件面值如实登载不硬造。
 - 义务面滚正＝自本收口起呈拍族面投递前携预检读数行入链＝「闸件缺装不适用申明」形制债清偿；docs STRUCTURE 誊录＋词表对勘归收口窗 docs 腿候办。
+### 2.69 TK-OPS-REFPARSE-CONDCACHE-1：载体一具名键族改判＝真实 API upload 形制假阴闭合＋出口②并案（2026-12-19 · 维护票·微档 · 票型现裁＝按设计在场非缺陷 · 码面生效候换码窗第六笔禁现效外推）
+- 载荷一笔 b9c49d9＝split_rules 具名键族改判（J-1 乙案＝复用 CONDCACHE_FILE_REF_CLASSES 现值作键名指针＝定义行零动零死名册）＋出口②新落点臂（用户裁 J-2 并案＝DOC-CONDCACHE-1 并入＝申报-实现自洽化）＋cond_fingerprint 钉 d4d4b9cb→d7be1615（G-L6/G-D6 双点名旧→新对注）＋termdom 223→225（GL-d2 翻正＋GL-d3/d4 新建）＋parity P1 6a297574→2235a0ee。
+- 链账＝establish d85202a1→2 5b7e37be→3 861d95b8→4 91695c95→5 7fd8052d→6 bba94878→完结 72b0b143＝微档三签链；租约 5d54fa14 零冲突；用户两裁＝J-1 乙案＋J-2 并案（AskUserQuestion 落账）。
+- 验收＝节点4 c49c2ff2 九格全 PASS 红0黄0（QA 独立探针差分直证＝upload 形旧 None→新 70d73e9c＝O-2 闭合／具名键非 str 旧有值→新 None＝O-1 闭合＋G-R2 28 枚重放四桶 5/18/4/1 恒等＋eb9af024 漂移枚 mtime 早于 CONDENSEG 收口＝非本票引入升格）／节点6 ddf52a0d 无保留（回退现算可取可算＋pid StartTime 三窗恒等＝两侧现网字节级不变）。
+- 案型闭合＝O-2（CONDCACHE :53 候名）＋DOC-CONDCACHE-1（O-1 出口②申报未实现 :196 无落臂坐实）双销名＝本登记 §四落字；现网在场态勘正＝载体一/二已在活体（8080 起跑晚于入场笔）＝改判属码面＝换码窗冻结主干第六笔（CACHEON/DITOUT/VISQUERY/SEATLIVE/DITOUTON/REFPARSE）。
+- 义务面随登＝本票链全程携 sentcheck 预检读数行（exit 0/BLOCK 0/NOTE 9）＝2.68 滚正义务兑现直证；data-defs §9.2 语义注候修＝另笔路由入候办。
