@@ -955,3 +955,11 @@ WebUI「最近请求」「全部」此前＝引擎环形缓冲（12 条）空操
 - 验收＝节点4 6739f03b 八格全 PASS 缺陷0（四 pid 恒等禁重启直证＋amend 链 tree 对拍零代码差异合规核认）／节点6 de42c965 无保留（生效面两态分明现载旧态不外推）。
 - 收口后观察臂＝三册 mtime 滚新随下次自然重拉采＝换码窗一次入场四观察臂（缓存首周／ditout 命中／VISQUERY 具名终态／console 册滚新）；A 侧复线只对新发白纸。
 - 案型随登＝工程席 here-string 案型二度（amend 链核认合规＝下票任务单前置重申 Git Bash 正文规矩）。
+### 2.67 TK-OPS-DITOUTON-20261219-1：载体三 ditout_cache 开闸＝declaration 换值随滚（2026-12-19 · 维护票·微档 · 开闸对现网零现效＝换码后新码读现值即就位 · 禁重启硬门过关）
+- 开闸＝declaration ditout_cache.value false→true 恰一行（cap 节零动＝cap=0 自动派生态随票核坐实＝ditout_effective_cap 派生 max(0,min(盘可用−4GiB,8GiB))＋64 枚条目界独立常量＝不预调不呈拍）。
+- LF blob 98a243f6→da5f2bab＝票面构造性预测恰中（raw CRLF 030893a8 双态并收）＝链上/工作树/parity P1 三方恒等两窗独立现算。
+- termdom 198→223＝GD-c0/c1/c2 三格改判开闸态（格名不改）＋flip-back 两枚（GD-c2 ab-path＋GD5 tsplit-path＝点名臂 48→49）＋t14/t18 单点回切隔离＝只增不减律 rec 级隔离坐实。
+- 链账＝establish 6dd50c1c→2 2d5ae55d→3 2a6a5e8a→4 b5b5fefd→5 ecf6c18e→6 c17ef7f4→完结 77fdb327＝微档三签链；租约 54dfcf18 零冲突（会签 architect:3ca5a4d0）。
+- 验收＝节点4 51b63186 十二格全 PASS 红0黄0（两解释器恒等 223/0・55/0 P0恰16・23/0＋pid 四值恒等禁重启过关）／节点6 b57afa13 无保留（回退构造性模拟回 98a243f6 直证）。
+- 生效面＝开闸对现网零现效两窗直证（pid 45900 装载早于 74d17f1＋grep 32665b8 零命中）＝开闸与换码序无关两立兑现＝换码窗累积五笔冻结主干（CACHEON/DITOUT/VISQUERY/SEATLIVE/DITOUTON）一次入场。
+- 案型随登＝工程席 UI 中断续建承接沿 VISQUERY 形制（eng-ditouton 半制成件＝declaration 完工件＋termdom 部分件→eng-ditouton-b 补齐 GD5 flip-back＋P1 滚钉＝回执承接明细如实登载）；establish/1→2 两 reject 形制案型入收口登记 §一。
