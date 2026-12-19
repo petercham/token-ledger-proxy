@@ -131,7 +131,7 @@
     "value": 0
   },
   "samecard_gate": {
-    "value": false
+    "value": true
   },
   "launch_flags_mirror": {
     "comfy-A": ["--preview-method", "auto", "--cuda-malloc", "--use-ck-attention"],

@@ -257,7 +257,14 @@ PINNED = {
     # 行为差＝其余节字节零动）＝LF 态钉现值现算滚更沿本册先例（raw CRLF 态
     # df691f63 随注沿双态并收先例）＝本票合法改码＝随修口径同上
     # ＝da5f2bab387647de169c06ab9e95a4aed31c09e5→447421e461b93578e62c7bc5cd175762f70e8edb）
-    "plugin_declaration.json":    ("447421e461b93578e62c7bc5cd175762f70e8edb", "M-D"),
+    # rev-SAMEGATEON 再随修（TK-OPS-SAMEGATE-ON-20261219-1 §②-1 开闸＝同卡互斥
+    # 闸开关换值 samecard_gate.value false→true（用户 L2 裁定「同卡互斥必须开」）
+    # ＝其余全部节字节级零动＝diff 恰一行 :134 单字面＝LF 态钉现值现算滚更沿本册
+    # 先例＝票面 LF 态预测 d3ef951c5b1f684e087796dd12289233eeb15bc8 施工轮落盘
+    # 现值命中＝raw CRLF 态票面预测 9fc07738 未命中、现算 6c348b59（len 5935）
+    # 以现算为准入注沿双态并收先例）＝随修口径同上
+    # ＝447421e461b93578e62c7bc5cd175762f70e8edb→d3ef951c5b1f684e087796dd12289233eeb15bc8）
+    "plugin_declaration.json":    ("d3ef951c5b1f684e087796dd12289233eeb15bc8", "M-D"),
     # rev-TERMDOM 刀二再随修（key 台账族更名＝keys_path() 单点滚
     # facade_keys.json→gateway_keys.json＋print 前缀族清算＋docstring 术语随滚
     # ＝本票合法改码＝载荷后现值现算滚更＝随修口径同上）

@@ -16,6 +16,9 @@ G-4 零启停纯度面同证）。夹具档案＝两 D 宿主同 uuid（A@4090�
 格子（票 G 系定版＋随修补句逐枚）：
   P-S 开关面三态＝申报节 value=true 装载真／出厂节 value=false 装载假／
      节缺位＝缺省 False＋归因（沿 S1 形制）＋check_shape 形状闸三式；
+     （rev-SAMEGATEON 随登：P-S6 真件值断言随 TK-OPS-SAMEGATE-ON-20261219-1
+     开闸改判 false→true＝2026-12-19 用户 L2 裁定「同卡互斥必须开」沿
+     P5GATE 收口 :24 候办兑现＝真件开闸态在册直证＝其余格夹具面零触）；
   P-1 G-1 同卡对直证格＝两 lane 同 uuid 一方 busy→另一方取工顺延（队头零扰动）
      ＋aux 挂记在场可触发直证（Y2 补句）＋passthrough 变体纳闸（PS-1·O-A1）
      ＋挂记卸记解除后不再顺延（PS-2）；
@@ -178,9 +181,9 @@ def ps_switch_face():
                           if "samecard" in e][:1],
                          [e for e in pdecl.check_shape(d_bad2)
                           if "samecard" in e][:1]))
-    # 真件出厂面直证＝装载真值＝false
-    rec("P-S6 真件 plugin_declaration.json 出厂 value=false（装载零行为差）",
-        _decl_live.get("samecard_gate", {}).get("value") is False,
+    # 真件开闸态直证＝装载真值＝true（rev-SAMEGATEON＝开闸在册直证）
+    rec("P-S6 真件 plugin_declaration.json 开闸态 value=true（开闸在册直证）",
+        _decl_live.get("samecard_gate", {}).get("value") is True,
         "sec=%s" % _decl_live.get("samecard_gate"))
 
 
