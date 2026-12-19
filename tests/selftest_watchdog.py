@@ -7,6 +7,8 @@ two 2026-11-09 hardening features: live interval reload and instant wake flag.
 
 Run:  python usage/selftest_watchdog.py
 """
+import ast
+import hashlib
 import importlib.util
 import json
 import os
@@ -16,6 +18,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+import types
 from datetime import datetime
 import time
 
@@ -834,6 +837,419 @@ def main():
         rec("E-arm throwaway port/lock free after cleanup",
             not port_up(CPORT) and not port_up(CLOCKS))
         shutil.rmtree(cdir, ignore_errors=True)   # scratch fixture self-clean
+
+    print("=== card exclusion F-series (TK-FEAT-LLMCOCAP-20261219-1) ===")
+    # LLM x D-segment host same-card exclusion (user L2 ruling
+    # DEC-HOST-2026-12-19-SAMEGATE-ADJ). All cells in-process: guard_cycle is
+    # driven directly with fixture entries; launch_guarded and (where pinned)
+    # llm_resident_on are stubs. Fixture ports stay in the 19xxx throwaway
+    # family; fixture GPU uuids are literals GPU-FAKE-* (zero production
+    # uuid/port literals on the fixture face). Zero kills, zero real launches.
+    COCAP_FEATURES = ("LLM_PROCESS_FAMILIES", "split_profile_face",
+                      "llm_resident_on", "card_exclusion_block")
+    cocap_ready = all(hasattr(wd, n) for n in COCAP_FEATURES)
+
+    # fresh attribution-log face for this section (禁第二本账: lines land in
+    # the existing watchdog-log shape = wd.LOG_PATH, here a fixture file)
+    cocaplog = os.path.join(tmp, "cocap-unit-leg.log")
+    wd.LOG_PATH = cocaplog
+
+    def cocap_lines(needle):
+        try:
+            with open(cocaplog, encoding="utf-8") as f:
+                return [l for l in f.read().splitlines() if needle in l]
+        except OSError:
+            return []
+
+    # fake profile face: tmp/config.json sibling data/comfy-split-leg/
+    # gateway_profile.json (paths-shape resolution under the patched
+    # CONFIG_PATH). hosts + layouts expansion: string items reference the
+    # hosts table, dict items override/add (surge C shape).
+    prof_dir = os.path.join(tmp, "data", "comfy-split-leg")
+    os.makedirs(prof_dir, exist_ok=True)
+    prof_path = os.path.join(prof_dir, "gateway_profile.json")
+    wd_cfg_path_orig = wd.CONFIG_PATH
+    wd.CONFIG_PATH = cfg   # split_profile_face() default anchor -> tmp face
+    DUUID = "GPU-FAKE-D-CARD-0000"
+    TVUUID = "GPU-FAKE-TV-CARD-1111"
+    CUUID = "GPU-FAKE-C-CARD-2222"
+
+    def write_prof(payload):
+        with open(prof_path, "w", encoding="utf-8") as f:
+            if isinstance(payload, str):
+                f.write(payload)
+            else:
+                json.dump(payload, f)
+
+    PROF_OK = {
+        "hosts": [
+            {"name": "FA", "url": "http://127.0.0.1:19283", "services": ["D"],
+             "gpu_uuid": DUUID},
+            {"name": "FB", "url": "http://127.0.0.1:19284", "services": ["T"],
+             "gpu_uuid": TVUUID},
+            {"name": "FV6", "url": "http://127.0.0.1:19285", "services": ["V"],
+             "gpu_uuid": TVUUID},
+        ],
+        "layouts": {
+            "day": ["FA", "FB"],
+            "surge": ["FA", "FB", "FV6",
+                      {"name": "FC", "url": "http://127.0.0.1:19286",
+                       "services": ["D", "T", "V"], "gpu_uuid": CUUID}],
+        },
+    }
+
+    def cocap_ent(name, port, family):
+        e = wd._validate_guard_item(
+            {"name": name, "port": port,
+             "launch": {"cmd": [sys.executable, "-c", "pass"], "cwd": tmp},
+             "family": family, "enabled": 1}, tmp)
+        assert e, name
+        return e
+
+    def cocap_stub_launch(calls):
+        def _stub(svc, log_fn):
+            calls.append(svc["name"])
+            log_fn("guard[%s] relaunch issued: pid=%d svc=%r"
+                   % (svc["name"], 0, svc["cmd"]))
+            return None
+        return _stub
+
+    if not cocap_ready:
+        for nm in ("F-1a D-host down + LLM resident -> zero launch",
+                   "F-1a hold line literal: gpu_uuid + proc@pid",
+                   "F-1a blocked: last_launch/gens untouched",
+                   "F-1b D-host down + LLM absent -> relaunch unchanged",
+                   "F-1c T/V host -> zero probe calls + relaunch",
+                   "F-1d llm entry -> zero card_exclusion_block calls",
+                   "F-2 join miss -> skipped line + relaunch",
+                   "F-2 profile missing -> empty table + one line",
+                   "F-2 profile broken JSON -> empty table + one line",
+                   "F-2 surge dict row judged D host (含 D 即判)",
+                   "F-2 surge host D-member -> exclusion active",
+                   "F-2 mtime unchanged -> cached table (no re-parse)",
+                   "F-2 mtime touched -> re-parsed (FA now T-only)",
+                   "F-2 real-body fail-open: raise arm",
+                   "F-2 real-body fail-open: timeout arm",
+                   "F-2 real-body fail-open: badout arm",
+                   "C-1 real body: family basename + uuid match -> truthy",
+                   "C-1 real body: non-family name on card -> False",
+                   "C-1 real body: family name on other card -> False",
+                   "C-1 probe argv read-only (no nvidia-smi write flags)",
+                   "F-4 sustained hold 240s -> <=3 lines (120s throttle)",
+                   "F-4 LLM leaves -> next cycle relaunches (no cooldown)",
+                   "F-4 attribution lines only on existing log face",
+                   "F-3 named arm body hashes == ANCHOR (16 pins)",
+                   "F-3 non-trigger log sequence + launch cmd identical"):
+            rec(nm, False, "feature absent (prior-red expected)")
+        print("   card exclusion legs absent in watchdog -> all F cells red")
+    else:
+        # ---- F-1 判定腿四臂 ------------------------------------------------
+        real_launch = wd.launch_guarded
+        real_resident = wd.llm_resident_on
+        real_block = wd.card_exclusion_block
+        write_prof(PROF_OK)
+        wd._SPLIT_PROFILE_CACHE.update({"key": None, "mtime": None, "map": {}})
+        wd._SPLIT_PROFILE_WARNED.clear()
+
+        # arm 1: D host down + LLM resident = zero launch + one named line
+        calls = []
+        wd.launch_guarded = cocap_stub_launch(calls)
+        wd.llm_resident_on = lambda u, f: ("basalt-vision.exe", 48596)
+        st1, gens1, logs1 = {}, {}, []
+        wd.guard_cycle([cocap_ent("cocap-d1", 19283, "comfyui")],
+                       st1, logs1.append, 5.0, 1000.0, gens1)
+        hold = [l for l in logs1 if "card exclusion hold" in l]
+        rec("F-1a D-host down + LLM resident -> zero launch",
+            calls == [] and len(hold) == 1, str(calls))
+        rec("F-1a hold line literal: gpu_uuid + proc@pid",
+            len(hold) == 1
+            and "guard[cocap-d1]: card exclusion hold: LLM resident on %s "
+                "(basalt-vision.exe@pid=48596) - relaunch deferred" % DUUID
+            in hold[0], hold[0] if hold else "no line")
+        rec("F-1a blocked: last_launch/gens untouched",
+            st1["cocap-d1"]["last_launch"] is None and gens1 == {},
+            "last_launch=%r gens=%r" % (st1["cocap-d1"]["last_launch"], gens1))
+
+        # arm 2: D host down + LLM absent = relaunch, byte-identical sequence
+        calls = []
+        wd.launch_guarded = cocap_stub_launch(calls)
+        wd.llm_resident_on = lambda u, f: False
+        st2, gens2, logs2 = {}, {}, []
+        wd.guard_cycle([cocap_ent("cocap-d2", 19283, "comfyui")],
+                       st2, logs2.append, 5.0, 1000.0, gens2)
+        pre_seq = [
+            "GUARD DOWN: 127.0.0.1:19283 (cocap-d2) refused connection "
+            "-> relaunch via its launch script",
+            "guard[cocap-d2] relaunch issued: pid=0 svc=%r"
+            % [sys.executable, "-c", "pass"],
+        ]
+        rec("F-1b D-host down + LLM absent -> relaunch unchanged",
+            calls == ["cocap-d2"] and logs2 == pre_seq
+            and not any("card exclusion" in l for l in logs2), str(logs2[:1]))
+
+        # arm 3: T/V host down, ANY LLM reading -> ZERO probe calls
+        calls = []
+        wd.launch_guarded = cocap_stub_launch(calls)
+        probe_calls = []
+        wd.llm_resident_on = lambda u, f: (probe_calls.append(u)
+                                           or ("basalt.exe", 1))
+        st3, gens3, logs3 = {}, {}, []
+        wd.guard_cycle([cocap_ent("cocap-tv", 19284, "comfyui")],
+                       st3, logs3.append, 5.0, 1000.0, gens3)
+        rec("F-1c T/V host -> zero probe calls + relaunch",
+            probe_calls == [] and calls == ["cocap-tv"]
+            and not any("card exclusion" in l for l in logs3),
+            "probe_calls=%d" % len(probe_calls))
+
+        # arm 4: llm-family entry -> card_exclusion_block NEVER called
+        # (rev-2 pin: skip at the guard_cycle instrumentation LINE itself)
+        calls = []
+        wd.launch_guarded = cocap_stub_launch(calls)
+        block_calls = []
+        wd.card_exclusion_block = lambda *a, **k: (
+            block_calls.append(a[0]["name"]) or (False, None))
+        st4, gens4, logs4 = {}, {}, []
+        wd.guard_cycle([cocap_ent("cocap-llm", 19287, "llm")],
+                       st4, logs4.append, 5.0, 1000.0, gens4)
+        rec("F-1d llm entry -> zero card_exclusion_block calls",
+            block_calls == [] and calls == ["cocap-llm"]
+            and not any("card exclusion" in l or "no profile host" in l
+                        for l in logs4),
+            "block_calls=%d logs=%r" % (len(block_calls), logs4[:1]))
+        wd.card_exclusion_block = real_block
+
+        # ---- F-2 join 与失败臂 ------------------------------------------------
+        # join miss: unknown port -> one throttled skipped line + relaunch
+        calls = []
+        wd.launch_guarded = cocap_stub_launch(calls)
+        probe_calls = []
+        wd.llm_resident_on = lambda u, f: (probe_calls.append(u) or False)
+        stm, gensm, logsm = {}, {}, []
+        wd.guard_cycle([cocap_ent("cocap-nj", 19288, "comfyui")],
+                       stm, logsm.append, 5.0, 1000.0, gensm)
+        wd.guard_cycle([cocap_ent("cocap-nj", 19288, "comfyui")],
+                       stm, logsm.append, 5.0, 1005.0, gensm)
+        nj = [l for l in logsm if "no profile host for port 19288" in l]
+        rec("F-2 join miss -> skipped line + relaunch",
+            len(nj) == 1 and calls == ["cocap-nj", "cocap-nj"]
+            and nj[0].endswith("(card exclusion skipped)")
+            and probe_calls == [], "lines=%d" % len(nj))
+
+        # profile missing / broken JSON -> empty table + print-once
+        wd._SPLIT_PROFILE_CACHE.update({"key": None, "mtime": None, "map": {}})
+        wd._SPLIT_PROFILE_WARNED.clear()
+        os.remove(prof_path)
+        got = [wd.split_profile_face() for _ in range(3)]
+        rec("F-2 profile missing -> empty table + one line",
+            all(g == {} for g in got)
+            and len(cocap_lines("split profile unreadable")) == 1,
+            "n=%d" % len(cocap_lines("split profile unreadable")))
+        write_prof("{ broken json")
+        wd._SPLIT_PROFILE_CACHE.update({"key": None, "mtime": None, "map": {}})
+        wd._SPLIT_PROFILE_WARNED.clear()
+        got = [wd.split_profile_face() for _ in range(3)]
+        rec("F-2 profile broken JSON -> empty table + one line",
+            all(g == {} for g in got)
+            and len(cocap_lines("split profile unreadable")) == 2)
+        write_prof(PROF_OK)
+        wd._SPLIT_PROFILE_CACHE.update({"key": None, "mtime": None, "map": {}})
+        join = wd.split_profile_face()
+        rec("F-2 surge dict row judged D host (含 D 即判)",
+            sorted(join) == [19283, 19284, 19285, 19286]
+            and join[19286][0] == ["D", "T", "V"]
+            and join[19283] == (["D"], DUUID)
+            and join[19284] == (["T"], TVUUID), str(sorted(join)))
+        calls = []
+        wd.launch_guarded = cocap_stub_launch(calls)
+        wd.llm_resident_on = lambda u, f: ("strata.exe", 2)
+        sts, genss, logss = {}, {}, []
+        wd.guard_cycle([cocap_ent("cocap-c", 19286, "comfyui")],
+                       sts, logss.append, 5.0, 1000.0, genss)
+        rec("F-2 surge host D-member -> exclusion active",
+            calls == [] and any("card exclusion hold" in l for l in logss))
+
+        # mtime guard: unchanged mtime -> cached (no re-parse); touched -> re-parse
+        FIXED_TS = 1700000000.0
+        write_prof(PROF_OK)
+        os.utime(prof_path, (FIXED_TS, FIXED_TS))
+        wd._SPLIT_PROFILE_CACHE.update({"key": None, "mtime": None, "map": {}})
+        j1 = wd.split_profile_face()
+        PROF2 = json.loads(json.dumps(PROF_OK))
+        PROF2["hosts"][0]["services"] = ["T"]     # FA moves off the D segment
+        write_prof(PROF2)
+        os.utime(prof_path, (FIXED_TS, FIXED_TS))  # keep mtime = unchanged
+        j2 = wd.split_profile_face()
+        rec("F-2 mtime unchanged -> cached table (no re-parse)",
+            j2 is j1 and j2[19283][0] == ["D"], str(j2.get(19283)))
+        os.utime(prof_path, (FIXED_TS + 10, FIXED_TS + 10))
+        j3 = wd.split_profile_face()
+        rec("F-2 mtime touched -> re-parsed (FA now T-only)",
+            j3 is not j1 and j3[19283][0] == ["T"], str(j3.get(19283)))
+        write_prof(PROF_OK)
+        wd._SPLIT_PROFILE_CACHE.update({"key": None, "mtime": None, "map": {}})
+
+        # real-body fail-open arms: the REAL llm_resident_on under a
+        # subprocess.run shim (raise / timeout / bad output) -> (False, None)
+        # + named fail-open line + relaunch proceeds.
+        real_sub = wd.subprocess
+        for tag, beh in (
+                ("raise", RuntimeError("nvidia-smi not found")),
+                ("timeout", real_sub.TimeoutExpired(["nvidia-smi"], 5.0)),
+                ("badout", types.SimpleNamespace(returncode=0,
+                                                 stdout="total garbage",
+                                                 stderr=""))):
+            wd.llm_resident_on = real_resident
+
+            def _beh_run(cmd, kw, beh=beh):
+                if isinstance(beh, BaseException):
+                    raise beh
+                return beh
+
+            wd.subprocess = types.SimpleNamespace(
+                run=lambda cmd, **kw: _beh_run(cmd, kw),
+                Popen=real_sub.Popen, DEVNULL=real_sub.DEVNULL,
+                STDOUT=real_sub.STDOUT,
+                TimeoutExpired=real_sub.TimeoutExpired)
+            calls = []
+            wd.launch_guarded = cocap_stub_launch(calls)
+            stf, gensf, logsf = {}, {}, []
+            wd.guard_cycle([cocap_ent("cocap-fo", 19283, "comfyui")],
+                           stf, logsf.append, 5.0, 1000.0, gensf)
+            rec("F-2 real-body fail-open: %s arm" % tag,
+                calls == ["cocap-fo"]
+                and any("card exclusion probe unavailable (fail-open)" in l
+                        for l in logsf),
+                "calls=%s" % calls)
+        wd.subprocess = real_sub
+
+        # ---- C-1 (QA 充分性签条件): llm_resident_on 真身三态格 --------------
+        # The REAL llm_resident_on body against a stubbed subprocess.run
+        # (桩 CSV 三态): ① family basename + uuid literal match -> truthy
+        # tuple; ② non-family process ON the queried card -> False;
+        # ③ family processes present but on OTHER cards, queried card has
+        # only foreign rows -> False. Zero real nvidia-smi calls.
+        CSV3 = ("pid, process_name, gpu_uuid\n"
+                "11111, C:\\Work\\LLM\\Basalt\\basalt.exe, %s\n"
+                "22222, C:\\Work\\ComfyUI\\python.exe, %s\n"
+                "33333, llama-server.exe, %s\n" % (CUUID, DUUID, CUUID))
+        argv_seen = []
+
+        def _csv_run(cmd, **kw):
+            argv_seen.append(list(cmd))
+            return types.SimpleNamespace(returncode=0, stdout=CSV3,
+                                         stderr="")
+
+        wd.subprocess = types.SimpleNamespace(
+            run=_csv_run, Popen=real_sub.Popen, DEVNULL=real_sub.DEVNULL,
+            STDOUT=real_sub.STDOUT, TimeoutExpired=real_sub.TimeoutExpired)
+        wd.llm_resident_on = real_resident
+        r_true = wd.llm_resident_on(CUUID, lambda m: None)
+        r_false1 = wd.llm_resident_on(DUUID, lambda m: None)
+        r_false2 = wd.llm_resident_on(TVUUID, lambda m: None)
+        rec("C-1 real body: family basename + uuid match -> truthy",
+            bool(r_true) and isinstance(r_true, tuple)
+            and r_true[0] == "basalt.exe" and r_true[1] == 11111,
+            repr(r_true))
+        rec("C-1 real body: non-family name on card -> False",
+            r_false1 is False, repr(r_false1))
+        rec("C-1 real body: family name on other card -> False",
+            r_false2 is False, repr(r_false2))
+        rec("C-1 probe argv read-only (no nvidia-smi write flags)",
+            argv_seen
+            and all(a[0] == "nvidia-smi"
+                    and a[1] == "--query-compute-apps=pid,process_name,gpu_uuid"
+                    and a[2] == "--format=csv" for a in argv_seen),
+            repr(argv_seen[0] if argv_seen else None))
+        wd.subprocess = real_sub
+
+        # ---- F-4 现成账一行制 + 节律顺延 ------------------------------------
+        names_before = sorted(os.listdir(tmp))
+        wd.launch_guarded = cocap_stub_launch([])
+        wd.llm_resident_on = lambda u, f: ("basalt.exe", 5)
+        stc, gensc = {}, {}
+        entry = cocap_ent("cocap-th", 19283, "comfyui")
+        logs_th = []
+        for k in range(25):               # 240s of sustained presence
+            wd.guard_cycle([entry], stc, logs_th.append, 5.0,
+                           1000.0 + 10 * k, gensc)
+        holds = [l for l in logs_th if "card exclusion hold" in l]
+        rec("F-4 sustained hold 240s -> <=3 lines (120s throttle)",
+            1 <= len(holds) <= 3 and len(gensc) == 0,
+            "holds=%d gens=%r" % (len(holds), gensc))
+        wd.llm_resident_on = lambda u, f: False
+        wd.guard_cycle([cocap_ent("cocap-th", 19283, "comfyui")],
+                       stc, logs_th.append, 5.0, 1245.0, gensc)
+        rec("F-4 LLM leaves -> next cycle relaunches (no cooldown)",
+            any("relaunch issued" in l for l in logs_th)
+            and gensc == {19283: 1}
+            and stc["cocap-th"]["last_launch"] == 1245.0,
+            "last_launch=%r gens=%r" % (stc["cocap-th"]["last_launch"], gensc))
+        rec("F-4 attribution lines only on existing log face",
+            sorted(os.listdir(tmp)) == names_before,
+            "new entries: %s" % sorted(set(os.listdir(tmp))
+                                       - set(names_before)))
+        wd.launch_guarded = real_launch
+        wd.llm_resident_on = real_resident
+
+        # ---- F-3 named-arm hash pin + non-trigger sequence pin -------------
+        ANCHOR_ARM_HASH = {
+            "launch_guarded": "9c0f5c23", "launch_ledger": "d1b4f0d7",
+            "launch_engine": "87a2648b", "child_alive": "2ef131c6",
+            "_due": "9f90cb7c", "port_is_up": "0b7adcbf",
+            "wait_cycle": "e9b0667f", "split_cmd": "067c8eb1",
+            "_validate_guard_item": "a6de72aa",
+            "read_guard_services": "262244d0",
+            "read_declared_guard_groups": "6fce37e2",
+            "merge_declared_guard_entries": "f1727799",
+            "read_guard_roster": "be301d7d",
+            "apply_type_gate": "1076d940",
+            "_install_crash_forensics": "a999e470", "main": "ba73f27a",
+        }
+        _src = open(WD_SCRIPT, encoding="utf-8").read()
+        _tree = ast.parse(_src)
+        _got = {}
+        for _n in _tree.body:
+            if isinstance(_n, ast.FunctionDef) and _n.name in ANCHOR_ARM_HASH:
+                _got[_n.name] = hashlib.sha256("\n".join(
+                    ast.get_source_segment(_src, _s)
+                    for _s in _n.body).encode("utf-8")).hexdigest()[:8]
+        drift = {k: (ANCHOR_ARM_HASH[k], _got.get(k))
+                 for k in ANCHOR_ARM_HASH if ANCHOR_ARM_HASH[k] != _got.get(k)}
+        rec("F-3 named arm body hashes == ANCHOR (16 pins)",
+            len(_got) == 16 and not drift, "drift=%s" % drift)
+        # non-trigger arms: sequence + launch-cmd byte-identical to the
+        # pre-change baseline (logseq_probe_pre.py face: exactly the two
+        # legacy lines, single launch, cmd verbatim)
+        seq_ok = True
+        detail = []
+        for nm, port, fam in (("cocap-pd", 19283, "comfyui"),
+                              ("cocap-pt", 19284, "comfyui"),
+                              ("cocap-pl", 19287, "llm")):
+            wd.llm_resident_on = lambda u, f: False
+            captured = []
+
+            def _cap(svc, log_fn):
+                captured.append(list(svc["cmd"]))
+                log_fn("guard[%s] relaunch issued: pid=%d svc=%r"
+                       % (svc["name"], 0, svc["cmd"]))
+                return None
+            wd.launch_guarded = _cap
+            lgs = []
+            wd.guard_cycle([cocap_ent(nm, port, fam)], {}, lgs.append,
+                           5.0, 1000.0, {})
+            want = ["GUARD DOWN: 127.0.0.1:%d (%s) refused connection "
+                    "-> relaunch via its launch script" % (port, nm),
+                    "guard[%s] relaunch issued: pid=0 svc=%r"
+                    % (nm, [sys.executable, "-c", "pass"])]
+            if lgs != want or captured != [[sys.executable, "-c", "pass"]]:
+                seq_ok = False
+                detail.append(nm)
+        wd.launch_guarded = real_launch
+        wd.llm_resident_on = real_resident
+        rec("F-3 non-trigger log sequence + launch cmd identical",
+            seq_ok, "mismatch=%s" % detail)
+
+        wd.CONFIG_PATH = wd_cfg_path_orig
 
     print("--- watchdog log (for attribution) ---")
     for line in wdlog_text().strip().splitlines():

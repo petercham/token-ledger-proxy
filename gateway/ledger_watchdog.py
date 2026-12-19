@@ -707,6 +707,225 @@ def _due(holder, key, now, every):
     return False
 
 
+# ---- LLM x D-segment host same-card exclusion (TK-FEAT-LLMCOCAP-20261219-1) ----
+# User L2 ruling DEC-HOST-2026-12-19-SAMEGATE-ADJ: LLM instances and DiT /
+# main-generation (D-segment) hosts must NEVER co-reside on one GPU =
+# placement/relaunch-level exclusion, NOT the take-work deferral layer
+# (samecard_gate in comfy_gateway is a separate gate with a separate ledger -
+# 两闸分账互不替). This leg sits ONLY in this watchdog's relaunch leg:
+# disposal = refuse the relaunch + one named attribution line. Disposal三禁
+# white paper = never move cards, never widen alerts (zero new alert
+# channel, zero monitor face), never kill whoever already sits on the card
+# (residents untouched = residual exposure registered at ticket level).
+# T/VAE hosts sharing a card with LLM = NOT banned (Pro5000 status quo:
+# basalt + 2001-T + 3001-V stay as-is); T x V same card not banned; D x T x V
+# same host (surge C) not banned. The reverse leg (probing before an LLM
+# entry launches) is mechanically undecidable from this repo's data face
+# (guard entries carry no gpu_uuid key, profile.json lists comfy hosts only,
+# start-basalt.bat pins no device) = LLM-side placement discipline,
+# 登记级 = deliberately NOT coded here (rev-2 pins the skip at the
+# instrumentation line: family "llm" never consults card_exclusion_block).
+# Failure semantics = fail-open (裁定四): a broken probe/profile must never
+# take a guarded service's survivability away - no evidence, no conviction;
+# "resident found -> must refuse" is the separate, independently closed arm.
+# Zero new disk state: profile read = mtime-guarded cache (gate precedent
+# shape), verdict = per-cycle use-and-discard, attribution = the EXISTING
+# watchdog log via log_fn (禁第二本账, QA-GA-1).
+LLM_PROCESS_FAMILIES = ("basalt", "llama", "strata")  # basename prefix match
+NVIDIASMI_QUERY_TIMEOUT_S = 5.0
+CARD_HOLD_LOG_EVERY_S = 120.0   # dep/alive/tgt throttle precedent tier
+
+_SPLIT_PROFILE_CACHE = {"key": None, "mtime": None, "map": {}}
+_SPLIT_PROFILE_WARNED = set()
+
+
+def split_profile_face(config_path=None):
+    """port -> (services, gpu_uuid) join table over the split-leg profile.
+
+    Reads data/comfy-split-leg/gateway_profile.json sitting next to
+    config.json (same repo-root-relative resolution shape as paths.py use:
+    production config lives at the project root, selftests point --config at
+    a temp dir and get a temp profile face = fixture shape). hosts+layouts
+    expansion follows gateway/plugins/comfy_split/profile.py layout()
+    semantics (layout string items reference the hosts table by name, dict
+    items override/add a new host) but is re-implemented here: this file
+    never imports gateway modules (watchdog 零 gateway import 律 = contract
+    selftest T4 AST pin). Only reads keys, never interprets role.
+    mtime-guarded cache: profile unchanged = zero re-read, zero re-parse.
+    Missing file / broken JSON = empty table (fail-open input) + ONE
+    attribution line into the existing watchdog log per failure spell.
+    """
+    cfg = config_path or CONFIG_PATH
+    prof_path = os.path.join(os.path.dirname(os.path.abspath(cfg)),
+                             "data", "comfy-split-leg",
+                             "gateway_profile.json")
+    if _SPLIT_PROFILE_CACHE["key"] == prof_path:
+        try:
+            mtime = os.path.getmtime(prof_path)
+        except OSError:
+            mtime = None
+        if mtime is not None and mtime == _SPLIT_PROFILE_CACHE["mtime"]:
+            return _SPLIT_PROFILE_CACHE["map"]
+    try:
+        with open(prof_path, encoding="utf-8") as f:
+            prof = json.load(f)
+
+        def _row(h):
+            if not isinstance(h, dict):
+                return None
+            port = h.get("port")
+            if not isinstance(port, int) or not 1 <= port <= 65535:
+                tail = str(h.get("url") or "").rpartition(":")[2]
+                tail = tail.split("/", 1)[0]
+                try:
+                    port = int(tail)
+                except (TypeError, ValueError):
+                    return None
+            services = h.get("services")
+            gpu_uuid = h.get("gpu_uuid")
+            if not isinstance(services, list) or not isinstance(gpu_uuid, str):
+                return None
+            return port, (services, gpu_uuid)
+
+        join = {}
+        by_name = {}
+        for h in (prof.get("hosts") or []):
+            row = _row(h)
+            if row:
+                join[row[0]] = row[1]
+                if isinstance(h.get("name"), str):
+                    by_name[h["name"]] = h
+        for items in (prof.get("layouts") or {}).values():
+            if not isinstance(items, list):
+                continue
+            for item in items:
+                host = by_name[item] if isinstance(item, str) else item
+                row = _row(host)
+                if row:
+                    join[row[0]] = row[1]
+    except Exception:
+        # profile face unreadable: never cache a failure state (the file may
+        # reappear), attribute once per failure spell through log().
+        _SPLIT_PROFILE_CACHE["key"] = None
+        _SPLIT_PROFILE_CACHE["mtime"] = None
+        _SPLIT_PROFILE_CACHE["map"] = {}
+        if prof_path not in _SPLIT_PROFILE_WARNED:
+            _SPLIT_PROFILE_WARNED.add(prof_path)
+            log("split profile unreadable: %s - card exclusion join table "
+                "empty (fail-open)" % prof_path)
+        return {}
+    try:
+        mtime = os.path.getmtime(prof_path)
+    except OSError:
+        mtime = None
+    _SPLIT_PROFILE_CACHE["key"] = prof_path
+    _SPLIT_PROFILE_CACHE["mtime"] = mtime
+    _SPLIT_PROFILE_CACHE["map"] = join
+    _SPLIT_PROFILE_WARNED.discard(prof_path)
+    return join
+
+
+def llm_resident_on(gpu_uuid, log_fn):
+    """Three-state probe: is an LLM-family process resident on gpu_uuid NOW?
+
+    One-shot read-only `nvidia-smi --query-compute-apps` (the ONLY
+    nvidia-smi subcommand in this file: zero write flags, zero kill) taken
+    at most once per relaunch-block cycle of a D-segment host - steady
+    state = zero probes = 现算可负担白纸. process_name basename
+    prefix-matched against LLM_PROCESS_FAMILIES x gpu_uuid literal
+    equality. Three states: (process_name, pid) = resident (truthy);
+    False = clean answer, no LLM on that card; None = probe itself failed
+    (missing nvidia-smi / timeout / unparseable output) = fail-open input
+    in card_exclusion_block, NEVER folded into "absent". log_fn is kept
+    for probe-attribution symmetry; the throttled attribution lines go
+    through card_exclusion_block (single _due-gated funnel), so this leg
+    stays silent and a broken nvidia-smi cannot spam the log at cycle rate.
+    """
+    try:
+        probe = subprocess.run(
+            ["nvidia-smi",
+             "--query-compute-apps=pid,process_name,gpu_uuid",
+             "--format=csv"],
+            capture_output=True, text=True,
+            timeout=NVIDIASMI_QUERY_TIMEOUT_S)
+        if probe.returncode != 0:
+            return None
+        lines = [l for l in (probe.stdout or "").strip().splitlines()
+                 if l.strip()]
+        if not lines:
+            return None
+        head = lines[0].lower()
+        if ("pid" not in head or "process_name" not in head
+                or "gpu_uuid" not in head):
+            return None
+        want = (gpu_uuid or "").strip()
+        for line in lines[1:]:
+            parts = [p.strip() for p in line.split(",")]
+            if len(parts) < 3:
+                continue
+            pid, name, uuid = parts[0], parts[1], parts[2]
+            if uuid != want:
+                continue
+            base = name.replace("\\", "/").rsplit("/", 1)[-1].lower()
+            if any(base.startswith(fam)
+                   for fam in LLM_PROCESS_FAMILIES):
+                try:
+                    pid_out = int(pid)
+                except (TypeError, ValueError):
+                    pid_out = pid
+                return (base, pid_out)
+        return False
+    except Exception:
+        return None
+
+
+def card_exclusion_block(svc, profile_map, log_fn, st, now=None):
+    """Pre-launch judgement for ONE guarded entry -> (blocked, why).
+
+    Only entries whose port joins a profile host carrying the D segment
+    ("D" in services; surge ["D","T","V"] counts = 含 D 即判, 段位真源 =
+    profile services, never the config/declaration role echo face) consult
+    the probe. T/V-only hosts and join misses return (False, None) with
+    ZERO probe calls = 禁面边界直证. Join miss additionally logs one
+    throttled skip line (fail-open + observable; 新宿主安置纪律 = 入档案即
+    入闸). Probe None = fail-open with one throttled named line. When
+    blocked the caller `continue`s BEFORE touching last_launch/gens: the
+    hold consumes neither cooldown nor generation = 节律顺延, the next
+    guard cycle (watchdog_interval_s) retries naturally, no new cadence.
+    """
+    if now is None:
+        now = time.monotonic()
+    port = svc["port"]
+    host = (profile_map or {}).get(port)
+    if host is None:
+        if _due(st, "cocap_nojoin", now, CARD_HOLD_LOG_EVERY_S):
+            log_fn("guard[%s]: no profile host for port %d (card exclusion "
+                   "skipped)" % (svc["name"], port))
+        return False, None
+    seg_services, gpu_uuid = host
+    if "D" not in seg_services:
+        return False, None
+    try:
+        resident = llm_resident_on(gpu_uuid, log_fn)
+    except Exception:
+        resident = None   # belt-and-braces fail-open: the probe leg itself
+                          # must never be able to take the launch leg down
+    if resident is None:
+        if _due(st, "cocap_probe", now, CARD_HOLD_LOG_EVERY_S):
+            log_fn("guard[%s]: card exclusion probe unavailable (fail-open)"
+                   % svc["name"])
+        return False, None
+    if not resident:
+        return False, None
+    proc_name, pid = resident
+    if _due(st, "cocap", now, CARD_HOLD_LOG_EVERY_S):
+        log_fn("guard[%s]: card exclusion hold: LLM resident on %s "
+               "(%s@pid=%s) - relaunch deferred"
+               % (svc["name"], gpu_uuid, proc_name, pid))
+    return True, ("LLM resident on %s (%s@pid=%s)"
+                  % (gpu_uuid, proc_name, pid))
+
+
 def guard_cycle(services, states, log_fn, cooldown, now, gens=None):
     """One probe/relaunch pass over all guard_services entries.
 
@@ -813,6 +1032,20 @@ def guard_cycle(services, states, log_fn, cooldown, now, gens=None):
                        % (svc["name"], tgt))
             continue
         if st["last_launch"] is None or now - st["last_launch"] >= cd:
+            # ---- LLM x D-segment same-card exclusion (TK-FEAT-LLMCOCAP-20261219-1,
+            #      user L2 ruling DEC-HOST-2026-12-19-SAMEGATE-ADJ): pre-beat of
+            #      the cooldown-passed block, BEFORE the GUARD DOWN line. rev-2
+            #      pin: family "llm" entries skip the judgement AT THIS LINE
+            #      (反向不落码 = zero card_exclusion_block calls, zero new lines
+            #      on the LLM relaunch path). blocked = continue: st["last_launch"]
+            #      stays put and gens untouched = the hold consumes neither the
+            #      cooldown nor a generation = 节律顺延, the next guard cycle
+            #      retries naturally (no new cadence). ----
+            if svc.get("family") != "llm":
+                _cocap_blocked, _cocap_why = card_exclusion_block(
+                    svc, split_profile_face(), log_fn, st, now)
+                if _cocap_blocked:
+                    continue
             log_fn("GUARD DOWN: %s:%d (%s) refused connection -> relaunch "
                    "via its launch script"
                    % (LEDGER_HOST, svc["port"], svc["name"]))
