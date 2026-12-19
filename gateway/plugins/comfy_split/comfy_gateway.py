@@ -3866,9 +3866,11 @@ def _aux_gate_mark(job, aux):
 
 def _aux_gate_release(job):
     """对称卸记（沿 finally: _seg_release(bpid) :1811-1812 释放臂形制）＝
-    收口/释放臂一点卸＝跨线程 pop 幂等。"""
-    if not samecard_switch_face():
-        return
+    收口/释放臂一点卸＝跨线程 pop 幂等。卸记无条件（TK-OPS-P5GATE-O1-20261219-1
+    ＝O-1 销案＝开关守卫摘除）＝开关 OFF 期挂记腿零挂（挂记侧守卫保留）→挂记面
+    恒空→本腿 pop 恒空转＝OFF 恒态行为差零／ON 恒态守卫恒不触发零差；唯一行为差
+    ＝「ON 期挂记→在飞翻 OFF→释放腿」窄窗＝原路跳过释放＝挂记滞留＝恰为欲修滞留面
+    ＝无 collateral。pop 幂等安全＝缺位不猜（None 缺省＝零抛零猜值）。"""
     if job is None or not getattr(job, "pid", None):
         return
     _AUX_GATE.pop(job.pid, None)

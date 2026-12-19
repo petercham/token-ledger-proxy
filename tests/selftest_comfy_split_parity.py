@@ -405,7 +405,15 @@ PINNED = {
     # ② QLOCK 卫生随笔＝判定/归因面居锁外（pop 现律零变）＝_lane_worker
     # 钉随滚 19ffb017→7476f929＝其余函数体钉族零滚＝一次改判一钉零二次滚
     # 兑现直证）
-    "comfy_gateway.py":           ("c541d2dac62e3f7064c62b1ec783440eea2edd13", "M-E"),
+    # rev-P5GATE-O1 再随修（TK-OPS-P5GATE-O1-20261219-1 §②-1/2＝维护票微档
+    # 薄修＝_aux_gate_release 体内开关守卫两行摘除（:3870-3871 唯一删面）＋
+    # docstring 随修登（卸记无条件化＝O-1 销案＋pop 幂等安全论证＝禁启停族
+    # 字面沿 O-2 口径）＝挂记侧守卫与 job/pid 缺位守卫保留＝其余码面零增删
+    # ＝四枚调用点位／邻函数体（_aux_gate_mark／samecard_switch_face／
+    # _samecard_gate_conflict／_samecard_gate_note）字节级零改＝G-4 段哈希
+    # 对拍直证＝本票合法改码＝载荷后现值现算滚更＝随修口径同上
+    # ＝c541d2dac62e3f7064c62b1ec783440eea2edd13→b8b8f7538fd7d7f14292fe11d167305063e781ee
+    "comfy_gateway.py":           ("b8b8f7538fd7d7f14292fe11d167305063e781ee", "M-E"),
     # rev-REGCONSUME 新目入册（TK-UNIGW-REGCONSUME-20261217-1 §②-1＝注册表
     # 直读腿新件＝P0 目录闭集扩一枚（主理裁 HU-REGCONSUME-2 甲案租约扩目＝
     # P0 应到集扩 registry_face 一枚白纸在册＝判定结构零变＝非加格非弱化）＝

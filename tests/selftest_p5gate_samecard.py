@@ -29,7 +29,10 @@ G-4 零启停纯度面同证）。夹具档案＝两 D 宿主同 uuid（A@4090�
      零动作＝现路逐字节（承诺态格）；
   P-6 G-6 落账一行制＝冲突持续三拍＝恰一行 print＋恰一行现成账（transition
      差分＝首判基线零行）＋翻回非冲突恰一行恢复＝facade_profile_events.jsonl
-     复用现成账（QA-GA-1 禁第二本账＝账面 event=samecard_gate_defer 直证）。
+     复用现成账（QA-GA-1 禁第二本账＝账面 event=samecard_gate_defer 直证）；
+  P-8 TK-OPS-P5GATE-O1-20261219-1 热翻窗卸记直证＝开关 ON 挂记→在飞翻 OFF→
+     释放腿无条件卸记（_AUX_GATE 清空＝O-1 滞留面销案）＋同 job 再释放
+     pop 幂等零抛（先验红形制＝该格对改前码必红＝§②-5）。
 
 exit≠0 即红。
 """
@@ -490,6 +493,35 @@ def p7_static_pins():
         ok_sym, "")
 
 
+# ---------------------------------------------------------------------------
+# P-8 TK-OPS-P5GATE-O1-20261219-1 热翻窗卸记直证（先验红形制＝改前码必红）
+# ---------------------------------------------------------------------------
+def p8_hotflip_release():
+    """O-1 销案直证＝「挂记时 ON→在飞翻 OFF→释放腿跳过→pid 挂记滞留」窄窗：
+    开关 ON 挂记在册→热翻 OFF（set_switch 沿 :124-128 热读腿先例）→
+    _aux_gate_release 无条件卸记→断言 _AUX_GATE 清空；附带同 job 再释放
+    ＝pop 幂等零抛（缺位不猜＝幂等安全面）。改前码＝release 遇 OFF 守卫早退
+    ＝挂记滞留＝此格红（先验红白纸随登 §②-5）。"""
+    set_switch(True)
+    reset_state()
+    aux_job = cg.Job("aux-hotflip-pid-8a", "split", {"n": {}})
+    aux_host = next(x for x in cg._HOSTS if x.get("name") == "V6")
+    cg._aux_gate_mark(aux_job, aux_host)
+    marked = aux_job.pid in cg._AUX_GATE
+    set_switch(False)                        # 在飞热翻 OFF＝热读腿缓存置 None
+    threw = ""
+    try:
+        cg._aux_gate_release(aux_job)        # 热翻窗释放＝无条件卸记腿
+        cg._aux_gate_release(aux_job)        # 附带面＝同 job 再释放＝pop 幂等零抛
+    except Exception as exc:
+        threw = repr(exc)
+    rec("P-8a 热翻窗卸记直证＝ON 挂记→翻 OFF→release 无条件卸记（_AUX_GATE 清空＝O-1 滞留面销案）＋同 job 再释放 pop 幂等零抛",
+        marked and not threw and not cg._AUX_GATE,
+        "marked=%s threw=%s marks=%s" % (marked, threw, sorted(cg._AUX_GATE)))
+    set_switch(True)                         # 夹具复位＝沿册开关态收束
+    reset_state()
+
+
 def main():
     print("p5gate samecard-gate guard (TK-FEAT-P5GATE-20261219-1)")
     ps_switch_face()
@@ -500,6 +532,7 @@ def main():
     p5_missing_faces()
     p6_one_line()
     p7_static_pins()
+    p8_hotflip_release()
     print("\nRESULT: %d passed, %d failed" % (len(PASS), len(FAIL)))
     if FAIL:
         for name in FAIL:
