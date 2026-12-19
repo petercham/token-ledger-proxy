@@ -1038,6 +1038,8 @@ def t14_condcache_behaviour():
     sw_prev, cap_prev, df_prev = (cg.cond_cache_switch_face,
                                   cg.cond_cache_cap_face,
                                   cg.cond_cache_disk_free)
+    dt_prev = cg.ditout_switch_face
+    cg.ditout_switch_face = lambda: False   # 载体三开闸 true＝单点回切隔离（沿 t22 rl_prev 形制）
     outs_dir = os.path.join(TMP, "output", "conditioning")
     try:
         # ---- G-K7 rev-CACHEON 改判＝开闸态读数（真申报件 value=true 在场＋
@@ -1267,6 +1269,7 @@ def t14_condcache_behaviour():
     finally:
         cg.cond_cache_switch_face, cg.cond_cache_cap_face = sw_prev, cap_prev
         cg.cond_cache_disk_free = df_prev
+        cg.ditout_switch_face = dt_prev
         _cc_restore(cg, prev)
         reset()
 
@@ -1764,6 +1767,8 @@ def t18_reflatent_behaviour():
     sw_prev, cap_prev, df_prev = (cg.reflatent_switch_face,
                                   cg.reflatent_cap_face,
                                   cg.reflatent_disk_free)
+    dt_prev = cg.ditout_switch_face
+    cg.ditout_switch_face = lambda: False   # 载体三开闸 true＝单点回切隔离（沿 t22 rl_prev 形制）
     try:
         # ---- GL-c（G-L7）rev-CACHEON 改判＝开闸态读数（value=true 在场＋
         # 开关单点可回切 false＝回切即字节级回 G-L7 承诺态）----
@@ -1981,6 +1986,7 @@ def t18_reflatent_behaviour():
     finally:
         cg.reflatent_switch_face, cg.reflatent_cap_face = sw_prev, cap_prev
         cg.reflatent_disk_free = df_prev
+        cg.ditout_switch_face = dt_prev
         _rl_restore(cg, prev)
         reset()
 
@@ -2406,16 +2412,22 @@ def t22_ditout_behaviour_ab():
     rl_prev = cg.reflatent_switch_face
     cg.reflatent_switch_face = lambda: False   # 载体二出厂 true＝单点回切隔离
     try:
-        # ---- GD-c0/c1（G-D4 出厂臂＝J-1 甲案 false）----
+        # ---- GD-c0/c1 rev-DITOUTON 改判＝开闸态读数（TK-OPS-DITOUTON-20261219-1
+        # ＝value=true 在场＋cap 0 自动派生零动＝沿 CACHEON K-c0/c1 改判形制）----
         decl = json.load(open(os.path.join(PKG, "plugin_declaration.json"),
                               encoding="utf-8"))
-        rec("GD-c0 declaration factory values ditout_cache=false / ditout_cache_cap=0（J-1 甲案入链钉＝开闸另笔 OPS 薄票沿 CACHEON 先例）",
-            (decl.get("ditout_cache") or {}).get("value") is False
+        rec("GD-c0 declaration open-gate values ditout_cache=true / ditout_cache_cap=0"
+            "（TK-OPS-DITOUTON-20261219-1 开闸态在场＝cap 0 自动派生零动）",
+            (decl.get("ditout_cache") or {}).get("value") is True
             and (decl.get("ditout_cache_cap") or {}).get("value") == 0,
             "dt=%r cap=%r" % (decl.get("ditout_cache"),
                               decl.get("ditout_cache_cap")))
-        rec("GD-c1 switch face factory False from declaration（真装载腿热读真申报件＝出厂零流量在场零 monkeypatch）",
-            cg.ditout_switch_face() is False, "")
+        rec("GD-c1 switch face open-gate True from declaration"
+            "（真装载腿热读真申报件＝开闸态在场零 monkeypatch·TK-OPS-DITOUTON）",
+            cg.ditout_switch_face() is True, "")
+        # 开闸态真值路＝ab 现路走缓存路读数（首投 miss＝A/D 照常提交＋缓存根
+        # 一枚 facade_dfp_<fp>.latent＋索引一行＝真装载腿零 monkeypatch 驱动
+        # ＝沿 K-c :1073 改判形制逐字·TK-OPS-DITOUTON）
         reset()
         seen["submits"].clear()
         jobc = cg.Job("c1c1c1c1c1c10001", "split", g)
@@ -2425,12 +2437,45 @@ def t22_ditout_behaviour_ab():
                                os.path.join("Latent",
                                             "facade_"
                                             + jobc.pid[:12] + "_ab"))
-        rec("GD-c2 switch False: A graph byte-identical to current path + ditout cache root zero touch (G-D4 出厂态字节级不变)",
-            json.dumps(acg, sort_keys=True)
+        dfp_c = sr.ditout_fingerprint(g, recipe)
+        idx_c = json.load(open(cg._DITOUT_INDEX_FILE, encoding="utf-8")) \
+            if os.path.isfile(cg._DITOUT_INDEX_FILE) else {}
+        entries_c = idx_c.get("entries") or {}
+        rec("GD-c2 switch open-gate: AB 现路走缓存路读数（首投 miss＝A/D 照常提交"
+            "＋A 图字节恒等现路＋缓存根一枚 facade_dfp_<fp>.latent＋索引一行＝"
+            "开闸态真值路改判·TK-OPS-DITOUTON）",
+            dfp_c is not None
+            and json.dumps(acg, sort_keys=True)
             == json.dumps(expect_ag, sort_keys=True)
+            and any(c.endswith("-A") for c in seen["submits"])
+            and [l[0] for l in jobc.legs] == ["A", "B"]
+            and idx_c.get("__v__") == 1 and list(entries_c) == [dfp_c]
+            and os.path.isfile(os.path.join(cg.DITOUT_ROOT,
+                                            "facade_dfp_%s.latent" % dfp_c)),
+            "dfp=%s submits=%s idx=%s root=%s" % (
+                dfp_c, seen["submits"], sorted(entries_c),
+                os.listdir(cg.DITOUT_ROOT)))
+        # 回切 leg＝开关单点回切 false（夹具垫点＝GD-a 系 monkeypatch 同制）
+        # ＝回切即字节级回 G-D4 承诺态（A 图字节恒等现路＋ditout 缓存根/索引零触）
+        cg.ditout_switch_face = lambda: False
+        reset()
+        seen["submits"].clear()
+        jobf = cg.Job("f1f1f1f1f1f100f1", "split", g)
+        cg.run_generic_ab(jobf, recipe, None)
+        afg = seen["graphs"].get("A") or {}
+        expect_fg = sr.apply_a(g, recipe,
+                               os.path.join("Latent",
+                                            "facade_"
+                                            + jobf.pid[:12] + "_ab"))
+        rec("GD-c2 flip-back False (ab-path): A graph byte-identical to current path"
+            " + ditout cache root/index zero touch（单点回切＝字节级回 G-D4 承诺态自证）",
+            json.dumps(afg, sort_keys=True)
+            == json.dumps(expect_fg, sort_keys=True)
+            and any(c.endswith("-A") for c in seen["submits"])
+            and [l[0] for l in jobf.legs] == ["A", "B"]
             and not os.listdir(cg.DITOUT_ROOT)
             and not os.path.isfile(cg._DITOUT_INDEX_FILE),
-            "nodes=%s root=%s" % (sorted(acg), os.listdir(cg.DITOUT_ROOT)))
+            "nodes=%s root=%s" % (sorted(afg), os.listdir(cg.DITOUT_ROOT)))
 
         # ---- GD-a（G-D2 主机械判点）开关开＝同输入链二投 ----
         reset()
@@ -2566,6 +2611,46 @@ def t23_ditout_behaviour_tsplit():
                     for p in (ent.get("keys") or {}).values()),
             "cc=%s dt=%s" % (os.listdir(cg.CONDCACHE_ROOT),
                              os.listdir(cg.DITOUT_ROOT)))
+
+        # ---- rev-DITOUTON GD5 flip-back（TK-OPS-DITOUTON-20261219-1 §②-2
+        # 新增＝沿 CACHEON K-c/GL-c flip-back 案型＝ditout_switch_face 夹具垫点
+        # 回切 False＝G-D4 出厂臂 tsplit 分支补全自证：T/D/B 三段现路照常提交
+        # （ditout 消费臂零在场＝查索引/扣押腿两分叉字节级零进入）＋ditout
+        # 缓存根/索引零触＝单点回切＝字节级回出厂现路自证。两载体夹具根复位
+        # ＝新鲜三腿现路（cond 载体一开闸态本体零触＝正交独立各落各根沿 GD5-3 白纸）----
+        reset_cc()
+        reset_dt()
+        seen["submits"].clear()
+        seen["graphs"].clear()
+        cg.ditout_switch_face = lambda: False
+        jobfb = cg.Job("fbfbfbfbfbfb00fb", "split", g)
+        cg.run_generic_tsplit(jobfb, recipe, None)
+        dgb = seen["graphs"].get("D") or {}
+        cond_fb = recipe.get("cond") or {}
+        cfp_fb = sr.cond_fingerprint(g, cond_fb)
+        # 现路推定名律＝cond 载体一开闸态真值（cfp 前缀族）夹具同源构造
+        # ＝零比较面猜值（沿 :1822 现路推定名律注释形制）
+        emb_fb = {k: cg._COND_EMBED_PREFIX + cfp_fb +
+                  ("_neg.safetensors" if k == "negative"
+                   else "_pos.safetensors")
+                  for k in sorted(cond_fb.get("refs") or {})}
+        expect_dg_fb = sr.apply_cond_d(
+            sr.apply_a(g, recipe,
+                       os.path.join("Latent",
+                                    "facade_" + jobfb.pid[:12] + "_ab")),
+            recipe, emb_fb)
+        rec("GD5 flip-back False (tsplit-path): T/D/B 三段现路照常提交（-T/-D 计数在位"
+            "＋D 图字节恒等现路）＋ditout 缓存根/索引零触（G-D4 出厂臂 tsplit 分支"
+            "补全自证＝单点回切＝字节级回出厂现路）",
+            [l[0] for l in jobfb.legs] == ["T", "D", "B"]
+            and any(c.endswith("-T") for c in seen["submits"])
+            and any(c.endswith("-D") for c in seen["submits"])
+            and json.dumps(dgb, sort_keys=True)
+            == json.dumps(expect_dg_fb, sort_keys=True)
+            and not os.listdir(cg.DITOUT_ROOT)
+            and not os.path.isfile(cg._DITOUT_INDEX_FILE),
+            "legs=%s submits=%s root=%s" % (jobfb.legs, seen["submits"],
+                                            os.listdir(cg.DITOUT_ROOT)))
     finally:
         cg.ditout_switch_face, cg.ditout_cap_face = sw_prev, cap_prev
         cg.ditout_disk_free = df_prev
@@ -3016,7 +3101,7 @@ def t26_ditout_static():
     named = ["RD0", "D-a", "D-b", "D-c", "D-c2", "D-d", "D-e", "D-f",
              "D-g1", "D-g2", "D-h1", "D-h2", "D-h3", "D-h4", "D-h5", "D-i",
              "GD-c0", "GD-c1", "GD-c2", "GD-a1", "GD-a2", "GD-a3", "GD-a4",
-             "GD-b", "GD5-1", "GD5-2", "GD5-3",
+             "GD-b", "GD5-1", "GD5-2", "GD5-3", "GD5 flip-back",
              "GD7-a", "GD7-b", "GD7-c", "GD7-d", "GD7-e", "GD7-f",
              "G-D7 scenario2", "G-D7 scenario3", "DS-2",
              "GD8-f", "GD8-f2",

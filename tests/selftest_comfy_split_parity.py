@@ -224,7 +224,13 @@ PINNED = {
     # （出厂缺省＝总闸零流量＋容量自动派生＝规格件 §12 预宣兑现＝其余节字节
     # 零动）＝LF 态钉现值现算滚更沿本册先例＝本票合法改码＝随修口径同上
     # ＝8f2a7347bafe034074f0969fe22516b669e8a1e3→98a243f6f05deb01c56513a810272bad34060ccb）
-    "plugin_declaration.json":    ("98a243f6f05deb01c56513a810272bad34060ccb", "M-D"),
+    # rev-DITOUTON 再随修（TK-OPS-DITOUTON-20261219-1 §②-1 开闸＝载体三开关换值
+    # ditout_cache.value false→true＝ditout_cache_cap 节字节级零动（cap=0 自动
+    # 派生态随票核坐实不预调）及其余全部字节级零动＝LF 态钉现值现算滚更沿本册
+    # 先例＝票面预测 da5f2bab387647de169c06ab9e95a4aed31c09e5 施工轮落盘现值命中
+    # （raw CRLF 态预测 030893a8 随注沿双态并收先例）＝随修口径同上
+    # ＝98a243f6f05deb01c56513a810272bad34060ccb→da5f2bab387647de169c06ab9e95a4aed31c09e5）
+    "plugin_declaration.json":    ("da5f2bab387647de169c06ab9e95a4aed31c09e5", "M-D"),
     # rev-TERMDOM 刀二再随修（key 台账族更名＝keys_path() 单点滚
     # facade_keys.json→gateway_keys.json＋print 前缀族清算＋docstring 术语随滚
     # ＝本票合法改码＝载荷后现值现算滚更＝随修口径同上）

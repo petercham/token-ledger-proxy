@@ -125,7 +125,7 @@
     "value": 0
   },
   "ditout_cache": {
-    "value": false
+    "value": true
   },
   "ditout_cache_cap": {
     "value": 0
