@@ -997,3 +997,6 @@ WebUI「最近请求」「全部」此前＝引擎环形缓冲（12 条）空操
 - 走账：establish f8d56371→2 82f4a771→3 62a6b5fb→4 1cd547f5→5 3aca9972（判词补登追签＝程序偏差债注）→6 5a19a898→完结 a92d4d87；租约 3258bea4（countersign architect:1543604d）。
 - 验收：节点4 80a400af 红0黄0（QA真件驱动夹具独立复现12/0＝defer判定→现成账一行→恢复臂）；节点6 2cbb9e31 无保留（回退现效5/0＝生效链时间序闭合）；现效＝mtime热读17:04:14起＝回退对等现效；defer观察臂现窗零读数属预期（Pro5000无D段宿主）。
 - 裁定入账＝DECISIONS SAMEGATE-ADJ（开闸L2直拍＋LLM×D段安置级共存禁三字段＋语义纠偏两枚）＝另票候排。
+
+### 2.74 TK-FEAT-LLMCOCAP-20261219-1：LLM×D 段宿主同卡互斥＝看护侧拉起腿硬禁闸实装（2026-12-19 · 功能票·标准链 · 随码无开关 J-1甲 · 生效候换码窗第十笔）
+- watchdog f1c67ed4→fa045df3（纯插入233行＝LLM_PROCESS_FAMILIES＋split_profile_face＋llm_resident_on＋card_exclusion_block＋guard_cycle拉起块前置拍rev-2补钉family llm直跳＝120s节流归因落现成LOG_PATH）＋selftest_watchdog 2ee67ed0→0f44fca2（F系25格＋C-1真身三态格）＝先验红70P/25F→转绿95P/0F＋F-3点名臂16/16恒等＝节点4判词通过零退回＝链次66136656→96d8da64→b7f7ab27→383444db→f78a14af→6c527ee0→33cb026d＝租约91e15469（countersign architect:0da6d432）＝冻结名册滚更十笔在册候装载＝现网未装载直证（七枚pid早于载荷笔）＝只落盘不现效＝换码归四段部署L2专属另腿＝残余三枚登记级（反向腿／名单外／已在场不处置）。
