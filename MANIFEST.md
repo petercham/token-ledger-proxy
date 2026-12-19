@@ -975,3 +975,9 @@ WebUI「最近请求」「全部」此前＝引擎环形缓冲（12 条）空操
 - 验收＝节点4 c49c2ff2 九格全 PASS 红0黄0（QA 独立探针差分直证＝upload 形旧 None→新 70d73e9c＝O-2 闭合／具名键非 str 旧有值→新 None＝O-1 闭合＋G-R2 28 枚重放四桶 5/18/4/1 恒等＋eb9af024 漂移枚 mtime 早于 CONDENSEG 收口＝非本票引入升格）／节点6 ddf52a0d 无保留（回退现算可取可算＋pid StartTime 三窗恒等＝两侧现网字节级不变）。
 - 案型闭合＝O-2（CONDCACHE :53 候名）＋DOC-CONDCACHE-1（O-1 出口②申报未实现 :196 无落臂坐实）双销名＝本登记 §四落字；现网在场态勘正＝载体一/二已在活体（8080 起跑晚于入场笔）＝改判属码面＝换码窗冻结主干第六笔（CACHEON/DITOUT/VISQUERY/SEATLIVE/DITOUTON/REFPARSE）。
 - 义务面随登＝本票链全程携 sentcheck 预检读数行（exit 0/BLOCK 0/NOTE 9）＝2.68 滚正义务兑现直证；data-defs §9.2 语义注候修＝另笔路由入候办。
+
+### 2.70 TK-FEAT-P5GATE-20261219-1：Pro5000 同卡对门面互斥闸＝派发侧取工前顺延闸实装（2026-12-19 · 功能票·标准档 · 码面生效候换码窗第七笔禁现效外推）
+- 载荷三件 86b0a04＝comfy_gateway c8409144→c541d2da（五具名新码段＋_lane_worker popleft 前置判定＝不pop顺延队头零扰动＋aux 对称挂卸记四点）＋declaration 附挂节 samecard_gate 出厂false（da5f2bab→447421e4）＋check_shape 随扩（686cfd18→58c4029a）＝新册 selftest_p5gate_samecard 24格＋termdom/parity 钉族随修滚值（_lane_worker 7476f929）＝split_rules 2235a0ee 零滚。
+- 走账＝establish 46040c89→2 ba466bfa→3 cae09f1b→4 86b43f9b→5 7b9b47f8→6 af0460ff→完结 80a042fe＝租约 410953a1（countersign architect:a98c620d）＝候裁四甲一承解（落裁性质注记＝按建议推进授权案型入册＝呈拍失守自纠 DECISIONS CLOSE-ADJ）。
+- 验收＝节点4 fbb3f152 红0黄0缺陷0（QA自写band_runner三带×13 BAND_DIFF=PASS＋OFF带=ANCHOR全等逐字节现路＋pid四值StartTime多窗恒等禁重启过关）＝节点6 full-rollout 45d35fee 无保留签（出厂关闸态按声明判据口径沿DITOUT案型）。
+- 换码窗冻结名册滚更承值＝七笔在册（六笔＋P5GATE载荷86b0a04）＝观察臂随登（defer读数归换码窗＋drift野键fail-open登记级）＝候名P5GATE-O1（热翻残留挂记卸记无条件化薄修）入候办＝清洁窗扩目pid13916＋.scratch两留档。
