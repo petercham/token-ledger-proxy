@@ -200,8 +200,18 @@ def build_report(day, rows, cfg):
         kinds = {}
         for e in events:
             kinds[e["kind"]] = kinds.get(e["kind"], 0) + 1
+        # TK-OPS-QRYLEDGER-20261219-1 随修-1（票 §裁定段③）＝events 聚合行加
+        # 查询族单列计数（gate 量可分不淹）＝qf 行单列＝账单 req 面零触＝
+        # kind 分面既有谓词（:141-142）零改＝回退态（无 qf 数据）本腿天然
+        # 缺位＝括号零出现＝对无 qf 数据零连锁兼容。
+        qf_kinds = {}
+        for e in events:
+            if e.get("qf"):
+                qf_kinds[e["kind"]] = qf_kinds.get(e["kind"], 0) + 1
         out.append("")
-        out.append("| 并发/事件 | " + "｜".join(f"{k} {v:,} 次" for k, v in sorted(kinds.items())) + " |")
+        out.append("| 并发/事件 | " + "｜".join(
+            f"{k} {v:,} 次" + (f"（其中查询族 qf {qf_kinds[k]:,} 次）" if k in qf_kinds else "")
+            for k, v in sorted(kinds.items())) + " |")
     out.append("")
 
     out.append("## 覆盖窗口\n")

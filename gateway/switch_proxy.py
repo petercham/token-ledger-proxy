@@ -198,12 +198,21 @@ def ledger_recent():
         # writes them every second, which pinned the quiet-window verdict at
         # BUSY forever (the very device blocking the switch is the one that
         # needs the switch). Skip them; the newest NON-reject row is what counts.
+        # TK-OPS-QRYLEDGER-20261219-1 companion (ticket J-2 ruling = same-domain
+        # same-family repair, verdict verbatim): qf rows (query-family roster
+        # hits, tagged by the kernel gate-account leg) are A-side compliance
+        # POLLING, ~1Hz — the same pathology as the auth_reject flood above:
+        # the very client whose polling keeps the ledger busy is the one that
+        # needs the switch. Skip them too; the newest NON-reject NON-qf row is
+        # what counts (a completed business request). Rows without the qf key
+        # (historical / pre-load face) read false = zero cascade (票 §④ 灰度
+        # 判据＝回退态天然兼容).
         for line in reversed(tail):
             try:
                 row = json.loads(line)
             except ValueError:
                 continue
-            if not row.get("auth_reject"):
+            if not row.get("auth_reject") and not row.get("qf"):
                 last_ts = row.get("ts")
                 break
     except Exception:

@@ -113,7 +113,13 @@ ZERO_TOUCH = (
     # （插件面先例并轨＝免疫 stdlib era 补丁污染显示层＝OPS-1216 根因另案）
     # ＝本票合法改码＝票 §四-5 写面闭集白纸列该件仅此一臂＝载荷后现值现算
     # 滚更＝同上形制＝合法改码非弱化＝其余四枚钉零触）
-    ("gateway/collector_proxy.py", "4a90f1781c79674ed81599278cf9a80f7c54eebe", 2994),
+    # ＝ TK-OPS-QRYLEDGER-20261219-1 再随修（查询族路由记账降档＝打标过滤案＝
+    # _gate_account 收口载荷字典单点条件加键 qf:1＋模块级名册具名冻结集
+    # _QRY_ROSTER_EXACT/_QRY_ROSTER_PREFIX＋_qry_roster_hit 谓词三腿＝本票
+    # 合法改码＝票 §租约段写域闭集枚＝载荷后现值现算滚更＝同上形制沿
+    # GATEACCT/TERMDOM 随修注同款＝合法改码非弱化＝零回改承诺对象＝blob＋
+    # 行数恒等校验本体零触＝其余四枚钉零触）
+    ("gateway/collector_proxy.py", "102085a9b71db92b6f25045d0f2ae7caeb7ae600", 3038),
 )
 
 NINE = ["/prompt", "/history", "/queue", "/view", "/object_info",

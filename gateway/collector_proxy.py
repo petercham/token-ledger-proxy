@@ -1834,6 +1834,38 @@ def _fit_rewrite(req_obj, path, room):
     return (new_obj, from_val)
 
 
+# ---- TK-OPS-QRYLEDGER-20261219-1 查询族路由名册（具名单列·可审计·改册走另票）----
+# 票 §裁定段②＝内核侧模块级具名冻结集（落记账腿近旁＝与现读消费面同源可见＝
+# 名册零落插件面＝comfy_split/** 零触＝门面路由册零改）。匹配谓词＝route 精确
+# 命中 ∪ "/comfy/history/" 前缀命中（{pid} 段＝path 原值机械判＝票 §裁定段①）。
+# J-1 落裁＝/comfy/history 与 {pid} 前缀腿皆归查询族＝名册现形制零收窄。
+# 名册外新路由默认不标＝打标射程只随名册显式扩张（票 §裁定段②末行）。
+_QRY_ROSTER_EXACT = frozenset({
+    "/comfy/queue",
+    "/comfy/status",
+    "/comfy/ports",
+    "/comfy/history",
+    "/comfy/view",
+    "/comfy/object_info",
+    "/comfy/system_stats",
+    "/facade/status",        # 过渡别名＝与 /comfy/status 同 handler 同族（A 切改窗退役刀退场时随另票清算）
+})
+_QRY_ROSTER_PREFIX = ("/comfy/history/",)     # 前缀腿＝覆盖 /comfy/history/{pid}
+
+
+def _qry_roster_hit(route):
+    """TK-OPS-QRYLEDGER-20261219-1 查询族名册命中谓词（打标射程唯一判定面）.
+
+    精确命中 ∪ 前缀命中＝票 §裁定段① 匹配谓词逐字形制＝route＝path 原值不含
+    query（GATEACCT :1895 现制）＝机械判零猜。非 str/坏形入参恒假＝记账腿
+    fail-soft 之外零新增炸面（打标腿永不破请求腿沿 GATEACCT 现律）。
+    """
+    try:
+        return route in _QRY_ROSTER_EXACT or route.startswith(_QRY_ROSTER_PREFIX)
+    except Exception:
+        return False
+
+
 class Handler(BaseHTTPRequestHandler):
     # HTTP/1.1 is required for Transfer-Encoding: chunked, which is how SSE is
     # relayed without buffering. Every non-chunked branch sends an exact
@@ -1907,6 +1939,14 @@ class Handler(BaseHTTPRequestHandler):
         fail-soft＝写行经 Recorder 现制（写失败吞一行归因＝永不 raise 破
         请求腿＝沿 seq_leg/记账现律）；包装自身兜底再吞一层＝记账腿任何
         异常不破分发/relay 返回值面。
+
+        TK-OPS-QRYLEDGER-20261219-1（查询族路由记账降档＝打标过滤案·丙案落裁）
+        ＝收口载荷字典内单点条件加键：查询族名册命中行（`_qry_roster_hit(route)`
+        ＝精确 ∪ history/ 前缀）加正交标记键 `qf:1`；非命中行零加键＝行键差集
+        恰一＝老消费者逐字节兼容。kind:"gate" 判别键字节零动＝日报 req/events
+        分面构造性不破（票 §事实面④现读直证）。对账口径一行可判＝账单面＝
+        requests 册中 `qf` 键缺位行。打标只对落码后新行生效＝历史行豁免零回改
+        （append-only 史面沿册）＝零新册零另文件（禁第二本账 QA-GA-1＝G-3）。
         """
         self._resp_status = None          # 约束①＝门分支进入即复位（防 keep-alive 上笔残值串账）
         t0 = time.monotonic()
@@ -1928,7 +1968,11 @@ class Handler(BaseHTTPRequestHandler):
                         "gate_kind": gd.get("kind", "url"),
                         "status": st if st is not None else "no_response",
                         "gen_ms": int((time.monotonic() - t0) * 1000),
-                        "kind": "gate"})
+                        # TK-OPS-QRYLEDGER-20261219-1 打标单点（票 §裁定段①＝收口
+                        # 载荷字典内单点条件加键＝禁两腿各写＝名册命中行加 qf:1＝
+                        # 非命中行零加键＝行键差集恰一＝kind 键字节零动）
+                        "kind": "gate",
+                        **({"qf": 1} if _qry_roster_hit(route) else {})})
             except Exception as exc:      # 记账腿永不 raise（Recorder fail-soft 之外再兜一层）
                 print("[gateway] gate accounting row failed: %s (fail-soft, "
                       "never breaks the request leg)" % type(exc).__name__,
