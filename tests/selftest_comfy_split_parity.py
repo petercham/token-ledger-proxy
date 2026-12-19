@@ -417,7 +417,14 @@ PINNED = {
     # __REF 前缀检测＝ValueError 具名归因）＝build_graph 本体零改（AC-1 注入
     # 语义零动）＝本票合法改码＝载荷后现值现算滚更＝随修口径同上
     # ＝7b63c6e22d48a084ac4fa1bb7390e8c7b570a96b→af8931ba2fcf43841ddd6537bcd81bc4e1509578）
-    "registry_face.py":           ("af8931ba2fcf43841ddd6537bcd81bc4e1509578", "M-E"),
+    # rev-SETPATH-DEF 再随修（TK-OPS-SETPATH-DEF-20261219-1 §②-4＝build_graph
+    # 消费侧具名归因腿＝host build_workflow registry.py:917-918 log.warning
+    # 对位补全＝set_path/get_path 本体（get_path/set_path 全段）字节级零改
+    # （G-3 diff 面只落注入循环邻域）＋_INJECT_REJECT_STAMP print-once 一枚＝
+    # 注入结果面字节级零变＝零 raise 零兜底零改写图＝本票合法改码＝载荷后
+    # 现值现算滚更＝随修口径同上
+    # ＝af8931ba2fcf43841ddd6537bcd81bc4e1509578→9ec632563c79265421fc520269ae5bacf584a5dc）
+    "registry_face.py":           ("9ec632563c79265421fc520269ae5bacf584a5dc", "M-E"),
 }
 BLADE_ORDER = ["M-B", "M-C", "M-D", "M-E"]
 STAGE = 4  # 终态＝本 commit 覆盖至 M-E＝P0 恰 16 枚（转递清单 15＋rev-REGCONSUME

@@ -15,6 +15,7 @@ models.local.yaml∪workflows/∪device_weights.yaml＝对 RoundAbout 真仓零�
 执行腿桩计（run_split/run_passthrough＝switchctrl S4 先例）＝零真宿主提交。
 解释器口径＝基座 anaconda（aiohttp/yaml 在岗）＝邻面同口径。exit≠0 即红。
 """
+import copy
 import io
 import json
 import os
@@ -323,6 +324,99 @@ def r2_render_leg():
             % (vg2, d2.get("steps")))
     else:
         rec("R2g vram_adaptive entry resolves", False, "hit=%r" % (hitA,))
+
+
+# ------ R2h 注入失败消费侧具名归因腿（TK-OPS-SETPATH-DEF-20261219-1 §②-4）
+# G-1 缺键夹具直证（两型＝末跳缺键／中间段非容器）＋G-2 现路成功注入字节对等
+# 改前＋G-5 同坏面 stamp ≤1 行；现格 R2a-g 零回改＝只增不减律。
+# 参照实现＝本地内联 pre-change 语义循环（逐键调 rf.set_path·返回值零读）＝
+# 与改前 build_graph 本体逐语句等形＝零复制码面（判据＝注入结果面字节级零变）。
+def r2h_inject_attribution():
+    rf.invalidate()
+    hit = rf.resolve_entry("fxt-img")
+    if len(hit) != 6:
+        rec("R2h0 resolve fxt-img (attribution face fixture)", False,
+            "hit=%r" % (hit,))
+        return
+    _inst, base, _reg, entry, shared, vg = hit
+    tpl = rf.template_for(base, entry["workflow"])
+    good = rf.normalize_bindings(entry)
+    defaults = rf.effective_defaults(entry, shared, vg)
+    vals = {"prompt": "attribution face", "seed": 7, "width": 64}
+
+    def _pre_change_render(t, b, d, v):
+        wf = copy.deepcopy(t)
+        eff = {k: x for k, x in (d or {}).items() if k in (b or {})}
+        eff.update(v or {})
+        for k, x in eff.items():
+            if x is None:
+                continue
+            for p in (b or {}).get(k, []):
+                rf.set_path(wf, p, x)        # 改前形制＝返回值零读
+        return wf
+
+    def _bytes(g):
+        return json.dumps(g, sort_keys=True, ensure_ascii=False).encode("utf-8")
+
+    # G-2 现路成功注入＝输出逐字节对等改前＋归因行零出（无误报归因）
+    rf._INJECT_REJECT_STAMP.clear()
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        new_ok = rf.build_graph(tpl, good, defaults, vals)
+    ref_ok = _pre_change_render(tpl, good, defaults, vals)
+    rec("R2h1 success path rendered graph byte-identical to pre-change "
+        "semantics (G-2 injection result face zero-change)",
+        _bytes(new_ok) == _bytes(ref_ok),
+        "new=%d ref=%d bytes" % (len(_bytes(new_ok)), len(_bytes(ref_ok))))
+    rec("R2h2 success path emits zero attribution line (no false attribution)",
+        "failed to inject" not in buf.getvalue(),
+        "stdout=%r" % buf.getvalue()[:160])
+
+    # G-1 缺键夹具两型：末跳缺键（2.inputs.text_typo）／中间段非容器
+    # （3.inputs.width 值＝int 非 dict/list）；defaults 传空＝effective 只含
+    # 坏面键＝图应逐字节等未注入模板（缺注入＝零改写图）
+    bindings_bad = {
+        "prompt": ["2.inputs.text_typo"],
+        "steps": ["3.inputs.width.batch_size"],
+    }
+    vals_bad = {"prompt": "bad face", "steps": 5}
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        wf_bad = rf.build_graph(tpl, bindings_bad, {}, vals_bad)
+    out1 = buf.getvalue()
+    lines1 = [l for l in out1.splitlines() if "failed to inject" in l]
+    rec("R2h3 bad bindings (last-hop absent key + non-container mid-hop) -> "
+        "named attribution line(s) capturable, face carries key+path (G-1)",
+        len(lines1) == 2
+        and any("'prompt'" in l and "2.inputs.text_typo" in l for l in lines1)
+        and any("'steps'" in l and "3.inputs.width.batch_size" in l
+                for l in lines1),
+        "lines=%r" % lines1)
+    rec("R2h4 injection-fail face leaves graph byte-identical to untouched "
+        "template copy (never raise/never fallback/never rewrite)",
+        _bytes(wf_bad) == _bytes(copy.deepcopy(tpl))
+        and wf_bad["3"]["inputs"]["width"] == 512,
+        "graph=%r" % json.dumps(wf_bad)[:160])
+
+    # G-5 stamp dedupe＝同坏面重复渲染 ≤1 行；换坏面（新路径）另归因一枚
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        for _ in range(3):
+            rf.build_graph(tpl, bindings_bad, {}, vals_bad)
+    lines2 = [l for l in buf.getvalue().splitlines() if "failed to inject" in l]
+    rec("R2h5 same bad face x3 -> attribution zero extra lines (stamp "
+        "print-once <=1 per (path,key), G-5)", not lines2,
+        "extra=%r" % lines2)
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        rf.build_graph(tpl, {"prompt": ["4.inputs.seed_typo"]}, {},
+                       {"prompt": "other bad face"})
+    lines3 = [l for l in buf.getvalue().splitlines() if "failed to inject" in l]
+    rec("R2h6 distinct bad face (new path) -> attribution still fires once "
+        "(stamp keyed by (path,key) not global mute)",
+        len(lines3) == 1 and "4.inputs.seed_typo" in lines3[0],
+        "lines=%r" % lines3)
+    rf._INJECT_REJECT_STAMP.clear()   # 臂内坏面夹具随臂清面（邻臂零染）
 
 
 # ------------------------------------------------ R3 aliases 原样＋逐字节透传
@@ -823,6 +917,7 @@ def main():
           % sys.version.split()[0])
     r1_guard_hot_reload()
     r2_render_leg()
+    r2h_inject_attribution()
     r3_vocab_passthrough()
     r4_r5_runtime()
     r6_merge_semantics()

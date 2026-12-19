@@ -528,10 +528,23 @@ def capabilities_for(cfg, bindings):
     return caps
 
 
+# rev-SETPATH-DEF（TK-OPS-SETPATH-DEF-20261219-1 §②-1/2）＝build_graph 消费侧
+# 具名归因腿＝host build_workflow（RoundAbout registry.py:917-918）
+# `log.warning("... failed to inject %s at %s")` 对位补全＝W-1 照登（:23-24
+# 「失败静默＝host 只 log.warning 语义零变」）实码兑现（归因腿此前未落）。
+# 落点判定＝消费侧＝set_path 本体（:332-363）逐字 parity 保持零 IO 零改＝永不
+# raise／永不兜底／永不改写图＝注入结果面字节级零变（fail-soft 语义零变）。
+# 载体两枚形制差登 G-3 判读口径内：host logging→本仓 print 先例（:220/:278＝
+# [gateway] 前缀＋flush=True）；host 逐请求 warn→本仓 (path,key) stamp print-once
+# （_REJECT_STAMP 先例＋M-3 无周期裸 print 律＝同坏面 ≤1 行防刷屏＝G-5 直证）。
+_INJECT_REJECT_STAMP = set()   # (path, key) 已归因坏面集（print-once 防刷屏）
+
+
 def build_graph(template, bindings, defaults, values):
     """语义参数注入渲染整图（host build_workflow 形制 parity·AC-1 同图一致）＝
     deepcopy 模板→effective＝defaults 中命中 bindings 者 ∪ values→逐键沿路径
-    set_path（失败静默＝host 只 log.warning 语义零变）."""
+    set_path（失败＝消费侧具名归因一行＝host log.warning 语义零变·stamp
+    print-once＝注入结果面字节级零变）."""
     wf = copy.deepcopy(template)
     effective = {k: v for k, v in (defaults or {}).items()
                  if k in (bindings or {})}
@@ -540,7 +553,14 @@ def build_graph(template, bindings, defaults, values):
         if value is None:
             continue
         for path in (bindings or {}).get(key, []):
-            set_path(wf, path, value)
+            if set_path(wf, path, value):
+                continue
+            stamp = (path, key)
+            if stamp not in _INJECT_REJECT_STAMP:
+                print("[gateway] registry face: model binding failed to "
+                      "inject %r at %r (path miss = silent skip)"
+                      % (key, path), flush=True)
+                _INJECT_REJECT_STAMP.add(stamp)
     return wf
 
 
