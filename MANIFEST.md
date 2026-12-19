@@ -991,3 +991,9 @@ WebUI「最近请求」「全部」此前＝引擎环形缓冲（12 条）空操
 - 走账：establish 1f8e55c3→2 bc04b734→3 0bee81e4→4 3bc95be0→5 f8556c58→6 866c5e8f→完结 a5563d55；租约 79225a28（countersign architect:7a1b4e3e）；微档三签链沿 SETPATHDEF 案型。
 - 验收：节点4 f43a4071 红0黄0观察1（先验红QA独立复现＝自搭改前码包副本24/1红格恰P-8a）；节点6 full-rollout bbba2f98 无保留签；回退 revert c541d2da 可取可算直证。
 - 换码冻结名册滚更承值＝九笔在册（第八笔SETPATHDEF 6dd1efb＋第九笔P5GATE-O1 ec49dd2）；缘起＝P5GATE节点4 O-1候名当窗销案。
+### 2.73 TK-OPS-SAMEGATE-ON-20261219-1：samecard_gate 开闸＝现效面热读换值（2026-12-19 · 维护票·微档 · 现效非候换码）
+
+- 载荷：plugin_declaration.json 447421e4→d3ef951c（:134 value false→true 恰一行＝开闸唯一行为面）；p5gate册 6bab9e63→da72509c（P-S6改判真件true·L2裁定注）；parity册 19c2d13e→9ba66a4c（P1滚钉）。零码载荷＝不入换码冻结名册（名册沿九笔不动）。
+- 走账：establish f8d56371→2 82f4a771→3 62a6b5fb→4 1cd547f5→5 3aca9972（判词补登追签＝程序偏差债注）→6 5a19a898→完结 a92d4d87；租约 3258bea4（countersign architect:1543604d）。
+- 验收：节点4 80a400af 红0黄0（QA真件驱动夹具独立复现12/0＝defer判定→现成账一行→恢复臂）；节点6 2cbb9e31 无保留（回退现效5/0＝生效链时间序闭合）；现效＝mtime热读17:04:14起＝回退对等现效；defer观察臂现窗零读数属预期（Pro5000无D段宿主）。
+- 裁定入账＝DECISIONS SAMEGATE-ADJ（开闸L2直拍＋LLM×D段安置级共存禁三字段＋语义纠偏两枚）＝另票候排。
