@@ -1000,3 +1000,6 @@ WebUI「最近请求」「全部」此前＝引擎环形缓冲（12 条）空操
 
 ### 2.74 TK-FEAT-LLMCOCAP-20261219-1：LLM×D 段宿主同卡互斥＝看护侧拉起腿硬禁闸实装（2026-12-19 · 功能票·标准链 · 随码无开关 J-1甲 · 生效候换码窗第十笔）
 - watchdog f1c67ed4→fa045df3（纯插入233行＝LLM_PROCESS_FAMILIES＋split_profile_face＋llm_resident_on＋card_exclusion_block＋guard_cycle拉起块前置拍rev-2补钉family llm直跳＝120s节流归因落现成LOG_PATH）＋selftest_watchdog 2ee67ed0→0f44fca2（F系25格＋C-1真身三态格）＝先验红70P/25F→转绿95P/0F＋F-3点名臂16/16恒等＝节点4判词通过零退回＝链次66136656→96d8da64→b7f7ab27→383444db→f78a14af→6c527ee0→33cb026d＝租约91e15469（countersign architect:0da6d432）＝冻结名册滚更十笔在册候装载＝现网未装载直证（七枚pid早于载荷笔）＝只落盘不现效＝换码归四段部署L2专属另腿＝残余三枚登记级（反向腿／名单外／已在场不处置）。
+
+### 2.75 TK-OPS-QRYLEDGER-20261219-1：查询族路由记账降档＝打标过滤案实装（2026-12-19 · 维护票·微档 · 无开关随码 · 生效候换码窗第十一笔）
+- collector_proxy 4a90f178→102085a9（_gate_account打标qf:1单点＋_qry_roster_hit新腿＋名册九枚具名冻结集＝非命中行零加键差集恰{qf}＋kind零动）＋daily_report 16834087→293a0075（events单列计数两态直证）＋switch_proxy 75787a39→fa0cb31c（J-2静默窗qf跳过谓词对位）＋selftest_qryledger新钉819b70ec＝先验红6/15→转绿15/15双解释器＋邻面十三册全绿＝对账口径定版＝账单面＝qf缺位行＝WebUI审计面保持全量零随修直证＝链次34bbbcf1→8f67d8d2→b179c235→fcd41b4a→05ed7dd0→25545148→798318aa＝租约ac451918（countersign architect:d4b02bf3）＝冻结名册滚更十一笔在册＝未装载双证＝A侧零改动白纸＝装载后另笔知会对账口径。
