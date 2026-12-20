@@ -245,6 +245,33 @@ def read_settings(config_path):
         return DEFAULT_INTERVAL_S, DEFAULT_COOLDOWN_S
 
 
+# ---- consecutive-relaunch failure alarm leg (TK-OPS-SAFELOAD-20261220-1 腿二) ----
+# 病灶（裁面-SAFELOAD-立项 §一锚二）＝guard_cycle 无连败计数＝「重拉十几次
+# 全秒死」（12-20＝BOM 栈＋^C 残迹案型：CreateProcess 成功但子进程秒死）与
+# 「偶发一败」在日志面上不可分辨＝无人知。本腿＝per-service 连败计数：每次
+# 「端口下＋冷却过＋发起重拉」计一；任一拍端口见上（顶枝 continue 路）清零；
+# 达阈值 N＝出具名 `GUARD ALARM: <name>:<port> relaunch failed <n>
+# consecutive` 一行（升级复报沿 _due 节流先例＝GUARD_ALARM_LOG_EVERY_S 档）。
+# 只在败路落码＝健康路日志面零新行（反向不落码沿 LLMCOCAP 先例）。
+# 新 config 键 watchdog_fail_alarm_n＝阈值参数非特性开关＝有界热读缺省 5＝
+# 沿 watchdog_*_s 热读族制（_bounded 单漏斗＝坏值/越界具名归因回缺省）。
+# cocap 顺延路（card_exclusion_block blocked -> continue）在计数之前＝顺延
+# 不计败＝节律顺延语义零变（拒绝重拉不是失败重拉）。
+DEFAULT_FAIL_ALARM_N = 5.0
+GUARD_ALARM_LOG_EVERY_S = 120.0   # _due 节流先例档（CARD_HOLD_LOG_EVERY_S 同档）
+
+
+def read_fail_alarm_n(config_path):
+    """config.json "watchdog_fail_alarm_n" — bounded, hot-read, default 5."""
+    try:
+        with open(config_path, encoding="utf-8") as f:
+            cfg = json.load(f)
+        return _bounded(cfg.get("watchdog_fail_alarm_n", DEFAULT_FAIL_ALARM_N),
+                        DEFAULT_FAIL_ALARM_N, "watchdog_fail_alarm_n")
+    except (OSError, ValueError, TypeError, AttributeError):
+        return DEFAULT_FAIL_ALARM_N
+
+
 ENGINE_DEFAULT_PORT = 8787
 DEFAULT_ENGINE_GRACE_S = 120.0
 
@@ -926,7 +953,8 @@ def card_exclusion_block(svc, profile_map, log_fn, st, now=None):
                   % (gpu_uuid, proc_name, pid))
 
 
-def guard_cycle(services, states, log_fn, cooldown, now, gens=None):
+def guard_cycle(services, states, log_fn, cooldown, now, gens=None,
+                fail_n=DEFAULT_FAIL_ALARM_N):
     """One probe/relaunch pass over all guard_services entries.
 
     rev17f rules:
@@ -942,6 +970,14 @@ def guard_cycle(services, states, log_fn, cooldown, now, gens=None):
         ComfyUI only comes up after the LLM backend has reached steady state;
       * a dependency that never comes up HOLDS by default
         (dep_timeout_action=launch opts back into launching anyway).
+
+    SAFELOAD-1 腿二 (TK-OPS-SAFELOAD-20261220-1): `fail_n` = consecutive
+    relaunch failures that raise one named GUARD ALARM line per service.
+    Every "port down + cooldown passed + relaunch issued" counts one; any
+    cycle where the port is UP clears the streak; the escalation repeat is
+    _due-throttled (GUARD_ALARM_LOG_EVERY_S). Healthy paths stay silent
+    (反向不落码, LLMCOCAP precedent). The card-exclusion hold path sits
+    BEFORE the counter = a deferred relaunch is not a failed relaunch.
     """
     if gens is None:
         gens = {}
@@ -953,9 +989,11 @@ def guard_cycle(services, states, log_fn, cooldown, now, gens=None):
                                              "waiting_since": None,
                                              "gen_pending": None,
                                              "synced_gen": None,
-                                             "proc": None})
+                                             "proc": None,
+                                             "fails": 0})
         if port_is_up(LEDGER_HOST, svc["port"]):
             st["proc"] = None
+            st["fails"] = 0      # 端口见上＝连败清零（SAFELOAD 腿二）
             continue
         cd = svc["cooldown_s"] if svc["cooldown_s"] is not None else cooldown
         # ---- dependency-generation gate: RAM race guard ----
@@ -1057,6 +1095,15 @@ def guard_cycle(services, states, log_fn, cooldown, now, gens=None):
                        % (svc["name"], type(exc).__name__, exc))
             st["last_launch"] = now
             gens[svc["port"]] = gens.get(svc["port"], 0) + 1
+            # ---- consecutive-failure alarm (SAFELOAD-1 腿二) ----
+            # 发起重拉即计一（CreateProcess 层败与「拉得起但秒死」同计＝两者
+            # 在下一拍都落成端口恒下＝本计数正是让两种形态可分辨的那条线）。
+            # 达阈值出具名升级行＝_due 节流复报（同档 120s＝CARD_HOLD 先例）。
+            st["fails"] = st.get("fails", 0) + 1
+            if fail_n and st["fails"] >= fail_n \
+                    and _due(st, "alarm", now, GUARD_ALARM_LOG_EVERY_S):
+                log_fn("GUARD ALARM: %s:%d relaunch failed %d consecutive"
+                       % (svc["name"], svc["port"], st["fails"]))
         else:
             log_fn("GUARD DOWN: %s:%d (%s) still down; relaunch in cooldown, "
                    "skip" % (LEDGER_HOST, svc["port"], svc["name"]))
@@ -1494,7 +1541,8 @@ def main():
                 last_guard_names = names
             if services:
                 guard_cycle(services, states, log_fn, cooldown,
-                            time.monotonic(), port_gens)
+                            time.monotonic(), port_gens,
+                            read_fail_alarm_n(args.config))
         except Exception:
             log_fn(f"guard_services ERROR: {traceback.format_exc()}")
         cycle += 1

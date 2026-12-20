@@ -1060,3 +1060,12 @@ WebUI「最近请求」「全部」此前＝引擎环形缓冲（12 条）空操
 - QA 独立验收通过零退回（判词 .collab/audits/完工判词-TK-OPS-WSEQUIV-20261220-1.md＝八判据全绿含违例猎捕＝造帧面合成 progress 字面零＋_deliver 调用点恰三＋_send_ws 无第四广播路＋注释态旧臂双形残留零；先验红独立复现 12/14 逐行 diff 恒等；payload-diff 逐字节 IDENTICAL；随修钉四枚独立现算全 HIT；十三邻册复跑全绿；"weight" 三枚命中＝eviction 监视账合法键非带残迹）＝走账链完结 cd9b4d0b（4→5 双签 9648e1a5）＝租约 1b1f475c（countersign architect:b9840f5b 互斥签注照登）。
 - 遗留＝E7 API-DOC §3.2 承诺行滚正＋#6 线程装载预告帖（progress 语义换义＝A 侧可能已适配带投影单调＝**预告硬前置先于装载**）＝装载窗另笔；G5 现网 WS 录流对拍格候装载窗补直证。
 - 装载注记＝**已装载现效**（第十八笔同窗＝三腿一次换码清账；G5 现网 WS 全帧族录流对拍＝候下一真任务窗补录（桥面在场直证已随邻册 taskerr/wsequiv 全绿）；E7 API-DOC §3.2 滚正＝v6 已出件随装载投知 7886262272）。
+### 2.83 TK-OPS-SAFELOAD-20261220-1：装载窗安全前置自动化（三查脚本腿＋重拉连败告警腿）（2026-12-20 · 维护票·微档 · config 键＝阈值参数非特性开关）
+- 缘起＝DEC-HOST-2026-12-20-ZHICAI4 直裁一＋裁面 `.collab/architect/裁面-SAFELOAD-立项-20261220.md`（三锚码面坐实＝连败无告警 guard_cycle 只反复同形 GUARD DOWN 零计数零升级／三查零脚本／事故锚＝MANIFEST 2.78 装载窗自杀未遂 12 分钟断码窗）。
+- 载荷两腿＝①新脚本 `gateway/safeload_probe.py`（7e7d0326）三臂具名判行＋退出码闭集 0/2＝锁口 bind 直证（WATCHDOG_LOCK_PORT 43176 沿 lock_busy 形制）＋心跳尾读（600s 节律×2 阈）＋重拉链试演（touch relaunch-now.flag→offset 锚定 wake 行回读＝看护环活体直证＝历史 wake 永不误读＝门面在岗零扰动，零 import watchdog 自持 stdlib 沿 env_probe 先例）；②`gateway/ledger_watchdog.py`（1df4017c）guard_cycle per-service fails 计数（只在「端口下＋冷却过＋发起重拉」败枝落，CreateProcess 败与秒死同计＝两形态可分辨）＋具名 `GUARD ALARM: <name>:<port> relaunch failed <n> consecutive`（_due 120s 节流复报）＋端口见上清零重武装＋`read_fail_alarm_n` 有界热读缺省 5（config 键 `watchdog_fail_alarm_n` 沿 watchdog_*_s 族制单漏斗归因）＝健康路日志面零新行（反向不落码沿 LLMCOCAP 先例）。
+- 新钉册＝`tests/selftest_safeload_probe.py`（e5716b45）G-SL1..5 十九格＝先验红 3 passed/16 failed（旧码 grep fail_n/GUARD ALARM 零命中基线直证）转 19/0；随修＝`tests/selftest_watchdog.py`（6b7c1287）F-3 名册 main 钉 ba73f27a→bb6fb719（QA 独立 ast+sha 重算恰等）。
+- QA 独立验收通过零退回（fresh eyes 亲跑＝safeload_probe 19/0＋watchdog 95/0＋p5gate 25/0＋watch_guard_contract 22/0 邻册零伤；G-SL 五格全绿含 ALARM 行逐字符对票面；先验红 16 枚逐格 temp 树复现＋两枚复现树伪影如实注记归因；违例猎捕四项全清＝写域外零触＋健康路五路零触计数＋归因自洽＋探针零扰动）＝走账链完结 b1bdf3b9（4→5 双签 25a2b285）＝租约 0cef97fa（countersign architect:3cf759c0 互斥签注照登）。
+- 派发纪律注＝首派未具名在册席位＝违例（DEC-HOST-ZHICAI5）＝判产无效零落盘＝重派具名 software-team-engineer 席完成本笔。
+- 闸性如实登记（裁面 §七）＝三查落地＝程序性前置非机械硬闸（无机制强制未跑禁换码）＝效力居所＝票面 G 格＋本装载注记行；观察两件非阻断（O-1 计数键借秒族界 [1,300] 归因字面略费解＝沿单漏斗可接受；O-2 探针锁口 bind 瞬占与看护恰同拍启动理论竞态一窗＝装载窗前置读概率极小）。
+- 装载注记＝**不须换码现效**（ledger_watchdog 改动＝下次看门狗自身重启随入＝看护环常驻进程改动归 watchdog 重启窗；safeload_probe＝按需脚本零常驻）＝下一装载窗起三查以 `python gateway/safeload_probe.py` 一条命令替代人肉三步。
+

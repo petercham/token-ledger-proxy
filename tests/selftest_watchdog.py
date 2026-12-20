@@ -1192,6 +1192,11 @@ def main():
         wd.llm_resident_on = real_resident
 
         # ---- F-3 named-arm hash pin + non-trigger sequence pin -------------
+        # 【随修注 TK-OPS-SAFELOAD-20261220-1 腿二＝main 唯一改动＝guard_cycle
+        # 调用位补 fail_n 实参（read_fail_alarm_n 热读）＝连败告警腿接线＝
+        # 本票合法改码＝载荷后现值现算滚正＝ba73f27a→bb6fb719＝其余 15 枚臂
+        # 零触＝guard_cycle 本体改动不在本钉名册（其败路新行＝GUARD ALARM
+        # 具名升级行＝健康路/非触发路逐字节零变由下方 non-trigger 格直证）】
         ANCHOR_ARM_HASH = {
             "launch_guarded": "9c0f5c23", "launch_ledger": "d1b4f0d7",
             "launch_engine": "87a2648b", "child_alive": "2ef131c6",
@@ -1203,7 +1208,7 @@ def main():
             "merge_declared_guard_entries": "f1727799",
             "read_guard_roster": "be301d7d",
             "apply_type_gate": "1076d940",
-            "_install_crash_forensics": "a999e470", "main": "ba73f27a",
+            "_install_crash_forensics": "a999e470", "main": "bb6fb719",
         }
         _src = open(WD_SCRIPT, encoding="utf-8").read()
         _tree = ast.parse(_src)
