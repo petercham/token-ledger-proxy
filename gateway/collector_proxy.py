@@ -112,6 +112,12 @@ import hook_registry as _hook_registry
 # gateway/plugins/ 零 import＝G7/T4 ast 钉双侧。
 import plugin_bootstrap as _plugin_bootstrap
 
+# ---- TK-UNIGW-GWFACADE-20261220-1 S-1 聚合腿申报读面 import 腿（insert-only）----
+# 内核 import 内核＝合规（与上两段同方向＝plugin_registry 永不 import 本件＝
+# 架构书 §七 红线）＝门面聚合按门表枚举＋按申报 observability source_face
+# 进程内取数＝申报真源只经 load_declarations 公开 API 读＝零第二本账零词表。
+import plugin_registry as _plugin_registry
+
 # ---- TK-UNIGW-GATE-20261214-1 S-2: 路由门问讯/转发腿（insert-only·两闸后分流前）----
 # 内核 import 内核＝合规（与 hook_registry 装载腿同方向＝gate_registry 永不
 # import 本件/插件代码＝架构书 §七 红线＝守卫册 T7/T8 钉＝import 根 ⊆ stdlib）。
@@ -780,6 +786,84 @@ _engine_live_cache = None     # 模块级：(mono_ts, snapshot|None)
                               # 无锁纪律：写＝整体重绑元组（GIL 原子），读点可能拿到旧值——
                               # 展示面读数，幂等无害；引新锁即违红线四。
 
+# ---- TK-UNIGW-GWFACADE-20261220-1 载荷 C·llm gpu 自报腿（ADR §9.3/§9.4）----
+# 值源＝rev17l 引擎自报律（engine-reported 优先＝零新增申报键零配置解析）：
+# 同一 /metrics body 扩解析 hardware 段＝_engine_fetch 读腿单点停留（零新增
+# GET＝live/gpu 一 fetch 两快照）；停留缺位/过期（llm_probe 双轨 provider 在岗
+# ＝body 在插件侧消费＝内核 adapters 未跑＝无停留）＝TTL 窗内一次 best-effort
+# 重取（同端点同探针键＝沿 _engine_fetch 现腿）。TTL/无锁纪律沿上段先例。
+_ENGINE_GPU_TTL_S = 2.0
+_engine_gpu_cache = None      # (mono_ts, gpu|None)＝整体重绑（GIL 原子）
+_ENGINE_METRICS_BODY = None   # (upstream 面值, mono_ts, body 文本)＝/metrics 读腿单点停留
+
+
+def _engine_gpu_from_body(text):
+    """/metrics body hardware 段解析（面值直读零解析裁剪）：
+    hardware_static.gpus[] index-0 .name（自报串原样＝版本免疫）＋
+    hardware.gpus[] index-0 .mem_total → vram_total_gb＝round(字节/2**30,1)
+    （GiB·1 位小数＝§9.3 消歧公式白纸）。basalt hardware 只有 used/total
+    ＝free 读数缺位＝vram_free_gb 键缺位（零算术推导＝零猜沿册）。多设备取
+    index==0 主设备；devices 空/坏形/两节俱缺＝None（缺位不猜）。"""
+    try:
+        m = json.loads(text)
+    except Exception:
+        return None
+    if not isinstance(m, dict):
+        return None
+
+    def _dev0(section):
+        if not isinstance(section, dict):
+            return None
+        seq = section.get("gpus")
+        if not isinstance(seq, list) or not seq:
+            return None
+        entries = [e for e in seq if isinstance(e, dict)]
+        if len(entries) != len(seq):
+            return None                     # 混入非对象条目＝坏形＝缺位不猜
+        for e in entries:
+            if e.get("index") == 0 and not isinstance(e.get("index"), bool):
+                return e                    # 多设备取 index-0 主设备（§9.3）
+        if len(entries) == 1:
+            return entries[0]               # 单设备自报＝head 即主设备对位
+        return None                         # 多设备无 index-0＝坏形＝缺位
+    gpu = {}
+    d0 = _dev0(m.get("hardware_static"))
+    if d0 is not None and isinstance(d0.get("name"), str) and d0["name"].strip():
+        gpu["name"] = d0["name"]
+    d0 = _dev0(m.get("hardware"))
+    if d0 is not None:
+        mt = d0.get("mem_total")
+        if (isinstance(mt, (int, float)) and not isinstance(mt, bool)
+                and mt > 0):
+            gpu["vram_total_gb"] = round(mt / float(2 ** 30), 1)
+    if not gpu:
+        return None                 # 两节俱缺/全坏形＝缺位不猜
+    return gpu
+
+
+def _engine_gpu_snapshot(c):
+    """逐实例 GPU 自报快照（llm 行 gpu 键值源）：TTL 2.0s 缓存沿 engine_live
+    先例；body 优先取同请求停留（零新增 GET），停留缺位＝一次 best-effort
+    重取。engine 死/无 key/hardware 段缺位＝None＝行 gpu 键缺位（缺位不猜）。
+    展示面＝永不 raise（fail-soft 沿 _engine_live_snapshot 口径）。"""
+    global _engine_gpu_cache
+    now = time.monotonic()
+    cache = _engine_gpu_cache
+    if cache is not None and now - cache[0] < _ENGINE_GPU_TTL_S:
+        return cache[1]
+    body = None
+    stash = _ENGINE_METRICS_BODY
+    if (stash is not None and stash[1] is not None
+            and stash[0] == c.get("upstream")
+            and now - stash[1] < _ENGINE_GPU_TTL_S):
+        body = stash[2]             # 同窗停留＝零新增 GET 主路
+    if body is None:
+        opener = urlreq.build_opener(urlreq.ProxyHandler({}))
+        body = _engine_fetch(c, opener, "/metrics")
+    gpu = _engine_gpu_from_body(body) if body else None
+    _engine_gpu_cache = (now, gpu)
+    return gpu
+
 def _prom_gauge(text, name):
     """Sum one Prometheus gauge family across its label sets (engines tag the
     same gauge per model_name). Pure text parse, zero deps: the gateway must
@@ -820,7 +904,11 @@ def _engine_key(c):
 
 
 def _engine_fetch(c, opener, path):
-    """GET upstream+path with the probe key; (text) or None on any failure."""
+    """GET upstream+path with the probe key; (text) or None on any failure.
+
+    rev-GWFACADE（insert-only）＝"/metrics" 成功读数在单点读腿停留一份
+    （_ENGINE_METRICS_BODY＝GIL 原子重绑＝gpu 腿同窗复用＝零新增 GET 主路）；
+    停留只作展示面读数缓存＝零语义零热路径（本腿本就只在 TTL 探针窗内跑）。"""
     try:
         headers = {}
         key = _engine_key(c)
@@ -829,7 +917,11 @@ def _engine_fetch(c, opener, path):
                 else "Bearer " + key
         req = urlreq.Request(c["upstream"].rstrip("/") + path, headers=headers)
         with opener.open(req, timeout=2) as r:
-            return r.read().decode("utf-8", "replace")
+            body = r.read().decode("utf-8", "replace")
+        if path == "/metrics":
+            global _ENGINE_METRICS_BODY
+            _ENGINE_METRICS_BODY = (c.get("upstream"), time.monotonic(), body)
+        return body
     except Exception:
         return None
 
@@ -1123,15 +1215,222 @@ def _gateway_identity(cfg):
     return machine_id, vport
 
 
+# ---- TK-UNIGW-GWFACADE-20261220-1 S-1 聚合腿（ADR-GWFACADE §一-3/§二-2/§4.1）----
+# 「正在提供服务的域」权威名册＝gate_registry 门表现读（活面 _DOORS＝handler
+# 门三门键 alive/handler/loop 只在活面在册＝door_roster 快照只出四键＝聚合腿
+# 须读活面＝只读消费＝gate_registry 本体零触沿 consume_legs C8 照钉）；域面值/
+# 节名/源面全取申报面值直读（face_values.domain_value＋observability[].
+# section_id/source_face）＝内核零词表零端口字面零插件 import（契约 §一 :56）。
+# 取数＝同一 handler 进程内分发路（S-1＝门转发同源＝handler 本体同步入口＝
+# 内核侧 ≤2s 逐域预算＝工作线程限时 join 形制＝票面白纸「跨环调用形制自定」）；
+# fail-soft 逐域独立＝败域 sections 缺位＋error 具名闭集三值（缺位不猜不造第
+# 三态读数）。
+_AGG_DOMAIN_FACE = "llm"                 # 内核自身域＝现势面值（ADR §4.1）
+_AGG_LLM_SECTION_FACE = "kernel/llm-status"   # llm 段内核自具名一枚（§4.1）
+_AGG_GATE_TTL_S = 2.0                    # 逐域取数预算（rev17l ≤2s 先例）
+_AGG_ERROR_FACE = ("gate_unregistered", "handler_timeout", "payload_invalid")
+
+
+def _agg_plugin_gates():
+    """在岗插件域门表现读（活面只读消费）→ {gate_key: door dict}；任何异常＝
+    空册（缺位不猜＝聚合面只剩内核 llm 域＝门面永不因问讯腿破面）.
+
+    在场判定闭集三门＝kind=="handler" AND open（alive 真＝健康门判定腿现值
+    ＝本腿零二次探活）AND handler callable（S-1 分发门面在场＝缺位＝该域不
+    列＝缺位不猜）。url 门（TCP relay 门）无进程内分发载体＝不入聚合名册
+    （ADR §一-3 取数腿＝handler 三门键现路＝射程白纸）。"""
+    try:
+        return {gk: d for gk, d in _gate_registry._DOORS.items()
+                if d.get("kind") == "handler" and d.get("open")
+                and callable(d.get("handler"))}
+    except Exception:
+        return {}
+
+
+def _agg_sections(decl):
+    """申报 observability 节读腿 → [(section_id, source_face)] 面值直读零筛选
+    零解释；无节/无源面（source_face 缺位＝v2 及更早形制＝退化纯元数据卡）＝
+    空册（该域聚合缺位＝缺位不猜）。永不 raise。"""
+    try:
+        out = []
+        for sec in (decl.get("observability") or []):
+            if not isinstance(sec, dict):
+                continue
+            sid, face = sec.get("section_id"), sec.get("source_face")
+            if (isinstance(sid, str) and sid.strip()
+                    and isinstance(face, str) and face.strip()):
+                out.append((sid.strip(), face.strip()))
+        return out
+    except Exception:
+        return []
+
+
+def _agg_plugin_ledger():
+    """插件侧运行册（fp8→label 平映射）只读面＝聚合取数凭证的查集真源.
+
+    落点＝装载面（plugin_bootstrap._load_plugin_runtime）经 RUNTIME_ENV
+    setdefault 注入的进程级 env `GATEWAY_WORK` 下 gateway_keys.json（缺位＝
+    该载体缺位＝None＝凭证腿空转＝缺位不猜）。内核只读 fp 册＝零裸 key 落盘
+    零日志零 import 插件件（fp 律＝_keyauth 同款 sha256(raw utf-8/
+    surrogateescape)[:8]＝单源律镜像＝零第二本账＝只查不写）。任何异常＝None
+    （永不 raise）。"""
+    work = (os.environ.get("GATEWAY_WORK") or "").strip()
+    if not work:
+        return None
+    try:
+        with open(os.path.join(work, "gateway_keys.json"), encoding="utf-8") as f:
+            doc = json.load(f)
+        if not isinstance(doc, dict):
+            return None
+        return {k for k, v in doc.items()
+                if not k.startswith("_") and isinstance(v, str) and v.strip()
+                and len(k) == 8 and all(c in "0123456789abcdef" for c in k)}
+    except Exception:
+        return None
+
+
+def _agg_credentials(cfg):
+    """聚合取数凭证＝内核自派生、诚实取证、零硬编码 key 字面.
+
+    插件侧 auth_key_middleware＝method×path 全矩阵 default-deny（闸先于路由）
+    ＝进程内 GET 申报 source_face 须携一枚 fp8 命中插件运行册的裸 key。裸 key
+    不落盘在册（OPS-1211-KEYSYM＝auth 册 migrate 至 fp 形态＝raw keys removed
+    from disk），故内核唯一的合法途径＝运维/夹具显式供一枚＝config 具名键
+    （plugin_agg_key_file(s)＝沿 engine_metrics_key_file 先例）或 env
+    `GATEWAY_RAW_KEYS`（分号/逗号分隔＝夹具注入面）。逐枚经 fp 律对插件册查集，
+    命中才携（x-api-key＝插件取头序同款）；零来源/不命中/插件册不可读＝零凭证
+    诚实取数（401→该域 payload_invalid fail-soft＝不猜不旁路＝default-deny 不
+    放宽）。任何异常＝空凭证（永不 raise）。零裸 key 落日志零落册（key 族三律）。
+    """
+    raws = []
+    try:
+        files = list(cfg.get("plugin_agg_key_files") or ())
+        single = cfg.get("plugin_agg_key_file")
+        if isinstance(single, str) and single.strip():
+            files.append(single.strip())
+        for p in files:
+            try:
+                with open(expand_path(str(p), cfg.get("config_dir")),
+                          encoding="utf-8") as f:
+                    v = f.readline().strip()
+                if v:
+                    raws.append(v)
+            except Exception:
+                continue
+        for chunk in (os.environ.get("GATEWAY_RAW_KEYS", "") or "").split(";"):
+            for v in chunk.split(","):
+                v = v.strip()
+                if v and v not in raws:
+                    raws.append(v)
+    except Exception:
+        return {}
+    if not raws:
+        return {}
+    ledger = _agg_plugin_ledger()
+    if not ledger:
+        return {}
+    for raw in raws:
+        fp = hashlib.sha256(raw.encode("utf-8", "surrogateescape")).hexdigest()[:8]
+        if fp in ledger:
+            return {"x-api-key": raw}
+    return {}
+
+
+def _agg_call_handler(door, req):
+    """进程内分发一次（S-1 handler 门面＝同步 callable＝内部自跨环）＋逐域预算.
+
+    插件 handle_request 本体＝同步入口（run_coroutine_threadsafe＋result
+    1800s＝沿门分发现路）＝内核侧 ≤2s 预算只能由「工作线程＋限时 join」构成
+    （票面白纸「跨环调用形制自定」）＝超时＝该域 handler_timeout＝线程弃置
+    （daemon＝不拖进程退出＝插件侧自身 result 窗收口后自然终结＝best-effort
+    展示面＝不重试不放宽 default-deny）。永不 raise（异常→None＝调用侧降格）。
+    """
+    box = {}
+
+    def _run():
+        try:
+            box["resp"] = door["handler"](req)
+        except Exception as exc:
+            box["err"] = type(exc).__name__
+
+    th = threading.Thread(target=_run, name="gwstatus-agg", daemon=True)
+    th.start()
+    th.join(_AGG_GATE_TTL_S)
+    if th.is_alive():
+        return None
+    return box.get("resp")
+
+
+def _aggregate_plugin_domains(cfg, cfg_path):
+    """插件域段聚合（逐在岗门一域一行）→ [{domain, sections}|{domain, error}].
+
+    域面值＝申报 face_values.domain_value 直读（零词表）；域名面值缺位或
+    observability 无 source_face 节＝取数载体未注册语义＝以门键具名＋
+    gate_unregistered（诚实登记＝缺位不猜）；逐节进程内 GET（req 形制＝
+    _gate_dispatch 同款 method/path/headers/body）→fixed 200＋JSON 对象按
+    section_id 原样嵌入（逐字节透传＝内核零解释）；具名 error 三值＝
+    handler_timeout（预算超时/handler 抛）／payload_invalid（非 fixed 形状、
+    非 200、body 非 JSON 对象）／gate_unregistered。逐域独立 fail-soft＝一域
+    败不殃及它域与 llm 段（ADR §三-2）。永不 raise。"""
+    rows = []
+    roster = _agg_plugin_gates()
+    try:
+        decls = _plugin_registry.load_declarations(cfg_path)
+    except Exception:
+        decls = {}
+    cred = _agg_credentials(cfg)
+    for gk in sorted(roster):
+        door = roster[gk]
+        decl = decls.get(gk) or {}
+        dom = (decl.get("face_values") or {}).get("domain_value")
+        dom = dom.strip() if isinstance(dom, str) and dom.strip() else gk
+        secs = _agg_sections(decl)
+        if not secs:
+            rows.append({"domain": dom, "error": "gate_unregistered"})
+            continue
+        sections = {}
+        err = None
+        for sid, face in secs:
+            resp = _agg_call_handler(
+                door, {"method": "GET", "path": face,
+                       "headers": dict(cred), "body": None})
+            if resp is None:
+                err = "handler_timeout"
+                break
+            if (not isinstance(resp, dict) or resp.get("kind") != "fixed"
+                    or int(resp.get("status") or 0) != 200):
+                err = "payload_invalid"
+                break
+            try:
+                obj = json.loads((resp.get("body") or b"").decode("utf-8"))
+            except Exception:
+                err = "payload_invalid"
+                break
+            if not isinstance(obj, dict):
+                err = "payload_invalid"
+                break
+            sections[sid] = obj            # 原样嵌入＝零解释零重写
+        if err is not None or not sections:
+            rows.append({"domain": dom, "error": err or "payload_invalid"})
+        else:
+            rows.append({"domain": dom, "sections": sections})
+    return rows
+
+
 def _gateway_status_payload(handler):
-    """OPS-1123-GWSTATUS: GET /gateway/status - unified-status/v0 envelope for
-    the NAS compute pool. Read-only; every reading is gate-local, config-
+    """OPS-1123-GWSTATUS / TK-UNIGW-GWFACADE-20261220-1: GET /gateway/status -
+    unified-status/v1 envelope for the NAS compute pool（网关唯一对外状态面＝
+    按「正在提供服务的域」逐域嵌段＝聚合归内核、内容归域申报面进程内只读
+    透传、内核零第二本账）. Read-only; every reading is gate-local, config-
     declared, or engine-reported via the TTL-cached /metrics probe (rev17l:
     the startup-config parse is retired; one 2s-budget best-effort GET is
     the only upstream touch, never on the request relay path). The
     benchmark-derived speed field has no archive in v1 = key absent, never
     filled 1.0. gpu_bind/vram_gb come only from the declared config key
-    machine_profile, absent -> null (no infer)."""
+    machine_profile, absent -> null (no infer); the engine-reported `gpu`
+    object (ADR §9.3) is separate and coexists with those declared keys.
+    v0 换代（不留双形）＝顶层 domain 单值键与顶层 ports[] 退场＝其行体随迁
+    domains[llm].sections["kernel/llm-status"].ports[]。"""
     cfg = handler.cfg
     machine_id = (cfg.get("machine_id") or "").strip() or socket.gethostname()
     # listen port: rpartition like main() (:1102) - IPv6 hosts contain colons
@@ -1174,15 +1473,27 @@ def _gateway_status_payload(handler):
     }
     if has_engine_port:               # TK-OPS-GWENGP-20261220-1＝在场才写＝缺位不猜
         row["engine_port"] = engine_port
+    # TK-UNIGW-GWFACADE-20261220-1 载荷 C（ADR §9.3/§9.4·rev17l 引擎自报律）＝
+    # llm 行挂 gpu＝引擎 /metrics 自报 hardware 段派生（同 body 停留＝零新增
+    # GET 主路）；engine 死/hardware 段缺位＝整键缺位（缺位不猜）；与申报键
+    # gpu_bind/vram_gb 语义分立并存零动（声明身份绑 vs 实测自报）。
+    gpu = _engine_gpu_snapshot(cfg)
+    if gpu is not None:
+        row["gpu"] = gpu
     return {
-        "schema": "unified-status/v0",
+        "schema": "unified-status/v1",
         "machine_id": machine_id,
-        "domain": "llm",
         # TK-UNIGW-TERMDOM-20261215-1 裁定四＝对外面值换 epoch 秒（插件面先例
         # comfy_gateway :2721/:2814 int(time.time()) 并轨＝免疫装载态 stdlib
         # 显示层 era 补丁污染＝OPS-1216-GWNOISE-1 环境层根因另案不入本票）
         "generated_at": int(time.time()),
-        "ports": [row],
+        # TK-UNIGW-GWFACADE-20261220-1 换代＝逐在岗域一行（llm＝内核自身域
+        # 恒列在首＝其行体＝现八键行只换址零重写；插件域＝门表在岗者按申报
+        # observability source_face 进程内只读透传＝逐域 fail-soft）＝顶层
+        # domain/ports[] 退场不留双形（ADR §一-2/§4.1）
+        "domains": [{"domain": _AGG_DOMAIN_FACE,
+                     "sections": {_AGG_LLM_SECTION_FACE: {"ports": [row]}}}]
+                    + _aggregate_plugin_domains(cfg, handler.cfg_path),
     }
 
 
@@ -1191,7 +1502,7 @@ def _gateway_status_payload(handler):
 # left able to authenticate; H-1 ruling = whitelist closed set passes, every
 # other path (POST and GET) requires a key. No config switch (A-5).
 _AUTH_401_BODY = b'{"error": {"type": "authentication_error", "message": "missing or wrong API key"}}'   # byte-exact engine 0.7.1 shape (INTK-0081 work-item 3; NAS parser unchanged)
-_AUTH_ALLOW = ("/capabilities", "/v1/capabilities", "/gateway/status",
+_AUTH_ALLOW = ("/capabilities", "/v1/capabilities",
                "/ext.json", "/monitor", "/monitor.js", "/monitor.css",
                "/monitor-sprite.svg", "/ext.js", "/health")     # closed set, code-pinned (②-0-6); config-reload-proof by design
 
@@ -1202,7 +1513,13 @@ _AUTH_ALLOW = ("/capabilities", "/v1/capabilities", "/gateway/status",
 # GET-only by construction: the helper is called from do_GET alone, so every
 # POST face (chat/messages/unload, incl. POST /metrics) keeps default-deny.
 # Never broadens beyond metadata reads — chat endpoints still demand a key.
-_PROBE_ALLOW_ROUTES = ("/v1/status", "/get_model_info", "/metrics", "/slots")
+# TK-UNIGW-GWFACADE-20261220-1 key 闸甲案（ADR §4.4）＝聚合化＝门面内容升格
+# （LLM 单行→全域状态＝vport 身份行随嵌段在场）＝免 key 面超露零过夜窗＝
+# /gateway/status 退 _AUTH_ALLOW 入本闭集（GET-only/IP 白名单/fail-closed/
+# config 热读全臂零新建＝DEC-HOST-20261209 先例形制＝NAS 探针拉取零 key
+# 语义平价迁移）。
+_PROBE_ALLOW_ROUTES = ("/v1/status", "/get_model_info", "/metrics", "/slots",
+                       "/gateway/status")
 
 def _probe_ip_ok(cfg_path, ip):
     """DEC-HOST-20261209-PROBE-IP-ALLOW: is `ip` on the config probe allow-list
@@ -2652,22 +2969,8 @@ class Handler(BaseHTTPRequestHandler):
             except (BrokenPipeError, ConnectionResetError):
                 pass
             return
-        if self.path.split("?", 1)[0] == "/gateway/status":
-            try:
-                body = json.dumps(_gateway_status_payload(self)).encode("utf-8")
-            except Exception as e:
-                body = json.dumps({"ok": False, "error": repr(e)}).encode("utf-8")
-            self.send_response(200)
-            self.send_header("Content-Type", "application/json; charset=utf-8")
-            self.send_header("Content-Length", str(len(body)))
-            self.send_header("Cache-Control", "no-store")
-            self.send_header("Access-Control-Allow-Origin", "*")
-            self.end_headers()
-            try:
-                self.wfile.write(body)
-            except (BrokenPipeError, ConnectionResetError):
-                pass
-            return
+        # TK-UNIGW-GWFACADE-20261220-1＝/gateway/status 免 key 臂退场（路由臂
+        # 迁入闸后＝见下方 placement 臂＝key 闸甲案＝免 key 超露零过夜窗）
         local = None
         if _monitor_ext is not None:
             try:
@@ -2717,6 +3020,28 @@ class Handler(BaseHTTPRequestHandler):
             print("[gateway] auth reject: 401 from %s route=%s fp=%s" % (rec401["ip"], gpath, fp), flush=True)  # counter/status line, no key material
             self._send_fixed(401, {"Content-Type": "application/json"}, _AUTH_401_BODY,
                              extra={"WWW-Authenticate": 'Basic realm="gateway"'})   # OPS-1213-WLRETIRE S-2: 两面恒加（零路径判别）；body 字节零动
+            return
+        # TK-UNIGW-GWFACADE-20261220-1 key 闸甲案＝本路由臂自闸前段迁入闸后
+        # （placement 保证沿 /ledger-recent/metering 先例＝闸拦语先行、径在
+        # 其后＝selftest_meter_exit G3 源码序钉同判据）：本径已退 _AUTH_ALLOW
+        # 入 _PROBE_ALLOW_ROUTES＝白名单 IP GET 无 key 过闸后由本臂应答／
+        # 非白名单无 key 落上方 401 具形／带 key 恒通（F-6 矩阵）。缺省
+        # payload 异常臂 fail-open（沿先例＝具名 JSON 非崩连）。
+        if gpath == "/gateway/status":
+            try:
+                body = json.dumps(_gateway_status_payload(self)).encode("utf-8")
+            except Exception as e:
+                body = json.dumps({"ok": False, "error": repr(e)}).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.end_headers()
+            try:
+                self.wfile.write(body)
+            except (BrokenPipeError, ConnectionResetError):
+                pass
             return
         # OPS-1208-LEDGERALL S-1/S-2: local read-only ledger page. Placed AFTER
         # the auth gate on purpose — the path is NOT in _AUTH_ALLOW, so the

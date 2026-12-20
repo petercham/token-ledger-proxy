@@ -125,7 +125,18 @@ ZERO_TOUCH = (
     # 载荷后现值现算滚更（500930b7/3050）＝同上形制沿 QRYLEDGER/GATEACCT
     # 随修注同款＝合法改码非弱化＝零回改承诺对象＝blob＋行数恒等校验本体
     # 零触＝其余四枚钉零触）
-    ("gateway/collector_proxy.py", "500930b7d8eff30c255598993b662753c3075cf2", 3050),
+    # ＝ TK-UNIGW-GWFACADE-20261220-1 再随修（票 §二-1 白纸点名写面＝
+    # _gateway_status_payload v1 换代（domains[] envelope＝顶层 domain/ports[]
+    # 退场）＋聚合腿六函数插入（_agg_plugin_gates/_agg_sections/_agg_plugin_
+    # ledger/_agg_credentials/_agg_call_handler/_aggregate_plugin_domains）＋
+    # gpu 自报腿三件（_ENGINE_GPU_TTL_S/_engine_gpu_cache/_ENGINE_METRICS_BODY
+    # ＋_engine_gpu_from_body/_engine_gpu_snapshot＝_engine_fetch insert-only
+    # 停留）＋key 闸两闭集（_AUTH_ALLOW 删一枚/_PROBE_ALLOW_ROUTES 增一枚）＋
+    # do_GET 门面臂闸前→闸后迁移＝本票合法改码＝载荷后现值现算滚更
+    # （500930b7/3050→2a6b55e5/3375）＝同上形制沿 GWENGP/QRYLEDGER/GATEACCT
+    # 随修注同款＝合法改码非弱化＝零回改承诺对象＝blob＋行数恒等校验本体
+    # 零触＝其余四枚钉零触＝gate_registry 照钉恒等（门表活面只读消费零改））
+    ("gateway/collector_proxy.py", "2a6b55e5742ec86435586ceab769435dba97f1ec", 3375),
 )
 
 NINE = ["/prompt", "/history", "/queue", "/view", "/object_info",

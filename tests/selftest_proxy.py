@@ -1232,20 +1232,41 @@ def main():
         rec("GET Content-Encoding relayed", r.getheader("Content-Encoding") == "gzip"
             and json.loads(gzip.decompress(z))["models"] == ["fake-model"])
 
-        # 12b. OPS-1123-GWSTATUS: /gateway/status unified-status/v0 (live route)
-        c = conn(); c.request("GET", "/gateway/status")
+        # 12b. OPS-1123-GWSTATUS / TK-UNIGW-GWFACADE-20261220-1: GET
+        # /gateway/status unified-status/v1 (live route). rev-GWFACADE key 闸甲案
+        # 同刀落＝本径退 _AUTH_ALLOW 入 _PROBE_ALLOW_ROUTES＝路由臂迁闸后＝
+        # keyless 面归 F-6 矩阵（本格携 marker key 过闸＝200 面对表）。
+        # domains[] 臂数＝门表现读（llm 恒列居首＋插件在岗门逐域一行＝本夹具
+        # 子进程装载面＝申报与门表两源不同 cfg＝插件域行如实 fail-soft 具名
+        # error＝恰一枚 llm 行断言收窄＝逐域 fail-soft 语义直证入 detail）。
+        c = conn(); get_with(c, "/gateway/status")
         r = c.getresponse(); gs_body = r.read(); c.close()
         gs = json.loads(gs_body.decode("utf-8"))
-        rec("T-GS:route /gateway/status live shape",
+        _gs_llm_ = {}
+        _gs_plug_ = []
+        for _d_ in (gs.get("domains") or []):
+            if _d_.get("domain") == "llm":
+                _gs_llm_ = _d_
+            else:
+                _gs_plug_.append(_d_)
+        _gs_row_ = ((_gs_llm_.get("sections") or {}).get("kernel/llm-status") or {}).get("ports") or []
+        rec("T-GS:route /gateway/status live shape (v1 envelope, marker key)",
             r.status == 200
             and "json" in (r.getheader("Content-Type") or "")
-            and all(k in gs for k in ("schema", "machine_id", "domain", "generated_at", "ports"))
-            and gs.get("schema") == "unified-status/v0"
-            and gs.get("domain") == "llm"
-            and isinstance(gs.get("ports"), list) and len(gs["ports"]) == 1
-            and gs["ports"][0].get("vport") == PX_PORT
-            and "speed_bias" not in gs["ports"][0],
-            "status=%s ports=%s" % (r.status, gs.get("ports")))
+            and set(gs.keys()) == {"schema", "machine_id", "generated_at", "domains"}
+            and gs.get("schema") == "unified-status/v1"
+            and "domain" not in gs and "ports" not in gs       # v0 顶层两键退场不留双形
+            and len([d for d in (gs.get("domains") or [])
+                     if d.get("domain") == "llm"]) == 1
+            and (gs.get("domains") or [{}])[0].get("domain") == "llm"
+            and len(_gs_row_) == 1
+            and _gs_row_[0].get("vport") == PX_PORT
+            and all(("error" in d) != ("sections" in d) for d in _gs_plug_)
+            and all(d.get("error") in ("gate_unregistered", "handler_timeout",
+                                       "payload_invalid")
+                    for d in _gs_plug_ if "error" in d)
+            and "speed_bias" not in _gs_row_[0],
+            "status=%s domains=%s" % (r.status, gs.get("domains")))
 
         # 13. RFC 7235 auth-scheme is case-insensitive: one key stays ONE
         #     identity, and every ledger row keeps its raw 8-hex fingerprint.
@@ -2181,7 +2202,11 @@ def main():
             _asrc = _f.read()
         with open(os.path.join(HERE, "config.json.example"), encoding="utf-8") as _f:
             _tpl2 = _f.read()
-        _aline = '_AUTH_ALLOW = ("/capabilities", "/v1/capabilities", "/gateway/status",'
+        # rev-GWFACADE 随修（TK-UNIGW-GWFACADE-20261220-1 key 闸甲案＝ADR §4.4
+        # 白纸两闭集＝/gateway/status 退 _AUTH_ALLOW 入 _PROBE_ALLOW_ROUTES
+        # ＝免 key 超露零过夜窗＝本 verbatim 首行钉随闭集换册滚新首行（旧首行
+        # 含 "/gateway/status", 已不存在＝合法改码非弱化＝其余成员零动）
+        _aline = '_AUTH_ALLOW = ("/capabilities", "/v1/capabilities",'
         _aneedles = {
             # OPS-1211-KEYSYM ② 枝甲 final state: compare_digest retired from
             # BOTH faces (decision = one sha256 + set membership, ticket ②
@@ -2194,7 +2219,14 @@ def main():
             "allowline": _asrc.count(_aline),
             # DEC-HOST-20261209-PROBE-IP-ALLOW: the probe ROUTE set must stay a
             # code-pinned closed set verbatim (only the IP list is configurable).
-            "probeset": _asrc.count('_PROBE_ALLOW_ROUTES = ("/v1/status", "/get_model_info", "/metrics", "/slots")'),
+            # rev-GWFACADE 随修（key 闸甲案＝闭集增 "/gateway/status" 一枚＝
+            # 五枚新串 verbatim 钉随闭集换册滚＝GET-only/IP 白名单/fail-closed
+            # 形制零新建＝合法改码非弱化）
+            "probeset": _asrc.count('_PROBE_ALLOW_ROUTES = ("/v1/status", "/get_model_info", "/metrics", "/slots",\n                       "/gateway/status")'),
+            # rev-GWFACADE placement 钉（F-6④＝门面路由臂闸后 placement＝沿
+            # /ledger-recent 先例＝闸拦语先行、径在其后＝meter_exit G3 同判据
+            # 形制）＝臂恰一枚＋闸拦语先于臂先于 ledger-recent（序钉入下方 rec）
+            "gsarm": _asrc.count('if gpath == "/gateway/status":'),
             "probegetonly": _asrc.count("_probe_ip_ok(self.cfg_path, client_ip(self))"),
             # OPS-1208-LEDGERALL attribution (same precedent as INTK-0080's
             # family needle): this sub-needle pinned the version of ITS OWN
@@ -2223,6 +2255,17 @@ def main():
             and _aneedles["antieq"] == 0
             and _aneedles["txtparse"] == 0 and _aneedles["keybook"] == 1,
             "counts=%s" % _aneedles)
+
+        # rev-GWFACADE F-6④ placement 静态钉（key 闸甲案＝ADR §4.4＝门面路由臂
+        # 自闸前迁入闸后＝闸拦语先行、径在其后＝/ledger-recent 先例同判据
+        # ＝selftest_meter_exit G3 形制＝placement 保证＝闸前免 key 臂零残留）
+        _gw_gate = _asrc.rindex("and not _auth_ok(authv, cfg):")
+        _gw_arm = _asrc.index('if gpath == "/gateway/status":')
+        _gw_led = _asrc.index('if gpath == "/ledger-recent":')
+        rec("rev-GWFACADE static placement: /gateway/status arm exactly one, AFTER the GET-face gate line, BEFORE /ledger-recent (闸后 placement 保证＝甲案＝闸前免 key 臂退场)",
+            _aneedles["gsarm"] == 1 and _gw_gate < _gw_arm < _gw_led,
+            "gate=%d arm=%d ledger=%d gsarm=%d" % (_gw_gate, _gw_arm, _gw_led,
+                                                   _aneedles["gsarm"]))
 
         # P0-fix (rev17p) static: every compare_digest() call site must encode to
         # utf-8 bytes on the same or an adjacent line. rev17o compared str-vs-str,
@@ -2360,16 +2403,29 @@ def main():
                echo2["headers"].get("x-api-key") == KEY))
 
         # ---- whitelist closed set: keyless GETs all 200 ----
+        # rev-GWFACADE 随修（key 闸甲案＝/gateway/status 退 _AUTH_ALLOW＝六枚
+        # 组滚五枚＝该径免 key 面归 F-6 key 闸矩阵（白名单 IP/带 key 两正臂）
+        # ＝退场与入 _PROBE_ALLOW_ROUTES 同刀＝免 key 超露零过夜窗＝合法随册
+        # 非弱化＝其余五枚零动）
         wl_codes = {}
-        for p_ in ("/capabilities", "/v1/capabilities", "/gateway/status",
+        for p_ in ("/capabilities", "/v1/capabilities",
                    "/health", "/monitor", "/ext.json"):
             cc = conn()
             cc.request("GET", p_)
             rl = cc.getresponse(); rl.read(); cc.close()
             wl_codes[p_] = rl.status
-        rec("INTK-0081 whitelist closed set: /capabilities /v1/capabilities /gateway/status /health /monitor /ext.json keyless all 200 (GET)",
+        rec("INTK-0081 whitelist closed set: /capabilities /v1/capabilities /health /monitor /ext.json keyless all 200 (GET) [rev-GWFACADE: /gateway/status 退 _AUTH_ALLOW 入 probe 闭集＝矩阵另钉]",
             all(v == 200 for v in wl_codes.values()),
-            "keyless=%s (remaining four whitelist paths pinned by the _AUTH_ALLOW verbatim static lock)" % wl_codes)
+            "keyless=%s (remaining five whitelist paths pinned by the _AUTH_ALLOW verbatim static lock)" % wl_codes)
+
+        # rev-GWFACADE F-6 退场直证＝本窗（probe 白名单未配态）keyless GET
+        # /gateway/status 落 401 具形＝退 _AUTH_ALLOW 与入 probe 闭集同刀落码
+        # ＝旧免 key 臂零残留＝白名单正臂见下方 PROBE-IP 段 F-6 矩阵格
+        cgx = conn(); cgx.request("GET", "/gateway/status")
+        rgx = cgx.getresponse(); bgx = rgx.read(); cgx.close()
+        rec("rev-GWFACADE F-6 (退场臂): keyless GET /gateway/status with no probe list -> 401 byte-exact (退 _AUTH_ALLOW 直证＝零过夜窗)",
+            rgx.status == 401 and bgx == AUTH_401_BYTES,
+            "status=%s bytes_equal=%s" % (rgx.status, bgx == AUTH_401_BYTES))
 
         # ---- default-deny (H-1): keyless GET /metrics + POST /unload -> 401 byte-exact, zero upstream hits ----
         with GET_THRU_LOCK:
@@ -2416,6 +2472,10 @@ def main():
             return b_
 
         # (1) listed IP, keyless GET on the four closed-set routes -> 200 relay
+        #     rev-GWFACADE 随修（F-6 key 闸矩阵＝probe 闭集增 "/gateway/status"
+        #     一枚＝本臂两列分拆：四枚 relay 径（200＋上游 GET hits 恒增）零动＋
+        #     /gateway/status 本地应答臂新格＝200 v1 面＋零 relay hits（本地臂
+        #     不转发＝placement 闸后由本臂应答＝F-6 白名单正臂））
         cfg_p = json.load(open(cfg_path, encoding="utf-8"))
         cfg_p["probe_allow_ips"] = ["127.0.0.1"]
         with open(cfg_path, "w", encoding="utf-8") as f:
@@ -2426,6 +2486,7 @@ def main():
         for p_ in ("/v1/status", "/get_model_info", "/metrics", "/slots"):
             bb = get_raw(p_)
             codes_p[p_] = bb.split(b"\r\n", 1)[0]
+        bb_gw = get_raw("/gateway/status")
         with GET_THRU_LOCK:
             gt_new = len(GET_THRU_HITS) - gt0
             gt_paths = [urllib.parse.urlparse(h_).path for h_ in GET_THRU_HITS[gt0:]]
@@ -2433,6 +2494,33 @@ def main():
             all(v.startswith(b"HTTP/1.1 200") for v in codes_p.values())
             and all(p_ in gt_paths for p_ in ("/v1/status", "/get_model_info", "/metrics", "/slots")),
             "codes=%s upstream GET hits=%d (4 routes relayed)" % (codes_p, gt_new))
+
+        # (1b) rev-GWFACADE F-6 矩阵·白名单正臂＝列内 IP keyless GET
+        # /gateway/status -> 200 v1 面本地应答（零 relay hits＝本地臂不转发）
+        gw_head = bb_gw.split(b"\r\n", 1)[0]
+        gw_body = bb_gw.split(b"\r\n\r\n", 1)[1] if b"\r\n\r\n" in bb_gw else b""
+        gw_v1 = False
+        try:
+            _jgw = json.loads(gw_body.decode("utf-8"))
+            gw_v1 = (_jgw.get("schema") == "unified-status/v1"
+                     and set(_jgw.keys()) == {"schema", "machine_id",
+                                              "generated_at", "domains"})
+        except Exception:
+            pass
+        rec("rev-GWFACADE F-6 矩阵 (白名单正臂): listed IP keyless GET /gateway/status -> 200 v1 local answer, zero upstream relay hits (本地臂闸后应答)",
+            gw_head.startswith(b"HTTP/1.1 200") and gw_v1
+            and "/gateway/status" not in gt_paths and gt_new == 4,
+            "head=%r v1=%s relay_hits=%d relay_paths=%s" % (gw_head, gw_v1,
+                                                            gt_new, gt_paths))
+
+        # (1c) rev-GWFACADE F-6 矩阵·带 key 恒通＝非白名单依赖面零＝带 marker key
+        # keyless-over-gate 语义零（key 在册恒通沿两闭集语义＝带 key 过 _auth_ok
+        # 分支与是否列内无关）
+        c_kk = conn(); get_with(c_kk, "/gateway/status")
+        r_kk = c_kk.getresponse(); b_kk = r_kk.read(); c_kk.close()
+        rec("rev-GWFACADE F-6 矩阵 (带 key 恒通): marker-key GET /gateway/status -> 200 (两闭集改册零伤带 key 路)",
+            r_kk.status == 200 and b'"unified-status/v1"' in b_kk,
+            "status=%s body_head=%r" % (r_kk.status, b_kk[:60]))
 
         # (2) closed set is closed: listed IP, keyless GET on a NON-listed route
         # (/ledger-recent) stays 401; and the GET-only face: listed IP, keyless
@@ -2519,16 +2607,22 @@ def main():
         r = c.getresponse(); fc1 = r.read(); c.close()
         cc = conn(); cc.request("GET", "/health"); rl = cc.getresponse(); rl.read(); cc.close()
         h_status = rl.status
-        cc = conn(); get_with(cc, "/gateway/status"); rl = cc.getresponse(); rl.read(); cc.close()
+        # rev-GWFACADE 随修（key 闸甲案＝本径已退 _AUTH_ALLOW 入 _PROBE_ALLOW
+        # _ROUTES＝此窗 probe 白名单已热删＝key 册不可读＝带 marker key 亦落
+        # fail-closed 401 具形＝旧「A-3 下 /gateway/status 仍 200」面值随闭集
+        # 换册滚为 401 具形＝default-deny 不放宽＝合法改码非弱化）
+        cc = conn(); get_with(cc, "/gateway/status"); rl = cc.getresponse(); gs_b401 = rl.read(); cc.close()
         gs_status = rl.status
         write_keybook(ak1, AUTH_KEYS_CLOSURE)
         c = post("/v1/chat/completions?case=json", {"model": "m"},
                  {"Authorization": "Bearer %s" % KEY})
         r = c.getresponse(); fc2 = r.read(); c.close()
-        rec("INTK-0081 A-3: both key files missing -> all non-whitelist paths 401 (fail-closed), /health & /gateway/status still 200",
-            r.status == 200 and fc1 == AUTH_401_BYTES and h_status == 200 and gs_status == 200,
-            "both-files-missing: chat(marker key)=401 bytes_equal=%s whitelist /health=%s /gateway/status=%s; file restored (no restart): chat=%s"
-            % (fc1 == AUTH_401_BYTES, h_status, gs_status, r.status))
+        rec("INTK-0081 A-3: both key files missing -> all non-whitelist paths 401 (fail-closed), /health still 200; rev-GWFACADE: /gateway/status 随闭集换册同落 401 具形",
+            r.status == 200 and fc1 == AUTH_401_BYTES and h_status == 200
+            and gs_status == 401 and gs_b401 == AUTH_401_BYTES,
+            "both-files-missing: chat(marker key)=401 bytes_equal=%s whitelist /health=%s /gateway/status=%s bytes_equal=%s; file restored (no restart): chat=%s"
+            % (fc1 == AUTH_401_BYTES, h_status, gs_status,
+               gs_b401 == AUTH_401_BYTES, r.status))
 
         # ---- KEYS-AS-DATA (DEC-HOST-20261208-KEYS-AS-DATA): structured JSON ----
         # The rev17o P0 was not "a Chinese line slipped into a txt": a line-

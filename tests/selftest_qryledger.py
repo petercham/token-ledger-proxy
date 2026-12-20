@@ -87,9 +87,16 @@ BIZ_ROUTES = ["/comfy/prompt", "/comfy/generate", "/comfy/upload/image",
 # F-3 点名臂哈希恒等钉＝未点名函数体零改（票 §F-3「点名臂哈希恒等钉照票」＝
 # 对 ANCHOR 链上面现算 sha256 恒等＝点名臂＝_gate_account／ledger_recent／
 # build_report 三枚＝本票合法改码面＝不入恒等集）
+# rev-GWFACADE 随修（TK-UNIGW-GWFACADE-20261220-1 载荷 A·票 §二-1 白纸点名
+# 写面＝do_GET 门面路由臂闸前→闸后迁移（key 闸甲案＝placement 保证沿
+# /ledger-recent 先例）＝do_GET 臂随合法改码退出名册＝随修口径沿 C8/OBSFIX
+# 随修注同款＝合法改码非弱化＝其余点名臂零触恒等（_gate_dispatch/_gate_relay/
+# _ledger_page/do_POST/Recorder/client_ip 六臂对 ANCHOR 哈希恒等自证在册＝
+# placement 新钉随票落 selftest_proxy 静态格＝F-6④＝闸拦语先于臂先于
+# ledger-recent＝退名册不废 placement 语义钉））
 ZERO_TOUCH_ARMS = {
     "gateway/collector_proxy.py": ["_gate_dispatch", "_gate_relay", "_ledger_page",
-                                   "do_GET", "do_POST", "Recorder", "client_ip"],
+                                   "do_POST", "Recorder", "client_ip"],
     "gateway/switch_proxy.py": ["port_activity", "watchdog_on_duty"],
     "reporting/daily_report.py": ["load_day", "gate_section"],
 }
@@ -337,6 +344,11 @@ def main():
         # 态现算＝本册 norm 口径沿 p1_blob_pins h_norm 先例；raw CRLF 态
         # 69e92ee0 双态并收沿先例）＝ANCHOR 面期望 d3ef951c 零动（历史链上
         # 自证臂语义零动＝随 ANCHOR 滚＝零码触沿票档位实裁栏②）＝随修口径同上）
+        # rev-GWFACADE 再随修（TK-UNIGW-GWFACADE-20261220-1 增补射程口径一＝
+        # ADR §8.2 收敛裁＝expose ["comfy-A"] 一枚＝work 面期望滚回 d3ef951c
+        # （＝EXPWIDE 开满被作者新口径正当随滚更替＝work 面恰回到 ANCHOR 历史
+        # 面值＝开满即回退＝合法随滚非缺陷非弱化）＝raw CRLF 态双态 69e92ee0
+        # →6c348b59（len 5935）现算入注沿双态并收先例＝ANCHOR 面期望零动）
         anc_decl = subprocess.run(["git", "-C", ROOT, "show", "%s:%s" % (ANCHOR, os.path.relpath(DECL_FILE, ROOT).replace(os.sep, "/"))],
                                   capture_output=True, timeout=30)
         cur_decl = open(DECL_FILE, "rb").read()
@@ -345,9 +357,9 @@ def main():
         norm_decl = git_blob_sha1(cur_decl.replace(b"\r\n", b"\n"))
         p1_ok = (anc_decl.returncode == 0
                  and git_blob_sha1(anc_decl.stdout) == "d3ef951c5b1f684e087796dd12289233eeb15bc8"
-                 and norm_decl == "a7159f80e824c5a7038cdc5bd8ff72c0b5f84612")
-        p1_ok = p1_ok or (git_blob_sha1(cur_decl) == "69e92ee0271e84c927b7966e0da0b2333d53dc65")
-        rec("F-6c parity P1 declaration blob roll-consistent (ANCHOR==d3ef951c historical + worktree==a7159f80 rev-EXPWIDE; ticket-quoted 447421e4 = historical pin face, ANCHOR face honest note)",
+                 and norm_decl == "d3ef951c5b1f684e087796dd12289233eeb15bc8")
+        p1_ok = p1_ok or (git_blob_sha1(cur_decl) == "6c348b59f4a7ffca68374164f127c6b1c49a6d2a")
+        rec("F-6c parity P1 declaration blob roll-consistent (ANCHOR==d3ef951c historical + worktree==d3ef951c rev-GWFACADE expose 收敛回单枚＝开满即回退; ticket-quoted 447421e4 = historical pin face, ANCHOR face honest note)",
             p1_ok, "anchor=%s work=%s" % (
                 git_blob_sha1(anc_decl.stdout)[:8] if anc_decl.returncode == 0 else "rc%d" % anc_decl.returncode,
                 norm_decl[:8]))

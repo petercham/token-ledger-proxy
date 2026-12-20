@@ -346,10 +346,21 @@ def t1_t5_runtime_face():
             # ["comfy-A","comfy-nope"] 形制零动（降格臂语义零动）＝先验红在册
             # ＝开工轮以本断言形制对未施工码跑红（六键读数＝ports=[{name,vport,
             # role,open,upstream_up,in_flight}]）随码转绿
-            rec("T3j expose arm: ports[] 恰含白名单命中行（comfy-A 行＋七键含 role/engine＋engine 对表）",
+            # rev-GWFACADE 随修（TK-UNIGW-GWFACADE-20261220-1 口径二 §十-3″＝
+            # 外露臂行挂 gpu＝宿主在跑＝gpu 随宿主自报在场＝本夹具不打桩＝
+            # 七键恰集滚两态免疫（＝gpu 缺位合法／在场即三键形制由 GW4 具名
+            # 钉＋T3l _gpu_ok_ 面查＝本格只守恰七键±gpu）＝夹具自造 expose
+            # 零触沿 §十-4′＝先验红在册＝开工轮对本断言对未施工码＝无 gpu
+            # 面＝恒绿＝红随真宿主装载窗入回执口径）
+            rec("T3j expose arm: ports[] 恰含白名单命中行（comfy-A 行＋七键含 role/engine＋engine 对表＋gpu 两态）",
                 re_.get("status") == 200 and len(prows) == 1
                 and prows[0].get("name") == "comfy-A"
                 and prows[0].get("vport") == 1101
+                and set(prows[0]) in (
+                    {"name", "vport", "role", "engine", "open",
+                     "upstream_up", "in_flight"},
+                    {"name", "vport", "role", "engine", "open",
+                     "upstream_up", "in_flight", "gpu"})
                 and prows[0].get("role") == next(
                     (g.get("role") for g in decl_exp.get("guard_entries", [])
                      if isinstance(g, dict)
@@ -357,17 +368,17 @@ def t1_t5_runtime_face():
                 and prows[0].get("engine") == next(
                     (g.get("model") for g in decl_exp.get("guard_entries", [])
                      if isinstance(g, dict)
-                     and g.get("name") == prows[0].get("name")), None)
-                and set(prows[0]) == {"name", "vport", "role", "engine", "open",
-                                      "upstream_up", "in_flight"},
+                     and g.get("name") == prows[0].get("name")), None),
                 "ports=%s" % prows)
             rec("T3k expose arm keeps segments face + 降格 name 零行",
                 len(je.get("segments") or []) == 3
                 and "comfy-nope" not in (re_.get("body") or b"").decode(),
                 "keys=%s" % sorted(je.keys()))
             # rev-EXPWIDE 新增（§F-1/F-2）＝真件装载臂＝真申报面原样指
-            # pdecl.DECLARATION_PATH（expose 三枚＝F-1 全名在册直证＋F-2 恰三行
-            # 七键）＝engine 逐行＝同 name 命中申报 model 面值对表（§F-3 逐行等值）；
+            # pdecl.DECLARATION_PATH。rev-GWFACADE 随滚（口径一 expose 收敛
+            # ["comfy-A"]＝真件装载钉滚单行＝GW1 验收格＝恰一行＋七键基础闭集
+            # ＋gpu 对象两态合法＝宿主在跑＝三键形状查／宿主不在＝键缺位＝
+            # fail-soft 缺位不猜沿制＝夹具对宿主死活免疫）；
             # finally 沿 _pd_path_prev 先例恢复现场（下方复位缺省态零动）
             _pd_path_real = pdecl.DECLARATION_PATH
             try:
@@ -379,19 +390,99 @@ def t1_t5_runtime_face():
                 pr_ = jr_.get("ports") or []
                 _gmap = {g.get("name"): g for g in decl_real.get(
                     "guard_entries", []) if isinstance(g, dict)}
-                rec("T3l 真件装载 expose 三枚全名在册＋ports[] 恰三行七键＋engine 对表 (§F-1/F-2/F-3)",
+                _base7 = {"name", "vport", "role", "engine",
+                          "open", "upstream_up", "in_flight"}
+
+                def _gpu_ok_(r_):
+                    g_ = r_.get("gpu")
+                    if g_ is None:
+                        return True                     # 宿主不在＝键缺位合法
+                    if not isinstance(g_, dict):
+                        return False
+                    if set(g_) - {"name", "vram_total_gb", "vram_free_gb"}:
+                        return False
+                    if not isinstance(g_.get("name"), str) or not g_["name"]:
+                        return False
+                    vt = g_.get("vram_total_gb")
+                    if not (isinstance(vt, (int, float))
+                            and not isinstance(vt, bool)):
+                        return False
+                    vf = g_.get("vram_free_gb")
+                    return vf is None or (isinstance(vf, (int, float))
+                                          and not isinstance(vf, bool))
+                rec("T3l 真件装载 expose 收敛单枚＋ports[] 恰一行七键(+gpu 两态)＋engine 对表 (§F-1/F-2/F-3·GW1)",
                     rr_.get("status") == 200
-                    and [r_.get("name") for r_ in pr_]
-                    == ["comfy-A", "comfy-B", "comfy-V6"]
-                    and all(set(r_) == {"name", "vport", "role", "engine",
-                                        "open", "upstream_up", "in_flight"}
+                    and [r_.get("name") for r_ in pr_] == ["comfy-A"]
+                    and all(set(r_) - _base7 in (set(), {"gpu"})
                             for r_ in pr_)
+                    and all(_gpu_ok_(r_) for r_ in pr_)
                     and all(r_.get("engine")
                             == (_gmap.get(r_.get("name")) or {}).get("model")
                             for r_ in pr_),
                     "ports=%s" % pr_)
             finally:
                 pdecl.DECLARATION_PATH = _pd_path_real
+            # rev-GWFACADE 新增（TK-UNIGW-GWFACADE-20261220-1 §F-GW4）＝
+            # ComfyUI D 行 gpu 钉＝per-host /system_stats 打桩三键出值／
+            # 宿主超时 gpu 缺位行照出／TTL 窗内二次问讯零重探（打桩计数）＝
+            # 打桩面＝cg._get 模块级名引用 patch（_sysstat_gpu_snapshot 调用
+            # 点＝沿 GS-4/CONDCACHE patch 先例）＝零真宿主零端口监听＝夹具
+            # devices[] 自造＝码面零端口字面不破。
+            _get_prev = cg._get
+            _fx_ss = {"devices": [
+                {"name": "cuda:0 FX 4090 : cudaMallocAsync", "type": "cuda",
+                 "index": 0, "vram_total": 24 * 2 ** 30,
+                 "vram_free": int(21.5 * 2 ** 30),
+                 "torch_vram_total": 24 * 2 ** 30,
+                 "torch_vram_free": int(21.5 * 2 ** 30)}]}
+            try:
+                _calls = []
+
+                def _get_stub(url, path, timeout=None):
+                    _calls.append((url, path))
+                    return _fx_ss
+
+                cg._get = _get_stub
+                cg._sysstat_gpu_cache = None
+                _gface1 = cg._sysstat_gpu_snapshot(
+                    ["http://127.0.0.1:1101"])
+                _gface2 = cg._sysstat_gpu_snapshot(
+                    ["http://127.0.0.1:1101"])
+                rec("GW4b: TTL 窗内二次问讯零重探（打桩计数恰一枚＝逐宿主窗复用含缺位态）",
+                    len(_calls) == 1
+                    and _gface1 == _gface2
+                    and _gface1["http://127.0.0.1:1101"] == {
+                        "name": "cuda:0 FX 4090 : cudaMallocAsync",
+                        "vram_total_gb": 24.0, "vram_free_gb": 21.5},
+                    "calls=%s face=%s" % (_calls, _gface1))
+                # GW4a＝真件装载态外露臂行挂 gpu 三键（打桩出值原样对表）
+                cg._sysstat_gpu_cache = None
+                ra_ = call("GET", "/comfy/status")
+                ja_ = json.loads((ra_.get("body") or b"").decode())
+                pa_ = {r_.get("name"): r_ for r_ in (ja_.get("ports") or [])}
+                rec("GW4a: 外露 D 行挂 gpu 三键＝devices[0] 自报 name 原样＋vram_total/free round(/2**30,1)（§9.3 消歧公式）",
+                    ra_.get("status") == 200
+                    and pa_.get("comfy-A", {}).get("gpu") == {
+                        "name": "cuda:0 FX 4090 : cudaMallocAsync",
+                        "vram_total_gb": 24.0, "vram_free_gb": 21.5},
+                    "ports=%s" % ja_.get("ports"))
+                # GW4c＝宿主超时臂＝_get 抛＝该行 gpu 缺位行照出零扰动
+                def _get_boom(url, path, timeout=None):
+                    raise OSError("fixture host timeout")
+
+                cg._get = _get_boom
+                cg._sysstat_gpu_cache = None
+                rb_ = call("GET", "/comfy/status")
+                jb_ = json.loads((rb_.get("body") or b"").decode())
+                pb_ = {r_.get("name"): r_ for r_ in (jb_.get("ports") or [])}
+                rec("GW4c: 宿主超时＝该行 gpu 键缺位行照出（缺位不猜＝fail-soft 零扰动）",
+                    rb_.get("status") == 200 and "comfy-A" in pb_
+                    and "gpu" not in pb_["comfy-A"]
+                    and pb_["comfy-A"].get("vport") == 1101,
+                    "ports=%s" % jb_.get("ports"))
+            finally:
+                cg._get = _get_prev
+                cg._sysstat_gpu_cache = None
             # rev-EXPWIDE 新增（§F-3 后半）＝engine 缺位夹具＝comfy-A 条目 model
             # 置 None（形状律允许＝「应缺位 None 或非空字符串」沿册）＝该行 engine
             # 键缺位＝缺位不猜沿制＝其余六键照在零扰动
@@ -409,14 +500,23 @@ def t1_t5_runtime_face():
                 rn_ = call("GET", "/comfy/status")
                 jn_ = json.loads((rn_.get("body") or b"").decode())
                 pn_ = {r_.get("name"): r_ for r_ in (jn_.get("ports") or [])}
-                rec("T3m engine 缺位夹具＝model None 行 engine 键缺位（缺位不猜）其余六键照在 (§F-3)",
+                # rev-GWFACADE 随修＝engine 缺位臂六键恰集滚两态（gpu 随宿主
+                # 自报在位态合法＝与 engine 缺位臂正交＝两态免疫沿 T3j 同注）
+                rec("T3m engine 缺位夹具＝model None 行 engine 键缺位（缺位不猜）其余六键照在 (§F-3·gpu 两态)",
                     rn_.get("status") == 200 and "comfy-A" in pn_
                     and "engine" not in pn_["comfy-A"]
-                    and set(pn_["comfy-A"]) == {"name", "vport", "role",
-                                                "open", "upstream_up",
-                                                "in_flight"}
-                    and pn_.get("comfy-B", {}).get("engine")
-                    == _gmap.get("comfy-B", {}).get("model"),
+                    and set(pn_["comfy-A"]) in (
+                        {"name", "vport", "role", "open", "upstream_up",
+                         "in_flight"},
+                        {"name", "vport", "role", "open", "upstream_up",
+                         "in_flight", "gpu"})
+                    # rev-GWFACADE 随修（口径一 expose 收敛 ["comfy-A"]＝本
+                    # 夹具基于真件副本＝comfy-B 随真件换值退名单外＝其对照臂
+                    # （EXPWIDE 三枚全列时代的 engine 对表腿）所钉对象面退场
+                    # ＝滚为「降格 name 零行」直证＝合法随滚非弱化＝engine
+                    # 对表语义由 T3l 真件装载臂（comfy-A 行 engine==model
+                    # 直读）承载零失）
+                    and "comfy-B" not in pn_,
                     "ports=%s" % jn_.get("ports"))
             finally:
                 pdecl.DECLARATION_PATH = _pd_path_nm
@@ -3532,7 +3632,13 @@ def t28_visquery_static():
             # 写面＝外露臂行加 engine 一键（guard_entries[].model 对表直读＋
             # name_model 并行字典＝零端口字面）＝其余八枚零触恒等＝随修口径
             # 同上＝本册 _vq_abody 载荷后现算滚更＝3b8b7a481d53→b7fd4099aa65
-            "b7fd4099aa6546f0664c1ff16de9acf94bd3bb86eb65a414811b182e655054ce",
+            # rev-GWFACADE 再随修（TK-UNIGW-GWFACADE-20261220-1 增补射程口径二
+            # ＝ADR §十-3″ 白纸点名写面＝外露臂 prows 构造后挂 gpu 对象腿
+            # （url_by_port 对表＝_managed_hosts 现读零端口字面＋_sysstat_gpu_
+            # snapshot 逐宿主 TTL 窗调用位＝其余码面零动）＝本册 _vq_abody
+            # 载荷后现算滚更＝b7fd4099aa65→a560343cda2c（施工窗现算值）＝
+            # 其余八枚零触恒等＝随修口径同上）
+            "a560343cda2cd834759d65619872809c4b359ca2d070184472cdc6c5b18d5d7c",
     }
     bad = []
     for name, want in sorted(pins.items()):

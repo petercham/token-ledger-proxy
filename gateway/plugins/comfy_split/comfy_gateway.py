@@ -6315,6 +6315,80 @@ def _decl_expose_names():
     return names or None
 
 
+# ---- TK-UNIGW-GWFACADE-20261220-1 载荷 C·逐实例 GPU 自报腿（ADR §9.3/§9.4）----
+# 值源＝rev17l 同款引擎自报律（该实例在哪卡由实例自陈＝零跨域 join 零第二本账
+# ＝零新增申报键零 config 解析）：该宿主 /system_stats devices[] 自报面＝
+# name 自报串原样（cuda:N … : <alloc> 包裹＝版本免疫＝零裁剪）＋
+# vram_total/vram_free → round(字节/2**30,1)（GiB·1 位小数＝§9.3 消歧白纸）；
+# 多设备取 index==0 主设备；devices 空/坏形/宿主超时/死＝gpu 键缺位（缺位
+# 不猜）。/system_stats 较重→每宿主 TTL 2.0s 缓存（沿内核 _engine_live_
+# snapshot 先例＝GIL 原子整体重绑无锁纪律＝字典重绑整体替换）；与现
+# per-request TCP 存活探针分立（TCP 廉价不缓存沿 EXPVIZ 现腿）。expose 收敛
+# 态下每请求最坏 1 次 /system_stats（入口 D 宿主），TTL 窗内零触。
+_SYSSTAT_GPU_TTL_S = 2.0
+_sysstat_gpu_cache = None    # {host_url: (mono_ts, gpu|None)}＝逐宿主窗＝整体重绑
+
+
+def _sysstat_gpu_snapshot(urls):
+    """逐宿主 /system_stats gpu 快照（逐宿主 TTL 窗＝窗内复用零重探）.
+
+    → {host_url: gpu dict|None}；任何异常＝上次面（永不 raise＝展示面
+    fail-soft 沿内核 engine_live 口径）。GPU 读数走缓存不破每请求实时律
+    （适用范围＝聚合计算层＝ADR §9.4 白纸）。"""
+    global _sysstat_gpu_cache
+    now = time.time()
+    prev = _sysstat_gpu_cache or {}
+    face = {}
+    for url in urls:
+        ent = prev.get(url)
+        if ent is not None and now - ent[0] < _SYSSTAT_GPU_TTL_S:
+            face[url] = ent[1]           # 窗内复用（含缺位态＝不重探不猜）
+            continue
+        try:
+            doc = _get(url, "/system_stats", timeout=4)
+        except Exception:
+            face[url] = None
+            prev[url] = (now, None)
+            continue
+        devs = doc.get("devices") if isinstance(doc, dict) else None
+        if not isinstance(devs, list) or not devs:
+            face[url] = None
+            prev[url] = (now, None)
+            continue
+        entries = [d for d in devs if isinstance(d, dict)]
+        if len(entries) != len(devs):
+            face[url] = None
+            prev[url] = (now, None)
+            continue
+        dev = None
+        for d in entries:
+            if d.get("index") == 0 and not isinstance(d.get("index"), bool):
+                dev = d
+                break
+        if dev is None and len(entries) == 1:
+            dev = entries[0]
+        if dev is None:
+            face[url] = None
+            prev[url] = (now, None)
+            continue
+        gpu = {}
+        nm = dev.get("name")
+        if isinstance(nm, str) and nm.strip():
+            gpu["name"] = nm
+        vt = dev.get("vram_total")
+        if (isinstance(vt, (int, float)) and not isinstance(vt, bool)
+                and vt > 0):
+            gpu["vram_total_gb"] = round(vt / float(2 ** 30), 1)
+        vf = dev.get("vram_free")
+        if (isinstance(vf, (int, float)) and not isinstance(vf, bool)
+                and vf >= 0):
+            gpu["vram_free_gb"] = round(vf / float(2 ** 30), 1)
+        face[url] = gpu or None
+        prev[url] = (now, face[url])
+    _sysstat_gpu_cache = dict(prev)      # GIL 原子整体重绑（无锁纪律沿册）
+    return face
+
+
 async def h_gateway_status(request):
     # EXPVIZ 刀一换代（ADR-EXPVIZ-vport暴露面裁定-20261216 §四＝采甲案角色聚合
     # 行制）：出包聚合层换代＝segments[] 逐申报段一行（role/instances/
@@ -6412,6 +6486,21 @@ async def h_gateway_status(request):
             row["upstream_up"] = e["up"]
             row["in_flight"] = e["flight"]
             prows.append(row)
+        # TK-UNIGW-GWFACADE-20261220-1 载荷 C（ADR §9.3·rev17l 引擎自报律）＝
+        # 外露行挂 gpu 对象＝该宿主 /system_stats 自报 devices[] 派生（每宿主
+        # TTL 2.0s 缓存腿＝§9.4 预算白纸）；宿主超时/死/坏形＝该行 gpu 键缺位
+        # （缺位不猜＝行照出零扰动）；与 per-request TCP 存活探针分立零触。
+        url_by_port = {}
+        for _h in _managed_hosts():
+            _p = _port_of(_h.get("url", ""))
+            if _p:
+                url_by_port.setdefault(_p, _h.get("url", ""))
+        _urls = [u for u in (url_by_port.get(r["vport"]) for r in prows) if u]
+        _gface = _sysstat_gpu_snapshot(_urls) if _urls else {}
+        for r in prows:
+            _g = _gface.get(url_by_port.get(r["vport"]))
+            if _g is not None:
+                r["gpu"] = _g
         payload["ports"] = prows
     role = _report_role()
     if role:

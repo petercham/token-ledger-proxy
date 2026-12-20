@@ -541,18 +541,30 @@ def g6():
     if sorted(b.keys()) != sorted(want):
         fails.append("G6: 九键闭集键名不中 got=%r" % sorted(b.keys()))
     # 身份两键＝同拍 _gateway_status_payload 读值等值（派生单源 _gateway_identity）
+    # rev-GWFACADE 随修（TK-UNIGW-GWFACADE-20261220-1 载荷 A＝v1 换代＝顶层
+    # ports[] 退场不留双形＝行体随迁 domains[llm].sections["kernel/llm-status"]
+    # .ports[0]＝本册两读点换址（沿 selftest_gateway_status _llm_row 寻址形制）
+    # ＝identity 对称对语义零触＝对称对判定本体零弱化（G6 零触直证＝本票票面
+    # F-7 白纸「G6＝identity 对称对零触直证」＝只换址不换算））
     status = cp._gateway_status_payload(cp.Handler)
+    _gs_row_ = {}
+    for _dm_ in (status.get("domains") or []):
+        if _dm_.get("domain") == "llm":
+            _gs_ports_ = (_dm_.get("sections") or {}).get(
+                "kernel/llm-status", {}).get("ports") or []
+            _gs_row_ = _gs_ports_[0] if _gs_ports_ else {}
+            break
     if b.get("machine_id") != status.get("machine_id"):
         fails.append("G6: machine_id 非 /gateway/status 同拍等值（出口=%r status=%r）"
                      % (b.get("machine_id"), status.get("machine_id")))
-    if b.get("listen_port") != status["ports"][0].get("vport"):
+    if b.get("listen_port") != _gs_row_.get("vport"):
         fails.append("G6: listen_port 非 /gateway/status 同拍 vport 等值（出口=%r vport=%r）"
-                     % (b.get("listen_port"), status["ports"][0].get("vport")))
+                     % (b.get("listen_port"), _gs_row_.get("vport")))
     # 单源验证＝_gateway_identity 与两读面同源（身份零新 env/新 config 键）
     mid, vp = cp._gateway_identity(cp.Handler.cfg)
     if not (mid == b.get("machine_id") == status.get("machine_id")):
         fails.append("G6: _gateway_identity 派生单源破 mid=%r" % mid)
-    if not (vp == b.get("listen_port") == status["ports"][0].get("vport")):
+    if not (vp == b.get("listen_port") == _gs_row_.get("vport")):
         fails.append("G6: _gateway_identity 派生单源破 vport=%r" % vp)
     # 门面源码零身份新 env 点名（裁定②零新 env）
     psrc = open(os.path.join(ROOT, "gateway", "collector_proxy.py"), encoding="utf-8").read()

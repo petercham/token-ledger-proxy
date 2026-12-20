@@ -270,7 +270,15 @@ PINNED = {
     # ＝LF 态钉现值现算滚更沿本册先例（raw CRLF 态现算 69e92ee0 len 5958 随注沿
     # 双态并收先例）＝本票合法改码＝随修口径同上
     # ＝d3ef951c5b1f684e087796dd12289233eeb15bc8→a7159f80e824c5a7038cdc5bd8ff72c0b5f84612）
-    "plugin_declaration.json":    ("a7159f80e824c5a7038cdc5bd8ff72c0b5f84612", "M-D"),
+    # rev-GWFACADE 再随修（TK-UNIGW-GWFACADE-20261220-1 增补射程口径一＝ADR
+    # §8.2/§十-3′ 白纸点名写面＝status_exposure.expose 开满三枚收敛回
+    # ["comfy-A"] 一枚（＝EXPWIDE-20261220 开满登记＝主理对作者原话过度扩装＝
+    # 正当随滚更替非缺陷＝MANIFEST:1015 开满登记随滚作废注记随笔在册）＝
+    # diff 恰一行 :110 单节换值＝其余全部节字节级零动＝LF 态钉现值现算滚更
+    # 沿本册先例（＝a7159f80→d3ef951c＝恰回到 SAMEGATE-ON 时代历史钉值＝
+    # 开满即回退＝raw CRLF 态现算 6c348b59（len 5935）以现算为准入注沿
+    # 双态并收先例）＝本票合法改码＝随修口径同上）
+    "plugin_declaration.json":    ("d3ef951c5b1f684e087796dd12289233eeb15bc8", "M-D"),
     # rev-TERMDOM 刀二再随修（key 台账族更名＝keys_path() 单点滚
     # facade_keys.json→gateway_keys.json＋print 前缀族清算＋docstring 术语随滚
     # ＝本票合法改码＝载荷后现值现算滚更＝随修口径同上）
@@ -435,7 +443,15 @@ PINNED = {
     # guard_entries[].model 对表直读＝零端口字面沿律＝其余码面零动）＝载荷后
     # 现值现算滚更＝随修口径同上
     # ＝65aa02241df0bfbf4503f0bd8db6de22b38abd45→e22e590f60e18b3503f598504beb59a34ddac81b
-    "comfy_gateway.py":           ("e22e590f60e18b3503f598504beb59a34ddac81b", "M-E"),
+    # rev-GWFACADE 再随修（TK-UNIGW-GWFACADE-20261220-1 增补射程口径二＝ADR
+    # §十-3″ 白纸点名写面＝h_gateway_status 外露臂 D 行挂 gpu 对象（vport→
+    # host url 对表＝_managed_hosts 现读零端口字面）＋新 per-host /system_stats
+    # TTL 2.0s 缓存腿（_SYSSTAT_GPU_TTL_S/_sysstat_gpu_cache/_sysstat_gpu_
+    # snapshot＝GIL 原子整体重绑无锁纪律沿内核 engine_live 先例＝fail-soft
+    # 缺位不猜）＝expose 消费码腿 _decl_expose_names 零触（只喂新名单）＝
+    # 载荷后现值现算滚更＝e22e590f→2ee272ef（LF 单态＝raw==norm）＝随修口径
+    # 同上＝函数体哈希随滚见 termdom G-V4 h_gateway_status 钉）
+    "comfy_gateway.py":           ("2ee272efca83f752a0adb7c458ce43941df2e00d", "M-E"),
     # rev-REGCONSUME 新目入册（TK-UNIGW-REGCONSUME-20261217-1 §②-1＝注册表
     # 直读腿新件＝P0 目录闭集扩一枚（主理裁 HU-REGCONSUME-2 甲案租约扩目＝
     # P0 应到集扩 registry_face 一枚白纸在册＝判定结构零变＝非加格非弱化）＝
