@@ -4534,7 +4534,12 @@ async def h_view(request):
     async with request.app["sess"].get(
             B_URL + "/view?" + request.query_string) as r:
         body = await r.read()
-        return web.Response(body=body,
+        # rev-VIEWSTAT（TK-OPS-VIEWSTAT-20261220-1＝#3 Q5 认领兑现腿）＝上游
+        # status 全谱 verbatim 透传（200/404/其他）＝现腿缺 status＝上游
+        # 404+0B 出门面成 200+空体＝缺席伪装成功＝A 侧采回腿误判源；
+        # 对照先例＝同文件 h_upload 已带 status=r.status。content_type
+        # 回退 "image/png" 腿零动（上游空 ct 回退沿现码＝如实保留注记）。
+        return web.Response(body=body, status=r.status,
                             content_type=r.content_type or "image/png")
 
 

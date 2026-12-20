@@ -451,7 +451,13 @@ PINNED = {
     # 缺位不猜）＝expose 消费码腿 _decl_expose_names 零触（只喂新名单）＝
     # 载荷后现值现算滚更＝e22e590f→2ee272ef（LF 单态＝raw==norm）＝随修口径
     # 同上＝函数体哈希随滚见 termdom G-V4 h_gateway_status 钉）
-    "comfy_gateway.py":           ("2ee272efca83f752a0adb7c458ce43941df2e00d", "M-E"),
+    # rev-VIEWSTAT 随修（TK-OPS-VIEWSTAT-20261220-1 载荷＝h_view 响应构造补
+    # status=r.status 一枚（上游 status 全谱 verbatim 透传＝404+0B 出门面不再
+    # 伪装 200+空体）＋rev 注释五行＝content_type 回退腿零动＝其余码面零动；
+    # termdom G-V4 九枚函数体钉零触（h_view 非该族成员＝全册复跑恒等直证）＝
+    # 载荷后现值现算滚更＝2ee272ef→487334dc（LF 单态＝git hash-object 口径）＝
+    # 随修口径同上）
+    "comfy_gateway.py":           ("487334dcd6cdac4e95cd0ad7e9fd75709fddc5e0", "M-E"),
     # rev-REGCONSUME 新目入册（TK-UNIGW-REGCONSUME-20261217-1 §②-1＝注册表
     # 直读腿新件＝P0 目录闭集扩一枚（主理裁 HU-REGCONSUME-2 甲案租约扩目＝
     # P0 应到集扩 registry_face 一枚白纸在册＝判定结构零变＝非加格非弱化）＝
