@@ -845,6 +845,7 @@
   let ledgerRows = [], ledgerNext = null, ledgerTotal = 0, ledgerPages = 0;
   let ledgerDay = "", ledgerLoading = false, ledgerErr = "";
   let ledgerRejCount = null;           // INTK-0001: today's auth-reject count (null = not loaded)
+  let qfHidden = true;                 // TK-OPS-QRYLEDGER display face: query-family rows hidden by default (audit toggle = 含查询族)
   let rejView = false, rejRows = [], rejNext = null, rejTotal = 0, rejPages = 0, rejDay = "";   // INTK-0001: /ledger-rejects view
   function renderRequests(m) {
     if (reqShowAll) { renderRequestsLedger(); return; }   // S-3: data-source switch
@@ -896,15 +897,21 @@
       body.innerHTML = `<tr><td colspan="9" class="muted">台账读数失败：${esc(ledgerErr)}</td></tr>`;
     } else if (!ledgerRows.length) {
       body.innerHTML = '<tr><td colspan="9" class="muted">当日台账为空</td></tr>';
+    } else if (qfHidden && !ledgerRows.some((r) => !r.qf)) {
+      body.innerHTML = '<tr><td colspan="9" class="muted">本页皆为查询族高频行（点「含查询族」查看）</td></tr>';
     } else {
-      body.innerHTML = ledgerRows.map((r) => {
+      // TK-OPS-QRYLEDGER display face: qf rows stay IN the file and IN this
+      // endpoint (audit truth unchanged); the viewing table hides them by
+      // default and the 含查询族 button brings them back.
+      const shown = qfHidden ? ledgerRows.filter((r) => !r.qf) : ledgerRows;
+      body.innerHTML = shown.map((r) => {
         // row field mapping onto the existing 9 columns (missing values -> –);
         // the person label (key) rides in the time cell so the table shape is
         // untouched; S-4: auth_reject/401 rows are BADGED, never hidden.
         const t = String(r.ts || "").slice(11);
-        const rej = r.auth_reject || r.error === 401;
+        const rej = r.auth_reject || r.error === 401 || r.status === 401;
         const [cls, text] = rej ? ["st-badge--error", "拒"]
-                                 : (r.error ? ["st-badge--error", "错误"] : ["", "完成"]);
+                                 : (r.error || (r.status != null && r.status >= 400) ? ["st-badge--error", "错误"] : ["", "完成"]);
         const who = esc(r.key || r.fp || "\u2013");
         const route = r.route ? ` <span class="muted" title="${esc(r.route)}">${esc(r.route.replace(/^\/v1\//, ""))}</span>` : "";
         const fit = r.fit ? ` <span class="muted" title="网关 fit 重放 ${r.fit.from}→${r.fit.to}">fit</span>` : "";
@@ -929,6 +936,14 @@
       ? `网关台账 ${ledgerDay}（第 ${ledgerPages} 页 · 已载 ${fmt(ledgerRows.length)} / 共 ${fmt(ledgerTotal)} 条）` : "";
     const rejBtn = $("req-rej");                     // INTK-0001: counting face (top of the ledger view)
     if (rejBtn) { rejBtn.hidden = false; rejBtn.textContent = `今日鉴权拒绝 ${ledgerRejCount == null ? "\u2013" : fmt(ledgerRejCount)} 条`; }
+    const qfBtn = $("req-qf");                       // QRYLEDGER display toggle
+    const qfHiddenN = ledgerRows.reduce((n, r) => n + (r.qf ? 1 : 0), 0);
+    if (qfBtn) {
+      qfBtn.hidden = false;
+      qfBtn.textContent = qfHidden
+        ? `含查询族（隐 ${fmt(qfHiddenN)}）`
+        : "隐查询族";
+    }
   }
   // INTK-0001: the auth-reject viewing face — same table shell, rows from the
   // read-only /ledger-rejects endpoint; method (GET/POST) rides in the time
@@ -961,6 +976,8 @@
     }
     const rejBtn = $("req-rej");
     if (rejBtn) { rejBtn.hidden = false; rejBtn.textContent = "返回台账"; }
+    const qfBtnR = $("req-qf");                        // qf toggle rides the ledger face only
+    if (qfBtnR) qfBtnR.hidden = true;
     $("req-wrap").classList.add("all");
     $("req-totals").textContent = `鉴权拒绝台账 ${rejDay || ledgerDay}（第 ${rejPages} 页 · 已载 ${fmt(rejRows.length)} / 共 ${fmt(rejTotal)} 条）`;
   }
@@ -1042,6 +1059,8 @@
     rejView = false;
     const rejBtn = $("req-rej");
     if (rejBtn) rejBtn.hidden = true;                  // INTK-0001: counter rides the ledger view only
+    const qfBtnE = $("req-qf");
+    if (qfBtnE) qfBtnE.hidden = true;                  // QRYLEDGER: same face-scope rule
     renderRequests(metCache);            // repaint the engine view without waiting a tick
   }
   const reqAllBtn = $("req-all");
@@ -1051,6 +1070,12 @@
     if (!reqShowAll) return;
     if (rejView) { if (rejNext != null) fetchRejectsPage(rejNext); return; }   // INTK-0001
     if (ledgerNext != null) fetchLedgerPage(ledgerNext);
+  };
+  const reqQfBtn = $("req-qf");                         // QRYLEDGER display toggle (view-only, no data face change)
+  if (reqQfBtn) reqQfBtn.onclick = () => {
+    if (!reqShowAll || rejView) return;
+    qfHidden = !qfHidden;
+    renderRequestsLedger();
   };
   const reqRejBtn = $("req-rej");                       // INTK-0001: toggle ledger <-> rejects face
   if (reqRejBtn) reqRejBtn.onclick = () => {
