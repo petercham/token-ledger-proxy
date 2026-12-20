@@ -1058,6 +1058,165 @@ def _task_metering_write(rec):
     return rec
 
 
+# ---------------------------------------------------------------------------
+# TK-OPS-TASKERR-20261220-1 分段任务败因簿（task-errors 日分片新册·观测域
+# 第四本台账·prompt_id 自然键联接断环＝「收口↔败因」两环接上）
+# 缺口本体＝事实面①：lane except 收口位 job.error 内存态＋print＋close 行
+# 零错误文本＝败因不落簿（A 侧 issue #4 十枚快败败因原文簿内不可考＝已认领
+# 欠账兑现面）＝新观测账 task-errors-<day>.jsonl（env.work_dir() 面＝观测域
+# 不入 git 真源律沿册·日分片起算）。
+# 四账分职（三账分职注释先例延伸）＝facade_admission.jsonl（准入闸账）／
+# facade_profile_events.jsonl（权重档案反查账）／facade_task_metering.jsonl
+# （任务计量账）／本册（任务败因索引账）各不相混＝写臂互斥闭集：
+# submit_reject_not_in_registry 类拒因已在 profile_events 在岗＝不入本册
+# （同败因恰落一册＝双写漂移防条＝QA R-5＝h_prompt 前置闸拒＝job 未生＝
+# 天然不经两臂）。
+# 联接形制＝独立册＋prompt_id 自然键；metering close 行零改动（不加
+# error_ref／不加 err 标＝YAGNI＋悬空指针否决）。册语义边界白纸＝本册＝
+# 索引面（pid＋arm＋败因首行），异常全文＝console 镜像面；对外口径只承诺
+# 「pid＋arm＋败因首行可考」不承诺全文可考；本册不依赖 console 兜底臂
+# （leg-console 死腿沿册＝白纸零依赖）。消费面闭集＝日报/账单口径/
+# /ledger-*/WebUI 对本册零引用（QA T-9＝日终对账判据入 selftest 不入日报）。
+# 事件册语义白纸＝一 pid 可多行合理（臂A 收口＋臂B 宿主每腿一帧＝归因
+# 粒度）；消费面按 pid 取首行对账 close 行（孤行只准显式 arm 孤类）。
+# 行键闭集（野键＝不产出＝缺证字段不带键）：
+#   {ts, prompt_id, arm, error_class, error_head, fp, leg}
+#   ts＝字符串日时制（requests 册同制＝跨账对读零换算）；arm＝沿既有闭集
+#   两枚不自造名目（_named_close_stub legs 单字段派生律＝legs 空⇔
+#   submit_rejected／legs 非空⇔execution_error）；error_class＝异常类型名
+#   （臂B 取帧 exception_type 面值＝缺位不带键）；error_head＝败因首行
+#   消毒后 ≤512；fp＝key 指纹随体单源（校验时点一次读取随 Job 属性直读＝
+#   禁收口重读 header/册）＝禁明文 key 身份标签入册（fp-only 硬条款）；
+#   leg＝可选键 [seg, port] 沿 close 行 legs 面值（臂B 单腿归因＝臂A
+#   任务级多腿单键不可表＝缺位不猜不带键）。
+# 消毒硬条款（QA T-6 红线）＝异常文本入册前过机械律三则＝①含 :// 记号
+#   枚整枚换 [host]（_named_close_stub 机械律同款＝宿主 url/vport/端口
+#   身份零入册）②凭据族记号＝sk- 前缀枚＋敏感键名闭集（authorization／
+#   bearer／api_key／apikey／x-api-key／token／password／passwd／secret）
+#   后随枚→[redacted]＝零语义分支零正则猜值③折叠后 ≤512 字符超长显式
+#   截断尾标 [truncated]＝一行一 JSON 硬门（空白折叠零裸换行）。
+# 写点唯一（QA T-1）＝门面模块内单一写手 _task_errors_write＝自带锁＋
+# append "a"＋fail-open 永不 raise＋返回 rec（形制逐字沿 _task_metering_
+# write＝三写手函数族并列位落点＝本段紧贴该写手本体）；两臂调用＝臂A
+# lane except 收口位＋臂B per-host WS execution_error 帧顺带＝同模块同
+# 写者闭集不破（架构席 J3-a）。
+# 保留策略声明面值＝「日文件为保留与轮转最小单元，保留窗口属运维决策面
+# 不入码」＝不建自动轮转码；例外条款＝单日 >100MB 或磁盘水位告警→运维
+# 薄票外部归档。既存门面三册无日分片＝形制不对称既存债如实登记，零迁移
+# （史面零迁律），新册起算。
+# 容器权威归属随注（LEDGER_CONTAINER_AUTHORITY 同款缝注释沿册）＝本册与
+# 三账同居「本地兼容容器」＝锁独立零共锁恒在；具名交接缝＝既有三账共用
+# 一枚不落本册写手体内＝本册不另立缝不预埋容器换挂＝物理换挂归内核
+# Recorder 容器消费形制就位后的接入腿另票。
+# ---------------------------------------------------------------------------
+_TASK_ERRORS_LOCK = threading.Lock()        # 本册专属锁（四锁各族独立零共锁
+                                            # 律沿 _GAUGES_LOCK 注释律）
+_TASK_ERRORS_PREFIX = "task-errors-"        # 日分片文件名前缀（写点唯一
+                                            # 具名钉＝F-1 判面对象）
+_TASK_ERROR_HEAD_MAX = 512                  # 首行入册上限（超长显式尾标）
+_TASK_ERR_SEC_TOKENS = ("authorization", "bearer", "api_key", "apikey",
+                        "x-api-key", "token", "password", "passwd",
+                        "secret")           # 敏感键名闭集（消毒②＝小写
+                                            # 归一枚比对＝机械律零语义分支）
+
+
+def _task_error_sanitize(text):
+    """败因首行消毒纯函数（三则机械律＝零语义分支＝QA T-6 红线判面对象）
+    ＝空白折叠零裸换行＋含 :// 记号枚→[host]（_named_close_stub 同款
+    输出卫生腿）＋凭据族→[redacted]＋≤上限超长截断尾标 [truncated]。"""
+    s = " ".join(t if "://" not in t else "[host]"
+                 for t in (text or "").split())
+    out = []
+    red_next = False
+    for t in s.split(" "):
+        if red_next:
+            out.append("[redacted]")
+            red_next = False
+            continue
+        if "sk-" in t:
+            out.append("[redacted]")
+            continue
+        if t.strip(":,;=").lower() in _TASK_ERR_SEC_TOKENS:
+            out.append(t)
+            red_next = True
+            continue
+        out.append(t)
+    s = " ".join(out)
+    if len(s) > _TASK_ERROR_HEAD_MAX:
+        s = s[:_TASK_ERROR_HEAD_MAX - len("[truncated]")] + "[truncated]"
+    return s
+
+
+def _task_errors_write(rec):
+    """败因册唯一写手（task-errors-<day>.jsonl 日分片）＝形制逐字沿
+    _task_metering_write 先例＝自带锁＋append＋失败 print 归因＋永不
+    raise＋返回 rec（票 §挂点 fail-open 写死＝记账任何异常＝该行缺＋一行
+    stdout 归因＝收口/帧消费语义零扰动＝QA T-8＝记账腿崩不拖死业务路）。
+    日分片最小单元＝文件名日键当轮现算（跨日自然换册＝零轮转码）。"""
+    try:
+        with _TASK_ERRORS_LOCK:
+            with open(os.path.join(
+                    env.work_dir(),
+                    _TASK_ERRORS_PREFIX + time.strftime("%Y-%m-%d")
+                    + ".jsonl"),
+                    "a", encoding="utf-8") as f:
+                f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+    except Exception as exc:
+        print("[gateway] task errors ledger write failed: %s" % exc,
+              flush=True)
+    return rec
+
+
+def _task_error_close_row(job, exc):
+    """臂A＝lane except 收口位入行（挂点＝job.error 具名赋值后＝单源律
+    ＝sanitizer 只读既有属性＋exc 只取类型名零读栈帧）。arm 派生律＝
+    _named_close_stub legs 单字段派生沿册（legs 空⇔submit_rejected＝
+    提交前败族／legs 非空⇔execution_error＝执行窗内败族＝闭集两枚零自造）。
+    fp 随体单源＝Job 属性直读（校验时点一次读取随体到收口＝禁收口重读
+    header/册）；随体缺位＝键缺位不猜；key 身份标签零入册（fp-only 硬
+    条款）。leg 键臂A 不带（任务级多腿单键不可表＝缺位不猜）。挂点保护壳
+    ＝组装任何异常＝该发缺行＋恰一行 print 归因（fail-open 沿计量两腿
+    形制）。"""
+    try:
+        rec = {"ts": time.strftime("%Y-%m-%d %H:%M:%S"),
+               "prompt_id": job.pid,
+               "arm": "execution_error" if job.legs else "submit_rejected",
+               "error_class": type(exc).__name__,
+               "error_head": _task_error_sanitize(job.error or str(exc))}
+        fp = getattr(job, "fp", None)
+        if fp:
+            rec["fp"] = fp
+        _task_errors_write(rec)
+    except Exception as exc2:
+        print("[gateway] task errors close row failed: %s" % exc2,
+              flush=True)
+
+
+def _task_error_frame_row(job, seg, data, host_url):
+    """臂B＝per-host WS execution_error 帧顺带入行（SEG_JOBS 换算＝段
+    prompt_id→gateway prompt_id 自然键落行＝段 pid 零入册＝宿主身份零入
+    册）。leg＝[seg, port] 沿 close 行 legs 面值（_port_of 现成腿＝单腿
+    归因＝宿主每腿一帧粒度）；error_class＝帧 exception_type 面值（缺位
+    不带键）；error_head＝帧 exception_message 消毒后首行（缺位不带键）；
+    fp 随体单源同臂A。fail-open 保护壳同款。"""
+    try:
+        rec = {"ts": time.strftime("%Y-%m-%d %H:%M:%S"),
+               "prompt_id": job.pid, "arm": "execution_error",
+               "leg": [seg, _port_of(host_url)]}
+        et = data.get("exception_type")
+        if isinstance(et, str) and et.strip():
+            rec["error_class"] = _task_error_sanitize(et.strip())
+        head = _task_error_sanitize(str(data.get("exception_message") or ""))
+        if head:
+            rec["error_head"] = head
+        fp = getattr(job, "fp", None)
+        if fp:
+            rec["fp"] = fp
+        _task_errors_write(rec)
+    except Exception as exc:
+        print("[gateway] task errors frame row failed: %s" % exc, flush=True)
+
+
 def _meter_family_kinds(graph):
     """族/kind 集合＝只读复用 _weights_extract＋_weights_load 现成解析腿
     （票 §挂点＝零新解析器；代价＝guard 缓存命中一次 os.stat）。去重保序
@@ -3997,6 +4156,11 @@ def _lane_worker(lane):
             job.error = str(exc)[:500]
             print("[gateway] job %s failed in %s: %s"
                   % (job.pid, job.phase, job.error), flush=True)
+            # TK-OPS-TASKERR-20261220-1 臂A（败因册收口臂）＝job.error 具名
+            # 赋值后一处入行（同写者闭集＝写点唯一不破）＝接上「收口↔败因」
+            # 断环；写手 fail-open 永不 raise＝收口语义零扰动（本臂零新增
+            # 状态翻转点＝零读栈帧＝exc 只取类型名）。
+            _task_error_close_row(job, exc)
             # TK-RAM-20261201-33 乙域主接线：执行错回收腿（缺陷本位＝此分支
             # 现形制零回收＝TK-D-3 §3b 炸后驻留不卸）。legs 空＝提交前败＝
             # 零动作；取消识别面缺位＝候裁②——档③缺省不回收的机械落法＝
@@ -4119,7 +4283,7 @@ def _job_bands(job):
     return job.seg_bands
 
 
-def _bridge_event(evt):
+def _bridge_event(evt, name=None, host_url=None):
     """One upstream frame, one judgement — task-level projection only.
     Native segment detail (executing / executed / execution_cached /
     injected 9001 family / any non-progress raw frame) = dropped; native
@@ -4128,11 +4292,27 @@ def _bridge_event(evt):
     (J-18 甲, 用户认可). A progress frame carrying keys beyond
     {prompt_id, value, max} carries segment internals = dropped — this IS
     the interception face V-d's red state exercises (rebuilt frames leave
-    no marker side-channel either)."""
-    if not isinstance(evt, dict) or evt.get("type") != "progress":
+    no marker side-channel either).
+
+    TK-OPS-TASKERR-20261220-1 臂B＝execution_error 帧顺带入败因册（同模块
+    同写者闭集＝SEG_JOBS 段 pid→gateway pid 自然键换算＝单腿归因 leg＝
+    [seg, port]）；本腿＝顺带观测＝零改任务级 outward 语义（任务级
+    execution_error 仍由 _lane_worker 合成＝桥面既有「段明细丢弃」律对本
+    帧的败因索引面豁免＝对外报文零变化）。name/host_url＝桥连接随体
+    （订阅 scan 单源＝缺位＝leg port 缺省 0 不猜）."""
+    if not isinstance(evt, dict):
         return
+    etype = evt.get("type")
     data = evt.get("data")
     if not isinstance(data, dict):
+        return
+    if etype == "execution_error":
+        hit = SEG_JOBS.get(data.get("prompt_id"))
+        if hit is not None:
+            _task_error_frame_row(hit[0], hit[1], data,
+                                  host_url or _URLS.get(name or "", ""))
+        return
+    if etype != "progress":
         return
     hit = SEG_JOBS.get(data.get("prompt_id"))
     if hit is None:
@@ -4179,7 +4359,9 @@ async def _bridge_conn(app, name, url):
                     evt = json.loads(msg.data)
                 except Exception:
                     continue
-                _bridge_event(evt)
+                # TK-OPS-TASKERR-20261220-1 臂B 随体＝桥连接 (name, url)
+                # 单源传入（leg 面值读腿＝禁帧内反查宿主身份）
+                _bridge_event(evt, name, url)
     except asyncio.CancelledError:
         raise
     except Exception:
