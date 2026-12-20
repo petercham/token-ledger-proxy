@@ -1068,4 +1068,12 @@ WebUI「最近请求」「全部」此前＝引擎环形缓冲（12 条）空操
 - 派发纪律注＝首派未具名在册席位＝违例（DEC-HOST-ZHICAI5）＝判产无效零落盘＝重派具名 software-team-engineer 席完成本笔。
 - 闸性如实登记（裁面 §七）＝三查落地＝程序性前置非机械硬闸（无机制强制未跑禁换码）＝效力居所＝票面 G 格＋本装载注记行；观察两件非阻断（O-1 计数键借秒族界 [1,300] 归因字面略费解＝沿单漏斗可接受；O-2 探针锁口 bind 瞬占与看护恰同拍启动理论竞态一窗＝装载窗前置读概率极小）。
 - 装载注记＝**不须换码现效**（ledger_watchdog 改动＝下次看门狗自身重启随入＝看护环常驻进程改动归 watchdog 重启窗；safeload_probe＝按需脚本零常驻）＝下一装载窗起三查以 `python gateway/safeload_probe.py` 一条命令替代人肉三步。
+### 2.84 TK-OPS-KEYSEED-20261220-1：装载窗凭据工序脚本化（种/检/焚三动作闭集）（2026-12-20 · 维护票·微档 · 零开关＝纯工具腿）
+- 缘起＝DEC-HOST-ZHICAI4 直裁一凭据锚＋裁面-SAFELOAD 立项 §二-2（装载窗凭据工序零工具＝当日两窗人肉三步试错＝每窗重摸形制成本）。
+- 载荷＝新工具 `gateway/keybook_tool.py`（6b3f4ebc）三动作闭集＝种（stdin/env 收裸 key→keyauth.fp_of 单源算 fp8→temp+fsync+os.replace 原子合入→stdout 只回 fp+label 零回显）／检（load_keybook 同判据预演＝脏行具名归因 key-not-8-hex-fp/label-not-nonempty-string 零键内容回显）／焚（按 label 删条目＝未知 label 具名败零扰动）；两册路径只从 config 读键（auth_key_files[0]＋plugin_agg_key_file＝QA 现读坐实真键名勘正）；硬约束全中＝裸 key 三路零落盘（stdout/stderr/册面字节级）＋源码零 sha256 字面（fp 律单源 import keyauth）＋册热读 mtime 零重启。
+- 形制两制白纸（QA 验收背书）＝auth 面＝fp→label 平映射册（load_keybook 门面）／agg 面＝法定单行裸 key 供件（collector_proxy._agg_credentials readline 消费真源）＝工具分形制处理＝后续装载窗工序件引用锚。
+- 新钉册＝`tests/selftest_keybook_tool.py`（473e4972）G-KS1..4 十九格（含 agg 恒等格）＝首跑 18 缺位直证转 19/0＝「无先验红族」如实登记（新面全仓零消费者）；邻册 qryledger 15/15＋keys_pull 11/0＋gateway_status 35/35 零伤（proxy 册唯红③-7＝MANIFEST encoding 环境层旧案＝本票零触直证）。
+- QA fresh eyes 独立验收通过零退回（哈希三枚亲算全符＋入链面 375ec95 ls-tree 恰等＋G-KS 四格全绿含中断注入两型原子性夹具＋违例猎捕五项全零＝真册 mtime/字节三值基线恰等＋temp 冒烟独立复核 fp 三路对等）＝走账链完结 4fea8788（4→5 双签 7fd1c368）＝租约 f22ea7e0（countersign architect:3cf759c0）。
+- 装载注记＝零换码现效（按需 CLI 工具）＝下一装载窗凭据工序＝`python gateway/keybook_tool.py` 种→带 key 现读→焚 一条命令链替代人肉三步。
+
 
