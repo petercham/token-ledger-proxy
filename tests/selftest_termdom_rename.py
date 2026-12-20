@@ -340,7 +340,13 @@ def t1_t5_runtime_face():
             re_ = call("GET", "/comfy/status")
             je = json.loads((re_.get("body") or b"").decode())
             prows = je.get("ports") or []
-            rec("T3j expose arm: ports[] 恰含白名单命中行（comfy-A 行＋六键含 role）",
+            # rev-EXPWIDE 随修（TK-OPS-EXPWIDE-20261220-1 §F-2/F-3）＝行键六键
+            # 恰集滚七键恰集（加 engine 后端家族键＝对表身份非连接入口）＋engine
+            # 值＝同 name 命中申报 guard_entries[].model 直读断言＝夹具 expose
+            # ["comfy-A","comfy-nope"] 形制零动（降格臂语义零动）＝先验红在册
+            # ＝开工轮以本断言形制对未施工码跑红（六键读数＝ports=[{name,vport,
+            # role,open,upstream_up,in_flight}]）随码转绿
+            rec("T3j expose arm: ports[] 恰含白名单命中行（comfy-A 行＋七键含 role/engine＋engine 对表）",
                 re_.get("status") == 200 and len(prows) == 1
                 and prows[0].get("name") == "comfy-A"
                 and prows[0].get("vport") == 1101
@@ -348,13 +354,72 @@ def t1_t5_runtime_face():
                     (g.get("role") for g in decl_exp.get("guard_entries", [])
                      if isinstance(g, dict)
                      and g.get("name") == prows[0].get("name")), None)
-                and set(prows[0]) == {"name", "vport", "role", "open",
+                and prows[0].get("engine") == next(
+                    (g.get("model") for g in decl_exp.get("guard_entries", [])
+                     if isinstance(g, dict)
+                     and g.get("name") == prows[0].get("name")), None)
+                and set(prows[0]) == {"name", "vport", "role", "engine", "open",
                                       "upstream_up", "in_flight"},
                 "ports=%s" % prows)
             rec("T3k expose arm keeps segments face + 降格 name 零行",
                 len(je.get("segments") or []) == 3
                 and "comfy-nope" not in (re_.get("body") or b"").decode(),
                 "keys=%s" % sorted(je.keys()))
+            # rev-EXPWIDE 新增（§F-1/F-2）＝真件装载臂＝真申报面原样指
+            # pdecl.DECLARATION_PATH（expose 三枚＝F-1 全名在册直证＋F-2 恰三行
+            # 七键）＝engine 逐行＝同 name 命中申报 model 面值对表（§F-3 逐行等值）；
+            # finally 沿 _pd_path_prev 先例恢复现场（下方复位缺省态零动）
+            _pd_path_real = pdecl.DECLARATION_PATH
+            try:
+                pdecl.DECLARATION_PATH = os.path.join(
+                    PKG, "plugin_declaration.json")
+                cg._declaration_refresh()
+                rr_ = call("GET", "/comfy/status")
+                jr_ = json.loads((rr_.get("body") or b"").decode())
+                pr_ = jr_.get("ports") or []
+                _gmap = {g.get("name"): g for g in decl_real.get(
+                    "guard_entries", []) if isinstance(g, dict)}
+                rec("T3l 真件装载 expose 三枚全名在册＋ports[] 恰三行七键＋engine 对表 (§F-1/F-2/F-3)",
+                    rr_.get("status") == 200
+                    and [r_.get("name") for r_ in pr_]
+                    == ["comfy-A", "comfy-B", "comfy-V6"]
+                    and all(set(r_) == {"name", "vport", "role", "engine",
+                                        "open", "upstream_up", "in_flight"}
+                            for r_ in pr_)
+                    and all(r_.get("engine")
+                            == (_gmap.get(r_.get("name")) or {}).get("model")
+                            for r_ in pr_),
+                    "ports=%s" % pr_)
+            finally:
+                pdecl.DECLARATION_PATH = _pd_path_real
+            # rev-EXPWIDE 新增（§F-3 后半）＝engine 缺位夹具＝comfy-A 条目 model
+            # 置 None（形状律允许＝「应缺位 None 或非空字符串」沿册）＝该行 engine
+            # 键缺位＝缺位不猜沿制＝其余六键照在零扰动
+            decl_nm = json.loads(json.dumps(decl_real))
+            for _g in decl_nm.get("guard_entries", []):
+                if isinstance(_g, dict) and _g.get("name") == "comfy-A":
+                    _g["model"] = None
+            fix_nm = os.path.join(TMP, "decl_nomodel.json")
+            with open(fix_nm, "w", encoding="utf-8") as f:
+                json.dump(decl_nm, f, ensure_ascii=False)
+            _pd_path_nm = pdecl.DECLARATION_PATH
+            try:
+                pdecl.DECLARATION_PATH = fix_nm
+                cg._declaration_refresh()
+                rn_ = call("GET", "/comfy/status")
+                jn_ = json.loads((rn_.get("body") or b"").decode())
+                pn_ = {r_.get("name"): r_ for r_ in (jn_.get("ports") or [])}
+                rec("T3m engine 缺位夹具＝model None 行 engine 键缺位（缺位不猜）其余六键照在 (§F-3)",
+                    rn_.get("status") == 200 and "comfy-A" in pn_
+                    and "engine" not in pn_["comfy-A"]
+                    and set(pn_["comfy-A"]) == {"name", "vport", "role",
+                                                "open", "upstream_up",
+                                                "in_flight"}
+                    and pn_.get("comfy-B", {}).get("engine")
+                    == _gmap.get("comfy-B", {}).get("model"),
+                    "ports=%s" % jn_.get("ports"))
+            finally:
+                pdecl.DECLARATION_PATH = _pd_path_nm
         finally:
             pdecl.DECLARATION_PATH = _pd_path_prev
             cg._declaration_refresh()   # 复位缺省态（后续格对默认申报面判定）
@@ -3463,7 +3528,11 @@ def t28_visquery_static():
         "h_queue":
             "541c1e9f29a695bda41989a55d0524e66fb0cb6d59816765aaec36aa594727d6",
         "h_gateway_status":
-            "3b8b7a481d53ea3aaa11852aff8287708b4ee87032d8c2479b5466a54bdc2905",
+            # rev-EXPWIDE 随修（TK-OPS-EXPWIDE-20261220-1 载荷②＝本票白纸点名
+            # 写面＝外露臂行加 engine 一键（guard_entries[].model 对表直读＋
+            # name_model 并行字典＝零端口字面）＝其余八枚零触恒等＝随修口径
+            # 同上＝本册 _vq_abody 载荷后现算滚更＝3b8b7a481d53→b7fd4099aa65
+            "b7fd4099aa6546f0664c1ff16de9acf94bd3bb86eb65a414811b182e655054ce",
     }
     bad = []
     for name, want in sorted(pins.items()):

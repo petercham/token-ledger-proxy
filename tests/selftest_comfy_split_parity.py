@@ -264,7 +264,13 @@ PINNED = {
     # 现值命中＝raw CRLF 态票面预测 9fc07738 未命中、现算 6c348b59（len 5935）
     # 以现算为准入注沿双态并收先例）＝随修口径同上
     # ＝447421e461b93578e62c7bc5cd175762f70e8edb→d3ef951c5b1f684e087796dd12289233eeb15bc8）
-    "plugin_declaration.json":    ("d3ef951c5b1f684e087796dd12289233eeb15bc8", "M-D"),
+    # rev-EXPWIDE 再随修（TK-OPS-EXPWIDE-20261220-1 载荷①＝status_exposure.expose
+    # 白名单开满三枚 ["comfy-A","comfy-B","comfy-V6"]（用户 L2 裁定＝A 侧实例身份
+    # 对表＝按名不按端口律零触＝其余全部节字节级零动＝diff 恰一行 :110 单节换值）
+    # ＝LF 态钉现值现算滚更沿本册先例（raw CRLF 态现算 69e92ee0 len 5958 随注沿
+    # 双态并收先例）＝本票合法改码＝随修口径同上
+    # ＝d3ef951c5b1f684e087796dd12289233eeb15bc8→a7159f80e824c5a7038cdc5bd8ff72c0b5f84612）
+    "plugin_declaration.json":    ("a7159f80e824c5a7038cdc5bd8ff72c0b5f84612", "M-D"),
     # rev-TERMDOM 刀二再随修（key 台账族更名＝keys_path() 单点滚
     # facade_keys.json→gateway_keys.json＋print 前缀族清算＋docstring 术语随滚
     # ＝本票合法改码＝载荷后现值现算滚更＝随修口径同上）
@@ -424,7 +430,12 @@ PINNED = {
     # 写手族四函数插入位＋臂A/臂B 插桩＋随体传参＝五 hunk＝QA 判词读数 diff 面
     # 直证无第六 hunk＝载荷后现值现算滚更＝随修口径同上
     # ＝b8b8f7538fd7d7f14292fe11d167305063e781ee→65aa02241df0bfbf4503f0bd8db6de22b38abd45
-    "comfy_gateway.py":           ("65aa02241df0bfbf4503f0bd8db6de22b38abd45", "M-E"),
+    # rev-EXPWIDE 随修（TK-OPS-EXPWIDE-20261220-1 载荷②＝本票白纸点名写面＝
+    # h_gateway_status 外露臂行加 engine 一键（name_model 并行字典＝申报
+    # guard_entries[].model 对表直读＝零端口字面沿律＝其余码面零动）＝载荷后
+    # 现值现算滚更＝随修口径同上
+    # ＝65aa02241df0bfbf4503f0bd8db6de22b38abd45→e22e590f60e18b3503f598504beb59a34ddac81b
+    "comfy_gateway.py":           ("e22e590f60e18b3503f598504beb59a34ddac81b", "M-E"),
     # rev-REGCONSUME 新目入册（TK-UNIGW-REGCONSUME-20261217-1 §②-1＝注册表
     # 直读腿新件＝P0 目录闭集扩一枚（主理裁 HU-REGCONSUME-2 甲案租约扩目＝
     # P0 应到集扩 registry_face 一枚白纸在册＝判定结构零变＝非加格非弱化）＝

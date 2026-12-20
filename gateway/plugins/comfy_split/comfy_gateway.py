@@ -6384,10 +6384,13 @@ async def h_gateway_status(request):
     expose = _decl_expose_names()
     if expose:
         name_port = {}
+        name_model = {}
         for g in (_DECL or {}).get("guard_entries", []) or []:
             if (isinstance(g, dict) and isinstance(g.get("name"), str)
                     and isinstance(g.get("port"), int)):
                 name_port[g["name"]] = g["port"]
+                if isinstance(g.get("model"), str) and g["model"].strip():
+                    name_model[g["name"]] = g["model"]
         by_vport = {e["vport"]: e for e in per_host}
         prows, seen_names = [], set()
         for nm in expose:
@@ -6400,6 +6403,11 @@ async def h_gateway_status(request):
             row = {"name": nm, "vport": e["vport"]}
             if roles.get(e["vport"]) is not None:
                 row["role"] = roles[e["vport"]]
+            # rev-EXPWIDE 行加一键＝engine＝同 name 命中申报 guard_entries[].model
+            # 直读（后端家族名＝对表身份键非连接入口＝端口语义三分沿 ADR-EXPVIZ）；
+            # model 缺位＝该键缺位＝缺位不猜沿制；其余六键零动＝超集律
+            if nm in name_model:
+                row["engine"] = name_model[nm]
             row["open"] = e["open"]
             row["upstream_up"] = e["up"]
             row["in_flight"] = e["flight"]

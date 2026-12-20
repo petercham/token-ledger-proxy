@@ -107,7 +107,7 @@
     "bench_id": "bench_gateway/v1"
   },
   "status_exposure": {
-    "expose": ["comfy-A"]
+    "expose": ["comfy-A", "comfy-B", "comfy-V6"]
   },
   "split_switch": {
     "value": false

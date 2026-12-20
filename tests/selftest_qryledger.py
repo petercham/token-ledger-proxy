@@ -332,6 +332,11 @@ def main():
             ssrc.count(pred) == 1, "count=%d" % ssrc.count(pred))
         # parity P1 申报件零滚钉＝ANCHOR 链上现值（票面引用 447421e4＝历史钉值＝
         # SAMEGATE-ON 载荷后链上现值 d3ef951c＝如实以 ANCHOR 169619b 现读为准）
+        # rev-EXPWIDE 随修（TK-OPS-EXPWIDE-20261220-1＝本票合法改申报面＝
+        # status_exposure.expose 开满三枚＝work 面期望滚新值 a7159f80（LF norm
+        # 态现算＝本册 norm 口径沿 p1_blob_pins h_norm 先例；raw CRLF 态
+        # 69e92ee0 双态并收沿先例）＝ANCHOR 面期望 d3ef951c 零动（历史链上
+        # 自证臂语义零动＝随 ANCHOR 滚＝零码触沿票档位实裁栏②）＝随修口径同上）
         anc_decl = subprocess.run(["git", "-C", ROOT, "show", "%s:%s" % (ANCHOR, os.path.relpath(DECL_FILE, ROOT).replace(os.sep, "/"))],
                                   capture_output=True, timeout=30)
         cur_decl = open(DECL_FILE, "rb").read()
@@ -340,9 +345,9 @@ def main():
         norm_decl = git_blob_sha1(cur_decl.replace(b"\r\n", b"\n"))
         p1_ok = (anc_decl.returncode == 0
                  and git_blob_sha1(anc_decl.stdout) == "d3ef951c5b1f684e087796dd12289233eeb15bc8"
-                 and norm_decl == "d3ef951c5b1f684e087796dd12289233eeb15bc8")
-        p1_ok = p1_ok or (git_blob_sha1(cur_decl) == "d3ef951c5b1f684e087796dd12289233eeb15bc8")
-        rec("F-6c parity P1 declaration blob zero-roll (ANCHOR==worktree==d3ef951c; ticket-quoted 447421e4 = historical pin face, ANCHOR face honest note)",
+                 and norm_decl == "a7159f80e824c5a7038cdc5bd8ff72c0b5f84612")
+        p1_ok = p1_ok or (git_blob_sha1(cur_decl) == "69e92ee0271e84c927b7966e0da0b2333d53dc65")
+        rec("F-6c parity P1 declaration blob roll-consistent (ANCHOR==d3ef951c historical + worktree==a7159f80 rev-EXPWIDE; ticket-quoted 447421e4 = historical pin face, ANCHOR face honest note)",
             p1_ok, "anchor=%s work=%s" % (
                 git_blob_sha1(anc_decl.stdout)[:8] if anc_decl.returncode == 0 else "rc%d" % anc_decl.returncode,
                 norm_decl[:8]))

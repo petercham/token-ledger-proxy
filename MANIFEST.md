@@ -1009,3 +1009,10 @@ WebUI「最近请求」「全部」此前＝引擎环形缓冲（12 条）空操
 - comfy_gateway b8b8f753→65aa0224（写手族 `_task_errors_write` 日分片 task-errors-<day>.jsonl＝形制逐字沿 _task_metering_write＝锁＋append a＋fail-open＋返回 rec＋消毒纯函数 `_task_error_sanitize`（://→[host]＋sk-/敏感键名九枚→[redacted]＋禁裸换行＋≤512 尾标 [truncated]）＋臂A `_task_error_close_row`（lane except 收口位）＋臂B `_task_error_frame_row`（WS execution_error 帧臂）＝行键闭集{ts,prompt_id,arm,error_class,error_head,fp,leg}＋arm 沿既有闭集不自造＋互斥闭集＝not_in_registry 类拒因留 profile_events 不入本册）＋selftest_taskerr 新钉 6459384c（605行）＝先验红2/15→转绿18/0＋邻面十册全绿＋F-4/F-6 红线实体 fixture 非空转＝QA 判词通过（节点4独立复验八项全绿）＝随修钉滚更 parity P1 b8b8f753→65aa0224（55/0）＋termdom G-V4 _lane_worker 7476f929→e9e54acd（225/0）＝链次39f70d70→e8685fc4→8c405559→fbd3193e→a9a39820→f985c7b6→786e0184＝租约729dccc3（countersign architect:87a14527）＝只落盘不现效＝臂B 端到端候换码窗装载即效。
 - 随笔显示腿 dd627a2（monitor qf 行默认隐＋「含查询族」切回按钮＋徽标 status 字段错位修复＝401→拒/4xx→错误）＝QRYLEDGER 定版口径显示面兑现＝静态件逐请求盘读＝刷新即效零换码窗。
 - 观察项四条沿册：消毒律覆盖边界（连写 token= 非 sk- 族＝候卫生薄票）／console print 带原文＝裁定段⑥白纸边界／meter_exit 清理腿旧案型／门面三册无日分片既存债（零迁移沿史面零迁律）。
+
+### 2.77 TK-OPS-EXPWIDE-20261220-1：/comfy/status 外露臂开满＋ports[] 行补 engine 后端键（2026-12-20 · 维护票·微档 · 无开关随码 · 生效候换码窗第十三笔；申报面热读臂即效）
+- 缘起＝用户 L2 裁定「端口语义三分」（门面口＝连接目标／label＝路由类型判据／内部口＝对表身份键非连接入口）＝A 侧实例身份对表诉求兑现腿＝对外承诺 EXT-REPLY-20261220-PORTSEM-IDENTITY-v1（#6 帖 7880369555）§三-1 在册。
+- plugin_declaration.json d3ef951c→a7159f80（norm＝raw CRLF 69e92ee0 随注＝:110 恰一行 expose 开满 ["comfy-A","comfy-B","comfy-V6"]＝按名不按端口律零触）＋comfy_gateway.py 65aa0224→e22e590f（h_gateway_status 外露臂 +8 行＝name_model 并行字典＋row["engine"]=guard_entries[].model 直读（缺位＝键缺位不猜）＋三行语义注记＝零其余腿动＝码面零端口字面守卫钉 HEAD==WORK 零漂移）。
+- 随修钉＝termdom T3j 六键→七键恰集＋engine 对表＋新格 T3l（真件装载恰三行七键逐行对表）＋T3m（engine 缺位夹具键缺位）＋G-V4 h_gateway_status 3b8b7a48→b7fd4099＝termdom 227/0；parity P1 两枚滚钉 55/0；qryledger F-6c work 面期望滚 a7159f80（ANCHOR 历史臂零动）15/15＝先验红两形制在册（甲 224/1・乙 224/3）。
+- QA 独立验收通过六测项全绿（F-1..F-6 现跑现读＋滚钉三值逐字节对表命中）＝判词 .collab/audits/完工判词-TK-OPS-EXPWIDE-20261220-1.md＝链微档走账至完结 bcde1bd2＝租约 0fba1f70（countersign architect:c860324d＝TASKERR 已完结租约显式互斥签注放行）。
+- 观察项：APIDOC 随滚＝誊录债候排另笔；engine 键码面非现效＝候换码窗装载即效（申报面热读臂即效）。
