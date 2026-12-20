@@ -1035,3 +1035,7 @@ TK-UNIGW-VRAMDOM-20261214-1（架构席开票 784997a·draft 191 行·设计先�
 - 夹具盲区如实登记＝wsequiv 26 格喂帧入 _bridge_event 跳订阅 cid 面＝不在射程＝现网格＝唯一咬合面。
 - 附带观察＝内核 101 响应缺 Connection: Upgrade 头＝aiohttp 严格客户端拒手（浏览器可过）＝A 侧知会候补。
 - 处置＝证据六件落 .collab/evidence/（读数登记 md＋jsonl＋verdict＋handshake 观察）＝缺陷立项候架构席票体（修复方向候选三枚已呈不预判）；G5 格＝未闭＝败路绿成事路段帧红＝候缺陷票闭环复跑。
+
+## DEC-HOST-2026-12-20-ZHICAI10 · G5REC 裸 key 勘正＋BRIDGECID 缺陷开票入场登记
+- 架构席回执观察咬现＝仓根 `.scratch/G5REC.key` 未删＝归因＝焚删笔 `rm` 误跑在 gateway/ 工作目录＝即时补删现读 GONE；两册 burn＋401 复验先于补删＝裸 key 无可用窗＝登记级勘正不滚读数面（G5REC 读数 md §一 勘正行在册）＝教训入册＝焚删工序须 ls 现读复验不作盲删。
+- TK-DEF-BRIDGECID-20261220-1 开票完工（架构席＝回执 .collab/architect/回执-BRIDGECID-缺陷开票-20261220.md·票 blob ed9c9816）＝裁定一＝桥名为唯一提交 cid（_bridge_cid 具名纯函数双端单源共读＝构造性同值可钉）＋刀二内核门 101 补 Connection: Upgrade＝夹具 G-B1..4 补订阅 cid 盲区＋G-G5 现网复跑格＝定级建议 P1（§18⑩ 确认归决策者）。
