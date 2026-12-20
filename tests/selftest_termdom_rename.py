@@ -1121,6 +1121,23 @@ def _cc_graph_and_recipe():
     return g, r, why
 
 
+def _seg_of(graph):
+    """rev-BRIDGECID 随修（TK-DEF-BRIDGECID-20261220-1 载荷①＝旧段 cid 形制
+    facade-<tag>-<lane> 整机退场＝三夹具族（_cc/_rl/_h3）共用模块级 seg 推导
+    腿＝改按提交图构造事实分类（SaveConditioning=T／ConditioningLoader=D／
+    SaveLatent=A／余=B）＝零 cid 字面耦合＝判定语义零变＝沿随修口径＝A 判先
+    因命中路 A 图含 LoadLatent(9012)＋SaveLatent(save 桥)＝SaveLatent 唯一
+    构造事实。"""
+    cls = {n.get("class_type") for n in graph.values()}
+    if "SaveConditioning" in cls:
+        return "T"
+    if "ConditioningLoader" in cls:
+        return "D"
+    if "SaveLatent" in cls:
+        return "A"
+    return "B"
+
+
 def _cc_install_stubs(cg_mod, seen):
     """K 系夹具＝monkeypatch cg._submit/_wait/_aux_pick（票 §②-5 具名夹具面）
     ＋准入/计量腿静默（夹具不依赖真机 RAM 读数＝零扰动提交面桩）。
@@ -1136,8 +1153,8 @@ def _cc_install_stubs(cg_mod, seen):
         return {"url": "http://127.0.0.1:9", "name": "cc-fixture"}
 
     def _submit(base, graph, cid, front=False):
-        seen["submits"].append(cid)
-        seg = cid.rsplit("-", 1)[-1]
+        seen["submits"].append(cid + "#sub-" + _seg_of(graph))
+        seg = _seg_of(graph)
         seen["graphs"][seg] = graph
         if seg == "T":
             for node in graph.values():
@@ -1305,7 +1322,8 @@ def t14_condcache_behaviour():
         stub_submit = cg._submit       # 当前在位＝桩（写夹具落盘件）
 
         def _submit_watch(base, graph, cid, front=False):
-            if cid.endswith("-D"):
+            if _seg_of(graph) == "D":   # rev-BRIDGECID 随修＝seg 按图构造
+                # 事实分类（旧 cid 尾段推导腿随旧形制退场随滚＝语义零变）
                 emb_at_dsubmit.extend(
                     f for f in os.listdir(emb_dir) if "facade_cfp_" in f)
             return stub_submit(base, graph, cid, front)
@@ -1585,7 +1603,11 @@ def t16_condcache_static():
         "_ab_bridge_paths":
             "1099936ccf33494716a372ce92c8e509a47ad67e7d60005b3bed16a54b81953d",
         "_run_h3_three_leg":
-            "911208213e7eda619a7f9ab309b3f9b0eb4c84b4af8cd86dcffaae596af2d04a",
+            # rev-BRIDGECID 随修（TK-DEF-BRIDGECID-20261220-1 载荷①＝本票
+            # 白纸点名写面＝T/D/V 三提交点 cid 实参换 _submit_cid 构造＝
+            # 911208213e7e→f34ba638fb5b 滚值随登＝与 G-L6/G-V4 同笔收敛＝
+            # 一次改判一钉零二次滚）
+            "f34ba638fb5b9e9aa4f80671d3827cd95be05f38cb080ec8e6653b41c0601158",
     }
     for name, want in pins.items():
         got = _hl.sha256(_body(name).encode("utf-8")).hexdigest()
@@ -1748,9 +1770,21 @@ def _rl_install_stubs(cg_mod, seen):
     def _aux_pick(seg, preferred=None):
         return {"url": "http://127.0.0.1:9", "name": "rl-fixture"}
 
+    # rev-BRIDGECID 随修（TK-DEF-BRIDGECID-20261220-1 载荷①＝旧段 cid 形制
+    # facade-<tag>-<lane> 整机退场＝夹具 seg 推导腿随滚＝改按提交图构造事实
+    # 分类（SaveLatent=A／LoadLatent=B）＝零 cid 字面耦合＝判定语义零变＝
+    # seen["submits"] 携 #sub-<seg> 随体＝endswith("-A") 判点语义沿册零变＝
+    # 沿 _cc_install_stubs 同款随修形制）
+    def _seg_of(graph):
+        cls = {n.get("class_type") for n in graph.values()}
+        if "SaveLatent" in cls:
+            return "A"        # 命中路 A 图含 LoadLatent(9012)＋SaveLatent
+                              # (save 桥)＝SaveLatent 判先＝A 唯一构造事实
+        return "B"
+
     def _submit(base, graph, cid, front=False):
-        seen["submits"].append(cid)
-        seg = cid.rsplit("-", 1)[-1]
+        seen["submits"].append(cid + "#sub-" + _seg_of(graph))
+        seg = _seg_of(graph)
         seen["graphs"][seg] = graph
         if seg == "A":
             outs = {}
@@ -2387,7 +2421,11 @@ def t20_reflatent_static():
             # rev-EXTENUM 随修滚值（TK-OPS-EXTENUM-20261220-1＝V 收腿换构造
             # 锚点直取＋整包 verbatim＝本票白纸点名写面＝4c76700942f3→
             # 911208213e7e（与 G-K6/G-D6/G-V4 同笔收敛＝零二次滚）
-            "911208213e7eda619a7f9ab309b3f9b0eb4c84b4af8cd86dcffaae596af2d04a",
+            # rev-BRIDGECID 随修滚值（TK-DEF-BRIDGECID-20261220-1 载荷①＝
+            # 本票白纸点名写面＝T/D/V 三提交点 cid 实参换 _submit_cid 构造
+            # ＝911208213e7e→f34ba638fb5b（与 G-K6/G-D6/G-V4 同笔收敛＝
+            # 一次改判一钉零二次滚）
+            "f34ba638fb5b9e9aa4f80671d3827cd95be05f38cb080ec8e6653b41c0601158",
         ("gw", "run_generic_tsplit"):
             # rev-DITOUT 随修滚值（TK-FEAT-DITOUT-20261219-1＝tsplit 本体＝
             # 本票写面＝哈希滚值登记沿票面 G-D6 白纸＝795897de→a300e05f＋
@@ -2397,7 +2435,12 @@ def t20_reflatent_static():
             # T 提交腿挂记/卸记两点居 cond 分叉①区内＝本票合法写面＝
             # a300e05f→d08c73e541db＝cond 分叉①区内 cond 面字节零动＝
             # 该子钉随滚直证见下 GD6-cfork 格随修注＝随修口径同上）
-            "d08c73e541db291744e9e67430eab5bf4193a4b7d8f50ab88e1ea4b859f180ee",
+            # rev-BRIDGECID 再随修滚值（TK-DEF-BRIDGECID-20261220-1 载荷①＝
+            # T/D 两提交点 cid 实参换 _submit_cid＝本票写面＝d08c73e5→
+            # 9f5d8f46f993＝cond 分叉①区内 cond 判定面字节零动（区内只改
+            # T 提交行 cid 实参一枚＝diff 面直证）＝cfork 子钉随滚见下＝
+            # 随修口径同上）
+            "9f5d8f46f993e6a46656ff759a81fc019162fea86977d198cf0b1a80dbe61344",
         ("sr", "cond_fingerprint"):
             # rev-REFPARSE 随修滚值（TK-OPS-REFPARSE-CONDCACHE-1 §②-1＋②-4＝
             # 素材摘要腿具名键族点名＋出口②落点臂＝函数体改判＝预期内哈希滚值
@@ -3136,7 +3179,11 @@ def t26_ditout_static():
         ("gw", "_ab_bridge_paths"):
             "1099936ccf33494716a372ce92c8e509a47ad67e7d60005b3bed16a54b81953d",
         ("gw", "_run_h3_three_leg"):
-            "911208213e7eda619a7f9ab309b3f9b0eb4c84b4af8cd86dcffaae596af2d04a",
+            # rev-BRIDGECID 再随修滚值（TK-DEF-BRIDGECID-20261220-1 载荷①＝
+            # 本票白纸点名写面（票 §随修7）＝T/D/V 三提交点 cid 实参换
+            # _submit_cid＝911208213e7e→f34ba638fb5b（与 t16 G-K6／t24
+            # G-L6／t28 G-V4 同笔收敛＝一次改判一钉零二次滚））
+            "f34ba638fb5b9e9aa4f80671d3827cd95be05f38cb080ec8e6653b41c0601158",
         # 禁动白纸随件（搬运/收口现腿＋载体二九腿＝体恒等调用复用）
         ("gw", "_ab_save_face"):
             "c62ce39ebe86bf5ea85f78efc1bab7c1b22e34f5c54e2368bc89966151025f27",
@@ -3145,7 +3192,11 @@ def t26_ditout_static():
             # 挂记/卸记两点居先例点位邻域（job.legs.append＋finally
             # _seg_release 对称形制）＝本票合法写面＝0d915253→05f58e6db5e8
             # ＝随修口径同上）
-            "05f58e6db5e88407c22afb3c52308520a3e76a4af83428ed22ee7ff4f6c9cbe8",
+            # rev-BRIDGECID 随修滚值（TK-DEF-BRIDGECID-20261220-1 载荷①＝
+            # 八提交点之 B 腿（票面 :1923 白纸点名）＝cid 实参换 _submit_cid
+            # (aux.get("name"), aux_url)＝05f58e6db5e8→9981a6818133＝其余
+            # 码面零触（挂记/卸记两点位沿册零动）＝随修口径同上）
+            "9981a68181336dcb5019e9ad911f3c10a6139bc915ceccb2cd301c9611a475b2",
         ("gw", "reflatent_switch_face"):
             "af3181ba1cbebc5bdcfb57e345a69aecb7d6e646424782f7c0fd1ed58cf69f06",
         ("gw", "reflatent_cap_face"):
@@ -3247,10 +3298,13 @@ def t26_ditout_static():
     # tsplit 哈希滚值登记（本票写面＝票面 G-D6 白纸＝795897de→a300e05f）
     # rev-P5GATE 再随修滚值（TK-FEAT-P5GATE-20261219-1 §②-2 Y2＝T 提交腿
     # 挂记/卸记两点＝a300e05f→d08c73e541db＝与 G-L6 同笔收敛＝随修口径同上）
+    # rev-BRIDGECID 再随修滚值（TK-DEF-BRIDGECID-20261220-1 载荷①＝T/D 两
+    # 提交点 cid 实参换 _submit_cid＝d08c73e5→9f5d8f46f993＝与 G-L6/G-D6
+    # 同笔收敛＝随修口径同上）
     got = _hl.sha256(_body3(lines_gw, "run_generic_tsplit").encode(
         "utf-8")).hexdigest()
-    rec("G-D6 tsplit body pin rolled (本票写面随滚登记＝795897de→a300e05f→d08c73e5＝禁动面另证)",
-        got == "d08c73e541db291744e9e67430eab5bf4193a4b7d8f50ab88e1ea4b859f180ee",
+    rec("G-D6 tsplit body pin rolled (本票写面随滚登记＝795897de→a300e05f→d08c73e5→9f5d8f46＝禁动面另证)",
+        got == "9f5d8f46f993e6a46656ff759a81fc019162fea86977d198cf0b1a80dbe61344",
         "got=%s" % got[:12])
 
     # 「tsplit 内 cond 分叉区段哈希恒等」子钉（票面白纸＝cond 面零扰动直证）
@@ -3258,13 +3312,16 @@ def t26_ditout_static():
     # 两点居该区内（T 提交腿先例点位邻域）＝区段哈希随滚 b1cb358d→5013f794
     # ＝cond 判定/搬运面字节零动（区内新增恰两行挂记＋一行卸记＝diff 面直证
     # 随回执登记）＝随修口径同上）
+    # rev-BRIDGECID 再随修滚值（TK-DEF-BRIDGECID-20261220-1 载荷①＝区内 T
+    # 提交行 cid 实参一枚换 _submit_cid（一行改两行＝纯 cid 实参形制＝cond
+    # 判定/命名/搬运面字节零动＝diff 面直证）＝5013f794→2769a179 随滚）
     i0 = next(j for j, l in enumerate(lines_gw)
               if "rev-CONDCACHE 分叉①" in l)
     i1 = next(j for j, l in enumerate(lines_gw)
               if l.startswith('    job.phase = "D@D"'))
     got = _hl.sha256("".join(lines_gw[i0:i1]).encode("utf-8")).hexdigest()
-    rec("G-D6 cond-fork region inside tsplit sha256 identity (b1cb358d→5013f794＝P5GATE 挂记两点入区随滚＝cond 判定面零扰动＝diff 面直证)",
-        got == "5013f794f1471da4416bd26ae919c25e79ca65ae797769e2a6b007a8c9ca18a6",
+    rec("G-D6 cond-fork region inside tsplit sha256 identity (b1cb358d→5013f794→2769a179＝P5GATE 挂记两点入区随滚＋BRIDGECID T 提交行 cid 实参随滚＝cond 判定面零扰动＝diff 面直证)",
+        got == "2769a1798dc4b115d94aef49daf74cb8a86a0991aab8ebaefde843e3f60042bf",
         "got=%s" % got[:12])
 
     # ---- G-D8 注入号零碰撞反验 ----
@@ -3640,7 +3697,12 @@ def t28_visquery_static():
         "_metering_close_row":
             "b840c89bbff9992fbdd7b333c3e2b4d972a329ed50136b70e701f705c629b0e7",
         "_run_h3_three_leg":
-            "911208213e7eda619a7f9ab309b3f9b0eb4c84b4af8cd86dcffaae596af2d04a",
+            # rev-BRIDGECID 再随修（TK-DEF-BRIDGECID-20261220-1 载荷①＝本票
+            # 白纸点名写面（票 §随修7＝G-V4 钉）＝T/D/V 三提交点 cid 实参
+            # 换 _submit_cid＝911208213e7e→f34ba638fb5b（与 t16 G-K6／
+            # t24 G-L6／t26 G-D6 同笔收敛＝一次改判一钉零二次滚）；
+            # 其余七枚零触恒等＝随修口径同上）
+            "f34ba638fb5b9e9aa4f80671d3827cd95be05f38cb080ec8e6653b41c0601158",
         "_ab_bridge_paths":
             "1099936ccf33494716a372ce92c8e509a47ad67e7d60005b3bed16a54b81953d",
         "h_queue":

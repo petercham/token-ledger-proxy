@@ -136,7 +136,13 @@ ZERO_TOUCH = (
     # （500930b7/3050→2a6b55e5/3375）＝同上形制沿 GWENGP/QRYLEDGER/GATEACCT
     # 随修注同款＝合法改码非弱化＝零回改承诺对象＝blob＋行数恒等校验本体
     # 零触＝其余四枚钉零触＝gate_registry 照钉恒等（门表活面只读消费零改））
-    ("gateway/collector_proxy.py", "2a6b55e5742ec86435586ceab769435dba97f1ec", 3375),
+    # ＝ TK-DEF-BRIDGECID-20261220-1 再随修（票 §②-刀二 白纸点名写面＝
+    # 内核门 101 响应补 Connection: Upgrade 一行＝RFC6455 §4.1 手响应闭集
+    # 三头补全＝aiohttp 族严格客户端可接 /comfy/ws＝本票合法改码＝载荷后
+    # 现值现算滚更（2a6b55e5/3375→37d9dc50/3376）＝同上形制沿 GWENGP/
+    # QRYLEDGER/GATEACCT 随修注同款＝合法改码非弱化＝零回改承诺对象＝blob＋
+    # 行数恒等校验本体零触＝其余四枚钉零触＝gate_registry 照钉恒等）
+    ("gateway/collector_proxy.py", "37d9dc505b2994bf31356c1869a792acc4429821", 3376),
 )
 
 NINE = ["/prompt", "/history", "/queue", "/view", "/object_info",

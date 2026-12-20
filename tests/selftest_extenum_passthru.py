@@ -98,8 +98,13 @@ SRC_LINES = SRC.splitlines(True)
 # 推论裁定）＝整包出包腿 h.get("outputs", {}) 逐字节零变＝F3b 恒绿直证＝
 # 本票合法改码＝载荷后现值现算滚更＝e794ec52→0bc50665（一次改判一钉零二次
 # 滚）；BASELINE_AB_SAVE_FACE 零触恒等＝桥面点验腿非 WSEQUIV 射程直证）
+# rev-BRIDGECID 随修（TK-DEF-BRIDGECID-20261220-1 载荷①＝本册 F3a 被检对象
+# run_passthrough 提交 cid 实参换 _submit_cid("A", A_URL) 构造＝票面白纸点名
+# 写面（passthrough full 腿＝八提交点之一）＝整包出包腿 h.get("outputs", {})
+# 逐字节零变＝F3b 恒绿直证＝本票合法改码＝载荷后现值现算滚更＝0bc50665→
+# 11024315（一次改判一钉零二次滚）；BASELINE_AB_SAVE_FACE 零触恒等沿册）
 BASELINE_RUN_PASSTHROUGH = \
-    "0bc506657032bcb02bcffc32d3dfc477aa2cc7e100f9ead2925197191ea51892"
+    "11024315e2cfb07f68704f1f2e684cdef4a1bb4572091c26d5dcc27ea4accbf7"
 BASELINE_AB_SAVE_FACE = \
     "c62ce39ebe86bf5ea85f78efc1bab7c1b22e34f5c54e2368bc89966151025f27"
 
@@ -242,16 +247,30 @@ def _h3_stubs(seen, v_face):
              "resolve_cut_sampler", "vae_backfill_closure", "_t_member_ids")
     for name in names:
         prev[name] = getattr(cg, name)
+    # rev-BRIDGECID 随修＝_URLS 夹具行一枚（A→A_URL 对位）＝DiT 腿 lane
+    # 缺位形制＝本册调用逐字零改（_run_h3_three_leg(job, None)＝(lane or
+    # {}) 现腿）＝提交 cid 构造走票 §裁定一 具名兜底腿＝_URLS 反查
+    # url→name 命中＝A 宿主身份由夹具档案面给定＝非猜测（缺位不猜语义沿
+    # 册＝反查面在场＝G-B3b 同款路径）＝收口随 prev 复原
+    prev["_URLS"] = cg._URLS
+    cg._URLS = {"A": cg.A_URL}
 
     def _aux_pick(seg, preferred=None):
         return {"url": "http://127.0.0.1:9", "name": "ee-fixture"}
 
+    # rev-BRIDGECID 随修（TK-DEF-BRIDGECID-20261220-1 载荷①＝旧段 cid 形制
+    # facade-<tag>-<lane> 整机退场＝三腿 cid 现同值＝夹具 seg 推导腿随滚＝
+    # 改按提交序构造事实分类（H3 三段腿固定序 T→D→V）＝零 cid 字面耦合＝
+    # 判定语义零变＝沿随修口径）
+    seq = iter(("T", "D", "V"))
+
     def _submit(base, graph, cid, front=False):
-        seen["graphs"][cid.rsplit("-", 1)[-1]] = graph
-        return cid
+        pid = "ee-fake-%s" % next(seq)
+        seen["graphs"][pid[-1]] = graph
+        return pid
 
     def _wait(base, pid, timeout=3600):
-        seg = pid.rsplit("-", 1)[-1]
+        seg = pid[-1]
         face = v_face if seg == "V" else {}
         return {"prompt_id": pid, "status": {"status_str": "success"},
                 "outputs": face}

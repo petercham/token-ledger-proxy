@@ -488,7 +488,20 @@ PINNED = {
     # 26 格（先验红 12/14 转 26/0）＝本票合法改码＝载荷后现值现算滚更＝
     # 397151ef→09da4409（LF 单态＝git hash-object 口径；SEG_JOBS 节随体注
     # 载自然键闭集扩 full 一枚＝载荷③随体）＝随修口径同上）
-    "comfy_gateway.py":           ("09da44096e3ce86ec1226cdfefa10e3a3c436b91", "M-E"),
+    # rev-BRIDGECID 随修（TK-DEF-BRIDGECID-20261220-1 载荷①＝WS 桥订阅 cid
+    # 与段提交 cid 同值构造性＝comfy_gateway.py 单件三写段＝①_bridge_cid／
+    # _submit_cid 两具名纯函数新增（每宿主唯一桥会话＝提交与订阅双端同一
+    # 函数单源共读＝缺位不猜＝名双缺位具名 RuntimeError）②八处段/passthrough
+    # 提交点 cid 实参换 _submit_cid 构造（旧 facade-<tag>-<lane> 拼接族整机
+    # 退场不留双形不留开关＝G-B2 文本级恰零命中机判）③桥节律文注释面滚正
+    # （§二.8 会话所有权律随裁滚正＝律源＝作者裁 12-20 18:46 等价律＋
+    # G5REC A/B 直证 12-20）＝_bridge_event/抑制闭集五枚/TASKERR 双臂/
+    # _conn_targets/h_ws/合成三帧两腿零触（新册 selftest_bridgecid_gateface
+    # G-B4 四枚整函数哈希恒等＋G-B1 八提交点×订阅腿逐宿主恒等＋G-B3 缺位
+    # 具名拒＝11/0＝先验红 3 红在册）＝termdom G-K6/G-L6/G-D6/G-V4 与
+    # extenum F3a 随滚钉＝本票合法改码＝载荷后现值现算滚更＝09da4409→
+    # a0869f73（LF 单态＝git hash-object 口径）＝随修口径同上）
+    "comfy_gateway.py":           ("a0869f739a4c3bf25cb1aa654c34cf1099d39995", "M-E"),
     # rev-REGCONSUME 新目入册（TK-UNIGW-REGCONSUME-20261217-1 §②-1＝注册表
     # 直读腿新件＝P0 目录闭集扩一枚（主理裁 HU-REGCONSUME-2 甲案租约扩目＝
     # P0 应到集扩 registry_face 一枚白纸在册＝判定结构零变＝非加格非弱化）＝

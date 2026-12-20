@@ -94,8 +94,16 @@ BIZ_ROUTES = ["/comfy/prompt", "/comfy/generate", "/comfy/upload/image",
 # _ledger_page/do_POST/Recorder/client_ip 六臂对 ANCHOR 哈希恒等自证在册＝
 # placement 新钉随票落 selftest_proxy 静态格＝F-6④＝闸拦语先于臂先于
 # ledger-recent＝退名册不废 placement 语义钉））
+# rev-BRIDGECID 随修（TK-DEF-BRIDGECID-20261220-1 刀二·主理裁 12-20＝随修归属
+# 工程师席随修口径＝与 consume_legs C8 同笔同域＝刀二一行（101 响应补
+# Connection: Upgrade＝RFC6455 §4.1 三头补全）入 _gate_dispatch 臂体＝
+# 合法改码非弱化＝该臂随合法改码退出恒等名册（沿上方 rev-GWFACADE do_GET
+# 退名册同款＝退名册不废语义钉）＝ANCHOR 169619b 链上无含刀二提交面（本票
+# 零 commit）故 ANCHOR 参照不可滚＝退名册为该册在册唯一合法滚法。其余五臂
+# 对 ANCHOR 哈希恒等自证在册＝漂移红读数 _gate_dispatch 现面 56c02d61 vs
+# ANCHOR 3b12baf1 落 .scratch/TK-DEF-BRIDGECID-20261220-1/qryledger-drift-red.txt）
 ZERO_TOUCH_ARMS = {
-    "gateway/collector_proxy.py": ["_gate_dispatch", "_gate_relay", "_ledger_page",
+    "gateway/collector_proxy.py": ["_gate_relay", "_ledger_page",
                                    "do_POST", "Recorder", "client_ip"],
     "gateway/switch_proxy.py": ["port_activity", "watchdog_on_duty"],
     "reporting/daily_report.py": ["load_day", "gate_section"],

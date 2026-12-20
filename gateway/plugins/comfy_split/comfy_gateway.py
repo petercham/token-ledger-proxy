@@ -1920,7 +1920,8 @@ def _ab_leg_b(job, recipe, b_path):
     job.phase = "B@" + str(aux.get("name") or "?")
     bg = split_rules.apply_b(job.graph, recipe, b_path)
     bpre = _gauge_pre("B", aux_url, bg)  # 勘正注③闭合路＝B 图含喂 VAEDecode 的 VAE loader＝首装载尝试居 B 提交＝登记腿事后补账（B 段不入闸＝判定式不扩 B 挂点）
-    bpid = _submit(aux_url, bg, "facade-" + job.pid[:12] + "-B", front=True)
+    bpid = _submit(aux_url, bg, _submit_cid(aux.get("name"), aux_url),
+                   front=True)
     job.legs.append(("B", aux_url))   # TK-RAM-33 腿登记（提交点面值 B·宿主 aux）
     _seg_register(bpid, job, "V")
     _aux_gate_mark(job, aux)          # P5GATE Y2 挂记（同点位＝legs 登记邻域）
@@ -2141,7 +2142,8 @@ def run_generic_ab(job, recipe, lane=None):
     # input 当发瞬时件、不清缓存根保温件（＝载体一裁定三同语义随动＝「已做的
     # 不该丢」内核 §4）；异常照原样上抛＝任务面零扰动（现腿异常语义零改）。
     try:
-        apid = _submit(dit_url, ag, "facade-" + tag + "-A")
+        apid = _submit(dit_url, ag, _submit_cid((lane or {}).get("host"),
+                                                dit_url))
     except Exception:
         _reflatent_ab_clean()
         raise
@@ -3287,7 +3289,7 @@ def run_generic_tsplit(job, recipe, lane=None):
                              + "_00001_.safetensors")
                 for key in sorted(refs)])
         try:
-            tpid = _submit(aux_url, tg, "facade-" + tag + "-T")
+            tpid = _submit(aux_url, tg, _submit_cid(aux.get("name"), aux_url))
             job.legs.append(("T", aux_url))
             _seg_register(tpid, job, "T")
             _aux_gate_mark(job, aux)  # P5GATE Y2 挂记（同点位形制沿 _ab_leg_b）
@@ -3400,7 +3402,8 @@ def run_generic_tsplit(job, recipe, lane=None):
     # 不成立＝清 cond 桥件退两腿（提交前败＝无半执行面残留风险；T 腿产物
     # 未消费＝全清）。D 腿执行败＝原生红沿册（采样链真败，两腿同炸非兜底域）。
     try:
-        dpid = _submit(dit_url, dg, "facade-" + tag + "-D")
+        dpid = _submit(dit_url, dg, _submit_cid((lane or {}).get("host"),
+                                                dit_url))
     except Exception:
         # rev-CONDCACHE 裁定三随动＝D submit 异常分支只清 output 落盘件＋
         # embeddings 当发瞬时件（cond_src/cond_dst 两型）不清缓存根保温件＝
@@ -3503,7 +3506,7 @@ def _run_h3_three_leg(job, lane=None):
     # PAD 薄判定＝同闸同行制非第二闸；减项腿随退册，priv4 读数腿归登记腿）
     _weight_admission_or_reject("T", aux_url, tg)
     tpre = _gauge_pre("T", aux_url, tg)   # 登记腿 priv4 前读（RAM-45＝hand-off 腿随退册）
-    tpid = _submit(aux_url, tg, "facade-" + tag + "-T")
+    tpid = _submit(aux_url, tg, _submit_cid(aux.get("name"), aux_url))
     job.legs.append(("T", aux_url))   # TK-RAM-33 腿登记（提交点面值 T·宿主 aux）
     _seg_register(tpid, job, "T")
     _aux_gate_mark(job, aux)          # P5GATE Y2 挂记（同点位形制沿 _ab_leg_b）
@@ -3582,7 +3585,8 @@ def _run_h3_three_leg(job, lane=None):
     dpre = _gauge_pre("D", dit_url, dg)  # TK-RAM-20261203-42：priv4 登记腿前读（RAM-45＝hand-off 腿随退册）
     _ram_admission_or_reject("D", dit_url)  # TK-RAM-20261201-32 RAM 腿（GR-2 双账）
     # TK-RAM-20261202-38 勘正注④：提交点段宿主传参（dit_url :978 现成＝驻留基数所在）
-    dpid = _submit(dit_url, dg, "facade-" + tag + "-D")
+    dpid = _submit(dit_url, dg, _submit_cid((lane or {}).get("host"),
+                                            dit_url))
     job.legs.append(("D", dit_url))   # TK-RAM-33 腿登记（提交点面值 D·宿主 DiT lane）
     _seg_register(dpid, job, "D")
     try:
@@ -3613,7 +3617,8 @@ def _run_h3_three_leg(job, lane=None):
     # 无闸＋本闸居已装载后＝双记保守向＝闭合路＝B 登记腿事后补账）
     _weight_admission_or_reject("V", aux_url, vg)
     vpre = _gauge_pre("V", aux_url, vg)   # 登记腿前读（V aux 实例 priv4 两读）
-    vpid = _submit(aux_url, vg, "facade-" + tag + "-V", front=True)
+    vpid = _submit(aux_url, vg, _submit_cid(aux.get("name"), aux_url),
+                   front=True)
     job.legs.append(("V", aux_url))   # TK-RAM-33 腿登记（提交点面值 V·宿主 aux）
     _seg_register(vpid, job, "V")
     _aux_gate_mark(job, aux)          # P5GATE Y2 挂记（同点位形制沿 _ab_leg_b）
@@ -3655,7 +3660,7 @@ def run_passthrough(job):
     # 登记＝该任务原生帧桥面失明＝与「直投同图」不等价＝补登记对称臂；
     # 自然键闭集扩 "full" 一枚＝与 _LEG_RECOVERY full 行同词汇。
     fpre = _gauge_pre("full", A_URL, job.graph)
-    fpid = _submit(A_URL, job.graph, "facade-" + job.pid[:12])
+    fpid = _submit(A_URL, job.graph, _submit_cid("A", A_URL))
     job.legs.append(("full", A_URL))  # TK-RAM-33 腿登记（提交点面值 full）
     _seg_register(fpid, job, "full")
     try:
@@ -4214,9 +4219,14 @@ def worker():
 # 的动作退场).
 # Subscription governance = J-17 甲 (用户认可): one always-on loopback WS
 # per profile host through the ONE existing app["sess"] (复用清单:
-# ws_connect 经 sess, 禁第二 session 族); the subscription cid namespace
-# "facade-bridge-<host>" stays disjoint from segment submit cids
-# "facade-<tag>-<lane>" (federation §二.8 session-ownership law).
+# ws_connect 经 sess, 禁第二 session 族). rev-BRIDGECID（TK-DEF-BRIDGECID-
+# 20261220-1 裁定一）＝每宿主唯一桥会话＝提交与订阅同值构造性：段/passthrough
+# 提交 cid 与桥订阅 cid 双端同一具名函数 _bridge_cid 单源共读＝宿主只向提交
+# client_id 同值连接发执行帧（G5REC A/B 单变量直证 12-20＝旧两族名册不相交制
+# ＝桥面对段执行帧天然失明＝违 WS 透传等价律现网级＝整机退场不留双形不留
+# 开关）；联邦 §二.8 会话所有权律随裁滚正＝每宿主恰一枚网关注册身份（J-17 甲
+# 常连恰一条＝所有权更干净）＝滚正而非违例。律源＝作者裁 12-20 18:46 等价律
+# ＋G5REC A/B 直证 12-20。
 # M-2 named failure path: five existing selftests' fakes carry no /ws
 # route — a failed subscribe is the COMMON path, not an exception: silent
 # absorb (zero crash path), reconnect throttled on the existing
@@ -4227,6 +4237,26 @@ def worker():
 # ---------------------------------------------------------------------------
 _BRIDGE_SUB_NS = "facade-bridge-"   # 具名锚：内部订阅命名空间（V-g 第四条坐实）
 _BRIDGE_TASKS = {}                  # host name -> task (loop-owned, single)
+
+
+def _bridge_cid(name):
+    """每宿主唯一桥会话 cid（rev-BRIDGECID＝TK-DEF-BRIDGECID-20261220-1
+    裁定一）＝提交与订阅同值构造性：订阅腿与八处提交点双端同一具名函数
+    单源共读＝非约定非镜像（同值律夹具 G-B1 机判可钉）。律源＝作者裁
+    12-20 18:46 等价律＋G5REC A/B 直证 12-20（宿主只向提交 client_id 同值
+    连接发执行帧）。"""
+    return _BRIDGE_SUB_NS + name
+
+
+def _submit_cid(name, url):
+    """提交 cid 构造腿（rev-BRIDGECID＝八提交点共用一枚）＝目标宿主名
+    取值→_bridge_cid；名缺位＝_URLS 反查 url→name 兜底腿＝仍缺位＝提交
+    具名 RuntimeError（缺位不猜＝禁猜 cid＝宿主身份未定即不发）。"""
+    resolved = name or next((n for n, u in _URLS.items() if u == url), None)
+    if resolved is None:
+        raise RuntimeError("submit host identity unresolved @%s "
+                           "(缺位不猜＝禁猜 cid)" % url)
+    return _bridge_cid(resolved)
 # rev-WSEQUIV（TK-OPS-WSEQUIV-20261220-1＝ADR §一-4 抑制闭集白纸＝桥面前转
 # 的例外面＝恰五枚闭集：本三元组＋executing(node=null)＋段级 execution_error
 # （后两枚在 _bridge_event 内独立判定＝臂B 入册后抑制）。集外帧（含未知新
@@ -4286,7 +4316,7 @@ async def _bridge_conn(app, name, url):
     try:
         async with app["sess"].ws_connect(
                 url.rstrip("/") + "/ws",
-                params={"clientId": _BRIDGE_SUB_NS + name},
+                params={"clientId": _bridge_cid(name)},
                 timeout=10) as ups:
             async for msg in ups:
                 if msg.type != aiohttp.WSMsgType.TEXT:

@@ -2446,6 +2446,7 @@ class Handler(BaseHTTPRequestHandler):
                     (key + _WS_GUID).encode()).digest()).decode()
                 self.send_response(101, "Switching Protocols")
                 self.send_header("Upgrade", "websocket")
+                self.send_header("Connection", "Upgrade")
                 self.send_header("Sec-WebSocket-Accept", accept)
                 self.end_headers()
                 self.wfile.flush()
