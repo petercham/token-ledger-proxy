@@ -996,3 +996,11 @@ TK-UNIGW-VRAMDOM-20261214-1（架构席开票 784997a·draft 191 行·设计先�
 - 清洁面自办＝.scratch 五票取证目录（判词引用追溯窗后清）＋config.json .bak-* 陈旧备份＋仓根 .miora（非团队产物＝归属问询一次无主即清）＝运行期主理面不呈拍。租约台账未收口六笔＝沿收口登记台账正路核查后清（禁手写账本）。
 - 既存损伤随修登记＝本册 194793 字节处历史 append 损伤（「＝与」写损为「=E4」串位）＝本次直裁笔追加前现读定位还原，全册 UTF-8 可解复验通过＝损伤级随修非内容改写。
 - 效力申明＝本笔纯登记零业务产出改动；四件处置全在既有 L3 微票/SOP 程序内；不触碰两门（无新签字面/门位移动）。
+
+
+## DEC-HOST-2026-12-20-ZHICAI5 · 主理派发纪律违例自纠登记（工程席派发未具名在册席位）
+
+- 违例事实＝主理派 TK-OPS-SAFELOAD-20261220-1 施工时 Agent 调用只传 subagent_type 未传 `name`（成员 Agent ID），且首轮实例缺席位名绑定＝违反专家团卡协作规则5（`name` 与 `subagent_type` 均须成员 Agent ID＝software-team-engineer）；用户强制中断判产无效。
+- 现场核销＝该废实例零落盘直证（`git status` 面 gateway/safeload_probe.py、tests/selftest_safeload_probe.py 均不存在＝写域零触＝无需回滚件）。
+- 纠正动作＝按卡规重派＝name＝subagent_type＝`software-team-engineer`（一票一新鲜实例纪律随守，前实例即废不续）；走账链/租约（establish+lease hash 0cef97fa）系脚本面产物与席位派发独立＝判有效不动。
+- 判由＝派发具名属程序纪律非裁点＝门间直裁区＝只登记不呈拍。
