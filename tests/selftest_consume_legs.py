@@ -119,7 +119,13 @@ ZERO_TOUCH = (
     # 合法改码＝票 §租约段写域闭集枚＝载荷后现值现算滚更＝同上形制沿
     # GATEACCT/TERMDOM 随修注同款＝合法改码非弱化＝零回改承诺对象＝blob＋
     # 行数恒等校验本体零触＝其余四枚钉零触）
-    ("gateway/collector_proxy.py", "102085a9b71db92b6f25045d0f2ae7caeb7ae600", 3038),
+    # ＝ TK-OPS-GWENGP-20261220-1 再随修（/gateway/status ports[0] 行补
+    # engine_port 对表键＝_gateway_status_payload 行构造前 rpartition 派生腿
+    # 加键条件写入＋语义注释＝本票合法改码＝票 §租约写域 gateway/** 枚＝
+    # 载荷后现值现算滚更（500930b7/3050）＝同上形制沿 QRYLEDGER/GATEACCT
+    # 随修注同款＝合法改码非弱化＝零回改承诺对象＝blob＋行数恒等校验本体
+    # 零触＝其余四枚钉零触）
+    ("gateway/collector_proxy.py", "500930b7d8eff30c255598993b662753c3075cf2", 3050),
 )
 
 NINE = ["/prompt", "/history", "/queue", "/view", "/object_info",

@@ -1149,6 +1149,16 @@ def _gateway_status_payload(handler):
     serving = limit if limit else (live or {}).get("capacity")
     available = (serving - in_flight) if serving else None     # no clamp (A-3)
     profile = cfg.get("machine_profile") or {}
+    # TK-OPS-GWENGP-20261220-1：engine_port＝引擎在岗口＝对表身份读数
+    # （label＋账行对到具体后端实例），非连接入口；A 侧连接目标只有门面 listen 口。
+    # 值源＝config upstream 端口段（config-declared＝rev17l 禁猜律）；rpartition 腿沿
+    # :1139 vport 先例（IPv6/多冒号 hosts 稳）＝upstream 缺位/无端口坏形＝int 败＝
+    # 该键不写入＝键缺位＝如实。
+    try:
+        engine_port = int(str(cfg.get("upstream", "")).rpartition(":")[2])
+        has_engine_port = True
+    except ValueError:
+        has_engine_port = False
     row = {
         "vport": vport,
         "engine": cfg.get("engine_backend") or None,
@@ -1162,6 +1172,8 @@ def _gateway_status_payload(handler):
         "engine_live": live,
         # benchmark speed field: no archive in v1 = whole field absent (A-6/H-3) — key not written
     }
+    if has_engine_port:               # TK-OPS-GWENGP-20261220-1＝在场才写＝缺位不猜
+        row["engine_port"] = engine_port
     return {
         "schema": "unified-status/v0",
         "machine_id": machine_id,

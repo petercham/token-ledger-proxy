@@ -11,6 +11,8 @@ cfg / cfg_path / gate) and calls cp._gateway_status_payload directly.
 GS-1 envelope five-field lock · GS-2 ports row closed-set (no-archive form)
 GS-3 machine_id source lock · GS-4 available synthesis lock ·
 GS-5 machine_profile + engine_backend declared form
+F-1 engine_port 三态钉（TK-OPS-GWENGP-20261220-1：在场＝int／缺位＝键缺位／
+坏形＝键缺位＝缺位不猜沿 rev17l 律）
 """
 import json
 import os
@@ -180,6 +182,30 @@ def main():
     rec("GS-5: machine_profile without gpu_bind -> gpu_bind None (present but null)",
         "gpu_bind" in row and row["gpu_bind"] is None and row.get("vram_gb") == 72,
         "row=%s" % row)
+
+    # ---------------- F-1 engine_port 三态钉（TK-OPS-GWENGP-20261220-1） ----------------
+    # engine_port＝引擎在岗口＝对表身份读数（label＋账行对到具体后端实例），非连接入口；
+    # 值源＝config upstream 端口段 rpartition 派生（沿 :1139 vport 腿先例＝多冒号 hosts 稳）；
+    # upstream 缺位/坏形＝int ValueError＝键不写入＝缺位不猜（rev17l config-declared 律）。
+    h = stub({"listen": "127.0.0.1:1", "upstream": "http://127.0.0.1:9"})
+    row = cp._gateway_status_payload(h)["ports"][0]
+    rec("F-1: upstream http://127.0.0.1:9 -> engine_port == 9 (int)",
+        row.get("engine_port") == 9
+        and isinstance(row.get("engine_port"), int)
+        and not isinstance(row.get("engine_port"), bool),
+        "row=%s" % row)
+    rec("F-2: upstream 在场＝七旧键＋engine_port 恰集（超集律＝既有键零动）",
+        set(row.keys()) == {"vport", "engine", "gpu_bind", "vram_gb", "available",
+                            "current_tasks", "engine_live", "engine_port"},
+        "got=%s" % sorted(row.keys()))
+    h = stub({"listen": "127.0.0.1:1"})
+    row = cp._gateway_status_payload(h)["ports"][0]
+    rec("F-1: upstream absent -> engine_port key ABSENT (缺位不猜)",
+        "engine_port" not in row, "row=%s" % row)
+    h = stub({"listen": "127.0.0.1:1", "upstream": "http://x"})
+    row = cp._gateway_status_payload(h)["ports"][0]
+    rec("F-1: upstream 坏形 http://x -> engine_port key ABSENT (int 败＝键不写入)",
+        "engine_port" not in row, "row=%s" % row)
 
     shutil.rmtree(SCRATCH, ignore_errors=True)
 

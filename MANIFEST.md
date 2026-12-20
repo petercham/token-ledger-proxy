@@ -1016,3 +1016,10 @@ WebUI「最近请求」「全部」此前＝引擎环形缓冲（12 条）空操
 - 随修钉＝termdom T3j 六键→七键恰集＋engine 对表＋新格 T3l（真件装载恰三行七键逐行对表）＋T3m（engine 缺位夹具键缺位）＋G-V4 h_gateway_status 3b8b7a48→b7fd4099＝termdom 227/0；parity P1 两枚滚钉 55/0；qryledger F-6c work 面期望滚 a7159f80（ANCHOR 历史臂零动）15/15＝先验红两形制在册（甲 224/1・乙 224/3）。
 - QA 独立验收通过六测项全绿（F-1..F-6 现跑现读＋滚钉三值逐字节对表命中）＝判词 .collab/audits/完工判词-TK-OPS-EXPWIDE-20261220-1.md＝链微档走账至完结 bcde1bd2＝租约 0fba1f70（countersign architect:c860324d＝TASKERR 已完结租约显式互斥签注放行）。
 - 观察项：APIDOC 随滚＝誊录债候排另笔；engine 键码面非现效＝候换码窗装载即效（申报面热读臂即效）。
+
+### 2.78 TK-OPS-GWENGP-20261220-1：/gateway/status LLM 行补 engine_port 对表键（2026-12-20 · 维护票·微档 · 无开关随码 · 生效候换码窗第十四笔）
+- 缘起＝端口语义三分裁定（同 2.77）LLM 域兑现腿＝对外承诺 EXT-REPLY-20261220-PORTSEM-IDENTITY-v1（#6 帖 7880369555）§三-2 在册（label engine:"basalt" 零动＋引擎在岗口对表键）。
+- collector_proxy.py 102085a9→500930b7（_gateway_status_payload 恰 +12 行＝engine_port 派生腿 rpartition 沿 :1139 先例（upstream 缺位/坏形＝键缺位不猜）＋条件写入＋白纸语义注 :1152-1153「对表身份读数非连接入口＝A 侧连接目标只有门面 listen 口」＝envelope/既有键/guard_services 零动＝超集律）。
+- 随修＝gateway_status F-1 三态新格＋F-2 八键恰集新格（GS-2/GS-5 缺位夹具七键零触如实）＝22/22；consume_legs C8 哈希钉滚 500930b7/3050＝17/17；meter_exit/proxy 两枚红＝HEAD 基线同态复现＝环境层旧案坐实（safe-delete 闸＋MANIFEST LF 态）非本票产物。
+- QA 独立验收通过零退回（先验红独立复现 20/22＋三 blob 逐字节对表＋stash 双窗既存债归因直证）＝判词 .collab/audits/完工判词-TK-OPS-GWENGP-20261220-1.md＝走账链完结 755ead40＝租约 437159c2（countersign architect:8e68e24d）。
+- QA 瑕疵三条不阻断：①回执申报 .scratch 九枚件现场不存在＝主理 .scratch 清理早于 QA 取证（收口时序债＝登记入册）；②consume_legs C4 首跑一红后全绿＝时序 flake 候观察；③两册清理腿 safe-delete＝环境层沿册。
