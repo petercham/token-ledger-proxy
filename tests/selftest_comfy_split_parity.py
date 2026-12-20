@@ -501,7 +501,23 @@ PINNED = {
     # 具名拒＝11/0＝先验红 3 红在册）＝termdom G-K6/G-L6/G-D6/G-V4 与
     # extenum F3a 随滚钉＝本票合法改码＝载荷后现值现算滚更＝09da4409→
     # a0869f73（LF 单态＝git hash-object 口径）＝随修口径同上）
-    "comfy_gateway.py":           ("a0869f739a4c3bf25cb1aa654c34cf1099d39995", "M-E"),
+    # rev-PREVIEW 随修（TK-DEF-PREVIEW-20261221-1 载荷①＝桥订阅腿二进制
+    # preview 帧同腿执行窗相关透传＝comfy_gateway.py 单件三写段＝①_bridge_conn
+    # 入帧循环改写＝TEXT/BINARY 双分支＋连接级局部窗变量 cur_pid（开跑置位/
+    # 收哨清除＝帧序构造性＝零全局表零缓存）＋BINARY 查键零改写直传（窗间带/
+    # 不在册零前转＝保守侧宁缺勿串播）＝旧 != TEXT continue 丢弃臂整机退场不留
+    # 双形不留开关②_send_ws_bytes 字节孪生发面新增（同池同摘除臂＝一池两发面
+    # ＝池不 fork＝_send_ws 本体零触）③律文注释面随刀滚正（文件头 /ws 帧族行
+    # 补二进制 preview 一枚＋_bridge_conn 律注＝作者裁 12-20 18:46 等价律＋
+    # G5-TWOSAMPLE preview 差异线裁决）＝_bridge_event/抑制闭集五枚/TASKERR
+    # 臂A臂B/_conn_targets/_deliver/h_ws/_door_ws_bridge/合成三帧两腿零触
+    # （新册 selftest_preview_bridge G-P4 六枚整函数哈希恒等＋G-P1 窗相关
+    # 透传逐字节恒等＋G-P2 不在册零前转三臂＋G-P3 丢弃臂退场文本级＝9/0＝
+    # 先验红 4 红在册＝G-P1a/G-P1c/G-P3a/G-P3b）＝termdom G-K6/G-L6/G-D6/
+    # G-V4 与 bridgecid G-B4 零触面不在改动体＝恒等直证＝本票合法改码＝载荷后
+    # 现值现算滚更＝a0869f73→9af97f36（LF 单态＝git hash-object 口径）＝
+    # 随修口径同上＝P0 目录闭集零变＝判定结构零变＝非加格非弱化）
+    "comfy_gateway.py":           ("9af97f369c39d5ff4bd68f1c4b744961ce4a55f2", "M-E"),
     # rev-REGCONSUME 新目入册（TK-UNIGW-REGCONSUME-20261217-1 §②-1＝注册表
     # 直读腿新件＝P0 目录闭集扩一枚（主理裁 HU-REGCONSUME-2 甲案租约扩目＝
     # P0 应到集扩 registry_face 一枚白纸在册＝判定结构零变＝非加格非弱化）＝

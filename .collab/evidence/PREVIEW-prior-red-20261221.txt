@@ -1,0 +1,17 @@
+[gateway] profile face degraded C:\Users\AI-SPA~1\AppData\Local\Temp\preview_bridge_h6sgyenf\gateway_profile.json: RAM 总量变了（档案 1 vs 当下 63.1）——重跑 probe_gateway.py -- routing face kept, machine face stale (rerun probe_gateway.py)
+preview bridge guard (TK-DEF-PREVIEW-20261221-1 G-P1..P4, py=3.11.5)
+FAIL  G-P1a 执行窗内 BINARY×3 逐枚逐字节 verbatim 前转（零封装零转码＝恒等变换）（先验红①·现码丢弃臂＝窗内零到达）  :: got=0 payload_ok=[] conns_ok=[]
+PASS  G-P1b 收哨后窗间带 BINARY×2 零前转（保守侧＝宁缺勿串播＝登记级臂）
+FAIL  G-P1c 定向面＝_conn_targets(job) 对位（clientId 定向＋缺位回落臂同臂承接＝零分叉＝他 client 连接不入）  :: want=2 got0=[]
+PASS  G-P2a 置位后 SEG_JOBS 同连接中途出册＝BINARY 查键失败零前转（收口对称释放竞态镜像）（非先验红族）
+PASS  G-P2b 开跑前 BINARY（窗未置位）零前转（非先验红族）
+PASS  G-P2c execution_start 不在册 pid＝窗不置位→BINARY 零前转（置位查键与路由门同键）（非先验红族）
+FAIL  G-P3a _bridge_conn 函数体恰零命中 "!= aiohttp.WSMsgType.TEXT" 丢弃臂字面（整机退场不留双形不留开关＝先验红②）  :: hits=1
+FAIL  G-P3b _bridge_conn 函数体 WSMsgType.BINARY 分支在场恰一处（门桥 _door_ws_bridge 双分支先例同族补齐＝不留双臂）（先验红②）  :: hits=0
+PASS  G-P4 零触恒等 x6 (_bridge_event/_send_ws/_conn_targets/_deliver/h_ws/_door_ws_bridge 整函数哈希＝开工轮现算自钉沿 O-4 诚实申报)
+
+RESULT: 5 passed, 4 failed
+  FAILED: G-P1a 执行窗内 BINARY×3 逐枚逐字节 verbatim 前转（零封装零转码＝恒等变换）（先验红①·现码丢弃臂＝窗内零到达）
+  FAILED: G-P1c 定向面＝_conn_targets(job) 对位（clientId 定向＋缺位回落臂同臂承接＝零分叉＝他 client 连接不入）
+  FAILED: G-P3a _bridge_conn 函数体恰零命中 "!= aiohttp.WSMsgType.TEXT" 丢弃臂字面（整机退场不留双形不留开关＝先验红②）
+  FAILED: G-P3b _bridge_conn 函数体 WSMsgType.BINARY 分支在场恰一处（门桥 _door_ws_bridge 双分支先例同族补齐＝不留双臂）（先验红②）

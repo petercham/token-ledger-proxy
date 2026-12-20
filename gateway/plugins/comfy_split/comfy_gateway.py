@@ -21,7 +21,9 @@ HTTP surface (post-and-poll clients):
                          18:46 等价律＝帧族全集＝status/execution_start/
                          executing/progress/executed/execution_cached/
                          execution_interrupted/execution_error/
-                         execution_success＋未知帧型默认前转；任务级
+                         execution_success＋未知帧型默认前转＋二进制
+                         preview 帧 opcode 2 同腿执行窗相关原字节透传
+                         （rev-PREVIEW TK-DEF-PREVIEW-20261221-1）；任务级
                          start/success/error 由网关合成各恰一枚)
 
 One job at a time (serial lane). B is model-freed between T and V (pipe3
@@ -3862,6 +3864,20 @@ async def _send_ws(evt, conns):
             WS_CLIENTS.pop(ws, None)
 
 
+async def _send_ws_bytes(payload, conns):
+    """rev-PREVIEW（TK-DEF-PREVIEW-20261221-1 裁定一·规格 3）＝`_send_ws`
+    字节孪生发面＝同池 `WS_CLIENTS` 同摘除臂（send_bytes＋except 摘除）＝
+    一池两发面（JSON/bytes）＝池不 fork（复用清单滚正注＝发面孪生非第二
+    广播器＝禁第二广播器沿 _send_ws 本体注记）。二进制帧零封装零转码＝原
+    字节 verbatim＝「唯一允许变换＝pid 重映射」律面对无键二进制族＝恒等
+    变换（合成回场禁＝BRIDGECID 证伪③同判）。"""
+    for ws in list(conns):
+        try:
+            await ws.send_bytes(payload)
+        except Exception:
+            WS_CLIENTS.pop(ws, None)
+
+
 def _conn_targets(job):
     """Task-level addressing (§三 d). A connection that registered a
     clientId only sees its own job's task-level events; a connection that
@@ -4313,21 +4329,48 @@ def _bridge_event(evt, name=None, host_url=None):
 
 
 async def _bridge_conn(app, name, url):
+    # rev-PREVIEW（TK-DEF-PREVIEW-20261221-1 裁定一）＝入帧循环 TEXT/BINARY
+    # 双分支＝旧 `!= TEXT → continue` 丢弃臂整机退场不留双形不留开关＝律源＝
+    # 作者裁 2026-12-20 18:46 等价律＋G5-TWOSAMPLE preview 差异线裁决（宿主
+    # 二进制 preview 帧 opcode 2＝直投 14 枚 vs 分段 0 枚＝违律现网级残面）。
+    # 同腿执行窗＝连接级局部窗变量 cur_pid（非全局表非缓存＝置位/清除仅经该
+    # 腿帧序构造性给出＝宿主单实例队列串行＋WS 同连接有序＝归属非启发猜测）；
+    # BINARY 帧按 cur_pid→SEG_JOBS 查键→_send_ws_bytes 原字节 verbatim 前转
+    # （零封装零转码＝「唯一允许变换＝pid 重映射」对无键二进制族＝恒等变换）；
+    # 窗间带／查键不在册＝零前转（保守侧＝宁缺勿串播＝路由语义沿册＝非泄漏）。
+    cur_pid = None
     try:
         async with app["sess"].ws_connect(
                 url.rstrip("/") + "/ws",
                 params={"clientId": _bridge_cid(name)},
                 timeout=10) as ups:
             async for msg in ups:
-                if msg.type != aiohttp.WSMsgType.TEXT:
-                    continue
-                try:
-                    evt = json.loads(msg.data)
-                except Exception:
-                    continue
-                # TK-OPS-TASKERR-20261220-1 臂B 随体＝桥连接 (name, url)
-                # 单源传入（leg 面值读腿＝禁帧内反查宿主身份）
-                _bridge_event(evt, name, url)
+                if msg.type == aiohttp.WSMsgType.TEXT:
+                    try:
+                        evt = json.loads(msg.data)
+                    except Exception:
+                        continue
+                    if (isinstance(evt, dict)
+                            and evt.get("type") == "execution_start"
+                            and isinstance(evt.get("data"), dict)):
+                        _win = evt["data"].get("prompt_id")
+                        if _win in SEG_JOBS:
+                            cur_pid = _win  # 开跑＝置位在册段 pid（与路由门同键）
+                    elif (isinstance(evt, dict)
+                            and evt.get("type") == "executing"
+                            and isinstance(evt.get("data"), dict)
+                            and evt["data"].get("node") is None):
+                        cur_pid = None      # 收哨＝清除（会话边界＝抑制臂沿册）
+                    # TK-OPS-TASKERR-20261220-1 臂B 随体＝桥连接 (name, url)
+                    # 单源传入（leg 面值读腿＝禁帧内反查宿主身份）
+                    _bridge_event(evt, name, url)
+                elif msg.type == aiohttp.WSMsgType.BINARY:
+                    hit = SEG_JOBS.get(cur_pid) if cur_pid else None
+                    if hit is not None:
+                        await _send_ws_bytes(msg.data,
+                                             _conn_targets(hit[0]))
+                    # 窗间带／cur_pid 空／查键不在册＝零前转（见上注＝登记级）
+                # else 族＝close/closing 等＝async for 沿 aiohttp 语义自然收口
     except asyncio.CancelledError:
         raise
     except Exception:
