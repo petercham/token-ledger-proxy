@@ -1004,3 +1004,11 @@ TK-UNIGW-VRAMDOM-20261214-1（架构席开票 784997a·draft 191 行·设计先�
 - 现场核销＝该废实例零落盘直证（`git status` 面 gateway/safeload_probe.py、tests/selftest_safeload_probe.py 均不存在＝写域零触＝无需回滚件）。
 - 纠正动作＝按卡规重派＝name＝subagent_type＝`software-team-engineer`（一票一新鲜实例纪律随守，前实例即废不续）；走账链/租约（establish+lease hash 0cef97fa）系脚本面产物与席位派发独立＝判有效不动。
 - 判由＝派发具名属程序纪律非裁点＝门间直裁区＝只登记不呈拍。
+
+
+## DEC-HOST-2026-12-20-ZHICAI6 · 主理派发纪律违例自纠登记（QA 席双实例并发＋自创席位名）
+
+- 违例事实＝ZOMBIECLEAN 载荷① 真复验批派发时，主理另起 QA 实例取名 `qa-zombie-reverify`＝①自创名非在册成员 Agent ID（违协作规则5）②与在飞 KEYSEED-1 验收实例 `software-team-qa` 同席并发（违同席不并发多实例）；用户强制中断判产无效。
+- 现场核销＝该废实例零落盘直证（`.collab/audits/真复验批-ZOMBIECLEAN-20261220.md` 不存在＝audits 桶零新件＝判词零出＝无需判废件）。
+- 纠正动作＝真复验批待 KEYSEED-1 验收实例收线后以具名在册席位 `software-team-qa` 单实例重派（串行＝同席一票一窗）。
+- 判由＝席位并发/具名属程序纪律非裁点＝门间直裁区＝只登记不呈拍。
