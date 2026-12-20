@@ -273,6 +273,13 @@ os.makedirs(CACHE_DIR, exist_ok=True)
 # 同族规则推导→零悬空校验门固化→任何 miss＝passthrough 中性兜底）。
 SPLIT_MARKERS = ("125", "136", "138", "92")
 DV_STRIP = list(DECODE_SIDE) + ["119", "120", "181", "182"]
+# rev-EXTENUM（TK-OPS-EXTENUM-20261220-1＝产出物透传律·ADR §一-3 合法最小
+# 选择器判据）＝链内 V 段完成判定唯一选择输入＝网关构造面具名键：存视频
+# 节点号居 build_b keep 集构造事实（split_graphs keep 含 92/950＋DECODE_SIDE
+# 含 92＝网关自己保留的模板锚点，同 CACHE_NODE=9001 注入事实同源形制）。
+# 零宿主类型知识（零扩展名、零 MIME、零类名）；对外坐标面＝整包 verbatim
+# 透传面，本键只辖「链内收没收到」判定、永不入出包键位合成。
+H3_SAVE_VIDEO_NODE = "92"
 
 
 class Job:
@@ -1741,47 +1748,14 @@ def _probe(base):
         return False
 
 
-# F1-D §三 c 注记: the split path is re-sourced off this scanner — T/D/V
-# artifacts come straight off the history entry outputs the instance
-# reports (§6-c ① 并发前置修正: an mtime sweep mis-claims under
-# concurrency — the §4.3 registered failure mode). Body kept untouched;
-# it has zero consumer on the split path anymore.
-def _newest(folder, ext, not_before):
-    best, mt = None, 0
-    for d, _, fs in os.walk(folder):
-        for f in fs:
-            if f.endswith(ext):
-                p = os.path.join(d, f)
-                m = os.path.getmtime(p)
-                if m > not_before and m > mt:
-                    best, mt = p, m
-    return best
-
-def _pick_output(entry, ext):
-    """§三 c source switch: direct read of the history entry's outputs
-    (native filename/subfolder/type keys). Missing = None and the caller
-    raises a task-level error (§6-c ⑤ verbatim); a disk-scan fallback
-    stays banned (concurrent mis-claim = §4.3 registered failure mode)."""
-    outs = (entry or {}).get("outputs") or {}
-    for key in sorted(outs):
-        face = outs[key]
-        if not isinstance(face, dict):
-            continue
-        for name in sorted(face):
-            for o in face[name] or []:
-                if isinstance(o, str):
-                    # §三 c 扩形：str 列表成员（9003 ui cache_path 报形的
-                    # 列表形）归一为 dict 形；abspath 键＝该归一形专用，既有
-                    # dict 形条目零扰动。dict/str 两形之外＝判缺＝调用方任务
-                    # 级错（换源律：禁一切兜底猜测）。
-                    if str(o).endswith(ext):
-                        return {"filename": os.path.basename(o),
-                                "abspath": o, "subfolder": None,
-                                "type": "cache"}
-                elif isinstance(o, dict) and str(o.get("filename", "")
-                                                 ).endswith(ext):
-                    return o
-    return None
+# rev-EXTENUM（TK-OPS-EXTENUM-20261220-1＝产出物透传律落地·ADR §一-2/§一-5）
+# ＝枚举腿整机退场不留双形：按 ext 逐枚试探腿（含 str 归一形携合成键＝网关
+# 合成宿主没报的对象）与 mtime 扫盘枚举祖形（split 路零消费者）两函数体随
+# 本刀删除退场。律源＝作者裁 2026-12-20 18:17 面值「产出什么就是什么，
+# 为什么要枚举」＋前帖「对于后端来说，所有产出物无论什么类型都是同一套
+# 逻辑」。str 列表成员（9003 ui cache_path 报形族）以宿主原形随整包自然
+# 透传（零归一化）；禁回落扫盘沿 §6-c ⑤／§4.3 在册失败模式（并发误认领＝
+# 登记态＝换源律零兜底零扫盘）。
 
 
 def _seg_register(seg_pid, job, seg):
@@ -1918,37 +1892,14 @@ def run_split(job, lane=None):
 
 
 def _ab_face(job):
-    """Terminal-artifact addressing = direct read of the history entry's
-    outputs face (existing _pick_output shape; node/face keys are entry
-    face values; 缺位不猜 = whole-face copy, zero disk sweep)."""
-    bh = getattr(job, "ab_entry", None) or {}
-    outs = (bh or {}).get("outputs") or {}
-    picked = None
-    for ext in (".mp4", ".png", ".jpg", ".webp", ".gif", ".wav", ".mp3"):
-        picked = _pick_output(bh, ext)
-        if picked:
-            break
-    if picked and picked.get("abspath") is None:
-        node_key, face_key, obj = None, None, None
-        for nid in sorted(outs):
-            face = outs[nid]
-            if not isinstance(face, dict):
-                continue
-            for name in sorted(face):
-                for o in face[name] or []:
-                    if isinstance(o, dict) and o is picked:
-                        node_key, face_key, obj = nid, name, o
-                        break
-                if node_key:
-                    break
-            if node_key:
-                break
-        if node_key is not None:
-            job.outputs = {node_key: {face_key: [obj]}}
-        else:
-            job.outputs = outs
-    else:
-        job.outputs = outs
+    """rev-EXTENUM（TK-OPS-EXTENUM-20261220-1＝产出物透传律·ADR-EXTENUM
+    §一-1）＝注册收集臂枚举退场＝当发终段宿主 entry outputs 面逐字节整包
+    直取：零扩展名筛选、零类型特判、零归一化、零重打包、零单对象收窄
+    （现状三条出路两条已是整包＝收窄形＝被裁少数派异端形＝整包形唯一化）。
+    空面＝空面（不补闸不造第三态＝换源律 §一-5 沿册）；str 列表成员以宿主
+    原形随整包自然透传（零归一化）。选择输入零宿主类型知识＝ab_entry 当发
+    面键直读。律源＝作者裁 12-20「产出什么就是什么」。四个调用点零触。"""
+    job.outputs = (getattr(job, "ab_entry", None) or {}).get("outputs") or {}
 
 
 def _ab_leg_b(job, recipe, b_path):
@@ -3564,7 +3515,8 @@ def _run_h3_three_leg(job, lane=None):
     # GATEWAY_WORK 走联接点/短名/映射盘＝字面不等＝假红 fail-fast（性质仍
     # 安全：误杀合法任务，绝不错源投喂）。
     # 红线：条件缓存永不取自 9003 面（该面内容＝AV latent 缓存非
-    # conditioning）；扩形 _pick_output 消费面＝仅 V 段 mp4 既有调用。
+    # conditioning）；rev-EXTENUM 注＝按 ext 枚举试探消费腿已整机退场（本面
+    # 直读＝th["outputs"]["9003"] 具名键＝构造侧注入事实＝零类型知识）。
     try:
         cp = th["outputs"]["9003"]["cache_path"]
         if not (isinstance(cp, list) and cp and isinstance(cp[0], str)):
@@ -3585,7 +3537,7 @@ def _run_h3_three_leg(job, lane=None):
     # 08:1x-c 律）→推定名不中＝判缺＝任务级错＝fail-fast 非扫盘改拿。
     # 校验面＝恰一次 os.path.isfile 点验（对推定唯一路径的存在性点验＝
     # 确定性来源校验·非扫盘非枚举）；判缺 raise 现文案逐字零改。
-    # 红线复申＝_newest 零复引／扫盘三族（目录遍历·通配符·修改时间）零新面
+    # 红线复申＝扫盘枚举零复引／扫盘三族（目录遍历·通配符·修改时间）零新面
     # ／推定失败零目录列举兜底。
     cond_file = os.path.join(COMFY_OUT, "conditioning",
                              "facade_" + tag + "_00001_.safetensors")
@@ -3663,14 +3615,18 @@ def _run_h3_three_leg(job, lane=None):
     finally:
         _seg_release(vpid)
         _aux_gate_release(job)        # P5GATE 对称卸记（同 _ab_leg_b 形制）
-    mp4 = _pick_output(vh, ".mp4")
-    if not mp4:
-        raise RuntimeError("V reported no video outputs (换源直取·"
-                           "禁回落扫盘)")
-    job.outputs = {"92": {"videos": [{
-        "filename": mp4["filename"],
-        "subfolder": (mp4.get("subfolder") or "").replace("\\", "/"),
-        "type": mp4.get("type") or "output"}]}}
+    # rev-EXTENUM（TK-OPS-EXTENUM-20261220-1＝产出物透传律·ADR §一-3 两件事
+    # 切两半）＝「链内收哪个」＝构造侧具名锚点（H3_SAVE_VIDEO_NODE＝build_b
+    # keep 集构造事实）在场性判定：锚点面缺位＝任务级具名错（文案中性化＝
+    # 构造节点面对位＝禁宿主类型枚举行文复引）；「对外报什么」＝V 段 entry
+    # outputs 整包 verbatim＝节点键名合成重打包腿与 subfolder 分隔符改写腿
+    # 退场（改写本身＝类型特判下游产物＝出门＝宿主原值＝A 侧原生拼 query
+    # 姿势沿 LEGFAC 直证）。音频族坐标随整包自然回面（超集律＝值集只增不减）。
+    vface = (vh.get("outputs") or {})
+    if H3_SAVE_VIDEO_NODE not in vface:
+        raise RuntimeError("V 段未报存视频节点面 @%s (换源直取·"
+                           "禁回落扫盘)" % H3_SAVE_VIDEO_NODE)
+    job.outputs = vface
 
     for p in (empty_cache, av_cache, os.path.join(EMBEDS, emb_name)):
         try:

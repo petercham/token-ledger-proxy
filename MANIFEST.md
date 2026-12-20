@@ -1032,4 +1032,21 @@ WebUI「最近请求」「全部」此前＝引擎环形缓冲（12 条）空操
 - QA 独立验收通过零退回（判词 .collab/audits/完工判词-TK-UNIGW-GWFACADE-20261220-1.md＝十一判据全绿含边界硬判＝gpu 挂键位恰两枚零普查第三点位＋聚合腿端口字面零命中＋dit_ports D 过滤臂在位；三 blob 独立现算恒等；两枚非绿 stash 双窗既存债坐实）＝走账链完结 c0d944a9＝租约 a15c23b6（countersign architect:7281c497 互斥签注照登）。
 - 遗留＝APIDOC v1 面值重写＝刀二随滚另笔；§十二 甲/乙开放项＝乙已裁否入 memory、甲（T/V 计数行退场）沿册候裁。
 - 装载注记＝**已装载现效**（第十七笔＝开工前三查过＝锁口/心跳/门面在位直证→停 62872→看门狗 17:57:30 自愈重拉 pid 64456 一拉即起＝绳健窗净）
-- 同窗观察债登记＝用户 18:10 质疑「取回逻辑是否多处不一致」→现读坐实枚举分叉族：①V 段收腿硬编 .mp4（单链设计内）②注册收集臂 :1927 七枚扩展名闭集缺 .flac＝ACE 实产 flac 永不被枚举入 outputs 坐标＝类型特判违「产物体同套逻辑」律＝立 ADR 候裁（EXTENUM 族）。＋配供键落定（plugin_agg_key_file 绝对路径指认运维供件＝fp 86bb2283 种插件册＝命中携行＝诚实取数腿在岗）＋生产现读直证＝v1 四键封套＋llm 行九键（engine:basalt/engine_port:8787/gpu:PRO 5000 72GB 自报）＋comfy 域两节（status-unified ports[] 恰一行 comfy-A/1101/D/gpu:RTX 4090 现测含 free）＋文本级机判 1101 在/2001、3001 零出现＋免 key 非白名单源 401 具形直证（本机回环＝闸收＝白名单外 fail-closed）＋NAS 侧白名单 IP 平价＝册面值在册候其首拉对表＋探针凭据阅后即焚 401 自证。NAS 知会帖已投＝#6 `7884608327`（v1 样例＋四处改点＋过渡窗问询）。
+- 同窗观察债登记＝用户 18:10 质疑「取回逻辑是否多处不一致」→现读坐实枚举分叉族：①V 段收腿硬编 .mp4（单链设计内）②注册收集臂 :1927 七枚扩展名闭集缺 .flac＝ACE 实产 flac 永不被枚举入 outputs 坐标＝类型特判违「产物体同套逻辑」律＝立 ADR 候裁（EXTENUM 族→2.81 落地）。＋配供键落定（plugin_agg_key_file 绝对路径指认运维供件＝fp 86bb2283 种插件册＝命中携行＝诚实取数腿在岗）＋生产现读直证＝v1 四键封套＋llm 行九键（engine:basalt/engine_port:8787/gpu:PRO 5000 72GB 自报）＋comfy 域两节（status-unified ports[] 恰一行 comfy-A/1101/D/gpu:RTX 现测含 free）＋文本级机判 1101 在/2001、3001 零出现＋免 key 非白名单源 401 具形直证（本机回环＝闸收＝白名单外 fail-closed）＋NAS 侧白名单 IP 平价＝册面值在册候其首拉对表＋探针凭据阅后即焚 401 自证。NAS 知会帖已投＝#6 `7884608327`（v1 样例＋四处改点＋过渡窗问询）。
+
+### 2.80 TK-OPS-VIEWSTAT-20261220-1：/comfy/view h_view 补 status verbatim 透传（2026-12-20 · 维护票·微档 · 无开关随码 · 生效候合窗换码第十八笔）
+- 缘起＝A 侧 #3 线程 Q5 白纸承诺兑现（回执在册「一行级微改候开票」曾被戳破漏排→即立票）＋现读坐实回归缺陷＝h_view 建 `web.Response(body, content_type)` 未带 `status=r.status`＝上游 404/403 被伪装 200 空体出门（迁移期回归＝h_upload :4567 同款姿势在册对照）。
+- 载荷＝comfy_gateway.py 2ee272ef→487334dc（+6/−1）＝恰补 `status=r.status` 一枚＋rev 注五行＝行为面一行级；content_type 回退 "image/png" 腿沿现码零触（伪装面收窄未绝＝候二次清算另票观察③沿册）。
+- 新钉册＝`tests/selftest_extenum…` 不误伤，本票新册 `tests/selftest_viewstat_passthru.py`（11 格三态夹具＝200+body／404+0B／403+富体逐字节恒等）＝先验红 9/2（V1b/V1c 恰 404→200 伪装两格）转 11/0。
+- QA 独立验收通过零退回（判词 .collab/audits/完工判词-TK-OPS-VIEWSTAT-20261220-1.md＝先验红独立复现＋blob 独立现算恒等＋邻面四册全绿＋写域恰三枚零越界；F-2 生产 404 现效＝候装载项归主理）＝走账链完结 2e4a0930。
+- 装载注记＝**未装载候合窗**（与 2.81 EXTENUM＋WSEQUIV 腿同文件一次换码＝装载补直证＝view 真 status 401→404 带键两节翻绿）。
+
+### 2.81 TK-OPS-EXTENUM-20261220-1：产出物透传律落地·枚举腿整机退场（2026-12-20 · 维护票·微档 · 无开关随码 · 生效候合窗换码第十九笔）
+- 缘起＝用户两裁（18:10「对于后端来说，所有产出物无论什么类型都是同一套逻辑」＋18:17「产出什么就是什么，为什么要枚举」）＝**产出物透传律**：网关对宿主产出一律零类型特判零扩展名闭集，宿主报什么坐标转什么坐标。裁定件＝ADR-EXTENUM（G-F1..F7）。问责链＝七枚 ext 闭集缺 .flac＝独立期原始设计错＋12-14 MMDINT 逐字迁移带病入册（git -S 追溯定谳＝流程根因＝历次验收只验行为等价无原则审查）。
+- 载荷五写段（comfy_gateway.py 487334dc→397151ef，+38/−82）＝①`_ab_face` 重写一行直取＝终段宿主 entry outputs 整包 verbatim；②V 段收腿换构造锚点 `H3_SAVE_VIDEO_NODE="92"`（build_b keep 集构造事实同源 CACHE_NODE=9001＝合法最小选择器判据＝选择输入只从网关构造面取）＋对外报 vface 整包＋重打包/subfolder 改写腿退场＋缺位文案中性化；③`_pick_output` 整机删除不留双形（abspath 合成键随退场＝网关不再合成宿主没报的对象）；④`_newest` 零消费者清算退场；⑤rev 注落律源面值。
+- 新钉册＝`tests/selftest_extenum_passthru.py` 32 格（.flac/.webm/.qqq 深恒等整包对拍＋文本级枚举族字面恰零命中机判＋超集律键面三层不变）＝先验红 13/18（设计内十七枚逐格名＋夹具侧误断一枚 F6b 开工窗自纠）转 32/0。
+- 随修钉＝parity P1 滚 397151ef／termdom `_run_h3_three_leg` 四钉收敛 911208213e7e＋G-K6 区段钉 dd7decc3；邻跑 registry_consume 52/0 等全绿。
+- QA 独立验收通过零退回（判词 .collab/audits/完工判词-TK-OPS-EXTENUM-20261220-1.md＝硬判八面全绿＝七枚 ext 元组/`_pick_output`/`_newest`/92-videos/abspath/no video 生产码面恰零命中＋逐枚扩展名字面全零＋构造键在位；blob 链独立恒等；先验红独立复现 15/17 逐格名对位；十二邻册全绿）＝走账链完结 f3e4caa7（4→5 双签 93a97cbf／6→完结 full-rollout 单签）。
+- QA 瑕疵随勘＝新册 docstring 先验红口径「十枚」与回执实数 17 枚不符＝收口窗已勘正为回执对表口径（十七枚＋夹具侧误断一枚）。
+- 兼容＝超集律零滚版＝键面三层不变＋值集只增不减；abspath 登记「从未入对外契约口径」。
+- 装载注记＝**未装载候合窗**（与 2.80 VIEWSTAT＋WSEQUIV 腿同文件一次换码；G-F7 现网 flac 坐标回面＝装载窗补直证；#6 线程超集增量＋WS 等价律行为变更知会随装载一并落）。

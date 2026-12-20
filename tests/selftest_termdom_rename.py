@@ -1576,11 +1576,16 @@ def t16_condcache_static():
     # _run_h3_three_leg T/V 两腿挂记/卸记两点＝写域内既有函数体新码段＝本票
     # 合法改码＝载荷后现值现算滚更＝沿 OBSFIX/CONDCACHE 随修口径＝合法改码
     # 非弱化＝ab56ef681208→4c76700942f3；_ab_bridge_paths 零触恒等沿册）
+    # rev-EXTENUM 随修（TK-OPS-EXTENUM-20261220-1 载荷＝产出物透传律＝
+    # _run_h3_three_leg 本票白纸点名写面（V 收腿换构造锚点直取＋整包
+    # verbatim＋随体两注退场化）＝合法改码滚值 4c76700942f3→911208213e7e
+    # （与 G-L6／G-D6／G-V4 同笔收敛＝一次改判一钉零二次滚）；
+    # _ab_bridge_paths 零触恒等沿册）
     pins = {
         "_ab_bridge_paths":
             "1099936ccf33494716a372ce92c8e509a47ad67e7d60005b3bed16a54b81953d",
         "_run_h3_three_leg":
-            "4c76700942f398dd7700112ceac25d8cb885746d5e7de16dbf49cd215f6eb9e2",
+            "911208213e7eda619a7f9ab309b3f9b0eb4c84b4af8cd86dcffaae596af2d04a",
     }
     for name, want in pins.items():
         got = _hl.sha256(_body(name).encode("utf-8")).hexdigest()
@@ -1589,8 +1594,12 @@ def t16_condcache_static():
     i0 = src.index("# §三 d 条件缓存自定名推定路线")
     i1 = src.index('_free(aux_url)  # pipe3 policy')
     got = _hl.sha256(src[i0:i1].encode("utf-8")).hexdigest()
+    # rev-EXTENUM 随修滚值（TK-OPS-EXTENUM-20261220-1＝区段内一枚随体注释
+    # 退场化＝被清算枚举腿名零复引＝合法改码＝fe43862a→dd7decc3 滚值随登
+    # ＝命名/推定/搬运语义字节零动＝cond 推定名 isfile 腿与 9003 对拍腿
+    # 在位直证见新册 selftest_extenum_passthru F8b/F8c＝一次改判一钉滚值）
     rec("G-K6 h3 T-segment naming section sha256 identity (h3 命名区段零触)",
-        got == "fe43862ac6e7b9e92facf6281daab7cfa9757cd0a8ae633947498dd8df2f481f",
+        got == "dd7decc34aa259a9aba14161891c176f49edf625aad42ad765df69d791e92d3b",
         "got=%s" % got[:16])
 
     # G-K8②（态乙）＝内核三腿函数体点名字面读数：cond_fingerprint（split_rules）
@@ -2375,7 +2384,10 @@ def t20_reflatent_static():
             # rev-P5GATE 随修滚值（TK-FEAT-P5GATE-20261219-1 §②-2 Y2 aux 归属
             # 挂记＝本票写面＝T/V 两腿挂记/卸记两点＝ab56ef68→4c76700942f3＝
             # 随修口径同上）
-            "4c76700942f398dd7700112ceac25d8cb885746d5e7de16dbf49cd215f6eb9e2",
+            # rev-EXTENUM 随修滚值（TK-OPS-EXTENUM-20261220-1＝V 收腿换构造
+            # 锚点直取＋整包 verbatim＝本票白纸点名写面＝4c76700942f3→
+            # 911208213e7e（与 G-K6/G-D6/G-V4 同笔收敛＝零二次滚）
+            "911208213e7eda619a7f9ab309b3f9b0eb4c84b4af8cd86dcffaae596af2d04a",
         ("gw", "run_generic_tsplit"):
             # rev-DITOUT 随修滚值（TK-FEAT-DITOUT-20261219-1＝tsplit 本体＝
             # 本票写面＝哈希滚值登记沿票面 G-D6 白纸＝795897de→a300e05f＋
@@ -3118,10 +3130,13 @@ def t26_ditout_static():
         # _run_h3_three_leg＝本票写面 T/V 两腿挂记/卸记两点＝ab56ef68→
         # 4c76700942f3 滚值随登（与 t16 G-K6 同笔收敛＝一次改判一钉滚值＝
         # 零二次滚）；_ab_bridge_paths 零触恒等沿册）
+        # rev-EXTENUM 随修（TK-OPS-EXTENUM-20261220-1＝V 收腿构造锚点直取
+        # ＋整包 verbatim＝4c76700942f3→911208213e7e（与 t16 G-K6／t24
+        # G-L6／t27 G-V4 同笔收敛＝零二次滚））
         ("gw", "_ab_bridge_paths"):
             "1099936ccf33494716a372ce92c8e509a47ad67e7d60005b3bed16a54b81953d",
         ("gw", "_run_h3_three_leg"):
-            "4c76700942f398dd7700112ceac25d8cb885746d5e7de16dbf49cd215f6eb9e2",
+            "911208213e7eda619a7f9ab309b3f9b0eb4c84b4af8cd86dcffaae596af2d04a",
         # 禁动白纸随件（搬运/收口现腿＋载体二九腿＝体恒等调用复用）
         ("gw", "_ab_save_face"):
             "c62ce39ebe86bf5ea85f78efc1bab7c1b22e34f5c54e2368bc89966151025f27",
@@ -3609,6 +3624,9 @@ def t28_visquery_static():
     # 19ffb017→7476f929b5c2 滚值随登（QLOCK 卫生随笔＝判定/归因面居锁外
     # ＝同票内一次改判一钉零二次滚）；_run_h3_three_leg＝Y2 挂记两点＝
     # ab56ef68→4c76700942f3（与 t16 G-K6／t24 G-L6 同笔收敛＝零二次滚）；
+    # rev-EXTENUM 再随修（TK-OPS-EXTENUM-20261220-1＝V 收腿构造锚点直取
+    # ＋整包 verbatim 出包＝4c76700942f3→911208213e7e＝与 t16 G-K6／
+    # t24 G-L6／t26 G-D6 同笔收敛＝一次改判一钉零二次滚）；
     # 其余七枚零触恒等＝随修口径同上）
     pins = {
         "_lane_worker":
@@ -3622,7 +3640,7 @@ def t28_visquery_static():
         "_metering_close_row":
             "b840c89bbff9992fbdd7b333c3e2b4d972a329ed50136b70e701f705c629b0e7",
         "_run_h3_three_leg":
-            "4c76700942f398dd7700112ceac25d8cb885746d5e7de16dbf49cd215f6eb9e2",
+            "911208213e7eda619a7f9ab309b3f9b0eb4c84b4af8cd86dcffaae596af2d04a",
         "_ab_bridge_paths":
             "1099936ccf33494716a372ce92c8e509a47ad67e7d60005b3bed16a54b81953d",
         "h_queue":

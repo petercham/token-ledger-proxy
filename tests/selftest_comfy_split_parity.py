@@ -457,7 +457,19 @@ PINNED = {
     # termdom G-V4 九枚函数体钉零触（h_view 非该族成员＝全册复跑恒等直证）＝
     # 载荷后现值现算滚更＝2ee272ef→487334dc（LF 单态＝git hash-object 口径）＝
     # 随修口径同上）
-    "comfy_gateway.py":           ("487334dcd6cdac4e95cd0ad7e9fd75709fddc5e0", "M-E"),
+    # rev-EXTENUM 随修（TK-OPS-EXTENUM-20261220-1 载荷＝产出物透传律落地·
+    # 枚举腿整机退场＝comfy_gateway.py 单件五写段＝①_ab_face 重写一行整包
+    # 直取（七枚 ext 闭集＋单对象收窄腿＋abspath 合成键随退场）②V 段收腿
+    # 换构造锚点直取（H3_SAVE_VIDEO_NODE="92"＝build_b keep 集构造事实＝
+    # 锚点缺位任务级具名错＝新文案中性化）＋整包 verbatim 出包（重打包腿＋
+    # subfolder 分隔符改写腿退场）③_pick_output 整机删除不留双形④_newest
+    # 零消费者清算退场⑤rev-EXTENUM 注落律源（作者裁 12-20「产出什么就是
+    # 什么」）＋三处随体注释退场化＝passthrough 整包族／桥面点验腿／
+    # _ab_bridge_paths／tsplit／计量查询面函数体哈希恒等反验在册（新册
+    # selftest_extenum_passthru F3a/F8a＋termdom G-K6/G-L6/G-V4 随滚钉）＝
+    # 本票合法改码＝载荷后现值现算滚更＝487334dc→397151ef（LF 单态＝git
+    # hash-object 口径）＝随修口径同上）
+    "comfy_gateway.py":           ("397151ef1d6528466aa23b9888b0ab26a27ff862", "M-E"),
     # rev-REGCONSUME 新目入册（TK-UNIGW-REGCONSUME-20261217-1 §②-1＝注册表
     # 直读腿新件＝P0 目录闭集扩一枚（主理裁 HU-REGCONSUME-2 甲案租约扩目＝
     # P0 应到集扩 registry_face 一枚白纸在册＝判定结构零变＝非加格非弱化）＝
