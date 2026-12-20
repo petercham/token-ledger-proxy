@@ -1,0 +1,5 @@
+HTTP/1.1 101 Switching Protocols
+Server: BaseHTTP/0.6 Python/3.11.5
+Date: Sun, 20 Dec 2026 14:30:11 GMT
+Upgrade: websocket
+Sec-WebSocket-Accept: JqAIJAUErr/zoOUXwKPiQbeXbHU=

@@ -1027,3 +1027,11 @@ TK-UNIGW-VRAMDOM-20261214-1（架构席开票 784997a·draft 191 行·设计先�
 - J-3⑤ 完备面补装＝主理装配面按裁面 §八 J-3 定案（落笔执行权＝装配面）落 `selftest_reconcile_j3.py`（SOP 包 skills/sop/scripts/）五格三态夹具（T-1 照呈／T-2 剔除＋具名读数／T-3 cleared 零触 append-only／T-4 配对臂消费 correction_registration／T-5 装载失败保守空集零炸账）＝现跑 5/0＝签认批登记级「夹具未随码」目就此闭合。
 - 清洁面处置＝保守登记不轻删：①`.collab/outbox/` 陈旧版本镜像件＝链上已 commit 史实锚，删＝破镜像链＝不删；②`data/*.bak-*` 两枚（auth-keys.json.bak-g2/bak-wfverify）＝装载窗备份锚，候下一装载窗验证后随清洁票清；③仓根 `.miora` 一件＝非本链产物身份不明＝挂待认不删；④`.scratch/` 取证目录＝ISSUE7-EVIDENCE-R1 候 A 侧追溯窗收口后清，其余票族取证目录候三十日追溯惯例。清洁批立为下轮微票候排（票型＝维护·微档·零生产码面）。
 - 判由＝夹具补装＝裁面既定面值执行；清洁＝不轻删律＝门间直裁区。
+
+## DEC-HOST-2026-12-20-ZHICAI9 · G5 现网 WS 录流对拍自跑＝段执行帧现网失明坐实（主理直证笔）
+- 作者令「你自己不能真跑一段生成任务？去录流对拍么」＝G5 格主理自跑三笔真任务（TTS 注册名败路／H3 i2v 拆分链两跑）＝凭据 g5-rec-20261220 双册种焚闭环＋裸 key 件已删零残留。
+- 读数＝合成路绿（status 会话边界恰一枚＋execution_start/execution_success 合成各恰一枚＋败路合成 error 恰一枚 exception_type=gateway_lane_execution_error＋段级 error 抑制臂B 入册 task-errors 22:08:19 行）；**段图事件帧现网零到达＝红**（executing/progress/executed/execution_cached 全缺）。
+- 成因直证＝宿主侧 A/B 单变量实验（同宿主两 WS：桥订阅 cid≠提交 cid→只收 status；同 cid→全帧族 15 枚）＝ComfyUI 宿主只向提交 client_id 同值连接发执行帧＝桥订阅名（facade-bridge-<host>）与段提交名（facade-<tag>-A/T/V）永不同值＝桥面对段帧天然失明＝J-18 旧合成投影时代被遮蔽、WSEQUIV 正法后裸现＝违等价律现网级。
+- 夹具盲区如实登记＝wsequiv 26 格喂帧入 _bridge_event 跳订阅 cid 面＝不在射程＝现网格＝唯一咬合面。
+- 附带观察＝内核 101 响应缺 Connection: Upgrade 头＝aiohttp 严格客户端拒手（浏览器可过）＝A 侧知会候补。
+- 处置＝证据六件落 .collab/evidence/（读数登记 md＋jsonl＋verdict＋handshake 观察）＝缺陷立项候架构席票体（修复方向候选三枚已呈不预判）；G5 格＝未闭＝败路绿成事路段帧红＝候缺陷票闭环复跑。
