@@ -1050,3 +1050,9 @@ TK-UNIGW-VRAMDOM-20261214-1（架构席开票 784997a·draft 191 行·设计先�
 - 违纪三＝QA 验收席在席（paused 在册）未收线，主理同窗另发架构席（RAMGOV 专项 Agent 新建）＝跨席并发＝违 ZHICAI11 整改①「异席串行派发」＝用户指证中止＝架构席撤回候窗。整改补条＝**派新席前必先核名册＝任何席（含 paused 在册席）未收线＝视为在席＝禁另派**；paused≠退场。
 - 内存基线账勘正（用户直证「重启 WorkBuddy 根本吐不出来！只能让启动时点勉强恢复到水位下！你一旦派席马上溢出！」＋主理现读复核坐实）＝①重启只清会话累积不清常驻基线：重启后实测已用 39.9 GB／basalt 单活动实例 WS 25.7 GB（Commit 84 GB 虚拟预留）＝基线占物理 62%；②重启前 61.3 GB 与重启后 40 GB 差值≈会话累积＋陈旧残壳（12-16 启 basalt 空壳挂 4 天＝主理本轮已清 PID 29264）＋生成重负载窗；③引擎守卫报错「other programs took 14172~14531 MiB since the engine was ready」＝会话流增量直证；④结论＝派发纪律（ZHICAI11 三闸）治增速、治不了基线挤压＝基线属用户窗杠杆（引擎配置/重启节奏/其它会话窗）＝候架构席 RAMGOV ADR 呈策略后用户拍板，主理不擅动引擎本体配置。
 - 本轮净场实绩＝杀陈旧 basalt 残壳（29264）后 free 695/1960→24260 MiB＝第4轮工程师席净场续派完工（TK-DEF-BRIDGECID 施工八册全绿回流）＝净场前置闸有效直证。
+
+## DEC-HOST-2026-12-21-BRIDGECID-LOAD · BRIDGECID 入链＋换码装载人类闸呈报
+- 走账＝4→5 完成（回流型＝完成·signs=[工程师交付签,QA审计签]·ledger_hash fe7efee1）；QA 节点4 验收签＝通过零退回（blob 3e9859ef·八册独立复跑七册相符＋taskerr R-1 环境拦截未复现承值 18/0；零触四哈希独立现算 MATCH；补轮 qryledger F-3c 退名册滚法合规判）。
+- 入链＝commit f855b55（12 文件＋988/−34）＝comfy_gateway a0869f73／collector_proxy 37d9dc50（3376 行）＝链上钉与 QA 验收面恒等直证（git ls-files -s 现读）。
+- 换码装载闸＝8080 网关进程（PID 2064）重启换码＝四段部署人类闸＝候用户确认后执行；装载后＝G-G5 现网复跑（C6/C7/C8 绿＋executing/progress/executed ≥1＋progress_state/cached/preview 到达数照登＝QA R-2 建议沿册）＋R-1 taskerr 补跑。
+- 随修钉链沿册：parity P1=a0869f73／consume_legs C8=37d9dc50／termdom f34ba638／extenum 11024315／qryledger F-3c 退名册六臂→五臂。
