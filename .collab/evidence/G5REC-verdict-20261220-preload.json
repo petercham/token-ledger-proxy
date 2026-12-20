@@ -1,0 +1,30 @@
+{
+ "job_prompt_id": "d9ac8537415a43cbac9d2a1cc3b6cfd7",
+ "fp8_of_key_used": "778a294b",
+ "label": "g5-rec-20261220",
+ "client_id": "g5-rec-20261220-c1",
+ "elapsed_s": 75.1,
+ "frame_type_counts": {
+  "status": 1,
+  "execution_start": 1,
+  "execution_success": 1,
+  "__ws_eof__": 1
+ },
+ "progress_total": 0,
+ "progress_with_node": 0,
+ "executing_with_node": 0,
+ "executing_null_suppressed_expected_zero": 0,
+ "pid_mismatches": [],
+ "checks": {
+  "C1_task_start_exactly_one": true,
+  "C2_task_success_exactly_one": true,
+  "C3_task_error_zero_this_run": true,
+  "C4_status_only_session_boundary": true,
+  "C5_executing_null_suppressed": true,
+  "C6_forwarded_executing_carry_node": false,
+  "C7_progress_native_face": false,
+  "C8_progress_carry_node": true,
+  "C9_pid_single_value": true
+ },
+ "all_green": false
+}

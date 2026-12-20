@@ -1056,3 +1056,11 @@ TK-UNIGW-VRAMDOM-20261214-1（架构席开票 784997a·draft 191 行·设计先�
 - 入链＝commit f855b55（12 文件＋988/−34）＝comfy_gateway a0869f73／collector_proxy 37d9dc50（3376 行）＝链上钉与 QA 验收面恒等直证（git ls-files -s 现读）。
 - 换码装载闸＝8080 网关进程（PID 2064）重启换码＝四段部署人类闸＝候用户确认后执行；装载后＝G-G5 现网复跑（C6/C7/C8 绿＋executing/progress/executed ≥1＋progress_state/cached/preview 到达数照登＝QA R-2 建议沿册）＋R-1 taskerr 补跑。
 - 随修钉链沿册：parity P1=a0869f73／consume_legs C8=37d9dc50／termdom f34ba638／extenum 11024315／qryledger F-3c 退名册六臂→五臂。
+
+## DEC-HOST-2026-12-21-BRIDGECID-LOAD2 · G-G5 装载后现网复跑＝all_green=true＝缺陷票完结
+- 装载＝用户 03:41 重启窗（8080 新 PID 68540）＝链上 f855b55 生效；凭据工序 label=g5rec-load-20261221（fp 44beb615）＝种两册勘正笔＝**keybook agg 供件面（.agg_key）≠ 门闸册（GATEWAY_WORK/gateway_keys.json）**＝首轮 401 成因＝门闸册按 fp8→label 形制补种→200→跑→burn 三路＋裸 key 焚 ls GONE＋401 复验＝闭环。
+- G-G5 读数＝127 帧（装载前 3 帧）＝executing_with_node 27／progress 20 全带 node／executed 2／cached 2／progress_state 72／pid 零错位＝C1..C9 全绿 all_green=true。
+- 夹具勘正笔（如实）＝录流器统计器读顶层 key（node/value 实居 data{} 内层）＝首跑打印面 C5-C8 红＝离线按 raw 帧重判落 G5REC-verdict-20261221-postload.json＝现网帧面直证 executing 带 node＝红属夹具层非现网面＝录流器 .scratch 本体待随修归清洁批。
+- R-1 taskerr 装载窗补跑 18/0 恒等闭合（命令面有安全策略标记＝读数完整照登不重试）。
+- 走账收口＝5→6（8ccd1f67）→完结（94ce7498）；MANIFEST 2.86 节登记（GATEWAY_VERSION 零 bump 口径白纸＝RFC 闭集头补全非功能面＋验收钉恒等）。
+- 沿册未闭＝preview 二进制差异线候架构席裁（R-2）；RAMGOV 策略 ADR 候窗单席派（ZHICAI12 违纪三后补条＝在册席未收线禁另派）。

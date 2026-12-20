@@ -1083,5 +1083,17 @@ WebUI「最近请求」「全部」此前＝引擎环形缓冲（12 条）空操
 - 终跑读数＝diff=0／leases_closed_exempt=26（具名剔除非隐藏）／projection_drift=0／intake_pairing_drift=0＝对账差 18→0 闭合（票面 :26「diff=0 即闭合证明」声明判据兑现）。
 - 遗留随登＝J-3⑤ 随码三态夹具完备面归专家包维护薄票（包面装配职权＝候呈报排产）；monitor 册 LEDGERALL S-3/S-4 红＝INTK-0008 台账族射程外登记级；派发纪律两违例已登记 ZHICAI5/6/7。
 
+### 2.86 TK-DEF-BRIDGECID-20261220-1：WS 桥订阅 cid 与段提交 cid 双端单源对齐＋内核门 101 三头补全（2026-12-21 · 缺陷票 P1·双复核·无开关随码 · 生效＝换码窗第二十一笔·用户重启窗 03:41 实装）
+- 缺陷＝桥订阅 cid `facade-bridge-<host>` 与段提交 cid `facade-<tag>-<lane>` 构造性永不同值＝宿主只向提交同值连接发执行帧＝桥面对段执行帧天然失明＝拆分任务上游 WS 只剩会话边界帧＝违 WS 透传等价律现网级（A/B 单变量直证＋两样本 124 vs 3 帧对拍账在册）。
+- 刀一＝`_bridge_cid`/`_submit_cid` 具名纯函数双端单源共读（构造性同值）＋八提交点宿主名对位（DiT lane.host／aux.name／passthrough "A"＋`_URLS` 反查兜底＋缺位具名 RuntimeError 禁猜）＋旧形制整机退场不留双形＋桥节律文注释滚正（:4220-4229）。
+- 刀二＝collector_proxy 内核门 101 响应补 `Connection: Upgrade` 一行（RFC6455 §4.1 三头闭集补全＝aiohttp 族严格客户端可接 /comfy/ws；浏览器/裸 socket 零扰动）。
+- 随修钉＝parity P1→a0869f73／consume_legs C8→37d9dc50（3376 行）／termdom 四族→f34ba638／extenum F3a→11024315／qryledger F-3c `_gate_dispatch` 退 ZERO_TOUCH_ARMS 六臂→五臂（沿 rev-GWFACADE 先例＝退名册不废语义钉＝QA 复核合规判）。
+- 夹具新册＝tests/selftest_bridgecid_gateface.py（G-B1 同值律机判／G-B2 旧字面族退场文本级／G-B3 名缺位具名拒／G-B4 零触哈希）＝先验红在册（.scratch 具名窗四件）。
+- 测试＝bridgecid 11/0·wsequiv 26/0·taskerr 18/0·termdom 230/0·extenum 32/0·consume_legs 17/0·parity 55/0·qryledger 15/0＝QA 节点4 独立复跑七册相符＋R-1 taskerr 装载窗补跑闭合（18/0 恒等）。
+- 现网判据 G-G5＝装载后录流 127 帧（装载前 3 帧）＝executing_with_node 27／progress_with_node 20／executed 2／cached 2／progress_state 72＝C1..C9 全绿 all_green=true（verdict postload 件＋读数证据件在册）＝**录流器夹具读取层级勘正笔如实登记（node 在 data{} 内层＝首跑四格红属夹具层非现网面＝.scratch 件待随修归清洁批）**。
+- GATEWAY_VERSION 零 bump 登记（口径＝刀二＝RFC 闭集头补全非功能路由面＋查询面零扩键；QA 验收钉 37d9dc50 恒等保真＝滚针会毁验收面＝与 NEEDLE 先例区别白纸＝识别面归 MANIFEST 本节）。
+- preview 二进制帧差异线沿册未闭（桥订阅腿 TEXT-only 丢弃＝候架构席裁＝R-2）。
+- 走账＝1→…→4（P1 confirmed）→5（fe7efee1）→6（8ccd1f67）→完结（94ce7498）；入链 commit f855b55；派发违纪三笔登记 ZHICAI9/10/11/12（本票施工过程＝内存守卫四停点史实沿册）。
+
 
 

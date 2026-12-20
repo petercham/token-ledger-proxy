@@ -1,0 +1,34 @@
+{
+ "job_prompt_id": "cf76cc647dc5455e863f2ba3c91bbb41",
+ "fp8": "44beb615",
+ "elapsed_s": 79.5,
+ "frame_type_counts": {
+  "status": 1,
+  "execution_start": 1,
+  "execution_cached": 2,
+  "progress_state": 72,
+  "executing": 27,
+  "progress": 20,
+  "executed": 2,
+  "execution_success": 1,
+  "__ws_eof__": 1
+ },
+ "progress_total": 20,
+ "progress_with_node": 20,
+ "executing_with_node": 27,
+ "executing_null": 0,
+ "pid_mismatches": [],
+ "checks": {
+  "C1_start1": true,
+  "C2_success1": true,
+  "C3_error0": true,
+  "C4_status_boundary": true,
+  "C5_null_suppressed": true,
+  "C6_executing_carry_node": true,
+  "C7_progress_native": true,
+  "C8_progress_carry_node": true,
+  "C9_pid_single": true
+ },
+ "all_green": true,
+ "note": "offline re-verdict＝录流器嵌套层勘正（node/value 在 data{} 内）＝装载后新码现网读数"
+}
