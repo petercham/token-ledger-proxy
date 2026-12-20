@@ -1075,5 +1075,13 @@ WebUI「最近请求」「全部」此前＝引擎环形缓冲（12 条）空操
 - 新钉册＝`tests/selftest_keybook_tool.py`（473e4972）G-KS1..4 十九格（含 agg 恒等格）＝首跑 18 缺位直证转 19/0＝「无先验红族」如实登记（新面全仓零消费者）；邻册 qryledger 15/15＋keys_pull 11/0＋gateway_status 35/35 零伤（proxy 册唯红③-7＝MANIFEST encoding 环境层旧案＝本票零触直证）。
 - QA fresh eyes 独立验收通过零退回（哈希三枚亲算全符＋入链面 375ec95 ls-tree 恰等＋G-KS 四格全绿含中断注入两型原子性夹具＋违例猎捕五项全零＝真册 mtime/字节三值基线恰等＋temp 冒烟独立复核 fp 三路对等）＝走账链完结 4fea8788（4→5 双签 7fd1c368）＝租约 f22ea7e0（countersign architect:3cf759c0）。
 - 装载注记＝零换码现效（按需 CLI 工具）＝下一装载窗凭据工序＝`python gateway/keybook_tool.py` 种→带 key 现读→焚 一条命令链替代人肉三步。
+### 2.85 TK-RULE-ZOMBIECLEAN-20261220-1：旧账僵尸笔清账与对账差归零（2026-12-20 · 流程变更·C1·规则票·全量档）
+- 缘起＝seq=413 呈报差 18 目（无在册票据租约 26＋投影漂移 4＋intake 配对漂移 13）＋十枚僵尸笔（七枚停节点1＋三枚非标值注记）；裁面-ZOMBIECLEAN＝逐笔判据真源（签字不可伪造＝只认真复验补签通道）。
+- 三直裁定案＝J-1 LEASEFLOW/SUBLEGSW 挂起-收口（补签即伪造＝--human-direct 面值已落）；J-2 intake 归位主通道（建桶 `.collab/intake/`＋13 枚原物按 INTK- 前缀归位＝配对漂移归零走归位非核销腿）；J-3 reconcile 补腿＝批准＋载体＝装配面落笔（①import lease-issuer.closed_ticket_ids 单源沿 D-65②配对臂消费 correction_registration③leases_closed_exempt/pair_corrected 具名读数④零自动修账零删行⑤三态夹具亲跑）。
+- 七枚处置＝五枚真复验补签全链完结（CTKEYS a58c47d3＝QA 专件未落盘案型经修票勘正走 DECISIONS:846 誊录面通道／GATEACCT 28d6e75d＝引用从现势 4ee015e（9251e38 已被 69fc633 revert）／OBSFACE afdeef2a／FRAMENAN 9e9e0367＝缺陷链带 grade=P2 照登（审计席定级＝显示层卫臂缺失非失真非中断）／BATPY-1 ca1b4cc7＝微档三签档）＋两枚挂起-收口；三枚非标值笔＝correction_registration 四行只归因不覆写（裁面§三）。
+- 签链面＝真复验批判词（四相符＋一不符经修票勘正通道）＋架构四票三签/产品四票两签/审计各签全部对既成事实真复验后出签＝追签先例 CONDCACHE/REFLATENT 案型；本票自身全链 1→完结 81868a79（工程师交付签＝六项相符回流件＋四臂验收格全绿）。
+- 终跑读数＝diff=0／leases_closed_exempt=26（具名剔除非隐藏）／projection_drift=0／intake_pairing_drift=0＝对账差 18→0 闭合（票面 :26「diff=0 即闭合证明」声明判据兑现）。
+- 遗留随登＝J-3⑤ 随码三态夹具完备面归专家包维护薄票（包面装配职权＝候呈报排产）；monitor 册 LEDGERALL S-3/S-4 红＝INTK-0008 台账族射程外登记级；派发纪律两违例已登记 ZHICAI5/6/7。
+
 
 
