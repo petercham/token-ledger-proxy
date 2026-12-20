@@ -16,7 +16,13 @@ HTTP surface (post-and-poll clients):
   GET  /view?... proxied to the V host   GET /object_info /system_stats -> A
   POST /free /interrupt  broadcast to both hosts
   GET  /comfy/status     diagnostics
-  GET  /ws?clientId=     minimal events (status/execution_start/success/error)
+  GET  /ws?clientId=     native-family events forwarded verbatim with the
+                         prompt_id remap only (rev-WSEQUIV＝作者裁 12-20
+                         18:46 等价律＝帧族全集＝status/execution_start/
+                         executing/progress/executed/execution_cached/
+                         execution_interrupted/execution_error/
+                         execution_success＋未知帧型默认前转；任务级
+                         start/success/error 由网关合成各恰一枚)
 
 One job at a time (serial lane). B is model-freed between T and V (pipe3
 policy). Cache bridges live in .work/facade_cache, cleaned after a job.
@@ -307,8 +313,9 @@ class Job:
         self.fp = fp
         self.lane = None             # DiT host this job runs on (set at
                                      # pickup by that lane's own thread)
-        self.seg_bands = {}          # synthesized-progress bands (§三 e)
-        self.progress_last = 0.0     # monotone clamp watermark
+        # rev-WSEQUIV（TK-OPS-WSEQUIV-20261220-1 E2）＝带缓存与单调钳制水印
+        # 两随体属性随投影面整机退场不留双形（律源＝作者裁 2026-12-20 18:46
+        # ＝WSEQUIV 等价律＝progress 逐段原生直透＝网关不再合成不再钳制）。
         # TK-RAM-20261201-33 乙域·腿登记表（设计 §3.1）：每枚 _submit 成功后
         # append 一行 (seg, url)＝恰六处提交点各一枚（T/D/V/A/B/full＝提交点
         # 段身份词汇，与 _seg_register 并发闸名册记法刻意分离——A 腿闸册记
@@ -375,7 +382,9 @@ QLOCK = threading.Lock()
 # broadcast shape of the pre-F1-D face). No second pool (复用清单·禁第二连接池).
 WS_CLIENTS = {}
 LOOP = None  # asyncio loop, set in main
-# F1-D segment registry: upstream prompt_id -> (job, "T"|"D"|"V"). Written
+# F1-D segment registry: upstream prompt_id -> (job, "T"|"D"|"V"|"full")
+# (rev-WSEQUIV＝自然键闭集扩 "full" 一枚＝run_passthrough 补登记＝passthrough
+# 任务桥面失明修复＝与 _LEG_RECOVERY full 行同词汇). Written
 # by lane threads at submit, read by the per-host WS bridge on the loop;
 # plain GIL-safe dict (last-write-wins discipline of the _PROF_CACHE family).
 SEG_JOBS = {}
@@ -3642,15 +3651,22 @@ def run_passthrough(job):
     # TK-RAM-20261203-42 勘正注③如实注＝passthrough/full 图含全套 loader＝
     # 现码零闸＝既有覆盖面登记级非扩面（用户 A 笔语境＝分段模式）；登记腿
     # 挂回收时点＝B3「所有权重」完整性（首入栈补账闭合路同款）。
+    # rev-WSEQUIV（载荷③＝ADR §一-5 推论裁定）＝passthrough 现制零 SEG_JOBS
+    # 登记＝该任务原生帧桥面失明＝与「直投同图」不等价＝补登记对称臂；
+    # 自然键闭集扩 "full" 一枚＝与 _LEG_RECOVERY full 行同词汇。
     fpre = _gauge_pre("full", A_URL, job.graph)
     fpid = _submit(A_URL, job.graph, "facade-" + job.pid[:12])
     job.legs.append(("full", A_URL))  # TK-RAM-33 腿登记（提交点面值 full）
-    h = _wait(A_URL, fpid)
-    # §三 a 直修（TK-D-20261126-1 D-1）：_wait 返回＝历史条目本体
-    # （L338 return h[pid]），values() 循环多余一层——首值＝prompt 五元列表，
-    # 逐值 .get 必崩（真机 'list' object has no attribute 'get'）。直取。
-    job.outputs = h.get("outputs", {})
-    _weight_gauge_register("full", A_URL, job.graph, fpre)
+    _seg_register(fpid, job, "full")
+    try:
+        h = _wait(A_URL, fpid)
+        # §三 a 直修（TK-D-20261126-1 D-1）：_wait 返回＝历史条目本体
+        # （L338 return h[pid]），values() 循环多余一层——首值＝prompt 五元列表，
+        # 逐值 .get 必崩（真机 'list' object has no attribute 'get'）。直取。
+        job.outputs = h.get("outputs", {})
+        _weight_gauge_register("full", A_URL, job.graph, fpre)
+    finally:
+        _seg_release(fpid)
 
 
 # ---------------------------------------------------------------------------
@@ -3878,8 +3894,10 @@ def _deliver(evt, job):
 # T/V host with V front=True (沿册·§6-a 边界② correct semantics, not part
 # of the port-is-routing law). Degenerate equivalence clause ④ (rev2/M-1
 # 勘正口径): one alive D host = one lane thread = the pre-F1-D single-
-# worker FIFO byte-for-byte. k_table keeps exactly one consumer in this
-# generation — the synthesized-progress weights (§三 e); speed_bias has
+# worker FIFO byte-for-byte. k_table 消费面现状＝零代码消费者态如实登记
+# （rev-WSEQUIV TK-OPS-WSEQUIV-20261220-1 E5＝唯一消费者＝合成 progress
+# 权重带随投影面整机退场＝档案字段本体＋profile.py 观察打印零触＝声明面
+# 不随退）; speed_bias has
 # zero consumers on this ticket (_host_gpu_trio 随 TERMDOM 刀二遮位面
 # 清算随退＝本注释史笔对位)。
 # ---------------------------------------------------------------------------
@@ -4123,9 +4141,16 @@ def _lane_worker(lane):
             # job.cancelled 旗标点验（现码零置＝旗标缺位＝执行错族照扣＝
             # 保守超卸向；h_interrupt 打标面随裁另笔，本票不预置）。
             _post_failure_unload(job)
+            # rev-WSEQUIV（载荷④＝ADR §三-1）＝合成 error 键面补原生键
+            # exception_type＝具名面值（网关域败＝细分归因走 task-errors
+            # 臂A 不占帧面）；宿主内部键（node_id/node_type/
+            # exception_stack_trace/audit_type）缺位不猜＝缺位恰是「无宿主
+            # 节点败」事实面（自生帧＝原生键面减宿主内部键＝诚实形制）。
             _deliver({"type": "execution_error",
                       "data": {"prompt_id": job.pid,
-                               "exception_message": job.error}}, job)
+                               "exception_message": job.error,
+                               "exception_type":
+                                   "gateway_lane_execution_error"}}, job)
         job.t_end = time.time()
         # TK-METER-20261210-1 挂点 B1（收口行）：t_end 赋值后一处落行覆盖
         # done/error 两相（沿现成收口位＝零新增状态翻转点）；不采 /queue
@@ -4174,12 +4199,19 @@ def worker():
 
 
 # ---------------------------------------------------------------------------
-# F1-D per-host WS bridge + synthesized progress (母单实施要点 c; ARCH
-# §6-c ①-⑤; 11:4x-a 消费者面无感律执行面; user 2026-11-25 12:0x ComfyUI
-# 原生 WS 样本律: outward event type names, lifecycle order and key shapes
-# follow the native six-piece family (execution_start / progress /
-# execution_success / execution_error with the prompt_id key) — any
-# deviation from the native sample is a defect).
+# F1-D per-host WS bridge — forwarder face (rev-WSEQUIV 律面滚正＝律源＝
+# 作者裁 2026-12-20 18:46＝WS 透传等价律：桥面＝「SEG_JOBS 自然键过滤＋
+# 逐帧 prompt_id 单键重映射＋零其他改写」转发器；上游消费分段插件 WS 与
+# 消费不分段直投 ComfyUI 的 WS 逐帧等价＝合成/投影/钳制/node 键剥离/白名
+# 单丢弃全部退场（J-18 甲旧裁 2026-11-25 翻案白纸·不留双形·不留开关）。
+# 唯一网关自生对位帧＝任务级 execution_start/execution_success/
+# execution_error 各恰一枚（_lane_worker 两腿形制零改沿 D2 原生样本律＝
+# timestamp 键在册；error 腿补 exception_type 具名面值＝ADR §三-1）；
+# 桥面对段级会话边界帧与 status/executing(node=null)/段级 execution_error
+# 抑制（抑制闭集五枚＝ADR §一-4）＝集外帧含未知新帧型默认前转＝未来兼容
+# 臂。母单实施要点 c / ARCH §6-c ①-⑤ / 11:4x-a 消费者面无感律＝本律面
+# 对其「无感」语义的终态兑现＝帧体原生形制逐字节保留＝一切偏离原生样本
+# 的动作退场).
 # Subscription governance = J-17 甲 (用户认可): one always-on loopback WS
 # per profile host through the ONE existing app["sess"] (复用清单:
 # ws_connect 经 sess, 禁第二 session 族); the subscription cid namespace
@@ -4195,111 +4227,59 @@ def worker():
 # ---------------------------------------------------------------------------
 _BRIDGE_SUB_NS = "facade-bridge-"   # 具名锚：内部订阅命名空间（V-g 第四条坐实）
 _BRIDGE_TASKS = {}                  # host name -> task (loop-owned, single)
-
-
-def _job_bands(job):
-    """§三 e segment weights wT:wD:wV = the job's k_table tier (档案数据面
-    流入·零字面). Tier = the graph's step count (read off the graph nodes,
-    form along split_graphs --steps face) matched to the NEAREST existing
-    k_table tier — 禁外推 verbatim (ARCH §6-a 边界④). k_table missing or
-    the step key unreadable = None = honest absence: raw segment progress
-    gets dropped, no invented weights (缺位不猜 law family)."""
-    if job.seg_bands is not None and job.seg_bands != {}:
-        return job.seg_bands or None
-    steps = None
-    for nid in ("124", "159"):
-        v = ((job.graph.get(nid) or {}).get("inputs") or {}).get("steps")
-        if isinstance(v, (int, float)) and not isinstance(v, bool):
-            steps = v
-            break
-    kt = _PROF.get("k_table") or {}
-    tier = None
-    if steps is not None and kt:
-        try:
-            kbest = min((k for k in kt
-                         if str(k).strip().lstrip("-").isdigit()),
-                        key=lambda k: abs(int(k) - int(steps)))
-            tier = kt.get(kbest)
-        except (TypeError, ValueError):
-            tier = None
-    if not isinstance(tier, dict):
-        job.seg_bands = False       # absence marker
-        return None
-    try:
-        wt, wd, wv = (float(tier["T"]), float(tier["D"]), float(tier["V"]))
-    except (KeyError, TypeError, ValueError):
-        job.seg_bands = False
-        return None
-    s = wt + wd + wv
-    if s <= 0:
-        job.seg_bands = False
-        return None
-    job.seg_bands = {"T": (0.0, wt / s), "D": (wt / s, wd / s),
-                     "V": ((wt + wd) / s, wv / s)}
-    return job.seg_bands
+# rev-WSEQUIV（TK-OPS-WSEQUIV-20261220-1＝ADR §一-4 抑制闭集白纸＝桥面前转
+# 的例外面＝恰五枚闭集：本三元组＋executing(node=null)＋段级 execution_error
+# （后两枚在 _bridge_event 内独立判定＝臂B 入册后抑制）。集外帧（含未知新
+# 帧型）默认前转＝等价律未来兼容臂。带投影源函数与 Job 两随体属性随本刀
+# 整机退场不留双形（字面不复引＝extenum F2 同族机判在册）＝律源＝作者裁
+# 2026-12-20 18:46＝WSEQUIV 等价律。
+_BRIDGE_SUPPRESS_TYPES = ("status", "execution_start", "execution_success")
 
 
 def _bridge_event(evt, name=None, host_url=None):
-    """One upstream frame, one judgement — task-level projection only.
-    Native segment detail (executing / executed / execution_cached /
-    injected 9001 family / any non-progress raw frame) = dropped; native
-    progress = re-projected into the job's band with the monotone clamp
-    (回退事件丢弃) and rewritten to the gateway pid with ZERO node key
-    (J-18 甲, 用户认可). A progress frame carrying keys beyond
-    {prompt_id, value, max} carries segment internals = dropped — this IS
-    the interception face V-d's red state exercises (rebuilt frames leave
-    no marker side-channel either).
+    """One upstream frame, one judgement — forwarder only (rev-WSEQUIV,
+    律源＝作者裁 2026-12-20 18:46＝WS 透传等价律：上游消费分段插件 WS 与
+    消费不分段直投 ComfyUI 的 WS 逐帧等价＝一切合成/投影/钳制/剥离/白名
+    单丢弃退场＝J-18 甲投影面白纸翻案不留双形).
 
-    TK-OPS-TASKERR-20261220-1 臂B＝execution_error 帧顺带入败因册（同模块
-    同写者闭集＝SEG_JOBS 段 pid→gateway pid 自然键换算＝单腿归因 leg＝
-    [seg, port]）；本腿＝顺带观测＝零改任务级 outward 语义（任务级
-    execution_error 仍由 _lane_worker 合成＝桥面既有「段明细丢弃」律对本
-    帧的败因索引面豁免＝对外报文零变化）。name/host_url＝桥连接随体
-    （订阅 scan 单源＝缺位＝leg port 缺省 0 不猜）."""
+    形制＝SEG_JOBS 自然键查键（不在册 pid 零前转＝任务路由＝网关职责本
+    体）→抑制闭集五枚 {status, execution_start, execution_success,
+    executing(node=null), 段级 execution_error}→data 内 prompt_id 单键换
+    值（段 pid→网关 job.pid＝唯一允许变换）→_send_ws 定向转发。零投影、
+    零钳制、零白名单丢弃、零 node 键剥离；progress＝逐段原生 value/max
+    直透（上游按 node 面理解＝原生消费姿势）；集外帧（含未知新帧型）默认
+    前转＝未来兼容臂。
+
+    TASKERR 臂B（TK-OPS-TASKERR-20261220-1）幸存＝段级 execution_error 先
+    入败因册（同模块同写者闭集＝SEG_JOBS 自然键换算＝单腿归因 leg＝
+    [seg, port]）后抑制转发：任务级 execution_error 仍由 _lane_worker 合
+    成恰一枚＝与原生单跑「一败一 error」等价（桥面同帧前转＝同任务两枚
+    error＋赛跑竞态＝违恰一次终态）。name/host_url＝桥连接随体（订阅 scan
+    单源＝缺位＝leg port 缺省 0 不猜）。"""
     if not isinstance(evt, dict):
         return
     etype = evt.get("type")
     data = evt.get("data")
     if not isinstance(data, dict):
         return
-    if etype == "execution_error":
-        hit = SEG_JOBS.get(data.get("prompt_id"))
-        if hit is not None:
-            _task_error_frame_row(hit[0], hit[1], data,
-                                  host_url or _URLS.get(name or "", ""))
-        return
-    if etype != "progress":
-        return
     hit = SEG_JOBS.get(data.get("prompt_id"))
     if hit is None:
-        return
-    if set(data) - {"prompt_id", "node", "value", "max"}:
-    # native sample law (user 2026-11-25 12:0x): a native progress
-    # frame may carry the node key (upstream node identity) — a
-    # legal input shape, stripped off the synthesized frame (J-18).
-        return                      # 段内明细外泄面＝丢弃（拦截即在此）
-    v, m = data.get("value"), data.get("max")
-    if isinstance(v, bool) or isinstance(m, bool):
-        return
-    if not isinstance(v, (int, float)) or not isinstance(m, (int, float)):
-        return
-    if m <= 0:
-        return
+        return                      # 不在册 pid＝零前转（任务路由＝非泄漏）
     job, seg = hit
-    bands = _job_bands(job)
-    if bands is None:
-        return
-    lo, wd = bands[seg]
-    g = lo + (float(v) / float(m)) * wd
-    if g > 1.0:
-        g = 1.0
-    if g < job.progress_last:
-        return                      # 钳制：回退事件丢弃
-    job.progress_last = g
-    asyncio.ensure_future(_send_ws(
-        {"type": "progress",
-         "data": {"prompt_id": job.pid, "value": g, "max": 1}},
-        _conn_targets(job)))
+    if etype == "execution_error":
+        # TASKERR 臂B 幸存＝先入册后抑制＝臂形制零改（零对外语义扰动）
+        _task_error_frame_row(job, seg, data,
+                              host_url or _URLS.get(name or "", ""))
+        return                      # 段级败＝任务级合成恰一枚（抑制前转）
+    if etype in _BRIDGE_SUPPRESS_TYPES:
+        return                      # 会话边界归一＝网关合成各恰一枚
+    if etype == "executing" and data.get("node") is None:
+        return                      # 会话收哨＝宿主队列侧事实不外露
+    out = dict(evt)
+    nd = dict(data)
+    nd["prompt_id"] = job.pid   # 唯一允许变换＝pid 重映射（其余键面值 verbatim）
+    out["data"] = nd
+    asyncio.ensure_future(_send_ws(out, _conn_targets(job)))
 
 
 async def _bridge_conn(app, name, url):

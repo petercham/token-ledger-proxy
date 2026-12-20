@@ -92,8 +92,14 @@ SRC_LINES = SRC.splitlines(True)
 
 # 开工轮现算基线（.scratch/TK-OPS-EXTENUM-20261220-1/baseline-body-sha256.txt
 # 同源＝两窗恒绿格＝passthrough 整包族／桥面点验腿零触反验）
+# rev-WSEQUIV 随修（TK-OPS-WSEQUIV-20261220-1 载荷③＝本册 F3a 被检对象
+# run_passthrough 补 _seg_register(fpid, job, "full")＋finally _seg_release
+# 对称臂＝票面白纸点名写面（passthrough 桥面失明＝与直投不等价＝ADR §一-5
+# 推论裁定）＝整包出包腿 h.get("outputs", {}) 逐字节零变＝F3b 恒绿直证＝
+# 本票合法改码＝载荷后现值现算滚更＝e794ec52→0bc50665（一次改判一钉零二次
+# 滚）；BASELINE_AB_SAVE_FACE 零触恒等＝桥面点验腿非 WSEQUIV 射程直证）
 BASELINE_RUN_PASSTHROUGH = \
-    "e794ec523db7aec3c5ef28dc55779f14e4c641e62465b974ec0143909132a023"
+    "0bc506657032bcb02bcffc32d3dfc477aa2cc7e100f9ead2925197191ea51892"
 BASELINE_AB_SAVE_FACE = \
     "c62ce39ebe86bf5ea85f78efc1bab7c1b22e34f5c54e2368bc89966151025f27"
 

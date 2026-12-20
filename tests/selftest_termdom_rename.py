@@ -3630,7 +3630,7 @@ def t28_visquery_static():
     # 其余七枚零触恒等＝随修口径同上）
     pins = {
         "_lane_worker":
-            "e9e54acd5ec3166ceca1ad28acae5190967dc6d46af3dfa9460e5e87dc81bdcd",  # rev-TASKERR 随修＝臂A 落点票面白纸点名＝7476f929→e9e54acd 滚值随登
+            "f2293d57772b44196500ab9f99b350680d6dacb48eb6ad4a78732431b542d882",  # rev-TASKERR 随修＝臂A 落点票面白纸点名＝7476f929→e9e54acd 滚值随登；rev-WSEQUIV 再随修（TK-OPS-WSEQUIV-20261220-1 载荷④＝本票白纸点名写面＝合成 error 帧补 exception_type 一键＝其余码面零动）＝e9e54acd→f2293d57 滚值随登＝一次改判一钉零二次滚
         "_submit":
             "1745c1478a84b503833d42cc7d401cb3448d5460ae79fcec538345c5b352d8ed",
         "_wait":
@@ -3687,7 +3687,13 @@ def t28_visquery_static():
         "h_interrupt":
             "137689104ca306366213116dfd39105094d6b7ce6096a18da6a73d0ec638a91d",
         "_deliver":
-            "9f0526e760c2e494ca5c19725a1b1745f7af8fdfa9a867f321eef79d623178a8",
+            # rev-WSEQUIV 随修（TK-OPS-WSEQUIV-20261220-1 载荷⑤ E5＝ADR
+            # §一-2 白纸点名注释面＝k_table 零消费者注记滚正＝本选段形制
+            # 含 def 后至下一顶格非注释行＝紧随 _deliver 的 lane pool 节头
+            # 注释块在选段内＝该注释块随 E5 滚正＝合法改码随登；_deliver
+            # 本体行制 diff 面零改直证（git diff 无本函数 hunk）＝
+            # 9f0526e7→45c9de58 滚值随登＝一次改判一钉零二次滚）
+            "45c9de588477e81920ae461fe282896ed088eab20019b8c7514411cf3a628752",
     }
     bad = []
     for name, want in sorted(va1.items()):

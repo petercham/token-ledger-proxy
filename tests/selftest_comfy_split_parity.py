@@ -469,7 +469,26 @@ PINNED = {
     # selftest_extenum_passthru F3a/F8a＋termdom G-K6/G-L6/G-V4 随滚钉）＝
     # 本票合法改码＝载荷后现值现算滚更＝487334dc→397151ef（LF 单态＝git
     # hash-object 口径）＝随修口径同上）
-    "comfy_gateway.py":           ("397151ef1d6528466aa23b9888b0ab26a27ff862", "M-E"),
+    # rev-WSEQUIV 随修（TK-OPS-WSEQUIV-20261220-1 载荷＝WS 透传等价律落地·
+    # 投影面整机退场＝comfy_gateway.py 单件五写段＝①_bridge_event 重写＝转发
+    # 器（SEG_JOBS 查键→抑制闭集五枚→prompt_id 单键换值→_send_ws 定向＝
+    # 带投影/单调钳制/node 键剥离/超白名单丢弃/合成 progress 全退场不留双
+    # 形；TASKERR 臂B 先入册后抑制＝臂形制零改幸存）②_job_bands 整机删除＋
+    # Job.seg_bands/progress_last 两属性删除（不留双形＝字面零复引＝新册
+    # W-7 文本族恰零命中机判）③run_passthrough 补 _seg_register(fpid, job,
+    # "full")＋finally _seg_release 对称臂（自然键闭集扩 full 一枚）④
+    # _lane_worker 合成 error 补 exception_type＝gateway_lane_execution_error
+    # （宿主内部键缺位不猜）⑤律文注释面五处滚正（文件头 /ws 行／Job 随体
+    # 注／k_table 零消费者注记／桥节头／_bridge_event docstring＝律源注＝作
+    # 者裁 12-20 18:46）＝_deliver/h_prompt/h_interrupt/_registry_h_generate/
+    # _submit/_wait/计量两腿/_run_h3_three_leg/_ab_bridge_paths/h_queue/
+    # h_gateway_status/_named_close_stub 函数体哈希恒等反验在册（termdom
+    # G-V4＝_lane_worker 钉 e9e54acd→f2293d57 滚值随登＝一次改判一钉零二次
+    # 滚；VA-1 四枚零触恒等直证）＝新钉册 selftest_wsequiv_passthru W 系
+    # 26 格（先验红 12/14 转 26/0）＝本票合法改码＝载荷后现值现算滚更＝
+    # 397151ef→09da4409（LF 单态＝git hash-object 口径；SEG_JOBS 节随体注
+    # 载自然键闭集扩 full 一枚＝载荷③随体）＝随修口径同上）
+    "comfy_gateway.py":           ("09da44096e3ce86ec1226cdfefa10e3a3c436b91", "M-E"),
     # rev-REGCONSUME 新目入册（TK-UNIGW-REGCONSUME-20261217-1 §②-1＝注册表
     # 直读腿新件＝P0 目录闭集扩一枚（主理裁 HU-REGCONSUME-2 甲案租约扩目＝
     # P0 应到集扩 registry_face 一枚白纸在册＝判定结构零变＝非加格非弱化）＝

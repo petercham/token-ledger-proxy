@@ -1050,3 +1050,13 @@ WebUI「最近请求」「全部」此前＝引擎环形缓冲（12 条）空操
 - QA 瑕疵随勘＝新册 docstring 先验红口径「十枚」与回执实数 17 枚不符＝收口窗已勘正为回执对表口径（十七枚＋夹具侧误断一枚）。
 - 兼容＝超集律零滚版＝键面三层不变＋值集只增不减；abspath 登记「从未入对外契约口径」。
 - 装载注记＝**未装载候合窗**（与 2.80 VIEWSTAT＋WSEQUIV 腿同文件一次换码；G-F7 现网 flac 坐标回面＝装载窗补直证；#6 线程超集增量＋WS 等价律行为变更知会随装载一并落）。
+
+### 2.82 TK-OPS-WSEQUIV-20261220-1：WS 透传等价律落地·投影面整机退场（2026-12-20 · 维护票·微档 · 无开关随码 · 生效候合窗换码第二十笔）
+- 缘起＝用户（作者）裁定 18:46（翻案定版）：「分段插件聚合内部分段 WS 为对上游统一 WS＝上游体验与直投 ComfyUI 的 WS 完全一致，有任何一点儿交互消息不同＝不合格；然后才是按 task_id/指纹做任务路由、分段任务聚合」＝**WS 透传等价律**；**推翻 J-18 甲旧裁**（2026-11-25 零 node 键/带重投影/段明细丢弃＝当时认可过、作者明确翻案＝白纸入册不留双形）。裁定件＝ADR-WSEQUIV（blob b9840f5b）。
+- 载荷五段（comfy_gateway.py 397151ef→09da4409）＝①`_bridge_event` 重写＝退化为转发器（SEG_JOBS 查键不在册零前转→TASKERR 臂B 先入册→抑制闭集恰五枚 {status, execution_start, execution_success, executing(node=null), 段级 execution_error}→data 内 prompt_id 单键换值＝**唯一允许变换**（＝任务路由职责本体）→_send_ws 定向；集外含未知新帧型默认前转＝未来兼容臂；node 键保留/progress 逐段原生 value/max 直透/零投影零钳制零白名单丢弃）；②`_job_bands` 整机删除＋`Job.seg_bands`/`progress_last` 属性删除不留双形；③`run_passthrough` 补 `_seg_register(fpid,job,"full")`＋finally 释放对称臂（passthrough 任务 WS 现制失明＝与直投不等价＝等价律推论修复；自然键闭集扩 full＝沿 _LEG_RECOVERY 同词汇）；④`_lane_worker` 合成 execution_error 补原生键 `exception_type`＝具名 `gateway_lane_execution_error`（宿主内部键缺位不猜＝缺位恰是「无宿主节点败」事实面；start/success 两腿零改）；⑤律文注释五处滚正（文件头 /ws 行／Job 随体／k_table 注记／桥节头／docstring＋native-sample 随体注）。
+- 等价语义定态＝会话边界帧归一（start/success 网关合成恰各一枚＋段级抑制＝防一上游 pid 收三对）＋图事件面零改写＋clientId 定向语义沿原生零触＋`_BRIDGE_SUB_NS` 零外泄沿册；安全边界变化登记＝段内部（9001 族/node 键/段图结构）不再对上游遮＝作者裁定背书；EXPVIZ 状态面零波及。
+- 新钉册＝`tests/selftest_wsequiv_passthru.py` 26 格（W-1 帧型全集回放除 pid 逐字节恒等＋未知帧前转／W-2 回退序列零钳直证／W-3 不在册零前转／W-4 passthrough full 腿在册／W-5 合成 error 三键面＋宿主键零在场／W-6 定向三臂／W-7 文本级恰零命中＝`_job_bands`/`seg_bands`/`progress_last`/`"max": 1`）＝先验红 12/14 转 26/0。
+- 随修钉＝parity P1 →09da4409／termdom G-V4 `_lane_worker` f2293d57／extenum F3a `run_passthrough` 0bc50665／VA-1 `_deliver` 选段钉 45c9de58（滚正理由＝选段含节头注释块随 E5 注释滚正＝本体行零改＝QA 独立核属实）＝一次改判一钉零二次滚。
+- QA 独立验收通过零退回（判词 .collab/audits/完工判词-TK-OPS-WSEQUIV-20261220-1.md＝八判据全绿含违例猎捕＝造帧面合成 progress 字面零＋_deliver 调用点恰三＋_send_ws 无第四广播路＋注释态旧臂双形残留零；先验红独立复现 12/14 逐行 diff 恒等；payload-diff 逐字节 IDENTICAL；随修钉四枚独立现算全 HIT；十三邻册复跑全绿；"weight" 三枚命中＝eviction 监视账合法键非带残迹）＝走账链完结 cd9b4d0b（4→5 双签 9648e1a5）＝租约 1b1f475c（countersign architect:b9840f5b 互斥签注照登）。
+- 遗留＝E7 API-DOC §3.2 承诺行滚正＋#6 线程装载预告帖（progress 语义换义＝A 侧可能已适配带投影单调＝**预告硬前置先于装载**）＝装载窗另笔；G5 现网 WS 录流对拍格候装载窗补直证。
+- 装载注记＝**未装载候合窗**（与 2.80 VIEWSTAT＋2.81 EXTENUM 三腿同文件一次换码＝开工前置三查验护链硬纪律沿册）。
