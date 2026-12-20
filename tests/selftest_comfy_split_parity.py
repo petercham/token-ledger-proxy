@@ -420,7 +420,11 @@ PINNED = {
     # _samecard_gate_conflict／_samecard_gate_note）字节级零改＝G-4 段哈希
     # 对拍直证＝本票合法改码＝载荷后现值现算滚更＝随修口径同上
     # ＝c541d2dac62e3f7064c62b1ec783440eea2edd13→b8b8f7538fd7d7f14292fe11d167305063e781ee
-    "comfy_gateway.py":           ("b8b8f7538fd7d7f14292fe11d167305063e781ee", "M-E"),
+    # rev-TASKERR 随修（TK-OPS-TASKERR-20261220-1 裁定段②＝本票白纸点名写面＝
+    # 写手族四函数插入位＋臂A/臂B 插桩＋随体传参＝五 hunk＝QA 判词读数 diff 面
+    # 直证无第六 hunk＝载荷后现值现算滚更＝随修口径同上
+    # ＝b8b8f7538fd7d7f14292fe11d167305063e781ee→65aa02241df0bfbf4503f0bd8db6de22b38abd45
+    "comfy_gateway.py":           ("65aa02241df0bfbf4503f0bd8db6de22b38abd45", "M-E"),
     # rev-REGCONSUME 新目入册（TK-UNIGW-REGCONSUME-20261217-1 §②-1＝注册表
     # 直读腿新件＝P0 目录闭集扩一枚（主理裁 HU-REGCONSUME-2 甲案租约扩目＝
     # P0 应到集扩 registry_face 一枚白纸在册＝判定结构零变＝非加格非弱化）＝

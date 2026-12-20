@@ -1003,3 +1003,9 @@ WebUI「最近请求」「全部」此前＝引擎环形缓冲（12 条）空操
 
 ### 2.75 TK-OPS-QRYLEDGER-20261219-1：查询族路由记账降档＝打标过滤案实装（2026-12-19 · 维护票·微档 · 无开关随码 · 生效候换码窗第十一笔）
 - collector_proxy 4a90f178→102085a9（_gate_account打标qf:1单点＋_qry_roster_hit新腿＋名册九枚具名冻结集＝非命中行零加键差集恰{qf}＋kind零动）＋daily_report 16834087→293a0075（events单列计数两态直证）＋switch_proxy 75787a39→fa0cb31c（J-2静默窗qf跳过谓词对位）＋selftest_qryledger新钉819b70ec＝先验红6/15→转绿15/15双解释器＋邻面十三册全绿＝对账口径定版＝账单面＝qf缺位行＝WebUI审计面保持全量零随修直证＝链次34bbbcf1→8f67d8d2→b179c235→fcd41b4a→05ed7dd0→25545148→798318aa＝租约ac451918（countersign architect:d4b02bf3）＝冻结名册滚更十一笔在册＝未装载双证＝A侧零改动白纸＝装载后另笔知会对账口径。
+
+### 2.76 TK-OPS-TASKERR-20261220-1：task-errors 败因簿册＝收口↔败因断环补接＋monitor 台账面 qf 显示腿（2026-12-20 · 维护票·微档 · 无开关随码 · 生效候换码窗第十二笔）
+- 缘起＝用户「四类日志是否分开记录」问询→双席意见书（架构席五裁＝按类型四分否决／qf 不拆册／补册成立＝独立册＋pid 自然键／保留策略声明面值入形制／内核侧不加错误册＋QA 席对账链四环断两环判定＋T-4/T-6 两条不签红线）。
+- comfy_gateway b8b8f753→65aa0224（写手族 `_task_errors_write` 日分片 task-errors-<day>.jsonl＝形制逐字沿 _task_metering_write＝锁＋append a＋fail-open＋返回 rec＋消毒纯函数 `_task_error_sanitize`（://→[host]＋sk-/敏感键名九枚→[redacted]＋禁裸换行＋≤512 尾标 [truncated]）＋臂A `_task_error_close_row`（lane except 收口位）＋臂B `_task_error_frame_row`（WS execution_error 帧臂）＝行键闭集{ts,prompt_id,arm,error_class,error_head,fp,leg}＋arm 沿既有闭集不自造＋互斥闭集＝not_in_registry 类拒因留 profile_events 不入本册）＋selftest_taskerr 新钉 6459384c（605行）＝先验红2/15→转绿18/0＋邻面十册全绿＋F-4/F-6 红线实体 fixture 非空转＝QA 判词通过（节点4独立复验八项全绿）＝随修钉滚更 parity P1 b8b8f753→65aa0224（55/0）＋termdom G-V4 _lane_worker 7476f929→e9e54acd（225/0）＝链次39f70d70→e8685fc4→8c405559→fbd3193e→a9a39820→f985c7b6→786e0184＝租约729dccc3（countersign architect:87a14527）＝只落盘不现效＝臂B 端到端候换码窗装载即效。
+- 随笔显示腿 dd627a2（monitor qf 行默认隐＋「含查询族」切回按钮＋徽标 status 字段错位修复＝401→拒/4xx→错误）＝QRYLEDGER 定版口径显示面兑现＝静态件逐请求盘读＝刷新即效零换码窗。
+- 观察项四条沿册：消毒律覆盖边界（连写 token= 非 sk- 族＝候卫生薄票）／console print 带原文＝裁定段⑥白纸边界／meter_exit 清理腿旧案型／门面三册无日分片既存债（零迁移沿史面零迁律）。

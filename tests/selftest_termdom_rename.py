@@ -3447,7 +3447,7 @@ def t28_visquery_static():
     # 其余七枚零触恒等＝随修口径同上）
     pins = {
         "_lane_worker":
-            "7476f92956736f335f83eb20134fd91462175e686de2a6c4af699150f4ffd47c",
+            "e9e54acd5ec3166ceca1ad28acae5190967dc6d46af3dfa9460e5e87dc81bdcd",  # rev-TASKERR 随修＝臂A 落点票面白纸点名＝7476f929→e9e54acd 滚值随登
         "_submit":
             "1745c1478a84b503833d42cc7d401cb3448d5460ae79fcec538345c5b352d8ed",
         "_wait":
