@@ -1064,3 +1064,9 @@ TK-UNIGW-VRAMDOM-20261214-1（架构席开票 784997a·draft 191 行·设计先�
 - R-1 taskerr 装载窗补跑 18/0 恒等闭合（命令面有安全策略标记＝读数完整照登不重试）。
 - 走账收口＝5→6（8ccd1f67）→完结（94ce7498）；MANIFEST 2.86 节登记（GATEWAY_VERSION 零 bump 口径白纸＝RFC 闭集头补全非功能面＋验收钉恒等）。
 - 沿册未闭＝preview 二进制差异线候架构席裁（R-2）；RAMGOV 策略 ADR 候窗单席派（ZHICAI12 违纪三后补条＝在册席未收线禁另派）。
+
+## DEC-HOST-2026-12-21-PREVIEW-LOAD · PREVIEW 装载窗主理自主＋C10 现网闭合＝票完结
+- 装载＝主理自主择时（开发调试期已裁口径）＝09:16 杀 8080（68540＝BRIDGECID 码面）→看门狗自拉 46652（9af97f36）；凭据 label=g5c10-load-20261221（fp 02dc632d）三册种→200→跑→burn 三路＋焚 key＋401 复验闭环。
+- 跑1 不合格如实登记＝宿主节点缓存命中（13.3s/cached=2/progress=0/二进制 0＝无裁决力）＋C10 草案沿袭统计器嵌套层级 bug＝夹具面两处修正（noise_seed 随机破缓存＋data{} 内层读）落 draft2 具名件。
+- 跑2＝真跑 61s＝binary_preview_count=20 全 SOI 点验（ffd8ffe0 JFIF 特征·~23.7KB/帧·采样窗散布）＋C1..C9 恒绿＋C10 绿＝all_green=true＝**WS 透传等价律两半（JSON＋二进制）现网全闭**。
+- 走账 5→6（447bde14）→完结（121190e5）；MANIFEST 2.87 登记；推送冻结补账＝push 61c55f0→c0052ab（ahead 13→0）。

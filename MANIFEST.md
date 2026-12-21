@@ -1095,5 +1095,15 @@ WebUI「最近请求」「全部」此前＝引擎环形缓冲（12 条）空操
 - preview 二进制帧差异线沿册未闭（桥订阅腿 TEXT-only 丢弃＝候架构席裁＝R-2）。
 - 走账＝1→…→4（P1 confirmed）→5（fe7efee1）→6（8ccd1f67）→完结（94ce7498）；入链 commit f855b55；派发违纪三笔登记 ZHICAI9/10/11/12（本票施工过程＝内存守卫四停点史实沿册）。
 
+### 2.87 TK-DEF-PREVIEW-20261221-1：桥订阅腿二进制 preview 帧透传（执行窗路由＋字节孪生发面）（2026-12-21 · 缺陷票 P2 · 无开关随码 · 生效＝换码窗第二十二笔·主理自主 09:16 窗）
+- 缺陷＝桥订阅腿 `msg.type != TEXT → continue` 静默丢弃宿主 preview 二进制帧（opcode 2 JPEG）＝直投面 14 枚 vs 分段面零＝违 WS 透传等价律二进制半（裁决件＝覆盖裁定四支在册＝.collab/architect/裁决-PREVIEW-二进制帧差异线-20261221.md）。
+- 载荷单件三写段＝①_bridge_conn TEXT/BINARY 双分支＋连接级 cur_pid 执行窗路由（execution_start∈SEG_JOBS 置位／executing-null 收哨清除＝帧序构造性零全局表）＋BINARY 按 cur_pid→SEG_JOBS 查键原字节 verbatim 前转（窗间带/不在册零前转＝保守宁缺勿串播）②_send_ws_bytes 字节孪生（同池 WS_CLIENTS 同摘除臂＝池不 fork）③律文注释面滚正；旧丢弃臂退场不留双形。
+- 新 blob 9af97f36（parity P1 钉 a0869f73→9af97f36 随登 rev-PREVIEW）；夹具新册 tests/selftest_preview_bridge.py G-P1..4（9 格）＝先验红 4 枚在册（evidence 具名件）；零触六枚哈希（_bridge_event/_send_ws/_conn_targets/_deliver/h_ws/_door_ws_bridge）双窗恒等。
+- 测试＝preview_bridge 9/0＋邻册八册全绿对 BRIDGECID 完结面值恒等（QA 节点4 独立复跑相符＝验收签通过 37 判据全绿 blob 8b74f53d·O-1..5 非阻断登记）。
+- 现网判据 G-G5 扩格 C10＝跑1 缓存命中不合格如实登记（13.3s/cached=2/progress=0＝宿主节点缓存＝夹具面 seed 破缓存修正）→跑2 真跑 61s＝**binary_preview_count=20 全 JPEG SOI 点验通过＋C1..C9 恒绿＋C10 绿＝all_green=true**＝等价律二进制半现网闭合（读数件＝PREVIEW-C10-装载后现网复跑读数-20261221.md）。
+- 登记级＝窗置位跨线程窄窗（start 先于 _seg_register 落账＝该段 preview 零前转＝保守侧无串播面＝QA 独立读码同意登记级不入修面）。
+- GATEWAY_VERSION 零 bump 口径沿 2.86 同款白纸（二进制透传＝原生帧恢复非查询面扩键）。
+- 走账＝建账 ce882a92→1→2 f17bb54b→2→3 65a7c3ac→3→4 54d4d4e1→4→5 95667521→5→6 447bde14→完结 121190e5；入链 161c714（载荷）＋c0052ab（链件）；装载窗主理自主（09:16 杀 68540→看门狗自拉 46652）。
+
 
 
