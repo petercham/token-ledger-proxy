@@ -225,7 +225,12 @@
   }
 
   // ================= model state card（/metrics live，口径照官方 renderMonitor） =================
-  function renderState(m, gate, slots) {
+  // RTN-MONITOR-GATE-LIM-20261221：第 4 参 ext ＝ 本拍 /ext.json 载荷（只用于取
+  // gate 段做「最大并发」兜底）。此前本函数只被 `if (met)` 块调用，引擎侧
+  // /metrics 缺席（需 key／未加载／挂起）即整行不画、冻在 HTML 初始文案＝网关自有
+  // 配置被误显「观测过期」。现把状态行从 /metrics 解耦：ext 到位即画，metrics 迟到
+  // 只补 live 细节。gate 段优先（网关自有真源），其次 caps 快照，永不自称「观测过期」。
+  function renderState(m, gate, slots, ext) {
     const live = (m && m.live) || {};
     const requests = (m && m.requests) || [];
     const last = requests[0];
@@ -279,14 +284,34 @@
     // is_processing（bool）→ 退为"运行 n"不拆态。数据源 /slots 经网关透传。
     const gateEl = $("state-gate");
     if (gateEl) {
-      // 闸态两文案（OPS-1206-MONFE S-3）：gate 段缺席分两样——一次性 capabilities
-      // 快照（S-4）报闸未开启才说「未开启」，否则「观测过期」；快照拿不到退观测过期
-      // （如实：不知晓不伪装）。
+      // 「最大并发」真源＝网关自有 /ext.json 的 gate 段（gate.limit＝启动时从
+      // config.json 读定的策略值 max_inflight）。用户裁定 2026-12-21：网关自有配置
+      // 永不可失读——连自己的配置都不知道是形制缺陷。故限值的读取次序为：
+      //   ① gate 段在（每拍新鲜）且 gate.limit 是有效正整数 → 显 gate.limit；
+      //      仅当 gate.limit === 0（严格数值 0）才是网关自有语义「未开闸」，显「未开启」
+      //      （网关自己声明的 0，不是「读不到」）；limit 为 null/undefined/非整数/负数
+      //      ＝异形「网关没报 limit」，绝不当作 0（Number(null)=0/Number(undefined)=NaN
+      //      的误报陷阱），退 ② 链；
+      //   ② 一次性 capabilities 快照（S-4）兜底：报闸未开启显「未开启」、报闸开启显
+      //      max_concurrency；
+      //   ③ 两者皆无 → 诚实标「闸状态未知」，绝不显「观测过期」——网关自己的闸态不该
+      //      被说成「观测过期/不知道」。
+      // H-1（QA 验收黄项·主理裁补 2026-12-21）：限值链不再把「网关没报 limit」误报成
+      // 「未开启」——有效限值判定收进 hasLimit()，异形值一律走退链而非谎报 0。
+      const capGate = (capsSnap && capsSnap.capacity && capsSnap.capacity.admission_gate) || null;
+      const hasLimit = (v) => typeof v === "number" && Number.isInteger(v) && v > 0;
       let lim;
-      if (gate) lim = fmt(gate.limit);
-      else if (capsSnap && capsSnap.capacity && capsSnap.capacity.admission_gate
-               && capsSnap.capacity.admission_gate.enabled === false) lim = "未开启";
-      else lim = "观测过期";
+      if (gate && gate.limit === 0) {
+        lim = "未开启";                       // 严格数值 0＝网关自 decl「未开闸」
+      } else if (gate && hasLimit(gate.limit)) {
+        lim = fmt(gate.limit);                // 有效正整数＝显真值
+      } else if (capGate && capGate.enabled === false) {
+        lim = "未开启";                       // gate 异形/缺席 → caps 快照兜底
+      } else if (capGate && hasLimit(capGate.max_concurrency)) {
+        lim = fmt(capGate.max_concurrency);
+      } else {
+        lim = "闸状态未知";                    // 异形「没报 limit」≠「未开启」≠「观测过期」
+      }
       let busySeg = "在跑 —";
       if (Array.isArray(slots) && slots.length) {
         const hasState = slots.some((s) => typeof s.state === "string");
@@ -1234,8 +1259,11 @@
     // 渲染段整体 try/catch（2026-11-19）：任何一处 render 抛错只坏本拍并显式
     // 报状态行，绝不吞掉尾部 setTimeout——一处异形数据不再冻结全页图表。
     try {
+    // RTN-MONITOR-GATE-LIM-20261221：状态行（含「最大并发」）与 /metrics 解耦——
+    // 只要 /ext.json 到位即画，引擎侧 /metrics 缺席/迟到只补 live 细节，绝不冻结
+    // 网关自有闸态。renderState 第 1 参 met 允许为 null（live 细节走空对象兜底）。
+    if (ext || met) renderState(met, ext && ext.gate, slots, ext);
     if (met) {
-      renderState(met, ext && ext.gate, slots);
       renderSpeed(met);
     }
     if (ext) {

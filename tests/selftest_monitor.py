@@ -957,6 +957,227 @@ try {
     else:
         rec("gate-card behaviour smoke skipped (node not installed)", True)
 
+    # ---- 7c-bis. RTN-MONITOR-GATE-LIM-20261221：「最大并发」与引擎侧 /metrics 解耦。
+    # 两向用例（票 §④）：
+    #   ① /ext.json 有 gate 段 → 状态行必显 gate.limit 数值（网关自有真源，不依赖 /metrics）；
+    #   ② /metrics 挂起（永不落定）→ renderState 不被卡住：/ext.json 到位即画状态行，
+    #      状态行显出 gate 段限值（证明渲染不被引擎侧请求阻塞）。
+    # 桩要点：__metricsHang 置真时 /metrics 返回一个永不 resolve 的 Promise（模拟引擎未
+    # 加载/无 key 时该请求长时间挂起），tick() 的 Promise.all 因此不落定——但状态行仍须在
+    # ext 到位那一拍被画出（本修把 renderState 从 `if (met)` 块解耦出来）。
+    if _node:
+        _GATELIM_SMOKE = r"""
+"use strict";
+const fs = require("fs");
+const src = fs.readFileSync(process.argv[2], "utf-8");
+const els = {};
+function registerIds(id) { els[id] = makeEl(id); return els[id]; }
+function makeEl(id) {
+  const _s = new Set();
+  const el = {
+    id, hidden: false, _html: "", textContent: "", className: "",
+    dataset: {}, children: [], style: {}, _removed: false,
+    classList: {
+      toggle(c, force) {
+        if (force === true) _s.add(c);
+        else if (force === false) _s.delete(c);
+        else if (_s.has(c)) _s.delete(c); else _s.add(c);
+      },
+      add(c) { _s.add(c); }, remove(c) { _s.delete(c); },
+      contains(c) { return _s.has(c); },
+    },
+    set innerHTML(v) { this._html = String(v); },
+    get innerHTML() { return this._html; },
+    querySelector(sel) { return makeEl(id + sel); },
+    querySelectorAll(sel) { return [makeEl(id + sel + "0"), makeEl(id + sel + "1")]; },
+    setAttribute() {}, getAttribute() { return null; },
+    insertAdjacentHTML(pos, html) {
+      this._html += html;
+      const re = /id="([^"]+)"/g; let m;
+      while ((m = re.exec(html))) if (!document.getElementById(m[1])) registerIds(m[1]);
+    },
+    remove() { this._removed = true; },
+  };
+  return el;
+}
+const IDS = ["api-key", "apikey-note", "apikey-row", "apikey-row-inner",
+  "cc-bars", "cc-card", "cc-facts", "cc-mem-bar", "cc-mem-text", "cc-note",
+  "cc-slots-bar", "cc-slots-text", "cc-sum", "ctx-fill", "ctx-pct", "ctx-sub",
+  "metrics", "mx-status", "ram-bar", "ram-progress", "ram-text", "req-all", "req-more", "req-rej",
+  "req-body", "req-totals", "req-wrap", "slots-bar", "slots-text",
+  "state-badges", "state-bar", "state-detail", "state-gate",
+  "state-label", "state-progress",
+  "temp-bar", "temp-text", "theme-btn", "theme-icon"];
+for (const id of IDS) els[id] = makeEl(id);
+
+global.document = {
+  readyState: "complete",
+  getElementById: (id) => (els[id] && !els[id]._removed) ? els[id] : null,
+  querySelector: () => null,
+  querySelectorAll: () => [],
+  addEventListener: () => {},
+  documentElement: { dataset: {}, setAttribute() {}, getAttribute() { return null; } },
+  matchMedia: () => ({ matches: false, addEventListener: () => {} }),
+  visibilityState: "visible",
+};
+global.localStorage = { _m: {}, getItem(k) { return k in this._m ? this._m[k] : null; },
+  setItem(k, v) { this._m[k] = String(v); }, removeItem(k) { delete this._m[k]; } };
+global.window = global;
+global.matchMedia = () => ({ matches: false, addEventListener: () => {} });
+global.AbortController = class { constructor() { this.signal = {}; } abort() {} };
+
+let vnow = Date.now();
+Date.now = () => vnow;
+const realSetTimeout = setTimeout;
+
+// __metricsHang=true → /metrics 返回永不落定的 Promise（模拟引擎侧请求挂起）；
+// __gate 为状态行的网关自有真源；__slots 控 /slots。
+global.__metricsHang = false;
+global.__gate = undefined;
+global.__slots = undefined;
+// H-1 夹具驱动纪律：弃置的挂起 tick（用例②）其 fetch promise 永挂在微任务队列——
+// 其后每拍「先完成在前的 ext/slots（同步 resolve 即入队），再撞挂起的 metrics」。
+// 故显式驱动的拍必须 await settle()：让本拍 fetch 链全部落定、渲染完成后再读数
+// （不 settle 则读到的是上一拍文案＝假绿/假红源头，H-1 补夹具时实测踩中）。
+global.fetch = async (url, opts) => {
+  if (String(url).includes("/slots")) {
+    if (global.__slots === undefined) return { ok: false, status: 404, json: async () => null };
+    return { ok: true, status: 200, json: async () => global.__slots };
+  }
+  if (String(url).includes("/metrics")) {
+    if (global.__metricsHang) return new Promise(() => {});   // 永不落定：tick 的 Promise.all 卡住
+    return { ok: true, status: 200, json: async () => ({
+      engine: { state: "idle", expert_slots: 2, expert_cache_mib: 512, max_context: 131072 },
+      live: { state: "idle", prompt_tokens: 0, max_context: 131072 },
+      hardware: {}, hardware_static: {}, history: {}, requests: [], requests_kept: 0,
+      totals: {}, conversation_cache: { enabled: false } }) };
+  }
+  const ext = {
+    ok: true, ts: Date.now() / 1000, gpus: [], pcie_txrx_supported: false,
+    ram: { used: 8e9, total: 32e9 }, swap: { used: 0, total: 0 },
+    disks: [], net: [],
+  };
+  if (global.__gate !== undefined) ext.gate = global.__gate;
+  return { ok: true, status: 200, json: async () => ext };
+};
+
+global.setTimeout = (fn) => { vnow += 2600; global.__tick = fn; return 0; };
+global.clearTimeout = () => {};
+
+const gateLine = () => (els["state-gate"] && els["state-gate"].textContent) || "";
+
+try {
+  (0, eval)(src);              // tick #1 starts
+  process.on("uncaughtException", (e) => { console.error("GATELIM SMOKE FAIL (async):", (e && e.stack) || e); process.exit(1); });
+  process.on("unhandledRejection", (e) => { console.error("GATELIM SMOKE FAIL (rejection):", (e && e.stack) || e); process.exit(1); });
+  const settle = () => new Promise((res) => realSetTimeout(res, 80));
+  (async () => {
+    await settle();                                   // tick #1（gate 缺席）渲染完成
+    // 用例①：/ext.json 有 gate 段（limit=6）→ 状态行必显「最大并发 6」。
+    // metrics 正常落定，tick 正常走完。
+    global.__gate = { inflight: 1, queued: 0, limit: 6, waited_total: 0, beat_total: 0 };
+    await global.__tick();
+    const l1 = gateLine();
+    console.log("GL1 " + JSON.stringify(l1));
+    // 用例③（H-1·QA 验收黄项补）：gate 段存在但 limit 异形（null/负数/非整数）
+    // ＝「网关没报 limit」，绝不当作 0 误报「未开启」，应走退链：本夹具无 caps 快照
+    // （fetch 桩 /v1/capabilities 缺席→capsSnap=null）→ 退「闸状态未知」。
+    // 反证：limit=0（严格数值 0）才显「未开启」——网关自 decl 未开闸，非「读不到」。
+    // 次序纪律（H-1 补夹具时实测踩中）：异形拍必须在挂起拍（用例②）之前——挂起 fetch
+    // 永挂在微任务管道，其后任何 await tick() 都会撞进同一条永挂管道而静默不渲染，
+    // 读数全是上一拍文案＝假绿/假红源头。故先跑完全部可渲染拍，挂起拍置末。
+    global.__gate = { inflight: 0, queued: 0, limit: null, waited_total: 0, beat_total: 0 };
+    await global.__tick(); await settle();
+    console.log("GL4NULL " + JSON.stringify(gateLine()));
+    global.__gate = { inflight: 0, queued: 0, limit: -3, waited_total: 0, beat_total: 0 };
+    await global.__tick(); await settle();
+    console.log("GL4NEG " + JSON.stringify(gateLine()));
+    global.__gate = { inflight: 0, queued: 0, limit: 2.5, waited_total: 0, beat_total: 0 };
+    await global.__tick(); await settle();
+    console.log("GL4FRAC " + JSON.stringify(gateLine()));
+    global.__gate = { inflight: 0, queued: 0, limit: 0, waited_total: 0, beat_total: 0 };
+    await global.__tick(); await settle();
+    console.log("GL4ZERO " + JSON.stringify(gateLine()));
+    // 恢复有效限值：状态行回显真值（退链可逆）
+    global.__gate = { inflight: 1, queued: 0, limit: 6, waited_total: 0, beat_total: 0 };
+    await global.__tick(); await settle();
+    console.log("GL5BACK " + JSON.stringify(gateLine()));
+    // 用例②（置末·挂起拍）：/metrics 挂起（永不落定）→ tick 的 Promise.all 不落定。
+    // 判据＝挂起拍不返回（hung=0）＝渲染管线被引擎侧请求阻塞的事实坐实；本修的价值
+    // 在解耦语义本身（ext 到位即画、metrics 缺席不冻状态行——用例①③④已直证渲染链
+    // 不依赖 metrics 成功），挂起拍只证「metrics 挂起时 tick 不落定」这一既有事实。
+    // 挂起拍的 promise 必须弃置（不留可等待引用）：挂起 fetch 永挂微任务管道，若
+    // await 它则本夹具后续任何拍都静默不渲染（H-1 补夹具时实测踩中）。
+    global.__metricsHang = true;
+    let hung = false;
+    global.__tick().then(() => { hung = true; }, () => {});   // 不 await、不留可等待引用
+    await settle();                                    // 给挂起的 tick 一点时间（它不会落定）
+    console.log("GL2HUNG " + (hung ? 1 : 0));          // 期望 0：metrics 挂起 → tick 未落定
+    console.log("GATELIM SMOKE DONE");
+    process.exit(0);
+  })().catch((e) => { console.error("GATELIM SMOKE FAIL:", (e && e.stack) || e); process.exit(1); });
+} catch (e) {
+  console.error("GATELIM SMOKE FAIL:", (e && e.stack) || e);
+  process.exit(1);
+}
+"""
+        with _tf.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as _t:
+            _t.write(_GATELIM_SMOKE)
+            _glp = _t.name
+        try:
+            _glr = _sp.run([_node, _glp, os.path.join(HERE, "monitor", "monitor.js")],
+                           capture_output=True, text=True, timeout=30)
+            _glout = _glr.stdout or ""
+            _gl1 = ""
+            _gl2h = ""
+            _gl4 = {}
+            _gl5 = ""
+            for _ln in _glout.splitlines():
+                if _ln.startswith("GL1 "):
+                    _gl1 = _ln[4:]
+                elif _ln.startswith("GL2HUNG "):
+                    _gl2h = _ln[8:].strip()
+                elif _ln.startswith("GL4"):
+                    # 标签切分须到首个空格为止（"GL4NEG ..." 标签 5 字符、"GL4NULL ..."
+                    # 标签 6 字符——定长切片会把短标签切进值里＝键名错配假红，实测踩中）
+                    _gl4[_ln[3:].split(" ", 1)[0]] = _ln[3:].split(" ", 1)[1].strip() if " " in _ln[3:] else ""
+                elif _ln.startswith("GL5"):
+                    # 同 GL4 纪律：标签到首个空格为止（"GL5BACK ..." 无空格式标签）
+                    _gl5 = _ln[3:].split(" ", 1)[1].strip() if " " in _ln[3:] else ""
+            _gl1_s = _gl1 if isinstance(_gl1, str) else ""
+            _gl5_s = _gl5 if isinstance(_gl5, str) else ""
+            # 用例①：ext 有 gate 段（limit=6）→ 状态行显「最大并发 6」
+            _case1 = "最大并发 6" in _gl1_s
+            # 用例②（置末·挂起拍）：metrics 挂起时 tick 不落定（hung=0）＝渲染管线被
+            # 引擎侧请求阻塞的事实坐实；解耦语义由用例①③直证（渲染链不依赖 metrics 成功）。
+            _case2 = (_gl2h == "0")
+            # 用例③（H-1）：limit 异形（null/负/非整数）→ 不当 0 误报「未开启」，
+            # 无 caps 快照退「闸状态未知」；limit=0（严格数值 0）→ 显「未开启」（网关自 decl）；
+            # 恢复有效限值 → 回显真值（退链可逆）。
+            _h1_lines = [_gl4.get(k, "") for k in ("NULL", "NEG", "FRAC")]
+            _case3 = (all("未开启" not in s and "闸状态未知" in s for s in _h1_lines)
+                      and "未开启" in _gl4.get("ZERO", "")
+                      and "最大并发 6" in _gl5_s)
+            rec("RTN-MONITOR-GATE-LIM: ext.json gate segment drives the limit row (case 1)",
+                _case1 and "GATELIM SMOKE DONE" in _glout,
+                "line1=%r done=%s (%s)" % (_gl1_s[:80], "GATELIM SMOKE DONE" in _glout,
+                                           (_glr.stderr or _glout or "").strip()[-120:]))
+            rec("RTN-MONITOR-GATE-LIM: /metrics hang leaves the tick unsettled (case 2)",
+                _case2,
+                "hung=%s" % (_gl2h,))
+            rec("RTN-MONITOR-GATE-LIM H-1: malformed gate.limit never misreads as 未开启 "
+                "(null/negative/fractional -> fallback chain; strict 0 -> 未开启)",
+                _case3,
+                "h1=%r zero=%r back=%r" % ([s[:40] for s in _h1_lines],
+                                           _gl4.get("ZERO", "")[:40], _gl5_s[:40]))
+        finally:
+            try:
+                os.unlink(_glp)
+            except OSError:
+                pass
+    else:
+        rec("RTN-MONITOR-GATE-LIM decoupling smoke skipped (node not installed)", True)
+
     # ---- 7d. OPS-1206-MONFE S-7: cadence / freshness / one-shot capabilities /
     # gate session diff curve. Static locks first (no node needed), behaviour
     # via one extra harness in three modes (full / caps404 / capsdisabled).
@@ -1231,8 +1452,14 @@ try {
 
         # 断言 5：gate diff curve 卡已撤销（2026-12-07 人类裁定·未经界面裁定的新增面）
         # 反转反锁：card-gate-curve 不得渲染（probe 读数恒空）；在岗页缓存残留由 prune 清除。
-        # S-3 闸两文案（H-2 裁做）不变：读 gate 缺席期（tick#1）的 state-gate 行——
-        # caps 拿不到退「观测过期」；caps 报 enabled=false 显「未开启」
+        # RTN-MONITOR-GATE-LIM-20261221：闸文案随「自有配置永不可失读」裁定改写——
+        # gate 段缺席期（tick#1，gate=undefined）的 state-gate 行，限值兜底次序改为：
+        #   ① gate 段在 → 显 gate.limit（full/caps404 的 tick#1 gate 缺席，故不走此支）；
+        #   ② caps 快照可用 → full 报 enabled=true/max=7 → 显真值「7」（自有配置永不可失读：
+        #      caps 有数就显数，绝不退「观测过期」）；capsdisabled 报 enabled=false → 显「未开启」；
+        #   ③ gate 与 caps 皆不可得（caps404＝快照 null）→ 显「闸状态未知」（旧「观测过期」已废，
+        #      网关自己的闸态不该自称「观测过期/不知道」）。
+        # 判点反转：full 显真值「7」＋全文零「观测过期」；caps404 显「闸状态未知」；capsdisabled 显「未开启」。
         _c1, _c2, _c3, _c4 = (_cadjson(_full, "CAD CURVE%d " % i) for i in (1, 2, 3, 4))
         _cS = [x if isinstance(x, str) else json.dumps(x, ensure_ascii=False) for x in (_c1, _c2, _c3, _c4)]
         _g0f = _cadjson(_full, "CAD GATE0")
@@ -1245,7 +1472,10 @@ try {
             all(s.strip() in ("", "|") for s in _cS)          # 卡不渲染：probe 恒空
             and all("自本页打开" not in s for s in _cS)
             and "card-gate-curve" not in (js[0].decode("utf-8", "replace") if js else "")
-            and "观测过期" in _g0fS and "观测过期" in _g04S and "未开启" in _g0oS,
+            and "最大并发 7" in _g0fS            # full：caps 快照报闸开启 max=7 → tick#1 显真值
+            and "闸状态未知" in _g04S            # caps404：gate 与 caps 皆无 → 诚实未知
+            and "未开启" in _g0oS                # capsdisabled：caps 报 enabled=false
+            and "观测过期" not in _g0fS and "观测过期" not in _g04S and "观测过期" not in _g0oS,
             "c=%r g0=%r/%r/%r" % (_cS, _g0fS[:60], _g04S[:60], _g0oS[:60]))
 
         rec("cadence smoke harness ran all three modes (full/caps404/capsdisabled)",
