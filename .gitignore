@@ -3,6 +3,8 @@
 # its own listen / upstream / lock ports)
 config.json
 data/
+# MMD weights central store — runtime data plane, never commit (TK-MAINT-MMDMODELS-CENTRAL-20261222-1)
+gateway/models/
 *.log
 relaunch-now.flag
 run-ledger-watchdog.bat
