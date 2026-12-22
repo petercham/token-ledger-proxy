@@ -44,7 +44,7 @@
 20. **受管实例声明面**：插件申报文件 `gateway/plugins/comfy_split/plugin_declaration.json` 的 `guard_entries` 在册三枚——`comfy-A`（虚拟端口 1101，角色 D）、`comfy-B`（2001，角色 T）、`comfy-V6`（3001，角色 V），各带拉起命令、宽限期、冷却与探活地址。
 21. **诊断查询面**：`GET /comfy/status`——`ports` 行数组＋`in_flight` 逐虚拟端口在岗任务数＋顶层 `role`。
 22. **能力面**：`GET /comfy/ports`——在册且当下在岗的实例才出行（未启动＝零痕迹，复活自动回归）。
-23. **插件侧 key 闸**：method×path 全矩阵 default-deny，域内 key 指纹账本为唯一凭证源；热改账本＝轮换/吊销数秒内生效。
+23. **生成域路由与鉴权分界**：`/comfy/*` 全矩阵请求由内核 key 闸统一鉴权（域内 key 指纹账本＝唯一凭证源，热改账本＝轮换/吊销数秒内生效）；插件不另设 key 闸。聚合取数＝内核进程内直调插件申报 source_face，不经鉴权面。<!-- rev-TK-MAINT-KEYGATE-20261222-1 -->
 24. **任务计量**：两阶段账行（提交一行＋收口一行，`prompt_id` 配对），收口结局闭集 `done`/`error`/`rejected`，段别族闭集 `T`/`D`/`V`/`A`/`B`/`full`；计量只记路由/模型/身份面，不记请求体。
 25. **计量查询腿**：`GET /comfy/metering` 读计量账面。
 26. **实例看护**：受管 ComfyUI 实例由看护臂按申报拉起/守护，与腿一的记账反代看护各自独立。

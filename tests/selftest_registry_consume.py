@@ -471,13 +471,20 @@ def r4_r5_runtime():
                 else {"x-api-key": key_raw},
                 "body": body})
 
-        # 401 闸先于路由（auth outermost＝与提交面同闸）
+        # rev-KEYGATE（TK-MAINT-KEYGATE-20261222-1 滚新）＝插件闸退役后进程内
+        # 零闸语义：无 key POST /comfy/generate 不再 401＝直通 handler＝注册
+        # 名在册但申报 registry_paths 夹具面在场（R4 窗＝_write_decl_registry
+        # (True)）＝准入链具名判定＝200 受理（无 key 与带 key 同径＝鉴权归
+        # 内核闸统一承载）。
         r_nokey = call("POST", "/comfy/generate", headers={},
-                       body=b'{"model": "fxt-img"}')
-        rec("R4a no-key POST /comfy/generate -> 401 (same gate, auth outermost)",
-            r_nokey.get("status") == 401
-            and (_error_of(r_nokey) or {}).get("error", {}).get("code")
-            == "key_unset",
+                       body=json.dumps({"model": "fxt-img",
+                                        "params": {"prompt": "nokey",
+                                                   "seed": 11}}).encode("utf-8"))
+        rec("R4a no-key POST /comfy/generate direct-through (rev-KEYGATE): "
+            "200 accepted via admission chain, zero 401",
+            r_nokey.get("status") == 200
+            and r_nokey.get("status") != 401
+            and bool((_error_of(r_nokey) or {}).get("prompt_id")),
             "status=%s" % r_nokey.get("status"))
 
         # 体闭集臂＝400 bad_generate_body（shape_error 族）

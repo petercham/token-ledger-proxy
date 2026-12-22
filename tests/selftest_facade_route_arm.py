@@ -8,8 +8,8 @@ comfy_gateway.py 的 handle_request 异常面（主仓副本＝装载态权威�
 形制＝in-process 免真机（沿 selftest_consume_legs/selftest_llm_probe 先例＝
 start_runtime 装载面拉起＝runner.setup 后 middlewares 在岗＝生产形制同源＋
 GATEWAY_WORK/GATEWAY_PROFILE/COMFY_ROOT 全指系统 temp＝零仓内落盘沿 P3/SCRATCH
-纪律）。key 册＝temp work 面 fixture（auth middleware mtime-guarded 读＝
-带 key/不带 key 两臂都在册＝G-2 ③「不带 key 401 现制零扰动」的进程内等价臂）。
+纪律）。key 册＝temp work 面 fixture（rev-KEYGATE 后插件侧零闸＝夹具 key 册
+写面保留无害＝带 key/不带 key 两臂都在册＝无 key 臂语义随闸退役滚新）。
 
 格子：
   F-0 静态臂形制钉＝handle_request 源面 `except web.HTTPException` 在
@@ -23,8 +23,8 @@ GATEWAY_WORK/GATEWAY_PROFILE/COMFY_ROOT 全指系统 temp＝零仓内落盘沿 P
      code=runtime_handler_failed＋永不 raise；
   F-3 405 族→405 具名＝带 key POST /history（在册径错 method）→fixed 405＋
      code=http_error_405（闭集第二值＝exc.status 透传归因）；
-  F-4 auth 401 腿零扰动＝不带 key GET /view/<pid> → fixed 401 key_unset
-     （闸先于路由＝401 不进 HTTPException 臂＝G-2 ③进程内等价）；
+  F-4 auth 零扰动 rev-KEYGATE 滚新＝不带 key GET /view/<pid> → 插件闸退役
+     零闸语义＝路由面兜底臂照旧 route-miss 404 具名（零 401＝鉴权归内核闸）；
   F-5 print 行两臂同规格＝F-1 窗 stdout 含具名 route error 行＋F-2 窗
      stdout 含具名 runtime handler failed 行（控制台可见面＝WINCONSOLE
      停写现状下本册进程内直证）。
@@ -145,17 +145,22 @@ def f1_f3_f4_runtime_face():
             "status=%s body=%r" % (r4.get("status"),
                                    (r4.get("body") or b"")[:200]))
 
+        # rev-KEYGATE（TK-MAINT-KEYGATE-20261222-1 滚新）＝插件闸退役后进程内
+        # 零闸语义：无 key GET /view/<pid> 不再 401＝路由面兜底臂照旧（/view
+        # 裸径非在册注册面＝route-miss 404 具名）＝零 401＝鉴权归内核闸。
         r5 = cg.handle_request({
             "method": "GET", "path": "/view/cec5798ee1564c489a7db59f285d9df8",
             "headers": {}, "body": b""})
         e5 = _error_of(r5)
-        rec("F4 auth outermost zero-disturb (no key -> 401 key_unset)",
-            r5.get("kind") == "fixed" and r5.get("status") == 401
-            and (e5 or {}).get("error", {}).get("code") == "key_unset",
+        rec("F4 no-key direct-through after plugin key-gate retirement (rev-KEYGATE): "
+            "route-miss 404 named, zero 401",
+            r5.get("kind") == "fixed" and r5.get("status") == 404
+            and (e5 or {}).get("error", {}).get("code") == "route_not_registered"
+            and r5.get("status") != 401,
             "status=%s body=%r" % (r5.get("status"),
                                    (r5.get("body") or b"")[:200]))
-        rec("F4 401 face zero route-arm code",
-            b"route_not_registered" not in (r5.get("body") or b""), "")
+        rec("F4 404 face zero runtime_handler_failed code",
+            b"runtime_handler_failed" not in (r5.get("body") or b""), "")
     finally:
         cg.stop_runtime(handle)
 

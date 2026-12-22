@@ -31,8 +31,8 @@ role 值源对表在场。
   T-4 控制面退场 404 具名＝带 key POST /comfy/stop /comfy/switch、GET
      /comfy/report、POST /facade/stop 四路 → fixed 404＋三段体 code＝
      route_not_registered（注册层 default-deny 直证＝LEGFAC 兜底臂分形制在岗）；
-  T-5 auth 零扰动＝不带 key GET /comfy/status → fixed 401 key_unset（闸先于
-     路由＝更名路同矩阵覆盖）；
+  T-5 auth 零扰动 rev-KEYGATE 滚新＝不带 key GET /comfy/status → 直通
+     handler 200 具名出包（插件闸退役零闸语义＝更名路同矩阵覆盖＝零 401）；
   T-6 门辨腿剥前缀臂（必改臂钉）＝_strip_alias_prefix 语义钉（/comfy/* 剥／
      裸路径与错前缀原样）＋_door_path_hit 对去前缀面命中钉（/comfy/queue
      /comfy/history/x）＋middleware 源面单点剥一次静态钉；
@@ -537,11 +537,14 @@ def t1_t5_runtime_face():
                 "status=%s body=%r" % (r4.get("status"),
                                        (r4.get("body") or b"")[:160]))
 
+        # rev-KEYGATE（TK-MAINT-KEYGATE-20261222-1 滚新）＝插件闸退役后进程内
+        # 零闸语义：无 key GET /comfy/status 直通 handler（在册面 200 具名
+        # 出包）＝零 401＝鉴权归内核闸统一承载。
         r5 = call("GET", "/comfy/status", headers={})
-        e5 = _error_of(r5) or {}
-        rec("T5 auth outermost zero-disturb on renamed face (no key -> 401 key_unset)",
-            r5.get("status") == 401
-            and (e5.get("error") or {}).get("code") == "key_unset"
+        rec("T5 no-key direct-through after plugin key-gate retirement (rev-KEYGATE): "
+            "renamed face 200 named payload, zero 401",
+            r5.get("status") == 200
+            and r5.get("status") != 401
             and b"route_not_registered" not in (r5.get("body") or b""),
             "status=%s" % r5.get("status"))
 

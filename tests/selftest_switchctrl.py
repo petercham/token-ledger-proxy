@@ -18,10 +18,12 @@ key 册＝temp work 面 fixture（auth middleware mtime-guarded 读）。
      ＋absent 归因；无 good＝False＝缺省 False 白纸呈拍五）；
   S2 热翻布尔 ≤ 守卫一拍生效（夹具＝临时申报件＝改后即读新值＝mtime 守卫
      未变零读＝守卫一拍语义）＋坏 JSON 申报 last-good 不误翻（票 §二-6 末钉）；
-  S3 写面三态＝无 key 401（报文与提交面 401 逐字节对等＝AC-11 行为锁钉）／
-     错体四式 400 具名 bad_switch_body／带 key 200 {ok,value,effective_by_s:5}
+  S3 写面三态＝无 key 直通（rev-KEYGATE＝TK-MAINT-KEYGATE-20261222-1 滚新＝
+     插件闸退役后进程内零闸语义＝无 key 不再 401＝受理链具名判定）／
+     错体四式 400 具名 bad_switch_body／200 {ok,value,effective_by_s:5}
      ＋申报夹具文件落值＋审计行一行形制四键 {ts,key_fp,object,old,new}
-     （AC-12）＋管控页 GET 200 text/html＋BOOT 注入＋样式只读引用钉；
+     （AC-12；key_fp＝None 挂值缺位不猜＝过渡期）＋管控页 GET 200 text/html
+     ＋BOOT 注入＋样式只读引用钉；
   S4 直通模提交面＝编排判定腿零触读数（桩计＝split_rules.classify 计数零）＋
      kind 面值 passthrough＋计量提交行 kind_task 随体；
   S5 在途按提交时模式（语义钉）＝提交定判后翻开关，job.kind 零变；
@@ -201,28 +203,30 @@ def s2_hot_flip_and_last_good():
 
 # ------------------------------------- S3 写面三态＋审计行＋页骨架（runtime 面）
 def s3_write_face_runtime():
-    key_raw = "switchctrl-fixture-key"
-    fp = cg._keyauth.fp_of(key_raw)
-    with open(os.path.join(TMP, "gateway_keys.json"), "w", encoding="utf-8") as f:
-        json.dump({fp: "switchctrl-fixture"}, f)
-
+    # rev-KEYGATE（TK-MAINT-KEYGATE-20261222-1）＝插件闸退役后进程内零闸语义：
+    # key 册夹具零写（写面受理不再经插件查集）；审计行 key_fp 源＝内核闸承载
+    # 前过渡期挂值缺位＝None＝行键缺位不猜沿制（_KEY_ATTR 消费点恒等零触）。
     handle = cg.start_runtime(cfg={})
     try:
         def call(method, path, headers=None, body=b""):
             return cg.handle_request({
                 "method": method, "path": path,
-                "headers": headers if headers is not None
-                else {"x-api-key": key_raw},
+                "headers": headers if headers is not None else {},
                 "body": body})
 
-        # S3-401 无 key（AC-11 同闸＝与提交面 401 逐字节对等）
+        # S3-无key 直通行（rev-KEYGATE＝TK-MAINT-KEYGATE-20261222-1 滚新）＝
+        # 插件闸退役后进程内 handle_request 零闸语义：无 key 调用不再 401
+        # 而是直通 handler（受理链具名判定）＝鉴权归内核闸统一承载。
         r_nokey_admin = call("POST", "/comfy/admin/split-switch",
                              headers={}, body=b'{"value": true}')
         r_nokey_prompt = call("POST", "/comfy/prompt",
                               headers={}, body=b'{"prompt": {}}')
-        rec("S3a no-key POST admin -> 401 byte-identical with submit face (AC-11 同闸)",
-            r_nokey_admin.get("status") == 401
-            and r_nokey_admin.get("body") == r_nokey_prompt.get("body"),
+        rec("S3a no-key direct-through after plugin key-gate retirement (rev-KEYGATE): "
+            "admin write face 200 (受理链自判) / prompt empty-graph 400 named, zero 401",
+            r_nokey_admin.get("status") == 200
+            and r_nokey_prompt.get("status") == 400
+            and r_nokey_admin.get("status") != 401
+            and r_nokey_prompt.get("status") != 401,
             "admin=%r prompt=%r" % (r_nokey_admin.get("status"),
                                     r_nokey_prompt.get("status")))
 
@@ -263,20 +267,21 @@ def s3_write_face_runtime():
             with open(audit, encoding="utf-8") as f:
                 rows = [json.loads(x) for x in f if x.strip()]
         tail = rows[-1] if rows else {}
-        rec("S3e audit row appended: keys ts/key_fp/object/old/new (AC-12)",
-            len(rows) == 1
+        rec("S3e audit row appended: keys ts/key_fp/object/old/new (AC-12) "
+            "+ key_fp=None 挂值缺位不猜 (rev-KEYGATE 过渡期; rows=2＝S3a 直通面已落一行)",
+            len(rows) == 2
             and set(tail) == {"ts", "key_fp", "object", "old", "new"}
             and tail.get("object") == "split_switch"
             and tail.get("old") is False and tail.get("new") is True
-            and tail.get("key_fp") == fp,
+            and tail.get("key_fp") is None,
             "rows=%d tail=%r" % (len(rows), tail))
         # 切回 False＝审计第二行（old/new 随体）
         call("POST", "/comfy/admin/split-switch", body=b'{"value": false}')
         with open(audit, encoding="utf-8") as f:
             rows2 = [json.loads(x) for x in f if x.strip()]
         t2 = rows2[-1] if len(rows2) > 1 else {}
-        rec("S3f second flip audits old=true new=false",
-            len(rows2) == 2 and t2.get("old") is True and t2.get("new") is False,
+        rec("S3f second flip audits old=true new=false (row count +1 = rev-KEYGATE 无 key 直通面)",
+            len(rows2) == 3 and t2.get("old") is True and t2.get("new") is False,
             "rows=%d tail=%r" % (len(rows2), t2))
 
         # 管控页骨架＝GET 200＋页资产在场＋BOOT 注入＋monitor.css 只读引用
@@ -289,8 +294,8 @@ def s3_write_face_runtime():
             and b'const BOOT = {"split_switch"' in bodyp
             and b'href="/monitor.css"' in bodyp,
             "status=%s head=%r" % (rp.get("status"), bodyp[:80]))
-        rec("S3h page GET no key -> 401 (同矩阵 default-deny 闸内)",
-            call("GET", "/comfy/admin", headers={}).get("status") == 401, "")
+        rec("S3h page GET no key -> 200 direct-through (rev-KEYGATE 插件闸退役零 401)",
+            call("GET", "/comfy/admin", headers={}).get("status") == 200, "")
 
         # ------------------------------------------------------- S4 直通模零编排
         _write_decl(True)
@@ -386,13 +391,31 @@ def s6_two_face_split():
     admin_js = open(os.path.join(PKG, "admin", "admin.js"),
                     encoding="utf-8-sig").read()
     fetch_lines = [ln.strip() for ln in admin_js.splitlines() if "fetch(" in ln]
-    rec("S6b admin page: sole fetch call target = /comfy/admin/split-switch "
+    # 调用位闭集钉（面值滚新＝校验腿 /comfy/ports GET 入册）：逐 fetch 行静态
+    # 提取 path 字面＋全件 method:POST 字样位互证（method:POST 字样行须紧邻
+    # split-switch 调用位下一行＝method POST 只许挂在 split-switch 调用位上
+    # ＝/comfy/ports 只读零 POST 字样）。
+    path_re = re.compile(r'fetch\(\s*["\']([^"\']+)["\']')
+    targets = []
+    for ln in fetch_lines:
+        m = path_re.match(ln)
+        targets.append(m.group(1) if m else "<dynamic>")
+    admin_lines = admin_js.splitlines()
+    post_lines = [i for i, ln in enumerate(admin_lines)
+                  if "method" in ln and "POST" in ln]
+    split_line = next((i for i, ln in enumerate(admin_lines)
+                       if 'fetch("/comfy/admin/split-switch"' in ln), None)
+    rec("S6b admin page: fetch call-site closed set = "
+        "{/comfy/admin/split-switch (POST), /comfy/ports (GET)} "
         "(zero write aimed at monitor face)",
-        len(fetch_lines) == 1
-        and fetch_lines[0].startswith('fetch("/comfy/admin/split-switch"')
+        len(fetch_lines) == 2
+        and set(targets) == {"/comfy/admin/split-switch", "/comfy/ports"}
+        and "<dynamic>" not in targets
+        and split_line is not None and post_lines == [split_line + 1]
         and 'fetch("/monitor' not in admin_js
         and 'fetch("/ext' not in admin_js,
-        "fetch-targets=%r" % [ln[:60] for ln in fetch_lines])
+        "targets=%r post_lines=%r split_line=%r" % (targets, post_lines,
+                                                    split_line))
 
 
 def main():

@@ -1265,75 +1265,15 @@ def _agg_sections(decl):
         return []
 
 
-def _agg_plugin_ledger():
-    """插件侧运行册（fp8→label 平映射）只读面＝聚合取数凭证的查集真源.
-
-    落点＝装载面（plugin_bootstrap._load_plugin_runtime）经 RUNTIME_ENV
-    setdefault 注入的进程级 env `GATEWAY_WORK` 下 gateway_keys.json（缺位＝
-    该载体缺位＝None＝凭证腿空转＝缺位不猜）。内核只读 fp 册＝零裸 key 落盘
-    零日志零 import 插件件（fp 律＝_keyauth 同款 sha256(raw utf-8/
-    surrogateescape)[:8]＝单源律镜像＝零第二本账＝只查不写）。任何异常＝None
-    （永不 raise）。"""
-    work = (os.environ.get("GATEWAY_WORK") or "").strip()
-    if not work:
-        return None
-    try:
-        with open(os.path.join(work, "gateway_keys.json"), encoding="utf-8") as f:
-            doc = json.load(f)
-        if not isinstance(doc, dict):
-            return None
-        return {k for k, v in doc.items()
-                if not k.startswith("_") and isinstance(v, str) and v.strip()
-                and len(k) == 8 and all(c in "0123456789abcdef" for c in k)}
-    except Exception:
-        return None
-
-
-def _agg_credentials(cfg):
-    """聚合取数凭证＝内核自派生、诚实取证、零硬编码 key 字面.
-
-    插件侧 auth_key_middleware＝method×path 全矩阵 default-deny（闸先于路由）
-    ＝进程内 GET 申报 source_face 须携一枚 fp8 命中插件运行册的裸 key。裸 key
-    不落盘在册（OPS-1211-KEYSYM＝auth 册 migrate 至 fp 形态＝raw keys removed
-    from disk），故内核唯一的合法途径＝运维/夹具显式供一枚＝config 具名键
-    （plugin_agg_key_file(s)＝沿 engine_metrics_key_file 先例）或 env
-    `GATEWAY_RAW_KEYS`（分号/逗号分隔＝夹具注入面）。逐枚经 fp 律对插件册查集，
-    命中才携（x-api-key＝插件取头序同款）；零来源/不命中/插件册不可读＝零凭证
-    诚实取数（401→该域 payload_invalid fail-soft＝不猜不旁路＝default-deny 不
-    放宽）。任何异常＝空凭证（永不 raise）。零裸 key 落日志零落册（key 族三律）。
-    """
-    raws = []
-    try:
-        files = list(cfg.get("plugin_agg_key_files") or ())
-        single = cfg.get("plugin_agg_key_file")
-        if isinstance(single, str) and single.strip():
-            files.append(single.strip())
-        for p in files:
-            try:
-                with open(expand_path(str(p), cfg.get("config_dir")),
-                          encoding="utf-8") as f:
-                    v = f.readline().strip()
-                if v:
-                    raws.append(v)
-            except Exception:
-                continue
-        for chunk in (os.environ.get("GATEWAY_RAW_KEYS", "") or "").split(";"):
-            for v in chunk.split(","):
-                v = v.strip()
-                if v and v not in raws:
-                    raws.append(v)
-    except Exception:
-        return {}
-    if not raws:
-        return {}
-    ledger = _agg_plugin_ledger()
-    if not ledger:
-        return {}
-    for raw in raws:
-        fp = hashlib.sha256(raw.encode("utf-8", "surrogateescape")).hexdigest()[:8]
-        if fp in ledger:
-            return {"x-api-key": raw}
-    return {}
+# rev-KEYGATE（TK-MAINT-KEYGATE-20261222-1）＝聚合取数凭证腿退役：原
+# _agg_plugin_ledger（插件运行册 fp 查集）与 _agg_credentials（裸 key 供件面
+# ＝config plugin_agg_key_file(s)／env GATEWAY_RAW_KEYS）两函数整删——用户裁定
+# 「后端的归后端，网关的归网关」：/comfy/* 鉴权归内核闸统一承载后，聚合腿改
+# 进程内免 key 直调插件申报 source_face（零凭证注入＝裁决件 §四判据）；
+# GATEWAY_RAW_KEYS env 注入面随 _agg_credentials 退役自然消解（零代码删除＝
+# 函数退役后无消费者）。config 键 plugin_agg_key_file（config.json:312）与
+# 插件册 data/comfy-split-leg/gateway_keys.json 退役标注＝数据面登记（删除
+# 与否候用户＝本票零触 data/config）。
 
 
 def _agg_call_handler(door, req):
@@ -1371,14 +1311,15 @@ def _aggregate_plugin_domains(cfg, cfg_path):
     section_id 原样嵌入（逐字节透传＝内核零解释）；具名 error 三值＝
     handler_timeout（预算超时/handler 抛）／payload_invalid（非 fixed 形状、
     非 200、body 非 JSON 对象）／gate_unregistered。逐域独立 fail-soft＝一域
-    败不殃及它域与 llm 段（ADR §三-2）。永不 raise。"""
+    败不殃及它域与 llm 段（ADR §三-2）。永不 raise。
+    rev-KEYGATE（TK-MAINT-KEYGATE-20261222-1）＝凭证腿退役＝进程内免 key
+    直调（headers 零凭证注入＝插件侧零闸语义对偶）。"""
     rows = []
     roster = _agg_plugin_gates()
     try:
         decls = _plugin_registry.load_declarations(cfg_path)
     except Exception:
         decls = {}
-    cred = _agg_credentials(cfg)
     for gk in sorted(roster):
         door = roster[gk]
         decl = decls.get(gk) or {}
@@ -1393,7 +1334,7 @@ def _aggregate_plugin_domains(cfg, cfg_path):
         for sid, face in secs:
             resp = _agg_call_handler(
                 door, {"method": "GET", "path": face,
-                       "headers": dict(cred), "body": None})
+                       "headers": {}, "body": None})
             if resp is None:
                 err = "handler_timeout"
                 break

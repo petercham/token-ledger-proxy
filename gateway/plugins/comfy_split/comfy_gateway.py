@@ -4655,18 +4655,13 @@ async def profile_refresh_middleware(request, handler):
 
 # ---------------------------------------------------------------------------
 # key 三件套已 vendor 至 gateway/keyauth.py（TK-KEYAUTH-20261211）＝
-# import 随动腿：别名绑定使调用点零改名（_keys_load／_key_fp_from_headers／
-# _keys_shape_ok／_keys_path）；装载器族可变状态随族迁 keyauth（开窗读码
-# 定＝随迁枝＝三既有册 fg._KEYS_CACHE 直戳复位的冷面语义由 guard 元组独立
-# 保证＝§三-2 全册重放全绿直证）。策略面（auth_key_middleware／_key_denial／
-# _key_reject_row／_KEY_ATTR）留门面＝§一-3 不 vendor 面。
+# import 随动腿：插件自持 keyauth 模块绑定保留（测试册夹具面 cg._keyauth
+# 消费恒在＝fp_of/keys_path 在册）。rev-KEYGATE（TK-MAINT-KEYGATE-20261222-1）
+# ＝插件侧自持查集源四别名（_keys_load／_key_fp_from_headers／_keys_shape_ok／
+# _keys_path）随 auth_key_middleware 退役消解（全仓零消费者＝退役直证）；
+# 策略面（_key_denial／_key_reject_row／_KEY_ATTR）留门面缓拆另刀。
 # ---------------------------------------------------------------------------
 import keyauth as _keyauth  # noqa: E402  （vendor 单源＝§一-1）
-
-_keys_path = _keyauth.keys_path                   # 别名绑定零改名
-_keys_shape_ok = _keyauth.keys_shape_ok
-_keys_load = _keyauth.keys_load
-_key_fp_from_headers = _keyauth.key_fp_from_headers
 
 
 # Guarded face: TK-KEYWL-20261213-1（白名单退役刀·主理终裁①甲＋裁注①升级）
@@ -4712,53 +4707,12 @@ def _key_reject_row(code, request, fp, method=None):
         print("[gateway] key reject row failed: %s" % exc, flush=True)
 
 
-@web.middleware
-async def auth_key_middleware(request, handler):
-    """Intake key gate (TK-KEY-20261210-1): fail-closed before routing
-    (blade 1 middleware-precedes-routing precedent). Ledger unusable ->
-    keys_unset; no usable header -> key_unset; fp outside the ledger ->
-    invalid_key. Refusals answer, they never stop the process (册＝运行
-    面数据，补册即恢复＝区别于 bat 层 token 拒启动). On pass the
-    (label, fp) pair rides on the request for the metering legs.
-    P0 两律补装（TK-KEYSYM-20261211-P0TWOLAW 枚③＝裁①甲＋裁②甲落定）＝
-    装载→取 fp→查集整段单 try 总 catch fail-closed：链异常（encode 残余面/
-    属性族）从异常逃逸（500/断连族）改为干净 401 具名拒因 key_auth_error＋
-    reject_key 拒行在账（拒行复用 _key_reject_row 现成 fail-open 壳＝自身
-    异常不 drop socket＝沿 C1 key_identity catch 同族语义）；三存量拒因
-    语义与 401 字节体零变＝非受护面直通行零触。
-    TK-KEYP0-20261213-2 GET 读面收紧（default-deny＋白名单具名闭集）随
-    TK-KEYWL-20261213-1 白名单退役刀升级为 method×path 全矩阵 default-deny
-    ＝豁免清零（终裁①甲：白名单整删／裁注①：单格制整删＋POST 全径入闸／
-    终裁⑤乙：admin 豁免面随族退役清零）。现势闸判＝一切 (method, path)
-    落闸内＝GET／POST／其余 method（PUT/DELETE/PATCH/OPTIONS 及未名）全径
-    入闸＝无豁免格；闸先于路由＝401 先于 405/404（门辨收口为一格）；四具名码
-    ＋三段体＋_key_reject_row 全复用零另造；拒行带 method 键（票二终裁①
-    GET 制沿册扩至全矩阵＝非入栈面拒行同样分账），唯 POST /prompt 入栈面
-    现护格语义零变＝拒行不带 method 键（既有行键闭集零扰动＝task_metering
-    册 G1 扫尾在岗直证）。"""
-    # TERMDOM 刀一＝入栈面现护格路径面值随命名域滚（POST /comfy/prompt＝
-    # 更名后继＝拒行不带 method 键的既有行键闭集零扰动语义逐字节保持＝
-    # TK-KEYP0-20261213-2 终裁①制沿册）
-    mkey = None if (request.method, request.path) == ("POST", "/comfy/prompt") \
-        else request.method
-    try:
-        face = _keys_load()[2]
-        if face is None:
-            _key_reject_row("keys_unset", request, None, mkey)
-            return _key_denial("keys_unset", "gateway key ledger not available")
-        fp = _key_fp_from_headers(request.headers)
-        if fp is None:
-            _key_reject_row("key_unset", request, None, mkey)
-            return _key_denial("key_unset", "no gateway key provided")
-        label = face.get(fp)
-        if label is None:
-            _key_reject_row("invalid_key", request, fp, mkey)
-            return _key_denial("invalid_key", "gateway key not registered")
-    except Exception:
-        _key_reject_row("key_auth_error", request, None, mkey)
-        return _key_denial("key_auth_error", "gateway key gate error")
-    setattr(request, _KEY_ATTR, (label, fp))
-    return await handler(request)
+# rev-KEYGATE（TK-MAINT-KEYGATE-20261222-1）＝插件侧 auth_key_middleware 整挂
+# 退役（用户裁定原话「插件为什么关心 key？key 鉴权本来就是网关本体的职责」）＝
+# /comfy/* 全矩阵鉴权归内核 key 闸统一承载；插件进程内 handle_request 零闸
+# 语义（无 key 调用直通 handler 或路由错误）；_KEY_ATTR 挂值缺位＝None＝三处
+# 消费点行键缺位不猜沿制（计量/审计行形制零改）。缓拆另刀期保留代码面＝
+# _key_denial/_key_reject_row/_KEY_ATTR（独立形制残壳缓拆登记级）。
 
 
 def _machine_id():
@@ -4774,8 +4728,8 @@ def _machine_id():
 # TK-METERPUSH-20261212-1 read-only metering exit — GET /facade/metering?since=
 # <byte offset>（甲案 A 定时拉取＝用户 12-12 终裁）. env 门 opt-in
 # GATEWAY_METER_EXIT（缺省＝route absent＝404＝TK-F-20261125-4 J-19 甲先例）;
-# TK-KEYWL-20261213-1 终裁⑥＝本径改落 key 闸内（auth_key_middleware 全矩阵
-# 承之＝A 侧拉取腿带域内 key＝EXT 鉴权条款随动归主理路由）. 读段共
+# TK-KEYWL-20261213-1 终裁⑥＝本径改落 key 闸内（rev-KEYGATE 后归内核闸统一
+# 承载＝A 侧拉取腿带域内 key＝EXT 鉴权条款随动归主理路由）. 读段共
 # _TASK_METERING_LOCK 只读一次＋完整行only（撕裂尾行不可见）＋非行首入参对齐
 # 下一行首. 身份＝_machine_id()＋_SERVE_PORT 派生（零新 env＝裁定②）.
 # since>filesize＝reset:true 从 0 重放（fail-safe＝keys_pull 滚用）; 读面异常
@@ -6722,9 +6676,11 @@ def _build_app():
     on_startup／路由闭集逐字随迁（4-C g 注册序＝auth outermost→profile refresh→
     door routing innermost＝闸先于路由沿 blade 1）。
     """
+    # rev-KEYGATE（TK-MAINT-KEYGATE-20261222-1）＝插件侧 key 闸退役＝middlewares
+    # 序余两枚（profile_refresh/door_routing）注册序零动（4-C g 序白纸在册＝
+    # routing innermost）；/comfy/* 鉴权归内核闸统一承载。
     app = web.Application(
-        middlewares=[auth_key_middleware,
-                     profile_refresh_middleware,
+        middlewares=[profile_refresh_middleware,
                      door_routing_middleware])  # 4-C g: routing innermost
     app.on_startup.append(_make_session)
     app.on_cleanup.append(_close_session)
@@ -6775,10 +6731,18 @@ def _build_app():
     app.router.add_get("/comfy/ws", h_ws)
     # rev-SWITCHCTRL（TK-UNIGW-SWITCHCTRL-20261217-1）＝控制面两枚＝均落既有
     # /comfy 门前缀＝申报面 route_prefixes 零扩（AC-14 控制链同源＝门/页/写面
-    # 同一真源）；写面在 auth_key_middleware 全矩阵闸内＝与提交面同闸（AC-11）；
+    # 同一真源）；写面鉴权 rev-KEYGATE 后归内核闸统一承载（插件侧零闸）；
     # 剥前缀后门辨腿零命中（/admin ∉ _DOOR_NATIVE＝门转发零扰）。
     app.router.add_post("/comfy/admin/split-switch", h_admin_switch)
     app.router.add_get("/comfy/admin", h_admin_page)
+    # rev-KEYGATE（TK-MAINT-KEYGATE-20261222-1）＝插件侧 key 闸退役登记：
+    # 用户裁定「插件为什么关心 key？key 鉴权本来就是网关本体的职责」「后端
+    # 的归后端，网关的归网关」＝auth_key_middleware 整挂退役（函数定义与
+    # middlewares 挂点零在位）；/comfy/* 全矩阵鉴权归内核 key 闸统一承载；
+    # 插件进程内 handle_request 零闸语义（无 key 直通 handler 或路由错误）；
+    # _KEY_ATTR 挂值缺位＝None＝三处消费点行键缺位不猜沿制（计量/审计行
+    # 形制零改）。缓拆另刀期保留代码面＝_key_denial/_key_reject_row/
+    # _KEY_ATTR（独立形制残壳登记级＝裁决件 §六-1）。
     return app
 
 
@@ -7188,6 +7152,10 @@ def main():
     app = _build_app()
 
     LOOP = asyncio.new_event_loop()
+    # rev-KEYGATE（TK-MAINT-KEYGATE-20261222-1）＝独立形制残壳归因横幅（裁决件
+    # §六-1 缓解措施）＝服务面不保留但代码缓拆另刀（G-5 登记级）。
+    print("[gateway] standalone form is legacy, key gate retired with consolidation"
+          "  (独立启动形制＝legacy 残壳缓拆另刀)", flush=True)
     print("[gateway] standalone serve socket %d bind %s -> A=%s (D) B=%s (T,V)"
           "  (独立启动形制＝申报不启用＝现场终态走内核 runtime＝零监听)"
           % (_SERVE_PORT, _SERVE_HOST, A_URL, B_URL), flush=True)

@@ -142,7 +142,15 @@ ZERO_TOUCH = (
     # 现值现算滚更（2a6b55e5/3375→37d9dc50/3376）＝同上形制沿 GWENGP/
     # QRYLEDGER/GATEACCT 随修注同款＝合法改码非弱化＝零回改承诺对象＝blob＋
     # 行数恒等校验本体零触＝其余四枚钉零触＝gate_registry 照钉恒等）
-    ("gateway/collector_proxy.py", "37d9dc505b2994bf31356c1869a792acc4429821", 3376),
+    # ＝ TK-MAINT-KEYGATE-20261222-1 再随修（票 §②-2 白纸点名写面＝聚合腿
+    # 凭证退役：_agg_plugin_ledger/_agg_credentials 两函数整删＋
+    # _aggregate_plugin_domains 删 cred 取数腿＋headers dict(cred) 改 {}＝
+    # 内核闸族 _auth_ok/key_identity/_AUTH_ALLOW/_PROBE_ALLOW_ROUTES 与
+    # _gate_dispatch/_gate_account 零触＝本票合法改码＝载荷后现值现算滚更
+    # （37d9dc50/3376→adc0e244/3317）＝同上形制沿 GWFACADE/BRIDGECID
+    # 随修注同款＝合法改码非弱化＝零回改承诺对象＝blob＋行数恒等校验本体
+    # 零触＝其余四枚钉零触＝gate_registry 照钉恒等）
+    ("gateway/collector_proxy.py", "adc0e24405f7362d73ea5dab7fe38ac1ac6560d2", 3317),
 )
 
 NINE = ["/prompt", "/history", "/queue", "/view", "/object_info",

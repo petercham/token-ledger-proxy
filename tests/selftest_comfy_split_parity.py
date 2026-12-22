@@ -517,7 +517,13 @@ PINNED = {
     # G-V4 与 bridgecid G-B4 零触面不在改动体＝恒等直证＝本票合法改码＝载荷后
     # 现值现算滚更＝a0869f73→9af97f36（LF 单态＝git hash-object 口径）＝
     # 随修口径同上＝P0 目录闭集零变＝判定结构零变＝非加格非弱化）
-    "comfy_gateway.py":           ("9af97f369c39d5ff4bd68f1c4b744961ce4a55f2", "M-E"),
+    # ＝ TK-MAINT-KEYGATE-20261222-1 再随修（票 §②-1 白纸点名写面＝插件闸
+    # 退役：auth_key_middleware 函数定义与 _build_app 挂点整删＋四别名绑定
+    # 消解＋main() 归因横幅一行＋middlewares 序余两枚注册序零动＝计量/审计
+    # 行形制与 _KEY_ATTR 三消费点零触＝本票合法改码＝载荷后现值现算滚更
+    # （9af97f36→05e966f2＝git hash-object 口径）＝随修口径同上＝P0 目录
+    # 闭集零变＝判定结构零变＝非加格非弱化）
+    "comfy_gateway.py":           ("05e966f2d86e4a152d89cfb89529194b3ad61f15", "M-E"),
     # rev-REGCONSUME 新目入册（TK-UNIGW-REGCONSUME-20261217-1 §②-1＝注册表
     # 直读腿新件＝P0 目录闭集扩一枚（主理裁 HU-REGCONSUME-2 甲案租约扩目＝
     # P0 应到集扩 registry_face 一枚白纸在册＝判定结构零变＝非加格非弱化）＝

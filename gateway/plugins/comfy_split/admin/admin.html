@@ -77,8 +77,12 @@
     <h2>凭据（key）</h2>
     <div class="sub">管理 POST 与读面同走网关 key 闸（与提交面同一闸）。key 只存本浏览器
       localStorage，不上传他处。留空＝读不到受闸面。</div>
+    <div class="sub">此 key 用于 comfy 管控面（/comfy/admin、/comfy/*）与监控页
+      comfy 两卡取数，须为插件面在册 key（与 LLM 主网关 key 不同册）。
+      保存前点『校验』，校验通过才生效。</div>
     <div class="row">
       <input class="key" id="key" type="password" placeholder="网关 key" autocomplete="off">
+      <button id="checkkey">校验</button>
       <button id="savekey">保存</button>
     </div>
     <div class="msg" id="keymsg"></div>
