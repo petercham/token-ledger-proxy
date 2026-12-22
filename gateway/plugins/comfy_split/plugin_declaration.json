@@ -111,7 +111,7 @@
   ],
   "env_profile_deps": ["gpus", "hosts", "doors", "ram_total_gb", "comfyui_version", "layouts", "surge_gate"],
   "strategy_refs": {
-    "policy_books": ["gateway_tiers.yaml", "gateway_weights.yaml", "gateway_safety_lines.yaml"],
+    "policy_books": ["gateway_tiers.yaml", "mmd_weights.yaml", "gateway_safety_lines.yaml"],
     "door_semantics": "want-face 梯级算门（_want_door_lines 声明半＋gateway_tiers.yaml）＝门语义类＝门机制件射程＝随刀六联动收编（票 §一-1.2 归属钉＝本刀只登记名分零移动）",
     "shape_policies": ["dit-only-filter/v0", "lanes-diag/v0"]
   },

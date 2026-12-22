@@ -92,7 +92,11 @@ PASS, FAIL = [], []
 
 # ---- 转递闭集钉＝SUPPLYOBJ-MMD-BODY-v1 格一（name -> (git blob sha1, blade)） ----
 PINNED = {
-    "env.py":                     ("b01a7843156dcedf1cc8f0b3489c08529aee44ce", "M-B"),
+    # rev-MMDWEIGHTS-RENAME 随修（TK-MAINT-MMDWEIGHTS-RENAME-20261222-1 §②-2
+    # ＝WEIGHTS_PATH 缺省字面＋:31-33 注块随改＝本票合法改码＝载荷后现值现算
+    # 滚更＝沿 KEYGATE/CONDCACHE 先例口径＝函数体零触
+    # ＝b01a7843156dcedf1cc8f0b3489c08529aee44ce→86f35020e234d3e1bd7ed143244236f293dcd2ce）
+    "env.py":                     ("86f35020e234d3e1bd7ed143244236f293dcd2ce", "M-B"),
     "profile.py":                 ("ee1cc9e87f0f69ca8b80ef5c1f6aa8502fcad1c9", "M-B"),
     "stage_timing.py":            ("82121a0158af494e1a1d1a88b5431851d1393afa", "M-B"),
     "cond_split.py":              ("7ad97257a3484bae9024ac7d7b57855d50735b68", "M-C"),
@@ -155,7 +159,12 @@ PINNED = {
     # [facade]→[gateway] 一枚＝本票合法改码＝载荷后现值现算滚更＝随修口径同上）
     "safety_lines.py":            ("4baacc6aa9547c32849d76f9c2f919039928ed02", "M-C"),
     "gateway_tiers.yaml":         ("4fb235333ca13db7535ebc8356874aa59faa9211", "M-C"),
-    "gateway_weights.yaml":       ("f7f73f8e907f39da0221425879b98b0b196da069", "M-C"),
+    # rev-MMDWEIGHTS-RENAME 随修（TK-MAINT-MMDWEIGHTS-RENAME-20261222-1 §②-1/§②-5
+    # ＝族册改名 gateway→mmd 前缀制（旧名＝gateway 前缀制权重族册，票面 §① 在册）
+    # ＋头注自指随改触字节＝钉键名随改名＋钉值载荷后现值现算滚更＝沿 KEYGATE/
+    # CONDCACHE 先例「载荷后现值现算滚更」口径＝f7f73f8e907f39da0221425879b98b0b196da069→
+    # 507d61ad4d5438e424919e6d229bde93b7be3b9c＝weights: 段 81 枚条目逐字零触）
+    "mmd_weights.yaml":           ("507d61ad4d5438e424919e6d229bde93b7be3b9c", "M-C"),
     "gateway_safety_lines.yaml":  ("bf8a4b890fb27ef15b25a3a950e875f312cd17d1", "M-C"),
     # B-UNIGW-8188-HANDLER-20261215 S-2 随修钉＝契约 v2 三处一体之插件自校验处滚
     # （CONTRACT_ID→v2＋BG_KEYS_CLOSED 五键＋gate_kind 两值闸＋handler 携 serve 拒绝
@@ -316,7 +325,11 @@ PINNED = {
     # ＝后端响应形制零触（comfy_gateway.py 零改）＝本票合法改码＝载荷后现值
     # 现算滚更＝随修口径同上
     # ＝d6a8ea177edbfa6d67d45899ddec6ad965477e03→5fe636e01043f4a05ab89c82834cb05fe3512fda）
-    "plugin_declaration.json":    ("5fe636e01043f4a05ab89c82834cb05fe3512fda", "M-D"),
+    # rev-MMDWEIGHTS-RENAME 再随修（TK-MAINT-MMDWEIGHTS-RENAME-20261222-1 §②-4
+    # ＝policy_books 数组第二元素随改名＝余两元素恒等＝本票合法改码＝载荷后
+    # 现值现算滚更＝随修口径同上＝strategy_refs 余键/DECLARATION_ATTACHMENTS 零触
+    # ＝5fe636e01043f4a05ab89c82834cb05fe3512fda→c69f389909b3eef3a351360708e040b02f036bcd）
+    "plugin_declaration.json":    ("c69f389909b3eef3a351360708e040b02f036bcd", "M-D"),
     # rev-TERMDOM 刀二再随修（key 台账族更名＝keys_path() 单点滚
     # facade_keys.json→gateway_keys.json＋print 前缀族清算＋docstring 术语随滚
     # ＝本票合法改码＝载荷后现值现算滚更＝随修口径同上）
@@ -568,7 +581,11 @@ PINNED = {
     # 恒等（termdom G-L6/G-D6 在册钉恒等直证）＝本票合法改码＝载荷后现值
     # 现算滚更（05e966f2→6d2b6751＝git hash-object 口径 raw 态）＝随修口径
     # 同上＝P0 目录闭集零变＝判定结构零变＝非加格非弱化）
-    "comfy_gateway.py":           ("6d2b6751c6fe9e655ccfde9b776e3f32fbf5be00", "M-E"),
+    # rev-MMDWEIGHTS-RENAME 再随修（TK-MAINT-MMDWEIGHTS-RENAME-20261222-1 §②-3
+    # ＝:459/:664 注释两处随改名＋路径勘正＝四枚状态常量/准入腿函数体/handler
+    # 零触＝本票合法改码＝载荷后现值现算滚更＝随修口径同上＝P0 目录闭集零变
+    # ＝6d2b6751c6fe9e655ccfde9b776e3f32fbf5be00→3b0f21e207d7230974518378c7ea79d6406f8db7）
+    "comfy_gateway.py":           ("3b0f21e207d7230974518378c7ea79d6406f8db7", "M-E"),
     # rev-REGCONSUME 新目入册（TK-UNIGW-REGCONSUME-20261217-1 §②-1＝注册表
     # 直读腿新件＝P0 目录闭集扩一枚（主理裁 HU-REGCONSUME-2 甲案租约扩目＝
     # P0 应到集扩 registry_face 一枚白纸在册＝判定结构零变＝非加格非弱化）＝

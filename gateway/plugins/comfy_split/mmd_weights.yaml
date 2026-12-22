@@ -1,4 +1,4 @@
-# gateway_weights.yaml — 权重族册（准入白名单真源·TK-ARCH-20261202-2 域乙）
+# mmd_weights.yaml — 权重族册（准入白名单真源·TK-ARCH-20261202-2 域乙）
 # git-tracked 声明文件（沿 tiers/safety_lines 两制先例：GATEWAY_WEIGHTS env
 # 取档→缺省 HERE＋os.stat guard＋形状校验＋print-once＝热改即生效零重启）。
 # 语义真源＝用户裁定 08:40（族册一等公民·节奏二分）＋08:53（在册白名单拒放：

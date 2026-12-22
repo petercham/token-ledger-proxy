@@ -30,9 +30,10 @@ SAFETY_LINES_PATH = os.environ.get(
     "GATEWAY_SAFETY_LINES", os.path.join(HERE, "gateway_safety_lines.yaml"))
 # TK-ARCH-20261202-2：权重族册（准入白名单真源·git-tracked）取档
 # 语义照 TIERS_PATH 先例逐字——GATEWAY_WEIGHTS 环境变量优先→缺省
-# gateway/gateway_weights.yaml（HERE 现成件，禁仓根字面）。
+# gateway/plugins/comfy_split/mmd_weights.yaml（HERE 现成件，禁仓根字面；
+# TK-MAINT-MMDWEIGHTS-RENAME-20261222-1 改名＋原注路径失准随刀勘正）。
 WEIGHTS_PATH = os.environ.get(
-    "GATEWAY_WEIGHTS", os.path.join(HERE, "gateway_weights.yaml"))
+    "GATEWAY_WEIGHTS", os.path.join(HERE, "mmd_weights.yaml"))
 
 
 def _tier_window_s():

@@ -456,8 +456,9 @@ def _hot_clear_by_url(upstream):
 # 08:40/08:53/08:55 + 追加裁定五/六/七, D-20261202 链侧真源).
 # The family ledger (族册) = the high-frequency declaration plane (weights
 # change monthly; the routing topology is a hardware function and stays
-# frozen). Truth source = git-tracked gateway/gateway_weights.yaml, loaded
-# through env.WEIGHTS_PATH (GATEWAY_WEIGHTS env first -> HERE default,
+# frozen). Truth source = git-tracked
+# gateway/plugins/comfy_split/mmd_weights.yaml, loaded through env.WEIGHTS_PATH
+# (GATEWAY_WEIGHTS env first -> HERE default,
 # TIERS_PATH 三行形制). Guard/shape/print-once = the _tier_load family
 # verbatim (one os.stat on the hit path; a rejected hot reload keeps the
 # previous face; absent = its own state).
@@ -661,7 +662,7 @@ def _family_book_gate(graph, prompt_ext, observe=False):
 #     在册模下降格为文件准入观察面（能力真源退役＝HR-SPLITSWITCH 迁移路径在册
 #     ＝拒放语义仍逐字节现值不动＝防既有 S 系/G 系拒因钉翻红＝如实登记回执）；
 #     直通模（True）全闸旁路＝SWITCHCTRL 票语义零动。
-# 硬闸面：h_prompt 现腿字节零动（禁动面白纸＝AC-5 零回归）；族册 gateway_weights.yaml
+# 硬闸面：h_prompt 现腿字节零动（禁动面白纸＝AC-5 零回归）；族册 mmd_weights.yaml
 # 不吸收注册数据（不转存）；查询面禁另立第二套在册回显（本票＝形制真源持有者
 # ＝产品席联动①点名）。
 # ---------------------------------------------------------------------------
