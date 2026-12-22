@@ -205,7 +205,13 @@ PINNED = {
     # ＝与内核主钉 plugin_registry 同势 J-1 甲插件侧辅钉随迁＝本票合法改码＝
     # 载荷后现值现算滚更＝随修口径同上
     # ＝58c4029ae823aca7e793b5f81c7b9f87eb5f4bb1→9d93da34eccb87543fbbdc12651217ffed3549c0）
-    "plugin_declaration.py":      ("9d93da34eccb87543fbbdc12651217ffed3549c0", "M-D"),
+    # rev-PLUGCARD 再随修（TK-MON-PLUGCARD-20261222-1＝observability 段键闭集再扩
+    # 三枚副行声明键 sub_rows／sub_port_byp／sub_port_key＋行三臂互斥律形状臂
+    # （value/box/sub_port_key 三选一）＋source_face=/ext.json 合法性旁注白纸
+    # ＝J-1 甲插件侧辅钉随迁＝内核主钉 plugin_registry 零触（票面禁动面合规）
+    # ＝本票合法改码＝载荷后现值现算滚更＝随修口径同上
+    # ＝9d93da34eccb87543fbbdc12651217ffed3549c0→cf692226b7119ae4d5567d1c39e33c108c50165d）
+    "plugin_declaration.py":      ("cf692226b7119ae4d5567d1c39e33c108c50165d", "M-D"),
     # rev-OBSFACE 随修（S-4 申报面滚＝contract v3＋七节 hint→fetch-frame＋
     # source_face 指针＋route_prefixes 扩两枚 GET 只读前缀＝本票合法改码＝
     # 载荷后现值现算滚更＝同上口径＝P1 parity 随钉重编译随笔沿 b0e2879 先例）
@@ -291,7 +297,15 @@ PINNED = {
     # ＝后端响应形制零触（comfy_gateway.py 零改）＝本票合法改码＝载荷后现值
     # 现算滚更＝随修口径同上
     # ＝d3ef951c5b1f684e087796dd12289233eeb15bc8→d6a8ea177edbfa6d67d45899ddec6ad965477e03）
-    "plugin_declaration.json":    ("d6a8ea177edbfa6d67d45899ddec6ad965477e03", "M-D"),
+    # rev-PLUGCARD 再随修（TK-MON-PLUGCARD-20261222-1＝observability 两段改值更名
+    # ＝status-capability→status-mmd（源面 /comfy/ports→/comfy/status＋value_key
+    # routable→in_flight_total＋副行三元组 sub_port_byp 旁路臂）＋status-unified
+    # →status-llm（源面 /comfy/status→/ext.json＋value_key in_flight_total→
+    # inflight＋副行三元组 box 点路径臂）＝两旧段身份全部重排＝config 双钉同拍
+    # ＝后端响应形制零触（comfy_gateway.py 零改）＝本票合法改码＝载荷后现值
+    # 现算滚更＝随修口径同上
+    # ＝d6a8ea177edbfa6d67d45899ddec6ad965477e03→5fe636e01043f4a05ab89c82834cb05fe3512fda）
+    "plugin_declaration.json":    ("5fe636e01043f4a05ab89c82834cb05fe3512fda", "M-D"),
     # rev-TERMDOM 刀二再随修（key 台账族更名＝keys_path() 单点滚
     # facade_keys.json→gateway_keys.json＋print 前缀族清算＋docstring 术语随滚
     # ＝本票合法改码＝载荷后现值现算滚更＝随修口径同上）

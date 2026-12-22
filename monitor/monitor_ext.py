@@ -468,11 +468,25 @@ class Sampler(threading.Thread):
         out["pcie_hist"] = {uid: list(dq) for uid, dq in self._pcie_hist.items()}
         out["gpu_hist_step"] = GPU_INTERVAL
         # gate 段（rev10）：proxy 侧 push 过且仍新鲜（30s 内）才出；否则字段整体缺席
+        # TK-MON-PLUGCARD-20261222-1＝白名单扩一枚 port 键（B8/B10 只读增键＝
+        # 向后兼容超集）：port＝引擎在岗口（config-declared 推导值＝rev17l
+        # config-declared 律）＝对表身份读数非连接入口（沿 TK-OPS-GWENGP
+        # 语义三分纪律）；push 侧缺位/坏形＝键不携带＝`if k in g` 跳过律现成
+        # ＝零新增分支＝老消费方零破坏（B10 直证）。
         g = get_gate()
         if g is not None and now - g.get("_at", 0) <= 30:
             out["gate"] = {k: g[k] for k in ("inflight", "queued", "limit",
-                                             "waited_total", "beat_total") if k in g}
+                                             "waited_total", "beat_total",
+                                             "port") if k in g}
             out["gate_at"] = g.get("_at")   # OPS-1206-MONFE S-3：顶层可选键＝推送时刻
+            # TK-MON-PLUGCARD-20261222-1 开放项②裁后补记（主理人 L2 裁 2026-12-22）
+            # ＝顶层 inflight＝gate.inflight 同源出包键（PLUGCARD 票面 §2.1 主数值位
+            # 顶层直读前提）：增键超集＝零契约键零渲染腿改动＝既有 /ext.json 消费方
+            # 零破坏（增键不删键）；值源与 gate 段同源同腿＝push 新鲜腿 30s 内才出
+            # ＝gate 缺席则顶层 inflight 同缺＝与主数值位 en-dash 缺位律自洽
+            # （缺位不猜律沿册）。
+            if "inflight" in g:
+                out["inflight"] = g["inflight"]
         # TK-UNIGW-OBS-20261213-1 S-2：/ext.json 挂 plugin_sections（内核观察
         # 容器 assemble_sections 输出＝插件申报段只读观测面；申报缺省/任何失败
         # ＝[]＝现势对等零可见变化；容器模块本身缺位＝整键缺席＝逐字节现势）。

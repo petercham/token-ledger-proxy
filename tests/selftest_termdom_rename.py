@@ -718,8 +718,13 @@ def t8_declaration_face():
     # 七面值数组所钉对象面退场＝换代律随滚为现值两枚（status-capability
     # →/comfy/ports＋status-unified→/comfy/status）＝合法改码非弱化＝
     # 随修口径沿 T7c 面退场钉先例）
-    rec("T8b observability source_face rolled (INTK-0115 7->2 = 1x /comfy/ports +1x /comfy/status)",
-        faces == ["/comfy/ports", "/comfy/status"],
+    # rev-PLUGCARD 再随修（TK-MON-PLUGCARD-20261222-1＝两旧段身份全部重排＝
+    # status-unified→status-llm 源面 /ext.json（主数值位 gate.inflight 口径
+    # ＝网关闸在途）＋status-capability→status-mmd 源面 /comfy/status（主数值位
+    # in_flight_total＝MMD 实例在途）＝净结果仍 2 段＝faces 面值数组随滚
+    # ["/ext.json", "/comfy/status"]＝合法改码非弱化＝随修口径同上）
+    rec("T8b observability source_face rolled (PLUGCARD 2 cards = 1x /ext.json +1x /comfy/status)",
+        faces == ["/ext.json", "/comfy/status"],
         "got=%s" % faces)
     rec("T8c method_scope wording rolled (旧文零残留)",
         "/comfy" in decl["business_gate"]["method_scope"]

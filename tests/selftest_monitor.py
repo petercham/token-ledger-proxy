@@ -1908,6 +1908,10 @@ try {
     #   ③缺位律＝value_key 指名不存在的键→en-dash（禁降级嗅探首数值）；
     #   ④兼容钉＝零声明卡逐字节仍是旧序（速率/数组计数两臂）。
     # 桩名零域字面（frame-e…frame-h／face-e…face-h）＝键名面值走申报面词汇。
+    # rev-PLUGCARD 随修钉（TK-MON-PLUGCARD-20261222-1＝PLUGIN_META 静态钉面值
+    # 随滚＝meta 数组滚至 value_key/value_unit 收尾＝三元组声明键 sub_rows/
+    # sub_port_byp/sub_port_key 不入 PLUGIN_META＝走容器业务字段透传天然携带
+    # ＝渲染腿 sec 可见＝零 META 扩＝与容器 SECTION_META_KEYS 同势零扩同律）。
     rec("rev-PLUGSEM PLUGIN_META rolls value_key/value_unit (kernel meta parity)",
         js is not None and b'"value_key", "value_unit"]' in js[0],
         "meta=%s" % (js is not None and b'"value_key", "value_unit"]' in js[0]))
@@ -2116,6 +2120,274 @@ try {
         rec("rev-PLUGSEM G-P4 zero declaration keeps today's order (rate 42 MB/s + array arm)",
             False, "node not installed")
 
+    # ---- 7h. rev-PLUGCARD（TK-MON-PLUGCARD-20261222-1）：副行「三元组键序臂」----
+    # 票面 B3/B4/B7/B9：副行只按申报写死键序渲三元组行（零混入通用腿＝/ext.json
+    # 混装面 ram/gpu 硬件键零混入）；静态声明如实标（max_concurrency 1 恒标
+    # ＝禁拿 LLM 闸值 10 充数）；port 行三臂（box 点路径直读／sub_port_key 跨面
+    # 旁路／value 静态声明）＋读数键缺位如实标缺（禁编造端口数字）。本节五格：
+    #   ①键序钉＝status-llm 副行恰 port/inflight/limit 三行且零硬件键；
+    #   ②静态声明钉＝status-mmd 副行恰 port/in_flight_total/max_concurrency 三行
+    #     且 max_concurrency 恒标 1（非读数）；
+    #   ③旁路钉＝status-mmd port 位经 /v1/capabilities gateway.listen rpartition
+    #     端口段＝8080；
+    #   ④缺位钉＝旁路失败/键缺位＝port 位如实标缺（禁编造）；
+    #   ⑤box 点路径臂＝status-llm port/inflight/limit 从 /ext.json gate 子对象
+    #     内直读（declaredValue 同源面顶层读不到＝box 臂闭合）。
+    rec("rev-PLUGCARD PLUGIN_META stays 8-key (sub_rows keys ride business-field passthrough)",
+        js is not None and b'"value_key", "value_unit"]' in js[0]
+        and b'"sub_rows"' not in js[0],
+        "meta=%s" % (js is not None and b'"value_key", "value_unit"]' in js[0]))
+    if _node:
+        _PLUGCARD_SMOKE = r"""
+"use strict";
+const fs = require("fs");
+const src = fs.readFileSync(process.argv[2], "utf-8");
+const els = {};
+function registerIds(id) { els[id] = makeEl(id); return els[id]; }
+function makeEl(id) {
+  const _s = new Set();
+  const el = {
+    id, hidden: false, _html: "", textContent: "", className: "",
+    dataset: {}, children: [], style: {}, _removed: false,
+    classList: {
+      toggle(c, force) {
+        if (force === true) _s.add(c);
+        else if (force === false) _s.delete(c);
+        else if (_s.has(c)) _s.delete(c); else _s.add(c);
+      },
+      add(c) { _s.add(c); }, remove(c) { _s.delete(c); },
+      contains(c) { return _s.has(c); },
+    },
+    set innerHTML(v) { this._html = String(v); },
+    get innerHTML() { return this._html; },
+    querySelector(sel) { return makeEl(id + sel); },
+    querySelectorAll(sel) { return [makeEl(id + sel + "0"), makeEl(id + sel + "1")]; },
+    setAttribute() {}, getAttribute() { return null; },
+    insertAdjacentHTML(pos, html) {
+      this._html += html;
+      const re = /id="([^"]+)"/g; let m;
+      while ((m = re.exec(html))) if (!document.getElementById(m[1])) registerIds(m[1]);
+    },
+    remove() { this._removed = true; },
+  };
+  return el;
+}
+const IDS = ["api-key", "apikey-note", "apikey-row", "apikey-row-inner",
+  "cc-bars", "cc-card", "cc-facts", "cc-mem-bar", "cc-mem-text", "cc-note",
+  "cc-slots-bar", "cc-slots-text", "cc-sum", "ctx-fill", "ctx-pct", "ctx-sub",
+  "metrics", "mx-status", "ram-bar", "ram-progress", "ram-text", "req-all", "req-more", "req-rej",
+  "req-body", "req-totals", "req-wrap", "slots-bar", "slots-text",
+  "state-badges", "state-bar", "state-detail", "state-gate",
+  "state-label", "state-progress",
+  "temp-bar", "temp-text", "theme-btn", "theme-icon"];
+for (const id of IDS) els[id] = makeEl(id);
+global.document = {
+  readyState: "complete",
+  visibilityState: "visible",
+  getElementById: (id) => (els[id] && !els[id]._removed) ? els[id] : null,
+  querySelector: () => null,
+  querySelectorAll: () => [],
+  addEventListener: () => {},
+  documentElement: { dataset: {}, setAttribute() {}, getAttribute() { return null; } },
+  matchMedia: () => ({ matches: false, addEventListener: () => {} }),
+};
+global.localStorage = { _m: {}, getItem(k) { return k in this._m ? this._m[k] : null; },
+  setItem(k, v) { this._m[k] = String(v); }, removeItem(k) { delete this._m[k]; } };
+global.window = global;
+global.matchMedia = () => ({ matches: false, addEventListener: () => {} });
+global.AbortController = class { constructor() { this.signal = {}; } abort() {} };
+let vnow = Date.now();
+Date.now = () => vnow;
+const realSetTimeout = setTimeout;
+global.__tick = null;
+global.setTimeout = (fn) => { vnow += 2600; global.__tick = fn; return 0; };
+global.clearTimeout = () => {};
+// 现势形制复刻：/face-p ＝ /ext.json 混装面（gate 子对象＋硬件键 ram/gpu 混入
+// 风险面）；/face-q ＝ /comfy/status 标量面；/face-r ＝ capabilities 旁路面
+// （gateway.listen 在场＝8080）；/face-s ＝ 旁路失败臂（throw＝端口位标缺）。
+const SECTIONS = [
+  { section_id: "card-llm", plugin_id: "plg", render_hint: "fetch-frame", source_face: "/face-p",
+    value_key: "inflight", value_unit: "count",
+    sub_rows: [
+      { key: "port", box: "gate" },
+      { key: "inflight", box: "gate" },
+      { key: "limit", box: "gate" } ] },
+  { section_id: "card-mmd", plugin_id: "plg", render_hint: "fetch-frame", source_face: "/face-q",
+    value_key: "in_flight_total", value_unit: "count", sub_port_byp: "/face-r",
+    sub_rows: [
+      { key: "port", sub_port_key: "gateway.listen" },
+      { key: "in_flight_total" },
+      { key: "max_concurrency", value: 1 } ] },
+  { section_id: "card-mmd-fail", plugin_id: "plg", render_hint: "fetch-frame", source_face: "/face-q",
+    value_key: "in_flight_total", value_unit: "count", sub_port_byp: "/face-s",
+    sub_rows: [
+      { key: "port", sub_port_key: "gateway.listen" },
+      { key: "in_flight_total" },
+      { key: "max_concurrency", value: 1 } ] },
+];
+global.fetch = async (url) => {
+  const u = String(url);
+  if (u === "/face-p") return { ok: true, status: 200, json: async () => ({
+    ok: true, ts: 1797915929, ram: { used: 8e9, total: 32e9 },
+    gpu: 42, inflight: 3,
+    gate: { inflight: 3, queued: 1, limit: 10, port: 8787 },
+    plugin_sections: [] }) };
+  if (u === "/face-q") return { ok: true, status: 200, json: async () => ({
+    ok: true, instances_total: 3, instances_up: 3, in_flight_total: 7,
+    server_time: 1797915929 }) };
+  if (u === "/face-r") return { ok: true, status: 200, json: async () => ({
+    ok: true, gateway: { listen: "0.0.0.0:8080", version: "1.0" } }) };
+  if (u === "/face-s") throw new Error("byp down");
+  if (u.includes("/metrics")) {
+    return { ok: true, status: 200, json: async () => ({
+      engine: { state: "idle", expert_slots: 2, expert_cache_mib: 512, max_context: 131072 },
+      live: { state: "idle", prompt_tokens: 0, max_context: 131072 },
+      hardware: {}, hardware_static: {}, history: {}, requests: [], requests_kept: 0,
+      totals: {}, conversation_cache: { enabled: false } }) };
+  }
+  if (u.includes("/ext.json")) {
+    return { ok: true, status: 200, json: async () => ({
+      ok: true, ts: vnow / 1000, gpus: [], ram: { used: 8e9, total: 32e9 },
+      swap: { used: 0, total: 0 }, disks: [], net: [], plugin_sections: SECTIONS }) };
+  }
+  return { ok: true, status: 200, json: async () => ({}) };
+};
+const plugOut = () => {
+  const out = {};
+  for (const id of Object.keys(els)) {
+    if (!/^plug-[0-9a-z]+$/.test(id)) continue;
+    out[id] = { v: els[id + "-v"] ? els[id + "-v"].innerHTML : null,
+                s: els[id + "-s"] ? els[id + "-s"].innerHTML : null };
+  }
+  return out;
+};
+try {
+  (0, eval)(src);
+  process.on("uncaughtException", (e) => { console.error("PLUGCARD SMOKE FAIL (async):", (e && e.stack) || e); process.exit(1); });
+  process.on("unhandledRejection", (e) => { console.error("PLUGCARD SMOKE FAIL (rejection):", (e && e.stack) || e); process.exit(1); });
+  const settle = () => new Promise((res) => realSetTimeout(res, 80));
+  (async () => {
+    await settle();
+    for (let i = 0; i < 4 && Object.keys(plugOut()).length < 3; i++) {
+      if (global.__tick) await global.__tick();
+      await settle();
+    }
+    console.log("PLUGCARD PLUGS " + JSON.stringify(plugOut()));
+    console.log("PLUGCARD SMOKE DONE");
+    process.exit(0);
+  })().catch((e) => { console.error("PLUGCARD SMOKE FAIL:", (e && e.stack) || e); process.exit(1); });
+} catch (e) {
+  console.error("PLUGCARD SMOKE FAIL:", (e && e.stack) || e);
+  process.exit(1);
+}
+"""
+        with _tf.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as _t:
+            _t.write(_PLUGCARD_SMOKE)
+            _pcfp = _t.name
+        try:
+            _pcr = _sp.run([_node, _pcfp, os.path.join(HERE, "monitor", "monitor.js")],
+                           capture_output=True, text=True, timeout=30)
+            _pcout = _pcr.stdout or ""
+
+            def _pcget(tag):
+                for _ln in _pcout.splitlines():
+                    if _ln.startswith(tag + " "):
+                        try:
+                            return json.loads(_ln[len(tag) + 1:])
+                        except Exception:
+                            return None
+                return None
+
+            def _pcfn36(n):
+                digs = "0123456789abcdefghijklmnopqrstuvwxyz"
+                if n == 0:
+                    return "0"
+                out = ""
+                while n:
+                    n, r = divmod(n, 36)
+                    out = digs[r] + out
+                return out
+
+            def _pcdomid(prefix, sid):
+                h = 0
+                for ch in sid:
+                    h = (h * 31 + ord(ch)) & 0xFFFFFFFF
+                return prefix + "-" + _pcfn36(h)
+
+            _pcplugs = _pcget("PLUGCARD PLUGS") or {}
+
+            def _pcpv(sid, suf="v"):
+                return (_pcplugs.get(_pcdomid("plug", sid)) or {}).get(suf) or ""
+
+            def _pcdetail():
+                return "rc=%s llm=%r mmd=%r err=%s" % (
+                    _pcr.returncode, _pcpv("card-llm"), _pcpv("card-mmd"),
+                    (_pcr.stderr or _pcout or "").strip()[-100:])
+
+            # ①键序钉：status-llm 副行恰 port/inflight/limit 三行且零硬件键
+            _llm_s = _pcpv("card-llm", "s")
+            _llm_lines = [ln for ln in _llm_s.split("<br>") if ln.strip()]
+            rec("rev-PLUGCARD G-C1 status-llm sub rows exactly port/inflight/limit "
+                "in order, zero hardware keys (ram/gpu absent)",
+                _pcr.returncode == 0
+                and len(_llm_lines) == 3
+                and _llm_lines[0].startswith("port ") and "8787" in _llm_lines[0]
+                and _llm_lines[1].startswith("inflight ") and " 3" in _llm_lines[1]
+                and _llm_lines[2].startswith("limit ") and " 10" in _llm_lines[2]
+                and "ram" not in _llm_s and "gpu" not in _llm_s,
+                _pcdetail())
+            # ②静态声明钉：status-mmd 副行恰三行且 max_concurrency 恒标 1（非读数）
+            _mmd_s = _pcpv("card-mmd", "s")
+            _mmd_lines = [ln for ln in _mmd_s.split("<br>") if ln.strip()]
+            rec("rev-PLUGCARD G-C2 status-mmd sub rows exactly port/in_flight_total/"
+                "max_concurrency (static 1 always labeled, not sniffed from gate limit)",
+                len(_mmd_lines) == 3
+                and _mmd_lines[1].startswith("in_flight_total ") and " 7" in _mmd_lines[1]
+                and _mmd_lines[2].startswith("max_concurrency ") and " 1" in _mmd_lines[2]
+                and " 10" not in _mmd_s,
+                _pcdetail())
+            # ③旁路钉：status-mmd port 位＝/v1/capabilities gateway.listen 端口段 8080
+            rec("rev-PLUGCARD G-C3 status-mmd port via capabilities gateway.listen "
+                "rpartition segment -> 8080 (main value stays pure /comfy/status)",
+                _pcpv("card-mmd").startswith("7") and "8080" in _pcpv("card-mmd", "s"),
+                _pcdetail())
+            # ④缺位钉：旁路失败＝port 位如实标缺（禁编造端口数字）
+            _fail_s = _pcpv("card-mmd-fail", "s")
+            _fail_lines = [ln for ln in _fail_s.split("<br>") if ln.strip()]
+            rec("rev-PLUGCARD G-C4 byp failure -> port slot labeled missing, "
+                "no fabricated port number, other rows intact",
+                "缺" in _fail_lines[0] and "port" in _fail_lines[0]
+                and "8080" not in _fail_s and "8787" not in _fail_s
+                and len(_fail_lines) == 3,
+                _pcdetail())
+            # ⑤box 点路径臂：status-llm 副行 port/inflight/limit 从 gate 子对象
+            # 内直读（box 臂闭合票面开放项＝副行形制）；主数值位＝顶层键
+            # inflight 直读（票面 §2.1 锁定形制＝pluginMainValue 声明臂零动）。
+            rec("rev-PLUGCARD G-C5 box dotted-path arm: gate sub-object keys read "
+                "via box (port 8787 / inflight 3 / limit 10), main value top-level "
+                "inflight -> 3 个",
+                "8787" in _llm_s and _pcpv("card-llm").startswith("3"),
+                _pcdetail())
+        finally:
+            try:
+                os.unlink(_pcfp)
+            except OSError:
+                pass
+    else:
+        rec("rev-PLUGCARD G-C1 status-llm sub rows exactly port/inflight/limit "
+            "in order, zero hardware keys (ram/gpu absent)", False, "node not installed")
+        rec("rev-PLUGCARD G-C2 status-mmd sub rows exactly port/in_flight_total/"
+            "max_concurrency (static 1 always labeled, not sniffed from gate limit)",
+            False, "node not installed")
+        rec("rev-PLUGCARD G-C3 status-mmd port via capabilities gateway.listen "
+            "rpartition segment -> 8080 (main value stays pure /comfy/status)",
+            False, "node not installed")
+        rec("rev-PLUGCARD G-C4 byp failure -> port slot labeled missing, "
+            "no fabricated port number, other rows intact", False, "node not installed")
+        rec("rev-PLUGCARD G-C5 box dotted-path arm: gate sub-object keys read "
+            "via box (port 8787 / inflight 3 / limit 10), main value en-dash-free",
+            False, "node not installed")
+
     rec("unknown path falls through to upstream", m.answer("/v1/models") is None)
     rec('"/" is NOT claimed (console belongs to upstream)', m.answer("/") is None)
 
@@ -2233,12 +2505,21 @@ try {
     snapG = json.loads(body)
     keysB = set(snapG.keys())
     gate_keys = set(snapG.get("gate", {}).keys())
-    rec("ext.json optional key gate_at only",
-        keysA.issubset(keysB) and (keysB - keysA) == {"gate", "gate_at"}
+    # rev-PLUGCARD 随修钉（TK-MON-PLUGCARD-20261222-1＝gate 段白名单扩 port 键
+    # ＝只读增键向后兼容超集）：本夹具 push 的 state 未携 port（_last_port 缺位
+    # 臂＝键不写入）＝出包恰集仍是旧五键＝恰集断言面值零变＝B10 超集直证面
+    # （携 port 臂的出包形制钉归 selftest_proxy F 族＝push 携带面三态钉）。
+    # 开放项②裁后随修（主理人 L2 裁 2026-12-22＝顶层 inflight＝gate.inflight
+    # 同源出包键）：B-A 恰集滚三枚 {gate, gate_at, inflight}＝B1 主数值位顶层
+    # 直读前提现跑可答判据（push 新鲜臂）＋无推送拍同缺自洽判据（缺位不猜律）。
+    rec("ext.json optional keys gate_at/inflight (gate.inflight same-source top-level key)",
+        keysA.issubset(keysB) and (keysB - keysA) == {"gate", "gate_at", "inflight"}
         and gate_keys == {"inflight", "queued", "limit", "waited_total", "beat_total"}
+        and snapG.get("inflight") == 1
         and isinstance(snapG.get("gate_at"), float)
         and abs(snapG["gate_at"] - time.time()) < 30,
-        "A=%s B-A=%s gate=%s" % (len(keysA), sorted(keysB - keysA), sorted(gate_keys)))
+        "A=%s B-A=%s gate=%s inflight=%s" % (len(keysA), sorted(keysB - keysA),
+                                             sorted(gate_keys), snapG.get("inflight")))
     with m._GATE_LOCK:
         m._GATE_STATE = None               # 推送从未发生：gate 与 gate_at 一并缺席
     m.SAMPLER._gpu_at = time.time()
@@ -2246,8 +2527,11 @@ try {
     m.SAMPLER._sample()
     r, body = get("/ext.json")
     snapN = json.loads(body)
-    rec("ext.json without a fresh push carries neither gate nor gate_at",
-        set(snapN.keys()) == keysA and "gate" not in snapN and "gate_at" not in snapN,
+    # 开放项②裁后随修＝无推送拍顶层 inflight 同缺（与 gate 段同生同灭＝主数值位
+    # en-dash 缺位律自洽＝缺位不猜律沿册）。
+    rec("ext.json without a fresh push carries neither gate nor gate_at nor top-level inflight",
+        set(snapN.keys()) == keysA and "gate" not in snapN and "gate_at" not in snapN
+        and "inflight" not in snapN,
         "extra=%s" % sorted(set(snapN.keys()) - keysA))
 
     # P-8 published snapshot rows isolated（S-6 竞态一行修的行为锁）

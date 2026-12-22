@@ -11,20 +11,31 @@
   },
   "observability": [
     {
-      "section_id": "status-capability",
+      "section_id": "status-llm",
       "source": "内存实时读数",
       "render_hint": "fetch-frame",
-      "source_face": "/comfy/ports",
-      "value_key": "routable",
-      "value_unit": "none"
+      "source_face": "/ext.json",
+      "value_key": "inflight",
+      "value_unit": "count",
+      "sub_rows": [
+        {"key": "port", "box": "gate"},
+        {"key": "inflight", "box": "gate"},
+        {"key": "limit", "box": "gate"}
+      ]
     },
     {
-      "section_id": "status-unified",
+      "section_id": "status-mmd",
       "source": "内存实时读数",
       "render_hint": "fetch-frame",
       "source_face": "/comfy/status",
       "value_key": "in_flight_total",
-      "value_unit": "count"
+      "value_unit": "count",
+      "sub_port_byp": "/v1/capabilities",
+      "sub_rows": [
+        {"key": "port", "sub_port_key": "gateway.listen"},
+        {"key": "in_flight_total"},
+        {"key": "max_concurrency", "value": 1}
+      ]
     }
   ],
   "metering": {

@@ -3327,6 +3327,60 @@ def main():
             _vneed["rev17y"] == 0 and _vneed["rev17z"] == 1 and _vneed["fam"] == 1,
             "counts=%s" % _vneed)
 
+        # ---- rev-PLUGCARD（TK-MON-PLUGCARD-20261222-1）＝gate push 携带 port
+        # 键三态钉（B8/B10）：upstream 正常＝port int 携带；upstream 缺位＝键不
+        # 携带；upstream 坏形（无端口段）＝键不携带。in-process 直调腿＝沿
+        # _kd_pull_cap 同款 throwaway 子进程形制（stdout 捕获＝零服务窗零端口
+        # 占用）＝_gate_params 热读腿推导 → _push_gate 单点携带 → 快照断言。
+        print("=== PLUGCARD gate push port three-state arms (B8/B10) ===")
+
+        def _pc_port_probe(upstream_value):
+            """One throwaway child: _gate_params(cfg) -> _push_gate(gate) ->
+            captured push state. Returns the state dict or None."""
+            _pc_cfg = {"listen": "127.0.0.1:19099",
+                       "out_dir": tmp, "web_root": os.path.join(tmp, "web")}
+            if upstream_value is not None:
+                _pc_cfg["upstream"] = upstream_value
+            _pc_src = (
+                "import sys, json, os\n"
+                "sys.path.insert(0, os.path.join(r'%s', 'gateway'))\n"
+                "sys.path.insert(0, os.path.join(r'%s', 'monitor'))\n"
+                "import collector_proxy as cp\n"
+                "cp._gate_params(sys.argv[1])\n"
+                "gate = cp.Gate()\n"
+                "cp._push_gate(gate)\n"
+                "print('PCSTATE', json.dumps(cp._monitor_ext.get_gate()), flush=True)\n"
+                % (HERE, HERE))
+            _pc_path = os.path.join(tmp, "pc_cfg.json")
+            with open(_pc_path, "w", encoding="utf-8") as f:
+                json.dump(_pc_cfg, f)
+            _pc = subprocess.run([sys.executable, "-c", _pc_src, _pc_path],
+                                 capture_output=True, timeout=60, env=_kd_env())
+            raw = (_pc.stdout + _pc.stderr).decode("utf-8", "replace")
+            for _ln in raw.splitlines():
+                if _ln.startswith("PCSTATE "):
+                    try:
+                        return json.loads(_ln[len("PCSTATE "):])
+                    except ValueError:
+                        return None
+            return None
+
+        _pc_normal = _pc_port_probe("http://127.0.0.1:%d" % UP_PORT)
+        rec("PLUGCARD P1 upstream normal -> gate push carries port int",
+            _pc_normal is not None and _pc_normal.get("port") == UP_PORT
+            and set(_pc_normal) >= {"inflight", "queued", "limit",
+                                    "waited_total", "beat_total", "port", "_at"},
+            "state=%s" % _pc_normal)
+        _pc_absent = _pc_port_probe(None)
+        rec("PLUGCARD P2 upstream absent -> port key not carried (honest gap)",
+            _pc_absent is not None and "port" not in _pc_absent,
+            "state=%s" % _pc_absent)
+        _pc_bad = _pc_port_probe("http://127.0.0.1:notaport")
+        rec("PLUGCARD P3 upstream malformed (no port segment) -> port key not "
+            "carried (int fails = honest gap, no guess)",
+            _pc_bad is not None and "port" not in _pc_bad,
+            "state=%s" % _pc_bad)
+
         try:
             kds.shutdown()
         except Exception:

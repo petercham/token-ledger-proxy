@@ -728,6 +728,9 @@
   // 布尔标量＝例外可渲（kind:"bool"）：布尔无速率量纲＝直出真面字面值，零误读
   //   风险；字符串标量仍永不入主数值位（沿 rev-FRAMENAN 判词1＝只入 sub 明细行）。
   function declaredValue(box, key) {
+    // rev-PLUGCARD 随修：box 空值守卫（点路径臂缺段下钻＝dotRead 返
+    // undefined 入参＝禁炸＝缺位不猜律同族＝宁缺勿误读）。
+    if (box == null || typeof box !== "object") return { kind: "none" };
     if (typeof key !== "string" || !key.trim() || !(key in box)) return { kind: "none" };
     const val = box[key];
     if (Array.isArray(val)) {
@@ -757,6 +760,45 @@
     }
     if (arrays.length) return fmt(arrays[0].length);
     return "\u2013";
+  }
+  // rev-PLUGCARD（TK-MON-PLUGCARD-20261222-1）＝点路径直读腿（申报面词汇
+  // ＝内核零解释）：键含 "." 时逐段下钻（gateway.listen＝d.gateway.listen），
+  // 缺段/坏形＝undefined＝调用方缺位律（禁降级嗅探）。顶层键零 "."＝原样直读。
+  function dotRead(obj, key) {
+    if (!obj || typeof obj !== "object") return undefined;
+    if (typeof key !== "string" || !key) return undefined;
+    if (key.indexOf(".") < 0) return obj[key];
+    let cur = obj;
+    for (const seg of key.split(".")) {
+      if (cur == null || typeof cur !== "object") return undefined;
+      cur = cur[seg];
+    }
+    return cur;
+  }
+  // rev-PLUGCARD（TK-MON-PLUGCARD-20261222-1）＝三元组端口位跨面旁路预取腿
+  // （票 §2.3 白纸点名＝跨面取数只挂副行端口一位）：段携 sub_port_byp
+  // （旁路面面值＝申报面词汇＝内核零解释）且三元组 port 行携
+  // sub_port_key（键名面值＝申报面词汇＝点路径经 dotRead 逐段下钻）时，
+  // 经同口旁路 GET 该面按该键直读，rpartition(":") 端口段直渲；旁路失败/
+  // 键缺位/坏形＝null＝端口位如实标缺（缺位不猜律＝B4/B9）。主数值位仍纯
+  // source_face 单面＝跨面取数零染主值。
+  async function fetchPortByp(face, key, signal, headers) {
+    try {
+      const r = await fetch(face, { cache: "no-store", signal, headers });
+      if (!r.ok) return null;
+      const d = await r.json();
+      const raw = dotRead(d, key);
+      const listen = typeof raw === "string" ? raw : "";
+      // 端口段＝最后一段 ":" 之后（rpartition(":") 同义＝IPv6/多冒号
+      // hosts 稳＝票面 §2.2 端口段推导律的 JS 腿形制；无 ":"＝整串非端口
+      // ＝坏形＝null＝缺位如实。
+      const ci = listen.lastIndexOf(":");
+      const seg = ci >= 0 ? listen.slice(ci + 1) : "";
+      const p = Number(seg);
+      return seg !== "" && Number.isFinite(p) ? p : null;
+    } catch (e) {
+      return null;                          // 旁路失败＝端口位标缺不猜（fail-soft 只坏本卡端口位）
+    }
   }
   // fetch-frame 取数腿（通用组件＝声明驱动：段携 source_face＝门内只读路
   // 路径面值→本腿经同口（8080，凭据沿监视页现制 apiKey）自取 JSON→标量/
@@ -793,8 +835,71 @@
       }
       const sub = $(id + "-s");
       if (sub) {
-        const lines = scalars.slice(0, 4).map(([k, val]) => `${esc(k)} ${esc(String(val))}`);
-        for (const arr of arrays.slice(0, 2)) lines.push(`n=${arr.length}`);
+        const lines = [];
+        // rev-PLUGCARD（TK-MON-PLUGCARD-20261222-1）＝副行「三元组键序臂」：
+        // 段携 sub_rows（三元组行序＝申报面词汇＝内核零解释只查形状）时副行
+        // 只按写死行序渲三元组行（专注性钉＝零混入通用腿＝/ext.json 混装面
+        // 的 ram/gpu 硬件键零混入＝B7）。每行＝{key, value}：
+        //   value 在场＝静态声明如实标（面值取申报面＝禁嗅探禁编造：
+        //   如 status-mmd 的 max_concurrency 1＝实例级串行静态上限恒标）；
+        //   value 缺位＝按 key 直读 source_face 同源面（declaredValue 同族
+        //   取值律＝缺位不猜：键缺位/非有限＝如实标缺＝B4）。
+        // 跨面端口位（portByp）＝本腿内旁路自取（sec.sub_port_byp 旁路面
+        // 面值）＋拍内幂等缓存 sec.__portByp（数字＝直渲／null＝如实标缺）
+        // ＝主数值位仍纯 source_face 单面。零声明＝现势序逐字不变
+        // （向后兼容超集＝PLUGSEM 同款纪律）。
+        if (sec && Array.isArray(sec.sub_rows) && sec.sub_rows.length) {
+          // 端口位跨面旁路＝本腿内自取（段携 sub_port_byp 旁路面面值＋port 行
+          // 携 sub_port_key 键名面值＝皆申报面词汇）：拍内幂等缓存
+          // sec.__portByp（数字＝直渲／null＝如实标缺＝缺位不猜＝B4）。
+          let portByp = sec.__portByp;
+          if (portByp === undefined
+              && typeof sec.sub_port_byp === "string" && sec.sub_port_byp.trim()
+              && sec.sub_rows.some((r) => r && r.key === "port"
+                  && typeof r.sub_port_key === "string" && r.sub_port_key.trim())) {
+            const pk = sec.sub_rows.find((r) => r && r.key === "port").sub_port_key.trim();
+            portByp = await fetchPortByp(sec.sub_port_byp.trim(), pk,
+                                         controller.signal, headers);
+            sec.__portByp = portByp;        // 本拍已取＝重复渲染零再取（拍内幂等）
+          }
+          for (const row of sec.sub_rows) {
+            if (!row || typeof row !== "object"
+                || typeof row.key !== "string" || !row.key.trim()) continue;
+            const k = row.key;
+            if ("value" in row && row.value !== null && row.value !== undefined
+                && typeof row.value !== "object") {
+              // 静态声明如实标＝申报面值直渲（禁嗅探禁编造＝与 B4 端口读数
+              // 缺位律不同族：并发是申报声明恒为面值，端口是读数键缺位须标缺）
+              lines.push(`${esc(k)} ${esc(String(row.value))}`);
+              continue;
+            }
+            // port 行＝跨面旁路位（sub_port_key 已随上方预取）；其余键＝
+            // source_face 同源面直读（declaredValue 同族律＝缺位不猜）；
+            // box 在场＝点路径直读臂（/ext.json 的 gate 三键在子对象内＝
+            // declaredValue 现腿只读顶层＝box 臂闭合票面开放项＝申报面
+            // 词汇 gate＝内核零解释）。
+            let got;
+            if (k === "port" && typeof row.sub_port_key === "string"
+                && row.sub_port_key.trim()) {
+              got = (typeof portByp === "number" && Number.isFinite(portByp))
+                ? { kind: "num", value: portByp } : { kind: "none" };
+            } else if (typeof row.box === "string" && row.box.trim()) {
+              got = declaredValue(dotRead(box, row.box.trim()), k);
+            } else {
+              got = declaredValue(box, k);
+            }
+            if (got.kind === "num" || got.kind === "bool") {
+              lines.push(`${esc(k)} ${esc(String(got.value))}`);
+            } else {
+              lines.push(`${esc(k)} <span class="muted">缺</span>`);
+            }
+          }
+        } else {
+          for (const [k, val] of scalars.slice(0, 4)) {
+            lines.push(`${esc(k)} ${esc(String(val))}`);
+          }
+          for (const arr of arrays.slice(0, 2)) lines.push(`n=${arr.length}`);
+        }
         sub.innerHTML = lines.join("<br>");
       }
       const sp = $(id + "-sp");

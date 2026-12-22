@@ -769,14 +769,27 @@ class Gate:
 
 
 _last_limit = 0        # the limit of the most recent _gate_params read
+# TK-MON-PLUGCARD-20261222-1＝gate 段 port 键携带位（B8/B10）：port＝引擎在岗口
+# ＝config upstream 端口段推导值（rev17l config-declared 律＝禁猜律）＝对表身份
+# 读数非连接入口（沿 TK-OPS-GWENGP :1392-1396 语义三分纪律）。携带点单点＝
+# _push_gate 出包口（全部 push 调用点 :693/:738/:2742/:2893 共用本函数＝零
+# 遗漏）；推导失败/缺位＝None＝键不写入＝缺位如实（与 Gate.snapshot 本体解耦：
+# snapshot 形状零触，port 属观测携带面非闸状态面）。推导随每请求 _gate_params
+# 热读腿更新（沿 _last_limit 同款全局＝改 upstream 保存即效零重启）。
+_last_port = None
 
 
 def _push_gate(gate):
     """Best-effort observation push: a sampler without data means the field
-    is simply absent. Never affects accounting."""
+    is simply absent. Never affects accounting.
+    TK-MON-PLUGCARD-20261222-1：port 键在场才写（_last_port None＝缺位不写入
+    ＝缺位如实）＝与 gate 段其余键同生同灭（30s 新鲜腿天然覆盖）。"""
     if _monitor_ext is not None and hasattr(_monitor_ext, "push_gate"):
         try:
-            _monitor_ext.push_gate(gate.snapshot(_last_limit))
+            state = gate.snapshot(_last_limit)
+            if _last_port is not None:
+                state["port"] = _last_port
+            _monitor_ext.push_gate(state)
         except Exception:
             pass
 
@@ -1078,11 +1091,12 @@ def _engine_live_snapshot(c):
 
 def _gate_params(cfg_path):
     """Per-request config re-read: changing the thresholds needs no restart."""
-    global _last_limit
+    global _last_limit, _last_port
     try:
         c = load_config(cfg_path)
     except Exception:
         _last_limit = GATE_DEFAULTS[0]
+        _last_port = None        # config 不可读＝port 值源缺位＝键不携带＝缺位如实
         return GATE_DEFAULTS
     try:
         static_limit = int(c.get("max_inflight", 0))
@@ -1108,6 +1122,13 @@ def _gate_params(cfg_path):
     except (TypeError, ValueError, AttributeError):
         wait_s = GATE_DEFAULTS[2]
     _last_limit = limit
+    # TK-MON-PLUGCARD-20261222-1＝port 值源随每请求热读腿更新（沿 _last_limit
+    # 同款全局）：rpartition 腿沿 :1398 engine_port 同款推导律（IPv6/多冒号
+    # hosts 稳）＝upstream 缺位/无端口坏形＝int 败＝None＝键不携带＝缺位如实。
+    try:
+        _last_port = int(str(c.get("upstream", "")).rpartition(":")[2])
+    except ValueError:
+        _last_port = None
     return limit, beat_s, wait_s
 
 

@@ -513,6 +513,92 @@ def main():
         "kern=%s/%s/%s plug=%s/%s/%s" % (kv1, kv2, kv3,
                                          pv1 == [], pv2, pv3))
 
+    # ---- rev-PLUGCARD W1-W5（TK-MON-PLUGCARD-20261222-1＝副行三元组声明键
+    # sub_rows／sub_port_byp／sub_port_key 形状闸臂＋双钉同拍面值一致性钉）----
+    print("=== W1-W5 sub_rows/sub_port_byp shape arms (rev-PLUGCARD) ===")
+
+    def wsec(**sec_extra):
+        base = {"section_id": "w-sec", "source": "内存实时读数",
+                "render_hint": "fetch-frame", "source_face": "/demo/face"}
+        base.update(sec_extra)
+        return [base]
+
+    # W1＝两卡现势形制（status-llm box 臂＋status-mmd 旁路臂＋静态声明臂）
+    # 同经内核 validate 与插件 check_shape 双 PASS（票面两卡声明面值直证）。
+    w1_llm = good_decl(pid="w1-llm", observability=wsec(
+        source_face="/ext.json", value_key="inflight", value_unit="count",
+        sub_rows=[{"key": "port", "box": "gate"},
+                  {"key": "inflight", "box": "gate"},
+                  {"key": "limit", "box": "gate"}]))
+    w1_mmd = good_decl(pid="w1-mmd", observability=wsec(
+        source_face="/comfy/status", value_key="in_flight_total",
+        value_unit="count", sub_port_byp="/v1/capabilities",
+        sub_rows=[{"key": "port", "sub_port_key": "gateway.listen"},
+                  {"key": "in_flight_total"},
+                  {"key": "max_concurrency", "value": 1}]))
+    rec("W1 two-card declarations pass both gates (box arm + byp arm + static arm)",
+        prg.validate_plugin_declaration(w1_llm) is not None
+        and prg.validate_plugin_declaration(w1_mmd) is not None)
+    # W2＝负臂：sub_rows 非数组／行 key 空／value 嵌套／box 空串
+    # （内核 validate 对段内野键零查＝票面禁动面合规；负臂判定面＝插件侧
+    # check_shape 辅钉＝J-1 甲同势）
+    w2_arms = {
+        "sub_rows non-list": good_decl(
+            pid="w2-nolist", observability=wsec(sub_rows="x")),
+        "row key empty": good_decl(
+            pid="w2-key-empty", observability=wsec(
+                sub_rows=[{"key": ""}])),
+        "row value nested": good_decl(
+            pid="w2-value-nested", observability=wsec(
+                sub_rows=[{"key": "k", "value": {"a": 1}}])),
+        "row box blank": good_decl(
+            pid="w2-box-blank", observability=wsec(
+                sub_rows=[{"key": "k", "box": "  "}]))  ,
+        "row two arms": good_decl(
+            pid="w2-two-arms", observability=wsec(
+                sub_rows=[{"key": "port", "box": "gate", "value": 1}])),
+    }
+    for label, decl in w2_arms.items():
+        perr = decl_mod.check_shape(decl) if decl_mod else ["<no mod>"]
+        rec("W2 plugin gate rejects: %s" % label, bool(perr),
+            "errors=%s" % perr[:1])
+    # W3＝负臂：sub_port_key 空串／sub_port_byp 空串（插件侧辅钉必拒）
+    w3_arms = {
+        "sub_port_key blank": good_decl(
+            pid="w3-pk-blank", observability=wsec(
+                sub_rows=[{"key": "port", "sub_port_key": "  "}])),
+        "sub_port_byp blank": good_decl(
+            pid="w3-byp-blank", observability=wsec(sub_port_byp="   ")),
+    }
+    w3_ok = True
+    for label, decl in w3_arms.items():
+        perr = decl_mod.check_shape(decl) if decl_mod else ["<no mod>"]
+        w3_ok = w3_ok and bool(perr)
+        rec("W3 plugin gate rejects: %s" % label, bool(perr),
+            "errors=%s" % perr[:1])
+    # W4＝负臂：行三臂互斥（value/box/sub_port_key 三选一＝行携两臂即拒）
+    w4 = good_decl(pid="w4-arms", observability=wsec(
+        sub_rows=[{"key": "port", "box": "gate", "sub_port_key": "gateway.listen"}]))
+    rec("W4 plugin gate rejects two-arm row (value/box/sub_port_key exclusive)",
+        decl_mod and bool(decl_mod.check_shape(w4)))
+    # W5＝双钉同拍面值一致性钉（票面 §2.6＝config.json backend_plugins[0]
+    # .observability 与 plugin_declaration.json observability 节逐字相等＝
+    # 沿 PLUGSEM 双钉先例＝零漂移）
+    with open(os.path.join(ROOT, "config.json"), encoding="utf-8") as f:
+        cfg_live = json.load(f)
+    with open(os.path.join(ROOT, "gateway", "plugins", "comfy_split",
+                           "plugin_declaration.json"), encoding="utf-8") as f:
+        decl_live = json.load(f)
+    cfg_obs = None
+    for ent in cfg_live.get("backend_plugins") or []:
+        if isinstance(ent, dict) and ent.get("plugin_id") == decl_live.get("plugin_id"):
+            cfg_obs = ent.get("observability")
+            break
+    rec("W5 config.json and plugin_declaration.json observability pinned verbatim "
+        "(dual-pin zero drift, PLUGSEM precedent)",
+        cfg_obs is not None and cfg_obs == decl_live.get("observability"),
+        "cfg=%s" % json.dumps(cfg_obs, ensure_ascii=False)[:120])
+
     print("\nRESULT: %d passed, %d failed" % (len(PASS), len(FAIL)))
     if FAIL:
         for name in FAIL:

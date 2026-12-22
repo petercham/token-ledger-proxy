@@ -196,9 +196,19 @@ def check_shape(decl):
             # 展示元数据键 value_key／value_unit＝fetch-frame 腿主数值位的
             # 声明驱动指针（键名面值与单位面值皆申报面词汇＝内核零解释）：
             # 零声明＝渲染侧现势序不变（向后兼容超集）；缺位则不携键、携则非空。
+            # rev-PLUGCARD（TK-MON-PLUGCARD-20261222-1）＝段键闭集再扩三枚可选
+            # 副行声明键 sub_rows／sub_port_byp／sub_port_key＝副行「三元组
+            # 键序臂」的声明面词汇（键名/行序/旁路面皆申报面词汇＝内核零解释
+            # 只查形状＝K-6 律）：零声明＝渲染侧现势序不变（向后兼容超集）。
+            # 形状臂＝sub_rows 非空数组＋行对象 key 非空＋value 禁对象＋
+            # sub_port_key 非空字符串（行内 key=="port" 时须有 sub_port_key
+            # 或 value＝副行端口位两形制之一）；sub_port_byp 非空字符串。
+            # 内核主钉 plugin_registry 零触（只查在场键形状不查野键＝新键
+            # 天然合法＝票面禁动面合规）＝本辅钉扩闭集防 J-1 甲辅钉误判野键。
             sec_keys = set(sec) - {"section_id", "source", "render_hint",
                                    "shape_policy_ref", "source_face",
-                                   "value_key", "value_unit"}
+                                   "value_key", "value_unit",
+                                   "sub_rows", "sub_port_byp", "sub_port_key"}
             if sec_keys:
                 errors.append("observability[%d] 野键 %s" % (i, sorted(sec_keys)))
             for k in ("section_id", "source", "render_hint"):
@@ -211,6 +221,11 @@ def check_shape(decl):
             if "source_face" in sec and not _nonempty_str(sec["source_face"]):
                 errors.append("observability[%d].source_face 缺省则不携键、"
                               "携则非空字符串（契约 v3 rev-OBSFACE）" % i)
+            # rev-PLUGCARD（TK-MON-PLUGCARD-20261222-1 §2.5）白纸留痕＝
+            # source_face=/ext.json＝内核自有观察面入插件申报（主理人 L2 裁定
+            # 2026-12-22·K-6 形状闸合法）：契约 K-6 律＝内核零解释只查形状
+            # （source_face 只是路径面值字符串，内核不校验其归属）；/ext.json
+            # 经同口（8080）可达＝fetch-frame 腿凭监控页现制 apiKey 可取。
             for k in ("value_key", "value_unit"):
                 if k in sec and not _nonempty_str(sec[k]):
                     errors.append("observability[%d].%s 缺省则不携键、携则非空"
@@ -218,6 +233,44 @@ def check_shape(decl):
             if "value_key" in sec and "source_face" not in sec:
                 errors.append("observability[%d].value_key 是 fetch-frame 腿的"
                               "取数指针伴随键＝source_face 缺位即孤立承载键" % i)
+            # rev-PLUGCARD（TK-MON-PLUGCARD-20261222-1）＝副行三元组声明键
+            # 形状臂（内核零解释只查形状＝K-6 律；键名/行序/旁路面皆申报面
+            # 词汇）：sub_rows 非空数组＋行对象 key 非空字符串＋value 禁嵌套
+            # （静态声明面值标量合法）＋box 非空字符串（点路径取数臂＝行值
+            # 从响应子对象内直读）＋sub_port_key 非空字符串（跨面旁路臂）。
+            # 行三臂互斥律＝value（静态声明如实标）／box（同源面点路径直读）
+            # ／sub_port_key（跨面旁路读数）三选一：行携两臂即形制歧义。
+            if "sub_rows" in sec:
+                sr = sec["sub_rows"]
+                if not isinstance(sr, list) or not sr:
+                    errors.append("observability[%d].sub_rows 在场应非空数组" % i)
+                else:
+                    for j, row in enumerate(sr):
+                        if not isinstance(row, dict):
+                            errors.append("observability[%d].sub_rows[%d] 应对象"
+                                          % (i, j))
+                            continue
+                        if not _nonempty_str(row.get("key")):
+                            errors.append("observability[%d].sub_rows[%d].key "
+                                          "应非空字符串" % (i, j))
+                        if "value" in row and isinstance(row["value"], (dict, list)):
+                            errors.append("observability[%d].sub_rows[%d].value "
+                                          "禁嵌套结构（静态声明面值＝标量）" % (i, j))
+                        if "box" in row and not _nonempty_str(row["box"]):
+                            errors.append("observability[%d].sub_rows[%d].box "
+                                          "在场应非空字符串" % (i, j))
+                        if "sub_port_key" in row and not _nonempty_str(row["sub_port_key"]):
+                            errors.append("observability[%d].sub_rows[%d].sub_port_key "
+                                          "在场应非空字符串" % (i, j))
+                        arms = sum(1 for k in ("value", "box", "sub_port_key")
+                                   if k in row)
+                        if arms > 1:
+                            errors.append("observability[%d].sub_rows[%d] 取数臂 "
+                                          "value/box/sub_port_key 应三选一（行携 %d 臂）"
+                                          % (i, j, arms))
+            if "sub_port_byp" in sec and not _nonempty_str(sec["sub_port_byp"]):
+                errors.append("observability[%d].sub_port_byp 缺省则不携键、"
+                              "携则非空字符串（rev-PLUGCARD 旁路面面值）" % i)
             sid = sec.get("section_id")
             if _nonempty_str(sid):
                 if sid in seen_sections:
