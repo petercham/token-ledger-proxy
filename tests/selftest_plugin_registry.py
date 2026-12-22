@@ -523,20 +523,41 @@ def main():
         base.update(sec_extra)
         return [base]
 
-    # W1＝两卡现势形制（status-llm box 臂＋status-mmd 旁路臂＋静态声明臂）
+    # W1＝两卡现势形制（status-llm box 臂＋status-mmd 直读臂＋静态声明臂）
     # 同经内核 validate 与插件 check_shape 双 PASS（票面两卡声明面值直证）。
+    # rev-MON-PLUGCARD-PORTWORD 随修（TK-MON-PLUGCARD-PORTWORD-20261223-1＝
+    # status-mmd 副行 port 行旁路臂（sub_port_key gateway.listen＝网关门面
+    # 8080）退场＝改 port_display 同源面直读行（MMD 实例端口 1101/2001/3001）
+    # ＋value_key/副行键 in_flight_total→inflight（两卡主数值词汇统一）＋
+    # sub_port_byp 键随旁路臂退场摘除＝夹具随现势申报形制滚更＝合法改码非
+    # 弱化；W2/W3/W4 负臂面（sub_port_key/sub_port_byp 形状闸）夹具独立零触
+    # ＝形状闸臂本身仍在册守卫）。
+    # rev-SYMCARDS 再随修（TK-MON-PLUGCARD-SYMCARDS-20261223-1 §②-2/②-3＝
+    # 两卡对称三段形制落夹具：卡1 五行 label/value_kind/value 臂＋卡2 九行
+    # 逐对象键＝夹具随现势申报形制滚更＝合法改码非弱化；W6 系正负臂新增
+    # 如下）。
     w1_llm = good_decl(pid="w1-llm", observability=wsec(
         source_face="/ext.json", value_key="inflight", value_unit="count",
-        sub_rows=[{"key": "port", "box": "gate"},
-                  {"key": "inflight", "box": "gate"},
-                  {"key": "limit", "box": "gate"}]))
+        backend="Basalt",
+        sub_rows=[{"key": "port", "box": "gate", "label": "prefill + decode"},
+                  {"key": "prefill_running", "value_kind": "estimate",
+                   "label": "prefill"},
+                  {"key": "prefill_limit", "value": 1},
+                  {"key": "inflight", "box": "gate", "label": "decode"},
+                  {"key": "limit", "box": "gate", "label": "decode"}]))
     w1_mmd = good_decl(pid="w1-mmd", observability=wsec(
-        source_face="/comfy/status", value_key="in_flight_total",
-        value_unit="count", sub_port_byp="/v1/capabilities",
-        sub_rows=[{"key": "port", "sub_port_key": "gateway.listen"},
-                  {"key": "in_flight_total"},
-                  {"key": "max_concurrency", "value": 1}]))
-    rec("W1 two-card declarations pass both gates (box arm + byp arm + static arm)",
+        source_face="/comfy/status", value_key="inflight",
+        value_unit="count", backend="ComfyUI 分段插件",
+        sub_rows=[{"key": "dit_port", "label": "DiT"},
+                  {"key": "te_port", "label": "TE"},
+                  {"key": "vae_port", "label": "VAE"},
+                  {"key": "dit_flight", "label": "DiT"},
+                  {"key": "te_flight", "label": "TE"},
+                  {"key": "vae_flight", "label": "VAE"},
+                  {"key": "dit_limit", "value": 1},
+                  {"key": "te_limit", "value": 1},
+                  {"key": "vae_limit", "value": 1}]))
+    rec("W1 two-card declarations pass both gates (box arm + direct-read arm + static arm)",
         prg.validate_plugin_declaration(w1_llm) is not None
         and prg.validate_plugin_declaration(w1_mmd) is not None)
     # W2＝负臂：sub_rows 非数组／行 key 空／value 嵌套／box 空串
@@ -598,6 +619,50 @@ def main():
         "(dual-pin zero drift, PLUGSEM precedent)",
         cfg_obs is not None and cfg_obs == decl_live.get("observability"),
         "cfg=%s" % json.dumps(cfg_obs, ensure_ascii=False)[:120])
+
+    # ---- rev-SYMCARDS W6（TK-MON-PLUGCARD-SYMCARDS-20261223-1 §②-1＝行级
+    # label/value_kind＋段级 backend 形状闸正负臂·A5 判据面）----
+    print("=== W6 backend/label/value_kind shape arms (rev-SYMCARDS) ===")
+    # 判定面纪律＝good_decl 夹具 guard_entries 5 键形制天然不合 check_shape
+    # 16 键闭集（W2-W4 负臂只查 bool(perr) 不受染）＝正形格与负臂格统一改
+    # 「目标键报错在场」判法（errors 面含 label/value_kind/backend 具名报错
+    # 即判定臂成立）＝夹具 guard 形制零触＝与 W2-W4 同势纪律。
+    w6_pos_errs = decl_mod.check_shape(good_decl(
+        pid="w6-pass", observability=wsec(
+            backend="Basalt",
+            sub_rows=[{"key": "port", "box": "gate",
+                       "label": "prefill + decode"},
+                      {"key": "prefill_running", "value_kind": "estimate",
+                       "label": "prefill"},
+                      {"key": "dit_limit", "value": 1}]))) if decl_mod else ["x"]
+    rec("W6 backend + label + value_kind positive form: zero target-key errors "
+        "(only guard-16key fixture-shape noise, PLUGCARD W2-W4 same-face discipline)",
+        not any(("label" in e or "value_kind" in e or "backend" in e
+                 or "野键" in e) for e in w6_pos_errs),
+        "errors=%s" % w6_pos_errs[:2])
+    # W6 负臂＝四枚（label 非字符串／value_kind 出闭集／value_kind 与 value
+    # 同行互斥／backend 空串）
+    w6_negs = {
+        "label non-string": good_decl(
+            pid="w6-label-bad", observability=wsec(
+                sub_rows=[{"key": "k", "label": 42}])),
+        "value_kind outside set": good_decl(
+            pid="w6-vk-bad", observability=wsec(
+                sub_rows=[{"key": "k", "value_kind": "realtime"}])),
+        "value_kind+value two arms": good_decl(
+            pid="w6-vk-value", observability=wsec(
+                sub_rows=[{"key": "k", "value_kind": "live", "value": 1}])),
+        "backend blank": good_decl(
+            pid="w6-backend-blank", observability=wsec(backend="  ")),
+    }
+    w6_neg_ok = True
+    for label, decl in w6_negs.items():
+        perr = decl_mod.check_shape(decl) if decl_mod else ["<no mod>"]
+        w6_neg_ok = w6_neg_ok and bool(perr)
+        rec("W6 plugin gate rejects: %s" % label, bool(perr),
+            "errors=%s" % perr[:1])
+    rec("W6 all four negative arms rejected (label/value_kind/backend arms)",
+        w6_neg_ok)
 
     print("\nRESULT: %d passed, %d failed" % (len(PASS), len(FAIL)))
     if FAIL:

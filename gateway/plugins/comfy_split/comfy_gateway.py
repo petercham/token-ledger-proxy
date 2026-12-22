@@ -6426,7 +6426,34 @@ async def h_gateway_status(request):
                # 主数值位可渲＝对象数组渲不出的换代缺陷直修；超集律只加键）
                "instances_total": len(per_host),
                "instances_up": sum(1 for e in per_host if e["up"]),
-               "in_flight_total": sum(e["flight"] for e in per_host)}
+               "in_flight_total": sum(e["flight"] for e in per_host),
+               # TK-MON-PLUGCARD 卡2 主数值词汇统一＝别名键（与 in_flight_total
+               # 同值同式＝既有消费方零触只加键＝超集律；卡2 声明 value_key 改
+               # 读 inflight 与卡1 同词汇）
+               "inflight": sum(e["flight"] for e in per_host),
+               # 同票卡2 port 键改显 MMD 实例端口（用户裁 2026-12-23＝不显网关
+               # 8080）＝字符串面值直出（"1101/2001/3001" 形）＝声明面 port 行
+               # 直读零渲染改动；枚举源＝per_host vport（_managed_hosts 现成
+               # 零新探测）＝升序定序；空册＝键缺位不猜（声明面 port 行如实标缺）
+               "port_display": "/".join(str(e["vport"]) for e in
+                                        sorted(per_host, key=lambda e: e["vport"]))
+                               or None}
+    if payload["port_display"] is None:
+        payload.pop("port_display")
+    # TK-MON-PLUGCARD-SYMCARDS 卡2 段②③对称落卡＝逐对象六键（用户裁
+    # 2026-12-23 00:36「端口号+承载对象：1101-DiT，2001-TE，3001-VAE；
+    # 并发数 DiT n/1，TE n/1，VAE n/1」）：端口三键＝字符串面值（per_host
+    # vport 按角色对表直出）＋flight 三键＝数字（running_by_port 现成零新
+    # 探测）；角色码→键名映射 D→dit/T→te/V→vae 入插件码面（主理人裁
+    # 2026-12-23 C-3＝插件自持面·K-6 内核零解释律不侵·码面零端口数字
+    # 字面沿契约）；角色缺位＝该键缺位不猜零第三态；空册＝六键全缺位。
+    _role_key_map = {"D": "dit", "T": "te", "V": "vae"}
+    for _e in per_host:
+        _rk = _role_key_map.get(_e["role"])
+        if not _rk:
+            continue                    # 角色缺位＝该键缺位不猜（缺位不猜律）
+        payload["%s_port" % _rk] = str(_e["vport"])
+        payload["%s_flight" % _rk] = _e["flight"]
     # 申报外露臂（§四.5）：白名单在场非空＝ports[] 恰含白名单行（name→申报
     # port→受管对表＋role 段别键＝与段聚合同源（roles 按 vport 对表直读），
     # role 缺位＝该键缺位＝缺位不猜不造第三态；对不上的 name 零行＝降格臂

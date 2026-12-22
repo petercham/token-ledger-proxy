@@ -306,9 +306,33 @@ def t1_t5_runtime_face():
                 "queued" in s for s in segs),
             "payload_keys=%s" % sorted(jc.keys()))
         bodyc = rc.get("body") or b""
-        rec("T3g 缺省态回包文本级零 vport 身份 (2001/3001 zero + 缺省态 1101 zero)",
-            b"2001" not in bodyc and b"3001" not in bodyc
-            and b"1101" not in bodyc,
+        # rev-MON-PLUGCARD-PORTWORD 随修（TK-MON-PLUGCARD-PORTWORD-20261223-1
+        # ＝用户裁 2026-12-23「MMD 后端的 port 显实例端口」＝/comfy/status
+        # 出包腿增 port_display 顶层键＝三受管实例端口面值 "1101/2001/3001"
+        # 随包直出＝本钉「回包文本级零 vport 身份」判据面对象换代：受管实例
+        # 端口自本票起＝申报外露面值（port_display 键＝合法外露位）＝零身份
+        # 语义收窄为「申报外露键之外零 vport 字面＋零宿主 url 身份」
+        # ＝127.0.0.1/http 字面仍全零命中＝合法改码非弱化＝随修口径同上）。
+        # rev-SYMCARDS 再随修（TK-MON-PLUGCARD-SYMCARDS-20261223-1 §②-4＝
+        # 出包腿增逐对象三端口键 dit_port/te_port/vae_port＝同族申报外露
+        # 面值＝外露键摘除集随滚四枚；端口面值断言随键面值对表）。
+        # 键摘除按面值构造（json.dumps＝ASCII 转义零风险）；面值不合对表
+        # ＝不摘除＝原字面照查＝红面如实。
+        _expose_pins = {"port_display": "1101/2001/3001",
+                        "dit_port": "1101", "te_port": "2001",
+                        "vae_port": "3001"}
+        _expose_ok = all(jc.get(k) == v for k, v in _expose_pins.items())
+        _body_wo_pd = bodyc
+        for _k, _v in _expose_pins.items():
+            if isinstance(jc.get(_k), str):
+                _body_wo_pd = _body_wo_pd.replace(
+                    json.dumps(_k).encode()
+                    + b": " + json.dumps(jc[_k]).encode(), b"")
+        rec("T3g 缺省态回包文本级零 vport 身份 (四申报外露键之外 1101/2001/3001 zero)",
+            b"127.0.0.1" not in bodyc and b"http" not in bodyc
+            and _expose_ok
+            and b"2001" not in _body_wo_pd and b"3001" not in _body_wo_pd
+            and b"1101" not in _body_wo_pd,
             "body=%r" % bodyc[:240])
 
         # rev-EXPVIZ-20261216-2 刀一·申报外露臂钉（ADR-EXPVIZ §四.3/§四.5）＝
@@ -3670,11 +3694,31 @@ def t27_visquery_face():
             "keys=%s" % sorted(jq.keys()))
         rs = call("GET", "/comfy/status")
         js = json.loads((rs.get("body") or b"").decode())
-        rec("V-e5 h_gateway_status 既有键集零变 (具名终态 stub 全由 h_history 腿出＝两腿零新键＝ANCHOR 夹具面键集恒等)",
+        # rev-MON-PLUGCARD-PORTWORD 随修（TK-MON-PLUGCARD-PORTWORD-20261223-1
+        # ＝h_gateway_status payload 增两枚顶层键＝超集律只加键既有键零触：
+        # inflight 别名键（卡2 主数值词汇统一与卡1 同词汇）＋port_display
+        # 字符串键（卡2 port 键改显 MMD 实例端口 1101/2001/3001＝本夹具三枚
+        # 带 watch 段宿主全在册＝恰 "1101/2001/3001" 面值直证）＝键集恰等钉
+        # 随滚两枚新键＝合法改码非弱化＝既有六键面值断言逐字保留）。
+        # rev-SYMCARDS 再随修（TK-MON-PLUGCARD-SYMCARDS-20261223-1 §②-4＝
+        # payload 再增逐对象六键 dit/te/vae_port＋dit/te/vae_flight＝键集
+        # 恰等钉随滚六枚新键＋逐对象面值断言（三端口 1101/2001/3001
+        # ＋三 flight 全零＝夹具无在岗 job）＝合法改码非弱化）。
+        rec("V-e5 h_gateway_status 键集滚八新键 (PORTWORD 两枚＋SYMCARDS 逐对象六键＝既有六键零触)",
             rs.get("status") == 200
             and set(js.keys()) == {"in_flight_total", "instances_total",
                                    "instances_up", "last_good", "registry",
-                                   "segments"},
+                                   "segments", "inflight", "port_display",
+                                   "dit_port", "te_port", "vae_port",
+                                   "dit_flight", "te_flight", "vae_flight"}
+            and js.get("inflight") == js.get("in_flight_total")
+            and js.get("port_display") == "1101/2001/3001"
+            and js.get("dit_port") == "1101"
+            and js.get("te_port") == "2001"
+            and js.get("vae_port") == "3001"
+            and js.get("dit_flight") == 0
+            and js.get("te_flight") == 0
+            and js.get("vae_flight") == 0,
             "keys=%s" % sorted(js.keys()))
 
         # ---- V-f 零 vport 身份格＝stub 出包文本宿主 url/端口零命中 ----
@@ -3794,7 +3838,17 @@ def t28_visquery_static():
             # snapshot 逐宿主 TTL 窗调用位＝其余码面零动）＝本册 _vq_abody
             # 载荷后现算滚更＝b7fd4099aa65→a560343cda2c（施工窗现算值）＝
             # 其余八枚零触恒等＝随修口径同上）
-            "a560343cda2cd834759d65619872809c4b359ca2d070184472cdc6c5b18d5d7c",
+            # rev-MON-PLUGCARD-PORTWORD 再随修（TK-MON-PLUGCARD-PORTWORD-
+            # 20261223-1＝本票白纸点名写面＝payload 段增两枚顶层键 inflight
+            # 别名键＋port_display 实例端口字符串键（per_host vport 升序直出
+            # ＝零端口字面入码）＝其余七枚零触恒等＝随修口径同上＝本册
+            # _vq_abody 载荷后现算滚更＝a560343cda2c→238f756b765b）
+            # rev-SYMCARDS 再随修（TK-MON-PLUGCARD-SYMCARDS-20261223-1
+            # §②-4＝本票白纸点名写面＝payload 段邻域增逐对象六键
+            # dit/te/vae_port＋dit/te/vae_flight（角色对表映射入插件码面
+            # ＝主理人裁 C-3）＝其余七枚零触恒等＝随修口径同上＝本册
+            # _vq_abody 载荷后现算滚更＝238f756b765b→360993d25f1f）
+            "360993d25f1f12026cd84994c1c65fa34e915f62b4009f007a5761349384ec97",
     }
     bad = []
     for name, want in sorted(pins.items()):

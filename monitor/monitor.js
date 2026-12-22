@@ -866,11 +866,17 @@
             if (!row || typeof row !== "object"
                 || typeof row.key !== "string" || !row.key.trim()) continue;
             const k = row.key;
+            // rev-SYMCARDS（TK-MON-PLUGCARD-SYMCARDS-20261223-1 §②-5）＝行级
+            // label 直出（申报面词汇零解释）：对象标签面值随键行前置直出＝
+            // 形制「label 键 值」；label 不改变任何既有取值分支（纯渲染色
+            // 前缀修饰）。
+            const lbl = (typeof row.label === "string" && row.label.trim())
+              ? esc(row.label) + " " : "";
             if ("value" in row && row.value !== null && row.value !== undefined
                 && typeof row.value !== "object") {
               // 静态声明如实标＝申报面值直渲（禁嗅探禁编造＝与 B4 端口读数
               // 缺位律不同族：并发是申报声明恒为面值，端口是读数键缺位须标缺）
-              lines.push(`${esc(k)} ${esc(String(row.value))}`);
+              lines.push(`${lbl}${esc(k)} ${esc(String(row.value))}`);
               continue;
             }
             // port 行＝跨面旁路位（sub_port_key 已随上方预取）；其余键＝
@@ -878,20 +884,32 @@
             // box 在场＝点路径直读臂（/ext.json 的 gate 三键在子对象内＝
             // declaredValue 现腿只读顶层＝box 臂闭合票面开放项＝申报面
             // 词汇 gate＝内核零解释）。
+            // rev-MON-PLUGCARD-PORTWORD（TK-MON-PLUGCARD-PORTWORD-20261223-1）
+            // ＝字符串面值直读臂（申报面词汇零解释）：status-mmd port 位改显
+            // MMD 实例端口＝出包腿 port_display 字符串键 "1101/2001/3001"
+            // 直读（用户裁 2026-12-23＝不显网关门面端口）；非有限数字面值
+            // ＝缺位如实标缺（与 declaredValue 数字臂同缺位律）。
+            // rev-SYMCARDS 随滚＝value_kind 取值分支（live/estimate 二值
+            // 语义声明）：与无 value_kind 行同走 declaredValue 直读臂＝
+            // 取值律零分叉（estimate 与 live 渲染行为现段一致＝差异只在
+            // 声明语义册登记）；value_kind 面值本身不入渲染（内核零解释）。
             let got;
             if (k === "port" && typeof row.sub_port_key === "string"
                 && row.sub_port_key.trim()) {
               got = (typeof portByp === "number" && Number.isFinite(portByp))
                 ? { kind: "num", value: portByp } : { kind: "none" };
+            } else if (typeof box[k] === "string" && box[k].trim()
+                       && !row.box) {
+              got = { kind: "str", value: box[k] };
             } else if (typeof row.box === "string" && row.box.trim()) {
               got = declaredValue(dotRead(box, row.box.trim()), k);
             } else {
               got = declaredValue(box, k);
             }
-            if (got.kind === "num" || got.kind === "bool") {
-              lines.push(`${esc(k)} ${esc(String(got.value))}`);
+            if (got.kind === "num" || got.kind === "bool" || got.kind === "str") {
+              lines.push(`${lbl}${esc(k)} ${esc(String(got.value))}`);
             } else {
-              lines.push(`${esc(k)} <span class="muted">缺</span>`);
+              lines.push(`${lbl}${esc(k)} <span class="muted">缺</span>`);
             }
           }
         } else {

@@ -17,10 +17,13 @@
       "source_face": "/ext.json",
       "value_key": "inflight",
       "value_unit": "count",
+      "backend": "Basalt",
       "sub_rows": [
-        {"key": "port", "box": "gate"},
-        {"key": "inflight", "box": "gate"},
-        {"key": "limit", "box": "gate"}
+        {"key": "port", "box": "gate", "label": "prefill + decode"},
+        {"key": "prefill_running", "value_kind": "estimate", "label": "prefill"},
+        {"key": "prefill_limit", "value": 1},
+        {"key": "inflight", "box": "gate", "label": "decode"},
+        {"key": "limit", "box": "gate", "label": "decode"}
       ]
     },
     {
@@ -28,13 +31,19 @@
       "source": "内存实时读数",
       "render_hint": "fetch-frame",
       "source_face": "/comfy/status",
-      "value_key": "in_flight_total",
+      "value_key": "inflight",
       "value_unit": "count",
-      "sub_port_byp": "/v1/capabilities",
+      "backend": "ComfyUI 分段插件",
       "sub_rows": [
-        {"key": "port", "sub_port_key": "gateway.listen"},
-        {"key": "in_flight_total"},
-        {"key": "max_concurrency", "value": 1}
+        {"key": "dit_port", "label": "DiT"},
+        {"key": "te_port", "label": "TE"},
+        {"key": "vae_port", "label": "VAE"},
+        {"key": "dit_flight", "label": "DiT"},
+        {"key": "te_flight", "label": "TE"},
+        {"key": "vae_flight", "label": "VAE"},
+        {"key": "dit_limit", "value": 1},
+        {"key": "te_limit", "value": 1},
+        {"key": "vae_limit", "value": 1}
       ]
     }
   ],

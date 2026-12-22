@@ -205,9 +205,13 @@ def check_shape(decl):
             # 或 value＝副行端口位两形制之一）；sub_port_byp 非空字符串。
             # 内核主钉 plugin_registry 零触（只查在场键形状不查野键＝新键
             # 天然合法＝票面禁动面合规）＝本辅钉扩闭集防 J-1 甲辅钉误判野键。
+            # rev-SYMCARDS（TK-MON-PLUGCARD-SYMCARDS-20261223-1 §②-1）＝段键
+            # 闭集再扩一枚可选段级静态键 backend＝后端名面值（卡面段①；申报
+            # 面词汇零解释直出＝内核零解释 K-6 律）：缺省则不携键、携则非空
+            # 字符串；行级 label/value_kind 两键形状臂随 sub_rows 臂段滚（下）。
             sec_keys = set(sec) - {"section_id", "source", "render_hint",
                                    "shape_policy_ref", "source_face",
-                                   "value_key", "value_unit",
+                                   "value_key", "value_unit", "backend",
                                    "sub_rows", "sub_port_byp", "sub_port_key"}
             if sec_keys:
                 errors.append("observability[%d] 野键 %s" % (i, sorted(sec_keys)))
@@ -230,6 +234,12 @@ def check_shape(decl):
                 if k in sec and not _nonempty_str(sec[k]):
                     errors.append("observability[%d].%s 缺省则不携键、携则非空"
                                   "字符串（rev-PLUGSEM）" % (i, k))
+            # rev-SYMCARDS（TK-MON-PLUGCARD-SYMCARDS-20261223-1 §②-1）＝段级
+            # backend 键形状臂：缺省则不携键、携则非空字符串（后端名面值＝
+            # 卡面段①；申报面词汇零解释直出）。
+            if "backend" in sec and not _nonempty_str(sec["backend"]):
+                errors.append("observability[%d].backend 缺省则不携键、携则非空"
+                              "字符串（rev-SYMCARDS 段①后端名面值）" % i)
             if "value_key" in sec and "source_face" not in sec:
                 errors.append("observability[%d].value_key 是 fetch-frame 腿的"
                               "取数指针伴随键＝source_face 缺位即孤立承载键" % i)
@@ -240,6 +250,14 @@ def check_shape(decl):
             # 从响应子对象内直读）＋sub_port_key 非空字符串（跨面旁路臂）。
             # 行三臂互斥律＝value（静态声明如实标）／box（同源面点路径直读）
             # ／sub_port_key（跨面旁路读数）三选一：行携两臂即形制歧义。
+            # rev-SYMCARDS（TK-MON-PLUGCARD-SYMCARDS-20261223-1 §②-1）＝行级
+            # 两枚扩键随滚：label＝非空字符串对象标签面值（卡面段②③对象名·
+            # 行内修饰键＝可与任意取数臂共存）；value_kind＝取数语义声明·
+            # 闭集二值 live／estimate（面值本身不入渲染＝声明语义册词汇·
+            # 内核零解释 K-6 律）；互斥律随滚为四臂——value_kind 与 value
+            # 互斥（读数语义声明与静态面值两臂语义相斥＝行携两臂形制歧义
+            # ＝形状闸拒）；取数臂计数＝value/box/sub_port_key/value_kind
+            # 四臂至多携一＋label 任意。
             if "sub_rows" in sec:
                 sr = sec["sub_rows"]
                 if not isinstance(sr, list) or not sr:
@@ -262,12 +280,25 @@ def check_shape(decl):
                         if "sub_port_key" in row and not _nonempty_str(row["sub_port_key"]):
                             errors.append("observability[%d].sub_rows[%d].sub_port_key "
                                           "在场应非空字符串" % (i, j))
-                        arms = sum(1 for k in ("value", "box", "sub_port_key")
+                        # rev-SYMCARDS 行级 label 形状臂（修饰键非取数臂）
+                        if "label" in row and not _nonempty_str(row["label"]):
+                            errors.append("observability[%d].sub_rows[%d].label "
+                                          "缺省则不携键、携则非空字符串"
+                                          "（rev-SYMCARDS 对象标签面值）" % (i, j))
+                        # rev-SYMCARDS 行级 value_kind 形状臂（二值闭集）
+                        if "value_kind" in row and (
+                                not isinstance(row["value_kind"], str)
+                                or row["value_kind"] not in ("live", "estimate")):
+                            errors.append("observability[%d].sub_rows[%d].value_kind "
+                                          "缺省则不携键、携则闭集二值 live/estimate"
+                                          % (i, j))
+                        arms = sum(1 for k in ("value", "box", "sub_port_key",
+                                               "value_kind")
                                    if k in row)
                         if arms > 1:
                             errors.append("observability[%d].sub_rows[%d] 取数臂 "
-                                          "value/box/sub_port_key 应三选一（行携 %d 臂）"
-                                          % (i, j, arms))
+                                          "value/box/sub_port_key/value_kind 应四选一"
+                                          "（行携 %d 臂）" % (i, j, arms))
             if "sub_port_byp" in sec and not _nonempty_str(sec["sub_port_byp"]):
                 errors.append("observability[%d].sub_port_byp 缺省则不携键、"
                               "携则非空字符串（rev-PLUGCARD 旁路面面值）" % i)

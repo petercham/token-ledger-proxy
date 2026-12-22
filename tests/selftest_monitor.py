@@ -2122,17 +2122,23 @@ try {
 
     # ---- 7h. rev-PLUGCARD（TK-MON-PLUGCARD-20261222-1）：副行「三元组键序臂」----
     # 票面 B3/B4/B7/B9：副行只按申报写死键序渲三元组行（零混入通用腿＝/ext.json
-    # 混装面 ram/gpu 硬件键零混入）；静态声明如实标（max_concurrency 1 恒标
-    # ＝禁拿 LLM 闸值 10 充数）；port 行三臂（box 点路径直读／sub_port_key 跨面
-    # 旁路／value 静态声明）＋读数键缺位如实标缺（禁编造端口数字）。本节五格：
-    #   ①键序钉＝status-llm 副行恰 port/inflight/limit 三行且零硬件键；
-    #   ②静态声明钉＝status-mmd 副行恰 port/in_flight_total/max_concurrency 三行
-    #     且 max_concurrency 恒标 1（非读数）；
-    #   ③旁路钉＝status-mmd port 位经 /v1/capabilities gateway.listen rpartition
-    #     端口段＝8080；
-    #   ④缺位钉＝旁路失败/键缺位＝port 位如实标缺（禁编造）；
+    # 混装面 ram/gpu 硬件键零混入）；静态声明如实标（上限行恒标非读数）；
+    # port 行三臂（box 点路径直读／sub_port_key 跨面旁路／value 静态声明）
+    # ＋读数键缺位如实标缺（禁编造端口数字）。
+    # rev-SYMCARDS 再随滚（TK-MON-PLUGCARD-SYMCARDS-20261223-1＝两卡对称
+    # 三段形制落卡：卡1 副行五行（label 直出＋value_kind estimate 臂丙案
+    # 缺位如实）＋卡2 副行九行（逐对象三端口三 flight 三静态上限））。本节五格：
+    #   ①键序钉＝status-llm 副行恰五行（port label "prefill + decode"/
+    #     prefill_running 缺位/prefill_limit 1/decode inflight 3/decode
+    #     limit 10）且零硬件键；
+    #   ②键序钉＝status-mmd 副行恰九行（DiT/TE/VAE 三端口三 flight 三静态
+    #     上限 1·label 直出）；
+    #   ③端口位钉＝status-mmd 段② 三端口行逐对象直读 1101/2001/3001 各带
+    #     角色标签（用户裁 2026-12-23＝不显网关门面 8080）；
+    #   ④缺位钉＝键缺位（逐对象六键/inflight 全缺臂）＝六读数行如实标缺
+    #     ＋主数值位 en-dash（禁编造禁降级嗅探）；
     #   ⑤box 点路径臂＝status-llm port/inflight/limit 从 /ext.json gate 子对象
-    #     内直读（declaredValue 同源面顶层读不到＝box 臂闭合）。
+    #     内直读＋label 前置直出（declaredValue 同源面顶层读不到＝box 臂闭合）。
     rec("rev-PLUGCARD PLUGIN_META stays 8-key (sub_rows keys ride business-field passthrough)",
         js is not None and b'"value_key", "value_unit"]' in js[0]
         and b'"sub_rows"' not in js[0],
@@ -2203,27 +2209,50 @@ global.__tick = null;
 global.setTimeout = (fn) => { vnow += 2600; global.__tick = fn; return 0; };
 global.clearTimeout = () => {};
 // 现势形制复刻：/face-p ＝ /ext.json 混装面（gate 子对象＋硬件键 ram/gpu 混入
-// 风险面）；/face-q ＝ /comfy/status 标量面；/face-r ＝ capabilities 旁路面
-// （gateway.listen 在场＝8080）；/face-s ＝ 旁路失败臂（throw＝端口位标缺）。
+// 风险面）；/face-q ＝ /comfy/status 标量面（rev-MON-PLUGCARD-PORTWORD 随滚：
+// inflight 别名键与 in_flight_total 同值 7＝两卡主数值词汇统一＋port_display
+// 字符串键＝MMD 实例端口 "1101/2001/3001"＝卡2 port 位不显网关 8080；
+// rev-SYMCARDS 再随滚＝逐对象六键 dit/te/vae_port＋dit/te/vae_flight 在场
+// ＝卡2 段②③对称落卡面值源）；
+// /face-u ＝ /comfy/status 缺位臂（逐对象六键/inflight 全缺＝端口行/flight 行
+// 与主数值位如实标缺 en-dash＝禁编造禁降级嗅探＝缺位不猜律）。
+// rev-SYMCARDS（TK-MON-PLUGCARD-SYMCARDS-20261223-1 §②-2/②-3）＝两卡副行
+// 形制随申报件滚更：卡1 五行（port label/prefill_running estimate 臂/
+// prefill_limit 静态/inflight label/limit label）＋卡2 九行（三端口三 flight
+// 三静态上限·label 逐行）。
 const SECTIONS = [
   { section_id: "card-llm", plugin_id: "plg", render_hint: "fetch-frame", source_face: "/face-p",
-    value_key: "inflight", value_unit: "count",
+    value_key: "inflight", value_unit: "count", backend: "Basalt",
     sub_rows: [
-      { key: "port", box: "gate" },
-      { key: "inflight", box: "gate" },
-      { key: "limit", box: "gate" } ] },
+      { key: "port", box: "gate", label: "prefill + decode" },
+      { key: "prefill_running", value_kind: "estimate", label: "prefill" },
+      { key: "prefill_limit", value: 1 },
+      { key: "inflight", box: "gate", label: "decode" },
+      { key: "limit", box: "gate", label: "decode" } ] },
   { section_id: "card-mmd", plugin_id: "plg", render_hint: "fetch-frame", source_face: "/face-q",
-    value_key: "in_flight_total", value_unit: "count", sub_port_byp: "/face-r",
+    value_key: "inflight", value_unit: "count", backend: "ComfyUI 分段插件",
     sub_rows: [
-      { key: "port", sub_port_key: "gateway.listen" },
-      { key: "in_flight_total" },
-      { key: "max_concurrency", value: 1 } ] },
-  { section_id: "card-mmd-fail", plugin_id: "plg", render_hint: "fetch-frame", source_face: "/face-q",
-    value_key: "in_flight_total", value_unit: "count", sub_port_byp: "/face-s",
+      { key: "dit_port", label: "DiT" },
+      { key: "te_port", label: "TE" },
+      { key: "vae_port", label: "VAE" },
+      { key: "dit_flight", label: "DiT" },
+      { key: "te_flight", label: "TE" },
+      { key: "vae_flight", label: "VAE" },
+      { key: "dit_limit", value: 1 },
+      { key: "te_limit", value: 1 },
+      { key: "vae_limit", value: 1 } ] },
+  { section_id: "card-mmd-fail", plugin_id: "plg", render_hint: "fetch-frame", source_face: "/face-u",
+    value_key: "inflight", value_unit: "count", backend: "ComfyUI 分段插件",
     sub_rows: [
-      { key: "port", sub_port_key: "gateway.listen" },
-      { key: "in_flight_total" },
-      { key: "max_concurrency", value: 1 } ] },
+      { key: "dit_port", label: "DiT" },
+      { key: "te_port", label: "TE" },
+      { key: "vae_port", label: "VAE" },
+      { key: "dit_flight", label: "DiT" },
+      { key: "te_flight", label: "TE" },
+      { key: "vae_flight", label: "VAE" },
+      { key: "dit_limit", value: 1 },
+      { key: "te_limit", value: 1 },
+      { key: "vae_limit", value: 1 } ] },
 ];
 global.fetch = async (url) => {
   const u = String(url);
@@ -2233,11 +2262,14 @@ global.fetch = async (url) => {
     gate: { inflight: 3, queued: 1, limit: 10, port: 8787 },
     plugin_sections: [] }) };
   if (u === "/face-q") return { ok: true, status: 200, json: async () => ({
+    ok: true, instances_total: 3, instances_up: 3,
+    in_flight_total: 7, inflight: 7, port_display: "1101/2001/3001",
+    dit_port: "1101", te_port: "2001", vae_port: "3001",
+    dit_flight: 7, te_flight: 0, vae_flight: 0,
+    server_time: 1797915929 }) };
+  if (u === "/face-u") return { ok: true, status: 200, json: async () => ({
     ok: true, instances_total: 3, instances_up: 3, in_flight_total: 7,
     server_time: 1797915929 }) };
-  if (u === "/face-r") return { ok: true, status: 200, json: async () => ({
-    ok: true, gateway: { listen: "0.0.0.0:8080", version: "1.0" } }) };
-  if (u === "/face-s") throw new Error("byp down");
   if (u.includes("/metrics")) {
     return { ok: true, status: 200, json: async () => ({
       engine: { state: "idle", expert_slots: 2, expert_cache_mib: 512, max_context: 131072 },
@@ -2324,49 +2356,92 @@ try {
                     _pcr.returncode, _pcpv("card-llm"), _pcpv("card-mmd"),
                     (_pcr.stderr or _pcout or "").strip()[-100:])
 
-            # ①键序钉：status-llm 副行恰 port/inflight/limit 三行且零硬件键
+            # ①键序钉（rev-SYMCARDS 随滚＝卡1 副行恰五行如申报件序
+            # port/prefill_running/prefill_limit/inflight/limit＋label 直出
+            # ＋零硬件键）：
+            #   行1 port（label "prefill + decode" 前置＋8787 面值）；
+            #   行2 prefill_running（value_kind estimate 臂＝键在面值缺
+            #     ＝丙案诚实降格如实标缺·C-2 裁）；
+            #   行3 prefill_limit（静态 value 1 恒标）；
+            #   行4 inflight（label decode＋3 面值）；行5 limit（label
+            #     decode＋10 面值＝C-6 读数键真源闸声明防 config 漂移）。
             _llm_s = _pcpv("card-llm", "s")
             _llm_lines = [ln for ln in _llm_s.split("<br>") if ln.strip()]
-            rec("rev-PLUGCARD G-C1 status-llm sub rows exactly port/inflight/limit "
-                "in order, zero hardware keys (ram/gpu absent)",
+            rec("rev-SYMCARDS G-C1 status-llm sub rows exactly 5 rows "
+                "(prefill + decode)/prefill_running(missing)/prefill_limit 1/"
+                "decode inflight 3/decode limit 10, labels inline, zero hw keys",
                 _pcr.returncode == 0
-                and len(_llm_lines) == 3
-                and _llm_lines[0].startswith("port ") and "8787" in _llm_lines[0]
-                and _llm_lines[1].startswith("inflight ") and " 3" in _llm_lines[1]
-                and _llm_lines[2].startswith("limit ") and " 10" in _llm_lines[2]
+                and len(_llm_lines) == 5
+                and _llm_lines[0].startswith("prefill + decode port ")
+                and "8787" in _llm_lines[0]
+                and _llm_lines[1].startswith("prefill prefill_running ")
+                and "缺" in _llm_lines[1]
+                and _llm_lines[2].startswith("prefill_limit 1")
+                and _llm_lines[3].startswith("decode inflight ")
+                and " 3" in _llm_lines[3]
+                and _llm_lines[4].startswith("decode limit ")
+                and " 10" in _llm_lines[4]
                 and "ram" not in _llm_s and "gpu" not in _llm_s,
                 _pcdetail())
-            # ②静态声明钉：status-mmd 副行恰三行且 max_concurrency 恒标 1（非读数）
+            # ②键序钉（rev-SYMCARDS 随滚＝卡2 副行恰九行如申报件序
+            # dit_port/te_port/vae_port/dit_flight/te_flight/vae_flight/
+            # dit_limit/te_limit/vae_limit＋label 直出＋三静态上限恒标 1）：
+            #   段② 三端口行＝字符串面值直读臂（DiT 1101/TE 2001/VAE 3001）；
+            #   段③ 三 flight 行＝数字直读（DiT 7/TE 0/VAE 0）＋三 limit
+            #     行静态 1 恒标（非读数＝用户裁 n/1）。
             _mmd_s = _pcpv("card-mmd", "s")
             _mmd_lines = [ln for ln in _mmd_s.split("<br>") if ln.strip()]
-            rec("rev-PLUGCARD G-C2 status-mmd sub rows exactly port/in_flight_total/"
-                "max_concurrency (static 1 always labeled, not sniffed from gate limit)",
-                len(_mmd_lines) == 3
-                and _mmd_lines[1].startswith("in_flight_total ") and " 7" in _mmd_lines[1]
-                and _mmd_lines[2].startswith("max_concurrency ") and " 1" in _mmd_lines[2]
+            rec("rev-SYMCARDS G-C2 status-mmd sub rows exactly 9 rows "
+                "(DiT/TE/VAE ports + flights + static limits 1/1/1, labels inline)",
+                len(_mmd_lines) == 9
+                and _mmd_lines[0].startswith("DiT dit_port ") and "1101" in _mmd_lines[0]
+                and _mmd_lines[1].startswith("TE te_port ") and "2001" in _mmd_lines[1]
+                and _mmd_lines[2].startswith("VAE vae_port ") and "3001" in _mmd_lines[2]
+                and _mmd_lines[3].startswith("DiT dit_flight ") and " 7" in _mmd_lines[3]
+                and _mmd_lines[4].startswith("TE te_flight ") and " 0" in _mmd_lines[4]
+                and _mmd_lines[5].startswith("VAE vae_flight ") and " 0" in _mmd_lines[5]
+                and _mmd_lines[6].startswith("dit_limit 1")
+                and _mmd_lines[7].startswith("te_limit 1")
+                and _mmd_lines[8].startswith("vae_limit 1")
                 and " 10" not in _mmd_s,
                 _pcdetail())
-            # ③旁路钉：status-mmd port 位＝/v1/capabilities gateway.listen 端口段 8080
-            rec("rev-PLUGCARD G-C3 status-mmd port via capabilities gateway.listen "
-                "rpartition segment -> 8080 (main value stays pure /comfy/status)",
-                _pcpv("card-mmd").startswith("7") and "8080" in _pcpv("card-mmd", "s"),
+            # ③端口位钉（rev-SYMCARDS 随滚＝卡2 段② 三端口行逐对象直读
+            # ＝1101/2001/3001 各带角色标签；用户裁 2026-12-23＝不显网关
+            # 8080；主数值位仍纯 /comfy/status 单面）。
+            rec("rev-SYMCARDS G-C3 status-mmd per-object port rows read dit/te/vae "
+                "ports 1101/2001/3001 with role labels (gateway face 8080 never "
+                "shown; main value stays pure /comfy/status)",
+                _pcpv("card-mmd").startswith("7")
+                and "1101" in _mmd_lines[0] and "2001" in _mmd_lines[1]
+                and "3001" in _mmd_lines[2]
+                and "8080" not in _mmd_s,
                 _pcdetail())
-            # ④缺位钉：旁路失败＝port 位如实标缺（禁编造端口数字）
+            # ④缺位钉（rev-SYMCARDS 随滚＝/face-u 缺位臂＝逐对象六键/
+            # inflight 全缺＝六读数行如实标缺＋主数值位 en-dash＝禁编造
+            # 端口数字禁降级嗅探＝缺位不猜律；三静态 limit 行恒标不受染）。
             _fail_s = _pcpv("card-mmd-fail", "s")
             _fail_lines = [ln for ln in _fail_s.split("<br>") if ln.strip()]
-            rec("rev-PLUGCARD G-C4 byp failure -> port slot labeled missing, "
-                "no fabricated port number, other rows intact",
-                "缺" in _fail_lines[0] and "port" in _fail_lines[0]
-                and "8080" not in _fail_s and "8787" not in _fail_s
-                and len(_fail_lines) == 3,
+            rec("rev-SYMCARDS G-C4 absent keys -> 6 read rows labeled missing, "
+                "static limits intact, main slot en-dash, no fabricated ports",
+                all("缺" in ln for ln in _fail_lines[:6])
+                and _fail_lines[6].startswith("dit_limit 1")
+                and _fail_lines[7].startswith("te_limit 1")
+                and _fail_lines[8].startswith("vae_limit 1")
+                and "1101" not in _fail_s and "8080" not in _fail_s
+                and "8787" not in _fail_s
+                and len(_fail_lines) == 9
+                and _pcpv("card-mmd-fail") == "\u2013",
                 _pcdetail())
-            # ⑤box 点路径臂：status-llm 副行 port/inflight/limit 从 gate 子对象
-            # 内直读（box 臂闭合票面开放项＝副行形制）；主数值位＝顶层键
-            # inflight 直读（票面 §2.1 锁定形制＝pluginMainValue 声明臂零动）。
-            rec("rev-PLUGCARD G-C5 box dotted-path arm: gate sub-object keys read "
-                "via box (port 8787 / inflight 3 / limit 10), main value top-level "
-                "inflight -> 3 个",
-                "8787" in _llm_s and _pcpv("card-llm").startswith("3"),
+            # ⑤box 点路径臂（rev-SYMCARDS 随滚＝status-llm 副行 port/
+            # inflight/limit 三行从 gate 子对象内直读＋label 前置直出＝
+            # box 臂闭合票面开放项＝副行形制；主数值位＝顶层键 inflight
+            # 直读（票面 §2.1 锁定形制＝pluginMainValue 声明臂零动））。
+            rec("rev-SYMCARDS G-C5 box dotted-path arm keeps working with labels: "
+                "gate port 8787 / inflight 3 / limit 10 read via box, main value "
+                "top-level inflight -> 3 个",
+                "8787" in _llm_lines[0] and "3" in _llm_lines[3]
+                and "10" in _llm_lines[4]
+                and _pcpv("card-llm").startswith("3"),
                 _pcdetail())
         finally:
             try:
@@ -2374,18 +2449,23 @@ try {
             except OSError:
                 pass
     else:
-        rec("rev-PLUGCARD G-C1 status-llm sub rows exactly port/inflight/limit "
-            "in order, zero hardware keys (ram/gpu absent)", False, "node not installed")
-        rec("rev-PLUGCARD G-C2 status-mmd sub rows exactly port/in_flight_total/"
-            "max_concurrency (static 1 always labeled, not sniffed from gate limit)",
+        rec("rev-SYMCARDS G-C1 status-llm sub rows exactly 5 rows "
+            "(prefill + decode)/prefill_running(missing)/prefill_limit 1/"
+            "decode inflight 3/decode limit 10, labels inline, zero hw keys",
             False, "node not installed")
-        rec("rev-PLUGCARD G-C3 status-mmd port via capabilities gateway.listen "
-            "rpartition segment -> 8080 (main value stays pure /comfy/status)",
+        rec("rev-SYMCARDS G-C2 status-mmd sub rows exactly 9 rows "
+            "(DiT/TE/VAE ports + flights + static limits 1/1/1, labels inline)",
             False, "node not installed")
-        rec("rev-PLUGCARD G-C4 byp failure -> port slot labeled missing, "
-            "no fabricated port number, other rows intact", False, "node not installed")
-        rec("rev-PLUGCARD G-C5 box dotted-path arm: gate sub-object keys read "
-            "via box (port 8787 / inflight 3 / limit 10), main value en-dash-free",
+        rec("rev-SYMCARDS G-C3 status-mmd per-object port rows read dit/te/vae "
+            "ports 1101/2001/3001 with role labels (gateway face 8080 never "
+            "shown; main value stays pure /comfy/status)",
+            False, "node not installed")
+        rec("rev-SYMCARDS G-C4 absent keys -> 6 read rows labeled missing, "
+            "static limits intact, main slot en-dash, no fabricated ports",
+            False, "node not installed")
+        rec("rev-SYMCARDS G-C5 box dotted-path arm keeps working with labels: "
+            "gate port 8787 / inflight 3 / limit 10 read via box, main value "
+            "en-dash-free",
             False, "node not installed")
 
     rec("unknown path falls through to upstream", m.answer("/v1/models") is None)

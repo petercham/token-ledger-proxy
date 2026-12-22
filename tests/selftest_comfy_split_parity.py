@@ -233,7 +233,13 @@ PINNED = {
     # ＝J-1 甲插件侧辅钉随迁＝内核主钉 plugin_registry 零触（票面禁动面合规）
     # ＝本票合法改码＝载荷后现值现算滚更＝随修口径同上
     # ＝9d93da34eccb87543fbbdc12651217ffed3549c0→cf692226b7119ae4d5567d1c39e33c108c50165d）
-    "plugin_declaration.py":      ("cf692226b7119ae4d5567d1c39e33c108c50165d", "M-D"),
+    # rev-SYMCARDS 再随修（TK-MON-PLUGCARD-SYMCARDS-20261223-1 §②-1＝段键闭集
+    # 再扩一枚段级静态键 backend＋行级两枚扩键 label（非空字符串修饰键任意
+    # 臂共存）／value_kind（二值闭集 live/estimate）＋互斥律随滚四臂
+    # value/box/sub_port_key/value_kind 至多携一＝两卡对称三段声明形制
+    # ＝本票合法改码＝载荷后现值现算滚更＝随修口径同上
+    # ＝cf692226b7119ae4d5567d1c39e33c108c50165d→ea5f3adf775b8573917fe4c64430f11ce7713cd2）
+    "plugin_declaration.py":      ("ea5f3adf775b8573917fe4c64430f11ce7713cd2", "M-D"),
     # rev-OBSFACE 随修（S-4 申报面滚＝contract v3＋七节 hint→fetch-frame＋
     # source_face 指针＋route_prefixes 扩两枚 GET 只读前缀＝本票合法改码＝
     # 载荷后现值现算滚更＝同上口径＝P1 parity 随钉重编译随笔沿 b0e2879 先例）
@@ -331,7 +337,25 @@ PINNED = {
     # ＝policy_books 数组第二元素随改名＝余两元素恒等＝本票合法改码＝载荷后
     # 现值现算滚更＝随修口径同上＝strategy_refs 余键/DECLARATION_ATTACHMENTS 零触
     # ＝5fe636e01043f4a05ab89c82834cb05fe3512fda→c69f389909b3eef3a351360708e040b02f036bcd）
-    "plugin_declaration.json":    ("c69f389909b3eef3a351360708e040b02f036bcd", "M-D"),
+    # rev-MON-PLUGCARD-PORTWORD 再随修（TK-MON-PLUGCARD-PORTWORD-20261223-1＝
+    # status-mmd 段四处换值：value_key in_flight_total→inflight（与卡1 主数值
+    # 词汇统一·别名键超集律）＋sub_rows port 行（sub_port_key gateway.listen
+    # 旁路臂＝网关门面 8080）→port_display 直读行（MMD 实例端口 1101/2001/3001
+    # ＝用户裁 2026-12-23「MMD 后端的 port 不显网关端口」）＋副行 in_flight_total
+    # 行随 value_key 同改 inflight＋sub_port_byp 键随旁路臂退场摘除＝卡1
+    # status-llm 段/业务门/metering/guard_entries 全余节字节级零触＝本票合法
+    # 改码＝载荷后现值现算滚更＝随修口径同上
+    # ＝c69f389909b3eef3a351360708e040b02f036bcd→c41c66dda2bb796f5ffd04db2a8c2efbaecff56d）
+    # rev-SYMCARDS 再随修（TK-MON-PLUGCARD-SYMCARDS-20261223-1＝observability
+    # 两段对称三段形制：两段各增段级 backend 键（Basalt/ComfyUI 分段插件
+    # ＝用户裁 2026-12-23 00:36 原话面值）＋卡1 sub_rows 三行换五行（port 行
+    # label "prefill + decode"＋prefill_running estimate 臂＋prefill_limit
+    # 静态 1＋inflight/limit 行 label decode）＋卡2 sub_rows 三行换九行
+    # （dit/te/vae_port＋dit/te/vae_flight＋三静态 limit 1·逐对象 label）＝
+    # 业务门/metering/guard_entries 全余节字节级零触＝本票合法改码＝载荷后
+    # 现值现算滚更＝随修口径同上
+    # ＝c41c66dda2bb796f5ffd04db2a8c2efbaecff56d→8609024c8d460576236a4df58358286cb71de5ed）
+    "plugin_declaration.json":    ("8609024c8d460576236a4df58358286cb71de5ed", "M-D"),
     # rev-TERMDOM 刀二再随修（key 台账族更名＝keys_path() 单点滚
     # facade_keys.json→gateway_keys.json＋print 前缀族清算＋docstring 术语随滚
     # ＝本票合法改码＝载荷后现值现算滚更＝随修口径同上）
@@ -587,7 +611,23 @@ PINNED = {
     # ＝:459/:664 注释两处随改名＋路径勘正＝四枚状态常量/准入腿函数体/handler
     # 零触＝本票合法改码＝载荷后现值现算滚更＝随修口径同上＝P0 目录闭集零变
     # ＝6d2b6751c6fe9e655ccfde9b776e3f32fbf5be00→3b0f21e207d7230974518378c7ea79d6406f8db7）
-    "comfy_gateway.py":           ("3b0f21e207d7230974518378c7ea79d6406f8db7", "M-E"),
+    # rev-MON-PLUGCARD-PORTWORD 再随修（TK-MON-PLUGCARD-PORTWORD-20261223-1
+    # ＝:6429 邻域 payload 段增两枚顶层键：inflight 别名键（与 in_flight_total
+    # 同值同式＝卡2 主数值词汇统一与卡1 同词汇＝既有键零触只加键）＋
+    # port_display 字符串键（MMD 实例端口 "1101/2001/3001" 形＝per_host vport
+    # 升序直出＝卡2 port 键改显实例端口不显网关 8080＝用户裁 2026-12-23）＝
+    # 聚合腿/handler/准入腿/key 闸/探针腿零触＝超集律只加键零滚版＝本票合法
+    # 改码＝载荷后现值现算滚更＝随修口径同上＝P0 目录闭集零变＝判定结构零变
+    # ＝3b0f21e207d7230974518378c7ea79d6406f8db7→b37825fca9ee45cb68eda8fed3e989ee3a827df8）
+    # rev-SYMCARDS 再随修（TK-MON-PLUGCARD-SYMCARDS-20261223-1 §②-4＝payload
+    # 段邻域增逐对象六键：dit_port/te_port/vae_port 字符串键＋dit_flight/
+    # te_flight/vae_flight 数字键（per_host vport/flight 按角色对表直出＝
+    # D→dit/T→te/V→vae 映射入插件码面＝主理人裁 C-3＝码面零端口数字字面
+    # 沿契约）＝卡2 段②③对称落卡＝inflight/port_display/in_flight_total
+    # 原键零触＝聚合腿/handler/准入腿/key 闸/探针腿零触＝超集律只加键零滚版
+    # ＝本票合法改码＝载荷后现值现算滚更＝随修口径同上＝P0 目录闭集零变
+    # ＝b37825fca9ee45cb68eda8fed3e989ee3a827df8→c75bbed1cb3cdc00b19d513e378d2afe7c49340e）
+    "comfy_gateway.py":           ("c75bbed1cb3cdc00b19d513e378d2afe7c49340e", "M-E"),
     # rev-REGCONSUME 新目入册（TK-UNIGW-REGCONSUME-20261217-1 §②-1＝注册表
     # 直读腿新件＝P0 目录闭集扩一枚（主理裁 HU-REGCONSUME-2 甲案租约扩目＝
     # P0 应到集扩 registry_face 一枚白纸在册＝判定结构零变＝非加格非弱化）＝
