@@ -154,6 +154,12 @@ CONDCACHE_FILE_REF_CLASSES = {"LoadImage": "image", "LoadAudio": "audio",
 # 字符串以此族结尾＝未知类引外部文件＝不可摘要＝fp None（只紧不松）。
 CONDCACHE_MEDIA_SUFFIXES = (".png", ".jpg", ".jpeg", ".webp", ".gif",
                             ".mp3", ".wav", ".flac")
+# 适配层名册·具名文本键册（TK-MAINT-CONDCACHE-EMPTYTEXT-20261222-1＝closure
+# 内提示词缺位族拒缓存判据键面值闭集）：首刀两枚＝MUSIC3 域现读实证键
+# （caption/lyrics＝裁决件 §〇-8 e0d8 毒条目离线重算直证键名面值）。
+# 不触 CONDCACHE_FILE_REF_CLASSES 素材名册＝文本键与素材键两族分立；
+# 开集注释＝后续域扩键随票（键名册首刀两枚·扩键须另票另租另册）。
+CONDCACHE_TEXT_KEYS = {"caption", "lyrics"}
 
 
 def _condcache_file_digest(path):
@@ -193,11 +199,13 @@ def cond_fingerprint(g, cond):
               closure 内**＝「TE 计算图同构」自证；与配方级签名口径独立）。
     指纹值＝sha256("\\n".join(sorted(全部行))).hexdigest()[:24]（96-bit 截断＝
     容量 ≤64 条目规模下碰撞概率面登记不追）。
-    None 出口清单（只紧不松＝缺位不猜律五型）：
+    None 出口清单（只紧不松＝缺位不猜律六型·rev-CONDCACHE-EMPTYTEXT 扩第六型）：
       ① cond 缺位/无 closure 键（cond=None 族＝cond 不可存判定族＝天然面外）；
       ② 素材引用节点面值非字符串/不可解析；③ 素材文件缺位或不可读；
       ④ 白名单外未知类节点面值以素材扩展名结尾（防漂移腿）；
-      ⑤ 素材摘要腿 IO 异常。
+      ⑤ 素材摘要腿 IO 异常；
+      ⑥ closure 内具名文本键（CONDCACHE_TEXT_KEYS）值为空串/纯空白＝提示词
+         缺位族＝该发不可缓存（只紧不松）。
     返回值只入网关内部寻址面（边界约束④零上报）；本函数零触配方面＝
     cond_split_info/apply_cond_t/apply_cond_d/derive/resolve_recipe 本体零改。"""
     if not isinstance(cond, dict):
@@ -226,6 +234,8 @@ def cond_fingerprint(g, cond):
                 continue                        # 连线入参不入面值行（S 族承载）
             blob = json.dumps(v, ensure_ascii=False, sort_keys=True)
             lines.append("V|%s|%s|%s" % (nid, k, blob))
+            if k in CONDCACHE_TEXT_KEYS and isinstance(v, str) and not v.strip():
+                return None                     # ⑥ 具名文本键空串/纯空白
             if keyface is not None and k == keyface:
                 if not isinstance(v, str):
                     return None                 # ② 素材引用节点具名键面值非字符串

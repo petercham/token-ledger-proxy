@@ -3233,6 +3233,13 @@ def run_generic_tsplit(job, recipe, lane=None):
     emb_names, cond_src, cond_dst = {}, [], []
     if cond_cache_switch_face():
         cfp = split_rules.cond_fingerprint(g, cond)
+        if cfp is None:
+            # rev-CONDCACHE-EMPTYTEXT 归因一行（票 §②-3 白纸＝:2859 ditout
+            # refuse-store／:2545 reflatent refuse-store 归因先例同制＝
+            # cfp None 成因含既有五型＋第六型空文本键＝通用族文案收口＝
+            # 指纹腿返回形制零扩＝纯函数纪律零破）
+            print("[gateway] condcache skip-fingerprint (fp=None): "
+                  "not-cacheable this job", flush=True)
         if cfp and cond_cache_disk_free() is None:
             cfp = None        # 盘读数腿失败＝该发不可缓存（C-3 缺位不猜）＝现 tag 命名
         hit = cond_cache_lookup(cfp) if cfp else None

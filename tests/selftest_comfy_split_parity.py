@@ -43,6 +43,11 @@ aux 归属挂记四点对称臂＋transition 一行制归因腿（落账复用�
 ＋_lane_worker J-2 甲落点前置判定段＋申报附挂节一枚 samecard_gate false 出厂）
 ＝split_rules 零触＝2235a0ee 零滚沿票面白纸＝P0 目录闭集零变（零新文件＝P0
 计数 16 不变）＝判定结构零变＝非加格非弱化＝随修口径同上。
+册头随登（rev-CONDCACHE-EMPTYTEXT·TK-MAINT-CONDCACHE-EMPTYTEXT-20261222-1
+＝P1 两钉现算滚更（split_rules/comfy_gateway 两枚＝closure 文本键空值拒存
+第六型 None 出口＋具名文本键册 CONDCACHE_TEXT_KEYS＋tsplit 开关段一行归因
+print）＋P0 目录闭集扩目一枚（condcache_purge_tool.py＝票面租约在案工具体裁
+＝16→17）＝判定结构零变＝非加格非弱化＝随修口径同上。
 
 格子（自具判定·exit 0/1 形制沿仓内 selftest_* 先例）：
   P0 目录闭集格＝comfy_split/ 现面文件集 == 本刀应到集（终态 STAGE=4＝恰 15 枚
@@ -139,7 +144,13 @@ PINNED = {
     # 防漂移腿零改＝其余函数本体字节级零动＝termdom GL-d2 翻正＋GL-d3/d4 新格
     # ＝本票合法改码＝载荷后现值现算滚更＝随修口径同上
     # ＝6a297574747fe874b9dd64e0a075d6b27cd87608→2235a0eed2b0eb1074d4a47ef4bc9fbd5477b668）
-    "split_rules.py":             ("2235a0eed2b0eb1074d4a47ef4bc9fbd5477b668", "M-C"),
+    # rev-CONDCACHE-EMPTYTEXT 再随修（TK-MAINT-CONDCACHE-EMPTYTEXT-20261222-1 §②-1
+    # ＝具名文本键册 CONDCACHE_TEXT_KEYS 新常量＋cond_fingerprint 第六型 None 出口
+    # （具名文本键空串/纯空白→None＝提示词缺位族拒缓存）＋docstring 出口清单⑥行
+    # ＝素材名册/摘要腿/载体二全族/配方族恒等零触＝本票合法改码＝载荷后现值
+    # 现算滚更＝随修口径同上
+    # ＝2235a0eed2b0eb1074d4a47ef4bc9fbd5477b668→3ac7395a3c11108d83957e8b24893779471c4170）
+    "split_rules.py":             ("3ac7395a3c11108d83957e8b24893779471c4170", "M-C"),
     # rev-TERMDOM 随修（TK-UNIGW-TERMDOM-20261215-1 刀二＝print 前缀族清算
     # [facade]→[gateway] 一枚＝本票合法改码＝载荷后现值现算滚更＝随修口径同上）
     "safety_lines.py":            ("4baacc6aa9547c32849d76f9c2f919039928ed02", "M-C"),
@@ -550,7 +561,14 @@ PINNED = {
     # 行形制与 _KEY_ATTR 三消费点零触＝本票合法改码＝载荷后现值现算滚更
     # （9af97f36→05e966f2＝git hash-object 口径）＝随修口径同上＝P0 目录
     # 闭集零变＝判定结构零变＝非加格非弱化）
-    "comfy_gateway.py":           ("05e966f2d86e4a152d89cfb89529194b3ad61f15", "M-E"),
+    # ＝ TK-MAINT-CONDCACHE-EMPTYTEXT-20261222-1 再随修（票 §②-3 白纸点名
+    # 写面＝:3234-3238 开关段一行归因 print（cfp None→skip-fingerprint 通用
+    # 族文案＝沿 :2859/:2545 refuse-store 归因先例同制）＝写入腿 :3335-3350
+    # /cond_cache_store/cond_cache_lookup/索引腿/回收腿/开关腿/容量腿字节
+    # 恒等（termdom G-L6/G-D6 在册钉恒等直证）＝本票合法改码＝载荷后现值
+    # 现算滚更（05e966f2→6d2b6751＝git hash-object 口径 raw 态）＝随修口径
+    # 同上＝P0 目录闭集零变＝判定结构零变＝非加格非弱化）
+    "comfy_gateway.py":           ("6d2b6751c6fe9e655ccfde9b776e3f32fbf5be00", "M-E"),
     # rev-REGCONSUME 新目入册（TK-UNIGW-REGCONSUME-20261217-1 §②-1＝注册表
     # 直读腿新件＝P0 目录闭集扩一枚（主理裁 HU-REGCONSUME-2 甲案租约扩目＝
     # P0 应到集扩 registry_face 一枚白纸在册＝判定结构零变＝非加格非弱化）＝
@@ -570,10 +588,21 @@ PINNED = {
     # 现值现算滚更＝随修口径同上
     # ＝af8931ba2fcf43841ddd6537bcd81bc4e1509578→9ec632563c79265421fc520269ae5bacf584a5dc）
     "registry_face.py":           ("9ec632563c79265421fc520269ae5bacf584a5dc", "M-E"),
+    # rev-CONDCACHE-EMPTYTEXT 新目入册（TK-MAINT-CONDCACHE-EMPTYTEXT-20261222-1
+    # §②-4＝存量清理工具件 condcache_purge_tool.py＝P0 目录闭集扩一枚＝票面
+    # 租约 path_globs 在案（工具体裁·沿 keybook_tool.py 工具先例＝插件目录内
+    # 独立工具件非网关运行时腿）＝P0 应到集扩目直证＝判定结构零变＝非加格
+    # 非弱化＝import 闭包沿 P2（stdlib∪{aiohttp,yaml}∪兄弟叶名＝本件 import
+    # argparse/json/os/sys/threading＋env 兄弟叶＝闭集内）
+    # ＝03d386230b537cd2e6933676311928abed758ea4（git hash-object 口径＝raw/
+    # CRLF 双态并收现算一致））
+    "condcache_purge_tool.py":    ("03d386230b537cd2e6933676311928abed758ea4", "M-E"),
 }
 BLADE_ORDER = ["M-B", "M-C", "M-D", "M-E"]
-STAGE = 4  # 终态＝本 commit 覆盖至 M-E＝P0 恰 16 枚（转递清单 15＋rev-REGCONSUME
-           # 新目一枚＝HU-REGCONSUME-2 甲案裁入＝册头随登注释沿 SWITCHCTRL 先例）
+STAGE = 4  # 终态＝本 commit 覆盖至 M-E＝P0 恰 17 枚（转递清单 15＋rev-REGCONSUME
+           # 新目一枚＝HU-REGCONSUME-2 甲案裁入＋rev-CONDCACHE-EMPTYTEXT 新目一枚
+           # ＝TK-MAINT-CONDCACHE-EMPTYTEXT-20261222-1 §②-4 工具体裁租约在案
+           # ＝册头随登注释沿 SWITCHCTRL 先例）
 
 SIBLING_LEAVES = {n[:-3] for n in PINNED if n.endswith(".py")}
 THIRD_PARTY_ALLOWED = {"aiohttp", "yaml"}  # 格二白纸＝aiohttp 直依赖＋yaml 惰性

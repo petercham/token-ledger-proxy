@@ -1004,6 +1004,10 @@ def t13_condcache_fingerprint():
     F-c prompt 改一字 fp 变／F-d TE 权重枚名改 fp 变／F-e 未知类引素材扩展名
     →None／F-f 素材缺位→None／F-g cond=None 族不适用→None／F-h 同 widget 差图
     ＝structure_signature 恒等而 fp 不等（口径独立律自钉＝不复用配方签名）。
+    rev-CONDCACHE-EMPTYTEXT 随动三钉（TK-MAINT-CONDCACHE-EMPTYTEXT-20261222-1
+    票 §②-3）：F-i 空 caption＋lyrics→None／F-j 纯空白 caption→None／
+    F-k 正常 caption→fp 照算非 None＋同图双算恒等＋改前基线字面恒等
+    （零误伤直证＋语义恒等直证双件）。
     素材路径解析＝相对 join env.comfy_input()＝本册 COMFY_ROOT=TMP 夹具根。
     夹具内联＝零仓外文件（沿 T11/T12 形制）。"""
     import split_rules as sr
@@ -1080,6 +1084,49 @@ def t13_condcache_fingerprint():
         sr.structure_signature(g) == sr.structure_signature(g_h)
         and sr.cond_fingerprint(g_h, sr.cond_split_info(g_h, "7")) != fp1,
         "sig=%s" % sr.structure_signature(g))
+
+    # ---- rev-CONDCACHE-EMPTYTEXT 三钉（TK-MAINT-CONDCACHE-EMPTYTEXT-20261222-1
+    # 票 §②-3＝t13 F 系指纹格随动：F-i 空 caption／F-j 纯空白 caption／F-k
+    # 正常 caption＝零误伤直证＋语义恒等直证双件）----
+    # music3 域键名实证形制＝closure 内节点 13 具名文本键 caption/lyrics
+    # （证据件 §44-59 canonical 行实况＝键名册在册面值直证；票面白纸＝键名
+    # 册以 music3 现网图实证为准＝caption/lyrics 面值在场故照册施工）。
+    # 改前基线锚＝施工轮离线重算直证（.scratch 探针④/⑤）：模板原值图
+    # （caption=""＋lyrics=""＋seed=0 全键集）＝e0d8c7215f43e47ae819ed88
+    # ＝在册毒条目同值；caption=真值图＝e166f2b459014934557096a7＝零误伤
+    # 恒等对拍锚（改前 HEAD 版离线实算＝同值双算恒等）。
+    def _mk3(caption="", lyrics="", seed=0):
+        return {"7": _n("CLIPLoader",
+                        clip_name="minimax_music3_text_encoder_pruned_int8_convrot.safetensors",
+                        device="default", type="minimax"),
+                "10": _n("ConditioningZeroOut", conditioning=["13", 0]),
+                "13": _n("MiniMaxMusic3TextEncode", clip=["7", 0],
+                         caption=caption, lyrics=lyrics, seed=seed,
+                         cfg_scale=1.7, max_duration=120.0, top_k=50),
+                "9": _n("KSampler", model=["1", 0], positive=["13", 0],
+                        negative=["10", 0], latent_image=["3", 0],
+                        seed=0, steps=20)}
+
+    g_i = _mk3(caption="", lyrics="", seed=0)
+    rec("F-i empty caption+lyrics fixture -> fp None (拒缓存直证＝第六型)",
+        sr.cond_fingerprint(g_i, sr.cond_split_info(g_i, "9")) is None, "")
+
+    g_j = _mk3(caption="   ", lyrics="")
+    rec("F-j whitespace-only caption -> fp None (纯空白族＝提示词缺位)",
+        sr.cond_fingerprint(g_j, sr.cond_split_info(g_j, "9")) is None, "")
+
+    g_k = _mk3(caption="轻快的午后钢琴小品，温暖明亮",
+               lyrics="轻快的午后钢琴小品，温暖明亮", seed=0)
+    fp_k = sr.cond_fingerprint(g_k, sr.cond_split_info(g_k, "9"))
+    fp_k_head = None
+    # 改前基线锚＝施工轮离线重算直证（.scratch 探针⑤/⑦＝HEAD 版 split_rules
+    # 离线实算同图双键真值图＝f5fe53c98f83ba2a636c83a3＝改前/改后同值恒等）
+    fp_k_head = "f5fe53c98f83ba2a636c83a3"
+    rec("F-k normal caption -> fp computed non-None + same-graph double-compute equal + pre-change baseline literal identity (零误伤直证＋语义恒等直证双件)",
+        fp_k is not None and len(fp_k) == 24
+        and fp_k == sr.cond_fingerprint(g_k, sr.cond_split_info(g_k, "9"))
+        and fp_k == fp_k_head,
+        "fp_k=%s head=%s" % (fp_k, fp_k_head))
 
 
 def _cc_fixture_env(cg_mod):
@@ -2448,12 +2495,21 @@ def t20_reflatent_static():
             # 9f5d8f46f993＝cond 分叉①区内 cond 判定面字节零动（区内只改
             # T 提交行 cid 实参一枚＝diff 面直证）＝cfork 子钉随滚见下＝
             # 随修口径同上）
-            "9f5d8f46f993e6a46656ff759a81fc019162fea86977d198cf0b1a80dbe61344",
+            # rev-CONDCACHE-EMPTYTEXT 再随修滚值（TK-MAINT-CONDCACHE-EMPTYTEXT-
+            # 20261222-1 §②-3 白纸＝:3234-3238 开关段一行归因 print（cfp None
+            # →skip-fingerprint 通用族文案）＝本票写面＝9f5d8f46→a9941ed9
+            # ＝cfork 子钉随滚见下＝随修口径同上）
+            "a9941ed93b4b52ab75e346b44772cbceb9f878b8f0ed18b999a3773c69c44a42",
         ("sr", "cond_fingerprint"):
             # rev-REFPARSE 随修滚值（TK-OPS-REFPARSE-CONDCACHE-1 §②-1＋②-4＝
             # 素材摘要腿具名键族点名＋出口②落点臂＝函数体改判＝预期内哈希滚值
             # ＝旧→新对注沿随修口径 d4d4b9cb…98da→d7be1615…ed2a＝G-D6 同笔收敛）
-            "d7be16152e2bb9eb007a8b27ac7efc6bc69506b4878f63be9dff3d85a7daed2a",
+            # rev-CONDCACHE-EMPTYTEXT 再随修滚值（TK-MAINT-CONDCACHE-EMPTYTEXT-
+            # 20261222-1 §②-1＝第六型检查（CONDCACHE_TEXT_KEYS 具名文本键空值
+            # →None）＋docstring ⑥行＝函数体改判＝预期内哈希滚值＝旧→新对注
+            # ＝d7be1615…ed2a→67c23eb9…aa9＝G-D6 同笔收敛（一次改判一钉零
+            # 二次滚））
+            "67c23eb996d42528728b49f72ccc935e85f6cc59d5f3bee03b14cd7f7d91daa9",
         ("sr", "_condcache_file_digest"):
             "c07037f179bb5e7a19b75e86bb2613630c87adf64cff84982f0239fcde760770",
     }
@@ -3228,7 +3284,11 @@ def t26_ditout_static():
             # rev-REFPARSE 随修滚值（TK-OPS-REFPARSE-CONDCACHE-1＝与 G-L6 同笔
             # 收敛＝_body3 顶格终止形制现算＝同值 d7be1615…ed2a＝一次改判一钉
             # 滚值＝零二次滚＝G-R3 三方恒等直证面）
-            "d7be16152e2bb9eb007a8b27ac7efc6bc69506b4878f63be9dff3d85a7daed2a",
+            # rev-CONDCACHE-EMPTYTEXT 再随修滚值（TK-MAINT-CONDCACHE-EMPTYTEXT-
+            # 20261222-1 §②-1＝第六型检查＋docstring ⑥行＝函数体改判＝预期内
+            # 哈希滚值＝d7be1615…ed2a→67c23eb9…aa9＝与 G-L6 同笔收敛（一次
+            # 改判一钉零二次滚））
+            "67c23eb996d42528728b49f72ccc935e85f6cc59d5f3bee03b14cd7f7d91daa9",
         ("sr", "_condcache_file_digest"):
             "c07037f179bb5e7a19b75e86bb2613630c87adf64cff84982f0239fcde760770",
         ("sr", "latent_fingerprint"):
@@ -3309,10 +3369,13 @@ def t26_ditout_static():
     # rev-BRIDGECID 再随修滚值（TK-DEF-BRIDGECID-20261220-1 载荷①＝T/D 两
     # 提交点 cid 实参换 _submit_cid＝d08c73e5→9f5d8f46f993＝与 G-L6/G-D6
     # 同笔收敛＝随修口径同上）
+    # rev-CONDCACHE-EMPTYTEXT 再随修滚值（TK-MAINT-CONDCACHE-EMPTYTEXT-20261222-1
+    # §②-3 白纸＝:3234-3238 开关段一行归因 print＝本票写面＝9f5d8f46→
+    # a9941ed9＝与 G-L6 同笔收敛＝随修口径同上）
     got = _hl.sha256(_body3(lines_gw, "run_generic_tsplit").encode(
         "utf-8")).hexdigest()
-    rec("G-D6 tsplit body pin rolled (本票写面随滚登记＝795897de→a300e05f→d08c73e5→9f5d8f46＝禁动面另证)",
-        got == "9f5d8f46f993e6a46656ff759a81fc019162fea86977d198cf0b1a80dbe61344",
+    rec("G-D6 tsplit body pin rolled (本票写面随滚登记＝795897de→a300e05f→d08c73e5→9f5d8f46→a9941ed9＝禁动面另证)",
+        got == "a9941ed93b4b52ab75e346b44772cbceb9f878b8f0ed18b999a3773c69c44a42",
         "got=%s" % got[:12])
 
     # 「tsplit 内 cond 分叉区段哈希恒等」子钉（票面白纸＝cond 面零扰动直证）
@@ -3323,13 +3386,18 @@ def t26_ditout_static():
     # rev-BRIDGECID 再随修滚值（TK-DEF-BRIDGECID-20261220-1 载荷①＝区内 T
     # 提交行 cid 实参一枚换 _submit_cid（一行改两行＝纯 cid 实参形制＝cond
     # 判定/命名/搬运面字节零动＝diff 面直证）＝5013f794→2769a179 随滚）
+    # rev-CONDCACHE-EMPTYTEXT 再随修滚值（TK-MAINT-CONDCACHE-EMPTYTEXT-20261222-1
+    # §②-3 白纸＝区内 :3234-3238 开关段一行归因 print（cfp None→skip-
+    # fingerprint 通用族文案）＝本票写面＝2769a179→79a5c734 随滚＝cond
+    # 判定/命名/搬运面字节零动（区内只增归因 print 一行＋随体注＝diff 面
+    # 直证）＝随修口径同上）
     i0 = next(j for j, l in enumerate(lines_gw)
               if "rev-CONDCACHE 分叉①" in l)
     i1 = next(j for j, l in enumerate(lines_gw)
               if l.startswith('    job.phase = "D@D"'))
     got = _hl.sha256("".join(lines_gw[i0:i1]).encode("utf-8")).hexdigest()
-    rec("G-D6 cond-fork region inside tsplit sha256 identity (b1cb358d→5013f794→2769a179＝P5GATE 挂记两点入区随滚＋BRIDGECID T 提交行 cid 实参随滚＝cond 判定面零扰动＝diff 面直证)",
-        got == "2769a1798dc4b115d94aef49daf74cb8a86a0991aab8ebaefde843e3f60042bf",
+    rec("G-D6 cond-fork region inside tsplit sha256 identity (b1cb358d→5013f794→2769a179→79a5c734＝P5GATE 挂记两点入区随滚＋BRIDGECID T 提交行 cid 实参随滚＋EMPTYTEXT 归因 print 一行入区随滚＝cond 判定面零扰动＝diff 面直证)",
+        got == "79a5c7344a89ba966582c061fe3b7aaa7950ba5cfcdefaa19af2df67f4cf1c83",
         "got=%s" % got[:12])
 
     # ---- G-D8 注入号零碰撞反验 ----
