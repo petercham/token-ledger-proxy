@@ -137,8 +137,13 @@ function Create-Junctions {
         Write-Act "mklink /J `"$src`" `"$dst`""
         if ($Apply) {
             if (Test-Path $src) {
-                $leftover = Get-ChildItem -Path $src -File -ErrorAction SilentlyContinue
-                if ($leftover) { Write-Warn "$src 尚有 $($leftover.Count) 枚残留，junction 前须清空" }
+                $leftover = Get-ChildItem -Path $src -File -ErrorAction SilentlyContinue |
+                    Where-Object { $ENTITY_EXCLUDE -notcontains $_.Name }
+                if ($leftover) {
+                    # 观察项①：src 有非占位残留文件＝move 腿未清空＝中止闸（防删实体丢枚）
+                    Write-Host "  [ABORT] $src 尚有 $($leftover.Count) 枚非占位残留文件，junction 前须清空（疑似 move 腿未完成）。中止建 junction，请先排查。" -ForegroundColor Red
+                    throw "残留未清：$src ($($leftover.Count) 枚)"
+                }
                 Remove-Item -Path $src -Recurse -Force
             }
             cmd /c mklink /J "$src" "$dst"
@@ -204,9 +209,12 @@ function Do-Rollback {
         Write-Info "  move 实体 $dst -> $src"
         if ($Apply) {
             New-Item -ItemType Directory -Path $src -Force | Out-Null
-            Get-ChildItem -Path $dst -File -ErrorAction SilentlyContinue | ForEach-Object {
-                Move-Item -Path $_.FullName -Destination $src -Force
-            }
+            # 观察项②：移回排除 put_*_here 占位（与正向 move 腿口径对称·防占位文件回流）
+            Get-ChildItem -Path $dst -File -ErrorAction SilentlyContinue |
+                Where-Object { $ENTITY_EXCLUDE -notcontains $_.Name } |
+                ForEach-Object {
+                    Move-Item -Path $_.FullName -Destination $src -Force
+                }
         }
     }
     Write-Info "回退完成＝启宿主（候用户手动·禁本脚本自启）"
