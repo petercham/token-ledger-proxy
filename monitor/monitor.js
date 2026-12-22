@@ -697,13 +697,73 @@
   // rev-OBSFACE（TK-UNIGW-OBSFACE-20261215-1 S-5）＝PLUGIN_META 随滚
   // source_face（契约 v3 段元数据键＝门内只读路路径面值＝渲染腿的取数指针
   // 不是业务字段＝入元数据族不当值列渲染＝与容器 SECTION_META_KEYS 同势）。
-  const PLUGIN_META = ["plugin_id", "section_id", "render_hint", "source", "shape_policy_ref", "source_face"];
+  const PLUGIN_META = ["plugin_id", "section_id", "render_hint", "source", "shape_policy_ref", "source_face",
+    "value_key", "value_unit"];
+  // rev-PLUGSEM（TK-MON-PLUGSEM-20261222-1）＝插件卡「语义误读」直修：fetch-frame
+  // 通用腿原先无条件把响应 JSON 的**首个有限数值标量**塞进主数值位并套 rateParts()
+  // （＝MB/s 速率语义格式化器）。该腿取数面是混合结构（布尔/字符串/Unix 秒级时间戳/
+  // 实例计数），首数值标量恰为时间戳/计数时即被当速率渲染＝用户截图的荒谬面值
+  // （server_time→「1755777.27 GB/s」、instances_total→「3.0 MB/s」）。
+  // 修法＝声明驱动（甲案）：段可携两枚可选展示元数据键——
+  //   value_key ＝ 指名主数值位取哪个键（键名面值＝申报面词汇＝内核零解释）；
+  //   value_unit＝ 指名该值的单位语义（三枚内核词汇 rate／count／none，
+  //                其余面值原样透出为小字；零声明＝现势序不变）。
+  // 零值键声明＝现势行为逐字不变（向后兼容超集）；键在场但值缺位/非有限＝主数值位
+  // en-dash 缺位律（**不**降级去嗅探别的键＝宁缺勿误读）。两腿同规则（禁语义分叉）。
+  // 主数值位格式化＝声明在场所唯一入口（单位面值零语义解释＝K-6 镜像律：
+  // rate（MB/s 速率·沿用 rateParts 千进位）／count（计数·小字「个」）／
+  // none（原样数无单位）；其余面值＝原样透出的单位小字）。
+  function mainValueHtml(x, unit) {
+    if (unit === "rate") {
+      const p = rateParts(x);
+      return p[0] + (p[1] ? `<small>${p[1]}</small>` : "");
+    }
+    if (unit === "count") return `${fmt(x)}<small>个</small>`;
+    return fmt(x) + (unit ? `<small>${esc(unit)}</small>` : "");
+  }
+  // 声明面取值＝按声明键直读，零嗅探零降级（缺位不猜律）。
+  // 三值返回＝{kind:"num", value} | {kind:"len", length} | {kind:"none"}：
+  //   声明键命中有限数值标量＝num；命中纯数值数组＝len（条目计数＝与零声明序
+  //   的数组臂同义）；缺键/非有限/结构化对象＝none（主数值位 en-dash，禁降级）。
+  // 布尔标量＝例外可渲（kind:"bool"）：布尔无速率量纲＝直出真面字面值，零误读
+  //   风险；字符串标量仍永不入主数值位（沿 rev-FRAMENAN 判词1＝只入 sub 明细行）。
+  function declaredValue(box, key) {
+    if (typeof key !== "string" || !key.trim() || !(key in box)) return { kind: "none" };
+    const val = box[key];
+    if (Array.isArray(val)) {
+      return val.length && val.every((x) => typeof x === "number")
+        ? { kind: "len", length: val.length } : { kind: "none" };
+    }
+    if (val == null || typeof val === "object") return { kind: "none" };
+    if (typeof val === "boolean") return { kind: "bool", value: val };
+    const x = Number(val);
+    return Number.isFinite(x) ? { kind: "num", value: x } : { kind: "none" };
+  }
+  // 取值序（单点＝fetch-frame 腿与元数据腿共用＝零语义分叉）：
+  //   ①声明面（value_key 在场）＝按名直读，值不可用即 en-dash（禁降级嗅探）；
+  //   ②零声明＝现势序：首个有限数值标量→数值数组降级计数→en-dash。
+  function pluginMainValue(box, sec, scalars, arrays) {
+    if (sec && typeof sec.value_key === "string" && sec.value_key.trim()) {
+      const got = declaredValue(box, sec.value_key);
+      if (got.kind === "num") return mainValueHtml(got.value, sec.value_unit);
+      if (got.kind === "len") return fmt(got.length);
+      if (got.kind === "bool") return String(got.value);
+      return "\u2013";
+    }
+    const numPair = scalars.find(([, val]) => typeof val === "number" && Number.isFinite(val));
+    if (numPair) {
+      const p = rateParts(numPair[1]);
+      return p[0] + (p[1] ? `<small>${p[1]}</small>` : "");
+    }
+    if (arrays.length) return fmt(arrays[0].length);
+    return "\u2013";
+  }
   // fetch-frame 取数腿（通用组件＝声明驱动：段携 source_face＝门内只读路
   // 路径面值→本腿经同口（8080，凭据沿监视页现制 apiKey）自取 JSON→标量/
   // 数组通用渲染（复用 scalars/arrays 腿规则）＝零段名字面分支＝前端镜像钉
   // （本腿内零域字段名/零域段名字面值）。取数失败＝该卡一行 unavailable＝
   // fail-soft 不拖整页（异步回填只触本卡）。
-  async function fillFrameCard(id, face) {
+  async function fillFrameCard(id, face, sec) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 2500);
     try {
@@ -725,18 +785,11 @@
       }
       const v = $(id + "-v");
       if (v) {
-        // rev-FRAMENAN（判词1）＝主数值位取值序：①首个有限数值标量（现势语义保留）
-        // →②数值数组降级条目计数→③en-dash 缺位律。字符串/布尔标量永不入主数值位
-        // ＝只入下方 sub 明细行（现腿零改）＝修旧链 scalars[0] 非数值强显出字面 NaN。
-        const numPair = scalars.find(([, val]) => typeof val === "number" && Number.isFinite(val));
-        if (numPair) {
-          const p = rateParts(numPair[1]);
-          v.innerHTML = p[0] + (p[1] ? `<small>${p[1]}</small>` : "");
-        } else if (arrays.length) {
-          v.innerHTML = fmt(arrays[0].length);
-        } else {
-          v.innerHTML = "\u2013";
-        }
+        // rev-FRAMENAN（判词1）取值序＋rev-PLUGSEM 声明臂＝单点 pluginMainValue
+        // （①声明 value_key 在场→按名直读·值不可用即 en-dash 禁降级嗅探；
+        // ②零声明＝现势序：首个有限数值标量→数值数组降级条目计数→en-dash）。
+        // 字符串/布尔标量永不入主数值位＝只入下方 sub 明细行（现腿零改）。
+        v.innerHTML = pluginMainValue(box, sec, scalars, arrays);
       }
       const sub = $(id + "-s");
       if (sub) {
@@ -770,7 +823,7 @@
       // 分支只按内核组件词汇（render_hint 值）＝零段名字面分支（G-O3 机检）。
       if (sec.render_hint === "fetch-frame"
           && typeof sec.source_face === "string" && sec.source_face.trim()) {
-        fillFrameCard(id, sec.source_face.trim());
+        fillFrameCard(id, sec.source_face.trim(), sec);
         continue;
       }
       // 值列＝段内元数据外字段逐行通用展示（标量入值位/明细行，数组只认数值列）。
@@ -787,18 +840,9 @@
       }
       const v = $(id + "-v");
       // rev-FRAMENAN（判词3）＝元数据腿与 fillFrameCard 主数值位同步同规则＝禁两腿语义分叉：
-      // ①首个有限数值标量→②数值数组降级计数→③en-dash；字符串/布尔标量只入 sub 明细行。
-      if (v) {
-        const numPair = scalars.find(([, val]) => typeof val === "number" && Number.isFinite(val));
-        if (numPair) {
-          const p = rateParts(numPair[1]);
-          v.innerHTML = p[0] + (p[1] ? `<small>${p[1]}</small>` : "");
-        } else if (arrays.length) {
-          v.innerHTML = fmt(arrays[0].length);
-        } else {
-          v.innerHTML = "\u2013";
-        }
-      }
+      // rev-PLUGSEM＝两腿同经单点 pluginMainValue（声明 value_key 臂＋零声明现势序），
+      // 元数据腿的 box＝段自身（声明键直读＝段内标量字段名面值）。
+      if (v) v.innerHTML = pluginMainValue(sec, sec, scalars, arrays);
       const sub = $(id + "-s");
       if (sub) {
         sub.innerHTML = scalars.slice(0, 4)

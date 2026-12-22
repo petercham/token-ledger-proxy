@@ -170,6 +170,18 @@ def validate_plugin_declaration(decl):
         # 为纯元数据卡＝v2 及更早形制继续合法（向后兼容超集）。
         if "source_face" in sec and not _nonempty_str(sec["source_face"]):
             return None
+        # rev-PLUGSEM（TK-MON-PLUGSEM-20261222-1＝插件卡「语义误读」直修）
+        # ＝observability 段再扩两枚可选展示元数据键 value_key／value_unit
+        # （fetch-frame 腿主数值位的声明驱动指针＝键名面值与单位面值皆申报面
+        # 词汇＝内核零解释只查形状＝K-6 律镜像）：缺位则不携键、携则非空字符串；
+        # 伴随律＝value_key 在场要求 source_face 在场（取数指针的伴随键＝孤立
+        # 承载键＝形状违规＝drop 单条，沿 rev-BHANDLER gate_serve 伴随律同势）；
+        # 零声明＝渲染侧现势序不变（向后兼容超集＝v2 及更早形制继续合法）。
+        for k in ("value_key", "value_unit"):
+            if k in sec and not _nonempty_str(sec[k]):
+                return None
+        if "value_key" in sec and "source_face" not in sec:
+            return None
     metering = decl.get("metering")
     if not isinstance(metering, dict) or not _nonempty_str(metering.get("row_schema_id")):
         return None

@@ -14,13 +14,17 @@
       "section_id": "status-capability",
       "source": "内存实时读数",
       "render_hint": "fetch-frame",
-      "source_face": "/comfy/ports"
+      "source_face": "/comfy/ports",
+      "value_key": "routable",
+      "value_unit": "none"
     },
     {
       "section_id": "status-unified",
       "source": "内存实时读数",
       "render_hint": "fetch-frame",
-      "source_face": "/comfy/status"
+      "source_face": "/comfy/status",
+      "value_key": "in_flight_total",
+      "value_unit": "count"
     }
   ],
   "metering": {

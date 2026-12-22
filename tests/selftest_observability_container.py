@@ -74,11 +74,14 @@ PASS, FAIL = [], []
 # rev-OBSFACE（TK-UNIGW-OBSFACE-20261215-1）＝闭集随滚两枚＝通用组件
 # fetch-frame（opts 空子集）＋契约 v3 段元数据键 source_face＝内核词汇面
 # 非域字段（七枚旧 hint 名不列＝域词汇零入＝K-6 镜像律）。
+# rev-PLUGSEM（TK-MON-PLUGSEM-20261222-1）＝再随滚两枚段元数据键
+# value_key／value_unit（fetch-frame 主数值位声明指针＝与前端 PLUGIN_META
+# 同势＝内核只透传零解释）。
 KEYISH_ALLOWED = {
     "metric-card", "multi-sparkline", "fetch-frame",
     "sparkline", "speed", "split-value",
     "plugin_id", "section_id", "render_hint", "source", "shape_policy_ref",
-    "source_face",
+    "source_face", "value_key", "value_unit",
     "observability",
 }
 # 票面点名样例族（切缝④＝容器码面禁硬编码域业务字段名）
@@ -206,6 +209,24 @@ def main():
         "out=%s" % json.dumps(secs_f[:1], ensure_ascii=False)[:120])
     rec("T1b SECTION_META_KEYS rolls source_face (parity with contract v3)",
         "source_face" in oc.SECTION_META_KEYS,
+        "meta=%s" % list(oc.SECTION_META_KEYS))
+    # rev-PLUGSEM＝两枚主数值位声明指针键随元数据族（与前端 PLUGIN_META 同势）
+    sec_v = {"section_id": "f-value", "source": "内存实时读数",
+             "render_hint": "fetch-frame", "source_face": "/demo/value",
+             "value_key": "counter_key", "value_unit": "count"}
+    write_cfg(cfg, {"backend_plugins": [good_decl("delta-obs", [sec_v])]},
+              1700000112)
+    reset_state()
+    buf_v = io.StringIO()
+    with contextlib.redirect_stdout(buf_v):
+        secs_v = oc.assemble_sections(cfg)
+    rec("T1c rev-PLUGSEM value_key/value_unit ride out as meta (zero interpretation)",
+        len(secs_v) == 1 and secs_v[0].get("value_key") == "counter_key"
+        and secs_v[0].get("value_unit") == "count" and buf_v.getvalue() == "",
+        "out=%s lines=%r" % (json.dumps(secs_v[:1], ensure_ascii=False)[:140],
+                             buf_v.getvalue()[:80]))
+    rec("T1c SECTION_META_KEYS rolls value_key/value_unit (parity with monitor PLUGIN_META)",
+        "value_key" in oc.SECTION_META_KEYS and "value_unit" in oc.SECTION_META_KEYS,
         "meta=%s" % list(oc.SECTION_META_KEYS))
 
     print("=== T2 cut-seam 4 container pin (G6, violation set must be empty) ===")

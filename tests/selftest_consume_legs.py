@@ -95,13 +95,21 @@ ZERO_TOUCH = (
     # rev-OBSFACE 再随修（TK-UNIGW-OBSFACE-20261215-1 S-3＝契约 v2→v3 三处一体
     # 之校验器处＝observability 段扩可选键 source_face 形状闸＋CONTRACT_FACE
     # 三钉第二钉滚 v3＝本票合法改码＝载荷后现值现算滚更＝同上形制）
-    ("gateway/plugin_registry.py", "19be48b4335a2aa2f1569ad591dc2e7625322398", 281),
+    # ＝ TK-MON-PLUGSEM-20261222-1 再随修（插件卡「语义误读」直修＝observability
+    # 段扩两枚可选展示元数据键 value_key／value_unit 形状闸＋value_key 伴随律
+    # （无 source_face＝孤立承载键＝drop）＝本票合法改码＝载荷后现值现算滚更
+    # （19be48b4/281→9c871ee3/293）＝同上形制＝合法改码非弱化）
+    ("gateway/plugin_registry.py", "9c871ee3fbf1efbe8eb5933e7572e64b00ee0243", 293),
     ("gateway/hook_registry.py", "d66a46bd59729eb19dfccecf73358d7798c83cc2", 111),
     # OBSFIX 随修＋rev-OBSFACE 再随修（TK-UNIGW-OBSFACE-20261215-1 S-1 载荷＝
     # COMPONENTS 扩 fetch-frame 通用组件＋SECTION_META_KEYS 滚 source_face＝
     # 本票合法改码＝载荷后现值现算滚更＝形制沿 OBSFIX/NEEDLE 同款＝合法改码
     # 非弱化＝零回改承诺对象＝blob＋行数恒等校验本体零触）
-    ("gateway/observability_container.py", "8ba3e4b21b76109223380d09f010ceb37e0b10af", 138),
+    # ＝ TK-MON-PLUGSEM-20261222-1 再随修（SECTION_META_KEYS 再滚两枚 fetch-frame
+    # 主数值位声明指针键 value_key／value_unit＝与前端 PLUGIN_META 同势＝容器
+    # 零解释只透传＝本票合法改码＝载荷后现值现算滚更（8ba3e4b2/138→96e5d12c/142）
+    # ＝同上形制＝合法改码非弱化）
+    ("gateway/observability_container.py", "96e5d12c36cb6344ddfd68228de0416b92b5ed30", 142),
     # OPS-1214-NEEDLE 随修钉（S-1 换码后现跑现算）＝proxy 钉随本票 rev17y->rev17z 滚更（門反向型/消费腿/OBSFIX 三载荷入针后现值合法滚更非弱化＝零回改承诺对象＝DEC-HOST 落裁 b 授权随修枚）
     # ＝ B-UNIGW-8188-HANDLER-20261215 S-1 再随修（handler 门分发腿＋ws 桥接
     # 机构面＋两命中位 kind 分派＝本票合法改码＝现值现算滚更＝同上形制）

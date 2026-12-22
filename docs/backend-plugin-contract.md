@@ -31,7 +31,9 @@
   "observability": [                            // 接口②观察窗插入段
     { "section_id": "具名", "source": "内存实时读数", "render_hint": "内核 UI 组件名枚举",
       "shape_policy_ref": "行源选择/报文形状策略册具名指针（可缺省）",
-      "source_face": "门内只读路路径面值（可选·rev-OBSFACE＝非空 URL 面值字符串如 \"/comfy/status\"＝渲染侧经 8080 自取 JSON 按 fetch-frame 通用骨架渲染；内核零解释＝只查非空字符串形状＝K-6 律；缺位＝不携键＝段退化为纯元数据卡＝现势合法；该路必经申报门闭集只读前缀＝default-deny 零放宽）"
+      "source_face": "门内只读路路径面值（可选·rev-OBSFACE＝非空 URL 面值字符串如 \"/comfy/status\"＝渲染侧经 8080 自取 JSON 按 fetch-frame 通用骨架渲染；内核零解释＝只查非空字符串形状＝K-6 律；缺位＝不携键＝段退化为纯元数据卡＝现势合法；该路必经申报门闭集只读前缀＝default-deny 零放宽）",
+      "value_key": "主数值位取数键名（可选·rev-PLUGSEM＝非空字符串＝fetch-frame 腿主数值位按名直读的键名面值＝申报面词汇＝内核零解释；**伴随律**＝source_face 缺位即孤立承载键＝drop 单条；缺位＝不携键＝渲染侧走现势取值序＝向后兼容超集；键在场但响应值缺位/非有限/结构化对象＝主数值位 en-dash 缺位律＝**禁降级嗅探**他键）",
+      "value_unit": "主数值位单位语义（可选·rev-PLUGSEM＝非空字符串＝面值闭集三枚内核词汇 rate／count／none＋开集其余面值原样透出为小字＝渲染侧零语义解释＝K-6 律；缺位＝不携键＝渲染侧按无单位原样数呈现）"
       // rev-CHECKOUT（K-3 增补采纳）＝行源选择/报文形状策略＝申报面承载字段补入（原§二钉①半刀落空勘正）；
       // 内核只持指针不解释策略内容（沿§一注）；门语义类（want-face 算门）归门机制件射程不入本段（K-3⑤归属点名）
       // 禁：账本读出口（切缝①）；禁：内核容器硬编码该段域字段（切缝④）——段字段由申报携带
@@ -79,11 +81,19 @@
 - 状态面十径三拆（C2 ACK 采纳）＝状态七径内核容器／/watchlist 摘归看护申报面（切缝②）／metering 读腿随 F-5。
 - envelope 公共键并轨走容器层（Q4 甲＝machine_id/listen_port 为缺省名；C2 三处迁移＋A 映射一次＝C2 面刀）。
 - **门内自渲染路（rev-OBSFACE v3）**＝observability 段可选键 `source_face`（非空 URL 面值字符串＝门内只读路路径面值＝内核零解释只查形状＝K-6 律）＋组件枚举扩 `fetch-frame`（通用骨架＝渲染侧经 8080 自取 JSON＝零域字段硬编码＝切缝④前端镜像钉）；数据路必经申报门闭集只读前缀（default-deny＝不入豁免闭集）；缺位＝纯元数据卡＝向后兼容超集（沿 CTKEYS v0→v1／BHANDLER v1→v2 先例）。
+- **主数值位声明驱动（rev-PLUGSEM 登记·2026-12-22）**＝observability 段再扩两枚可选键 `value_key`／`value_unit`（fetch-frame 腿主数值位的取数指针与单位语义＝修「首数值标量被当速率渲染」的语义误读缺陷＝用户截图面值 server_time→「1755777.27 GB/s」／instances_total→「3.0 MB/s」直修）。**契约版本零滚**（v3 维持＝两键皆可选键＋缺位即现势合法＝向后兼容超集·零滚更义务，沿 rev-OBSFACE source_face 同势）。形状闸规格：
+
+| 键 | 必填性 | 类型/形状 | 缺省与回退 | 坏形处置 |
+|---|---|---|---|---|
+| `value_key` | 可选（**伴随 source_face**） | 非空字符串＝响应键名面值（内核零解释＝只查形状＝K-6 律镜像） | 缺位＝不携键＝渲染侧走现势取值序（首个有限数值标量→数值数组降级计数→en-dash）＝向后兼容臂 | 空串/纯空白/非字符串＝drop 单条；source_face 缺位（孤立承载键）＝drop 单条 |
+| `value_unit` | 可选 | 非空字符串＝单位语义面值（内核零解释＝只查形状） | 缺位＝不携键＝渲染侧按无单位原样数呈现 | 空串/纯空白/非字符串＝drop 单条 |
+
+  **`value_unit` 面值闭集（渲染侧词汇·三枚内核词汇＋开集）**＝`rate`＝MB/s 速率（沿用前端 `rateParts` 千进位格式化＝≥1024 转 GB/s）／`count`＝计数（小字「个」）／`none`＝原样数无单位；**其余面值＝原样透出的单位小字**（渲染侧零语义解释＝内核不持单位名册＝K-6 禁词表律镜像）。布尔例外＝声明键命中布尔标量时直出真面字面值（布尔无速率量纲＝零误读风险）；字符串标量永不入主数值位（沿 rev-FRAMENAN 判词1＝只入 sub 明细行）。**零嗅探律**＝`value_key` 在场时只按声明键名直读，值缺位/非有限/结构化对象＝主数值位 en-dash，**禁**回落嗅探「首个有限数值标量」（防声明键写错悄悄退回旧病）。两腿同规则（fetch-frame 腿与元数据腿同经单点函数＝禁语义分叉）。
 
 ## 五、注册生命周期与变更纪律
 
 - 注册表＝内核侧声明件（形制候票面裁：config 键热读律＝Q5 甲缺省）；插件装载＝形状预检＋装载＋last-good 保旧（F-4 族·漂移降格不阻塞服务）。
-- 契约版本＝**backend-plugin/v3**（v0→v1＝rev-CTKEYS＝business_gate 扩两可选键；v1→v2＝rev-BHANDLER＝business_gate 扩一可选键 gate_kind＋handler 模式申报件 gate_serve 缺位律；v2→v3＝rev-OBSFACE＝observability 段扩一可选键 source_face＋组件枚举扩 fetch-frame（门内自渲染路＝§四）＝向后兼容超集＝v0/v1/v2 形制申报继续合法·零滚更义务）；字段增删必经票＝三处一体（契约文档＋注册校验器＋守卫册），沿 watch-guard/v0 先例形制。
+- 契约版本＝**backend-plugin/v3**（v0→v1＝rev-CTKEYS＝business_gate 扩两可选键；v1→v2＝rev-BHANDLER＝business_gate 扩一可选键 gate_kind＋handler 模式申报件 gate_serve 缺位律；v2→v3＝rev-OBSFACE＝observability 段扩一可选键 source_face＋组件枚举扩 fetch-frame（门内自渲染路＝§四）＝向后兼容超集＝v0/v1/v2 形制申报继续合法·零滚更义务；**rev-PLUGSEM（2026-12-22）零版本滚**＝observability 段再扩两可选键 value_key／value_unit（主数值位声明驱动＝§四）＝同属向后兼容超集·v3 维持）；字段增删必经票＝三处一体（契约文档＋注册校验器＋守卫册），沿 watch-guard/v0 先例形制。
 - **申报附挂节 `contract` 键值＝内核零消费**（现码零读直证＝plugin_registry 面）＝其面值随契约版本滚否＝插件侧自洽动作（插件席票射程）＝本契约零辖·不列必填。
 - **申报附挂节 `status_exposure`（rev-EXPVIZ 2026-12-16）＝内核零消费**（plugin_registry 面零读直证＝沿 `contract`/`face_values` 白纸附挂节先例）＝插件自持装载面消费：节可选、形状＝对象携可选 `expose`（字符串数组＝外露实例账键白名单，值域＝`guard_entries[].name`＝按名不按端口＝白名单零端口字面）；缺位／空数组＝缺省态＝零实例身份外露；插件自校验器形状闸＋name 命中校验（未命中＝该元素降格不采＋归因 print-once＝fail-open 族不整件拒）。该节不入注册最小集、不入 business_gate 闭集＝零契约版本滚更义务（v3 维持）。
 - **两模式注册面白纸（rev-CTKEYS 引裁三）**＝引擎模式＝顶层 `guard_services` 条目制（唯一端口·看护优先级排序归网关＝GUARDPRIO priority 键在岗）＝**零 gate_target/gate_serve 合法**（llm-basalt 现形制不破·零触零滚更义务）；插件模式＝一组端口打包注册（申报面 `guard_entries` 承载）＋虚拟管理口身份（`gate_target`）＋服务腿真实回环口（`gate_serve`）＝不存在真实虚拟口服务端口；看护两级排序（插件级之间归网关·插件内部级归插件＝申报顺序钉）真源＝DECISIONS MMDINT-ADJ 裁三＋MMDINT 票 §①′＝消费腿归该票 S-6/S-7 射程不入本契约正文。

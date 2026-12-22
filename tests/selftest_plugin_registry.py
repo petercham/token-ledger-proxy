@@ -453,6 +453,66 @@ def main():
         "keys=%s raised=%r" % (sorted(eff_z) if raised_z is None else "-",
                                raised_z))
 
+    # ---- rev-PLUGSEM V1-V4（TK-MON-PLUGSEM-20261222-1＝插件卡「语义误读」直修
+    # ＝observability 段扩两枚可选展示元数据键 value_key／value_unit 形状闸臂）----
+    print("=== V1-V4 value_key/value_unit shape arms (rev-PLUGSEM) ===")
+
+    def vsec(**sec_extra):
+        base = {"section_id": "v-sec", "source": "内存实时读数",
+                "render_hint": "fetch-frame", "source_face": "/demo/face"}
+        base.update(sec_extra)
+        return [base]
+
+    v1 = good_decl(pid="v1-value-present",
+                   observability=vsec(value_key="counter_key", value_unit="count"))
+    rec("V1 value_key + value_unit non-empty strings -> passes",
+        prg.validate_plugin_declaration(v1) is not None)
+    v2_arms = {
+        "value_key empty string": good_decl(
+            pid="v2-key-empty", observability=vsec(value_key="")),
+        "value_unit blank string": good_decl(
+            pid="v2-unit-blank", observability=vsec(value_key="k", value_unit="   ")),
+        "value_key int": good_decl(
+            pid="v2-key-int", observability=vsec(value_key=42)),
+        "value_unit null": good_decl(
+            pid="v2-unit-null", observability=vsec(value_key="k", value_unit=None)),
+    }
+    for label, decl in v2_arms.items():
+        rec("V2 drop-single: %s" % label,
+            prg.validate_plugin_declaration(decl) is None)
+    v3 = good_decl(pid="v3-orphan-key",
+                   observability=[{"section_id": "v-sec", "source": "内存实时读数",
+                                   "render_hint": "metric-card",
+                                   "value_key": "counter_key"}])
+    rec("V3 orphan value_key (no source_face = fetch-frame pointer) -> drops",
+        prg.validate_plugin_declaration(v3) is None)
+    v4 = good_decl(pid="v4-unit-without-key",
+                   observability=vsec(source_face="/demo/face", value_unit="count"))
+    rec("V4 value_unit without value_key -> passes (unit alone is harmless meta)",
+        prg.validate_plugin_declaration(v4) is not None)
+    # 内核-插件两侧同势（J-1 甲插件侧辅钉＝check_shape 同判定）
+    plug_v1 = json.loads(json.dumps(live_decl))
+    plug_v1["plugin_id"] = "v5-plug-pass"
+    plug_v1["observability"][0]["value_key"] = "counter_key"
+    plug_v1["observability"][0]["value_unit"] = "count"
+    plug_v2 = json.loads(json.dumps(live_decl))
+    plug_v2["plugin_id"] = "v5-plug-reject"
+    plug_v2["observability"][0]["value_key"] = ""
+    plug_v3 = json.loads(json.dumps(live_decl))
+    plug_v3["plugin_id"] = "v5-plug-orphan"
+    plug_v3["observability"][0]["value_key"] = "counter_key"
+    del plug_v3["observability"][0]["source_face"]
+    pv1 = decl_mod.check_shape(plug_v1) if decl_mod else ["<no mod>"]
+    pv2 = bool(decl_mod.check_shape(plug_v2)) if decl_mod else True
+    pv3 = bool(decl_mod.check_shape(plug_v3)) if decl_mod else True
+    kv1 = prg.validate_plugin_declaration(plug_v1) is not None
+    kv2 = prg.validate_plugin_declaration(plug_v2) is None
+    kv3 = prg.validate_plugin_declaration(plug_v3) is None
+    rec("V5 kernel and plugin agree on value_key arms (pass/empty/orphan same face)",
+        kv1 and kv2 and kv3 and pv1 == [] and pv2 and pv3,
+        "kern=%s/%s/%s plug=%s/%s/%s" % (kv1, kv2, kv3,
+                                         pv1 == [], pv2, pv3))
+
     print("\nRESULT: %d passed, %d failed" % (len(PASS), len(FAIL)))
     if FAIL:
         for name in FAIL:

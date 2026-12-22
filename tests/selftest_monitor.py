@@ -359,9 +359,9 @@ def main():
         and b"fillFrameCard" in js[0],
         "arm=%s" % (js is not None and b"fillFrameCard" in js[0]))
     rec("rev-OBSFACE PLUGIN_META rolls source_face (kernel meta parity)",
-        js is not None and b'"source_face"]' in js[0]
+        js is not None and b'"source_face",' in js[0]
         and b"typeof sec.source_face === \"string\"" in js[0],
-        "meta=%s" % (js is not None and b'"source_face"]' in js[0]))
+        "meta=%s" % (js is not None and b'"source_face",' in js[0]))
     rec("rev-OBSFACE fetch failure = one unavailable line, fail-soft",
         js is not None and b"unavailable" in js[0],
         "failsoft=%s" % (js is not None and b"unavailable" in js[0]))
@@ -430,26 +430,27 @@ def main():
         and b'reqShowAll ? "/metrics?requests=all"' not in js[0]
         and b'"/ledger-recent?limit=" + LEDGER_PAGE' in js[0]
         and b'"&before=" + before' in js[0]
-        and b"const rej = r.auth_reject || r.error === 401;" in js[0]
+        and b"const rej = r.auth_reject || r.error === 401 || r.status === 401;" in js[0]
         and b'reqShowAll = false;              // false = engine view, true = ledger view' in js[0],
         "slice(0,12)=%s old-all-fetch-gone=%s ledger-fetch=%s cursor=%s reject-badge=%s"
         % (b"body.innerHTML = requests.slice(0, 12).map((r) => {" in js[0],
            b'"/metrics?requests=all"' not in js[0],
            b'"/ledger-recent?limit=" + LEDGER_PAGE' in js[0],
            b'"&before=" + before' in js[0],
-           b"const rej = r.auth_reject || r.error === 401;" in js[0]))
+           b"const rej = r.auth_reject || r.error === 401 || r.status === 401;" in js[0]))
     # INTK-0008（直修·决策者 2026-12-11 22:03「加上」）：拒绝查看面行上增来源 ip 展示。
     # 静态锁＝renderRejects 内 ip muted 小字模板 verbatim＋行时间单元格内 ${ip} 插位在
-    # ${method} 后＋拒行行结构完整（colspan=9 空态面计数零变）；既有锁面零触。
+    # ${method} 后＋拒行行结构完整（colspan=9 空态面计数零变＝随 LEDGERALL 台账
+    # 腿滚至 6 面，2026-12-22 随修登记）；既有锁面零触。
     _rej_ip_tpl = ('const ip = r.ip ? ` <span class="muted">${esc(r.ip)}</span>` : "";').encode("utf-8")
     _rej_row_ip = ('<tr><td>${esc(t)} <span class="muted">${who}</span>${route}${method}${ip}</td>').encode("utf-8")
     rec("reject rows carry the source ip as muted small text (INTK-0008): the ip template is "
         "verbatim in renderRejects and interpolated after ${method} inside the time cell; "
-        "row structure stays intact (5 colspan=9 faces, one ip template only)",
+        "row structure stays intact (6 colspan=9 faces, one ip template only)",
         js is not None
         and _rej_ip_tpl in js[0]
         and _rej_row_ip in js[0]
-        and js[0].count(b'colspan="9"') == 5
+        and js[0].count(b'colspan="9"') == 6
         and js[0].count(b'const ip = r.ip') == 1,
         "iptpl=%s rowip=%s colspan9=%s ipcount=%s" % (
             js is not None and _rej_ip_tpl in js[0],
@@ -1656,7 +1657,9 @@ try {
 
     # ---- 7f. rev-FRAMENAN（TK-UNIGW-FRAMENAN-20261215-1）：主数值位取值序＋fmt 卫臂随码钉 ----
     # 静态锁：①fmt 卫臂（布尔直 en-dash＋有限数值判定＝字面 NaN 格式化器层封顶）
-    # ②两腿共用 numPair 取值序行恰两枚＝禁语义分叉（判词3）
+    # ②两腿共用取值序＝rev-PLUGSEM 后由「两处同码」收敛为「单点函数
+    # pluginMainValue」（判词3 禁语义分叉的更强形态）＝numPair 序行恰一枚、
+    # 调用点恰三枚（def 一行＋两腿各一行）
     # ③旧链「typeof first ... [fmt(first), ""]」非数值强显腿零残留。
     rec("rev-FRAMENAN fmt guard arm locks non-numeric to en-dash",
         js is not None and b'typeof n === "boolean"' in js[0]
@@ -1665,10 +1668,14 @@ try {
     _order_line = (b"const numPair = scalars.find(([, val]) => "
                    b'typeof val === "number" && Number.isFinite(val));')
     _old_chain = b'typeof first === "number" ? rateParts(first)'
+    _call_site = b"pluginMainValue("
     rec("rev-FRAMENAN value-order locked in both legs, old strong-display gone (no fork)",
-        js is not None and js[0].count(_order_line) == 2 and _old_chain not in js[0],
-        "legs=%s old=%s" % (js[0].count(_order_line) if js else -1,
-                            _old_chain in (js[0] if js else b"")))
+        js is not None and js[0].count(_order_line) == 1
+        and js[0].count(_call_site) == 3
+        and _old_chain not in js[0],
+        "legs=%s calls=%s old=%s" % (js[0].count(_order_line) if js else -1,
+                                     js[0].count(_call_site) if js else -1,
+                                     _old_chain in (js[0] if js else b"")))
     # node 行为钉：fetch-frame 三臂（数值标量优先→数值数组降级计数→en-dash）
     # ＋元数据腿同序（布尔/字符串卡不再出「1」）＋fail-soft 保持＋DOM grep NaN=0。
     # 桩 section/face 名零域字面（frame-a…meta-x／face-a…face-d≠"facade"）。
@@ -1889,6 +1896,225 @@ try {
         rec("rev-FRAMENAN G-N5 fail-soft kept: down source = one unavailable line, "
             "other cards unaffected", False, "node not installed")
         rec("rev-FRAMENAN G-N2 DOM grep NaN == 0 across all plug cards", False, "node not installed")
+
+    # ---- 7g. rev-PLUGSEM（TK-MON-PLUGSEM-20261222-1）：插件卡「语义误读」直修 ----
+    # 病灶＝fetch-frame 通用腿把响应 JSON 的首个有限数值标量无条件当速率渲染
+    # （rateParts＝MB/s 语义）：/comfy/ports 的 server_time（Unix 秒级时间戳）
+    # →「1755777.27 GB/s」、/comfy/status 的 instances_total（计数）→「3.0 MB/s」。
+    # 修法＝声明驱动（甲案）：段可选键 value_key 指名主数值取哪个键、value_unit
+    # 指名单位语义；零声明＝现势序逐字不变。本节四格：
+    #   ①静态钉＝PLUGIN_META 随滚两枚声明键（与容器 SECTION_META_KEYS 同势）；
+    #   ②行为钉＝现势形制（server_time 大整数在前）不再出 GB/s，声明臂按面值出；
+    #   ③缺位律＝value_key 指名不存在的键→en-dash（禁降级嗅探首数值）；
+    #   ④兼容钉＝零声明卡逐字节仍是旧序（速率/数组计数两臂）。
+    # 桩名零域字面（frame-e…frame-h／face-e…face-h）＝键名面值走申报面词汇。
+    rec("rev-PLUGSEM PLUGIN_META rolls value_key/value_unit (kernel meta parity)",
+        js is not None and b'"value_key", "value_unit"]' in js[0],
+        "meta=%s" % (js is not None and b'"value_key", "value_unit"]' in js[0]))
+    if _node:
+        _PLUGSEM_SMOKE = r"""
+"use strict";
+const fs = require("fs");
+const src = fs.readFileSync(process.argv[2], "utf-8");
+const els = {};
+function registerIds(id) { els[id] = makeEl(id); return els[id]; }
+function makeEl(id) {
+  const _s = new Set();
+  const el = {
+    id, hidden: false, _html: "", textContent: "", className: "",
+    dataset: {}, children: [], style: {}, _removed: false,
+    classList: {
+      toggle(c, force) {
+        if (force === true) _s.add(c);
+        else if (force === false) _s.delete(c);
+        else if (_s.has(c)) _s.delete(c); else _s.add(c);
+      },
+      add(c) { _s.add(c); }, remove(c) { _s.delete(c); },
+      contains(c) { return _s.has(c); },
+    },
+    set innerHTML(v) { this._html = String(v); },
+    get innerHTML() { return this._html; },
+    querySelector(sel) { return makeEl(id + sel); },
+    querySelectorAll(sel) { return [makeEl(id + sel + "0"), makeEl(id + sel + "1")]; },
+    setAttribute() {}, getAttribute() { return null; },
+    insertAdjacentHTML(pos, html) {
+      this._html += html;
+      const re = /id="([^"]+)"/g; let m;
+      while ((m = re.exec(html))) if (!document.getElementById(m[1])) registerIds(m[1]);
+    },
+    remove() { this._removed = true; },
+  };
+  return el;
+}
+const IDS = ["api-key", "apikey-note", "apikey-row", "apikey-row-inner",
+  "cc-bars", "cc-card", "cc-facts", "cc-mem-bar", "cc-mem-text", "cc-note",
+  "cc-slots-bar", "cc-slots-text", "cc-sum", "ctx-fill", "ctx-pct", "ctx-sub",
+  "metrics", "mx-status", "ram-bar", "ram-progress", "ram-text", "req-all", "req-more", "req-rej",
+  "req-body", "req-totals", "req-wrap", "slots-bar", "slots-text",
+  "state-badges", "state-bar", "state-detail", "state-gate",
+  "state-label", "state-progress",
+  "temp-bar", "temp-text", "theme-btn", "theme-icon"];
+for (const id of IDS) els[id] = makeEl(id);
+global.document = {
+  readyState: "complete",
+  visibilityState: "visible",
+  getElementById: (id) => (els[id] && !els[id]._removed) ? els[id] : null,
+  querySelector: () => null,
+  querySelectorAll: () => [],
+  addEventListener: () => {},
+  documentElement: { dataset: {}, setAttribute() {}, getAttribute() { return null; } },
+  matchMedia: () => ({ matches: false, addEventListener: () => {} }),
+};
+global.localStorage = { _m: {}, getItem(k) { return k in this._m ? this._m[k] : null; },
+  setItem(k, v) { this._m[k] = String(v); }, removeItem(k) { delete this._m[k]; } };
+global.window = global;
+global.matchMedia = () => ({ matches: false, addEventListener: () => {} });
+global.AbortController = class { constructor() { this.signal = {}; } abort() {} };
+let vnow = Date.now();
+Date.now = () => vnow;
+const realSetTimeout = setTimeout;
+global.__tick = null;
+global.setTimeout = (fn) => { vnow += 2600; global.__tick = fn; return 0; };
+global.clearTimeout = () => {};
+// 现势形制复刻：/face-e ＝ 混合结构（首数值标量＝Unix 秒级时间戳）；
+// /face-f ＝ 聚合标量在前（首数值标量＝计数）；/face-g ＝ 声明键指名不存在的键；
+// /face-h ＝ 零声明兼容臂（速率语义数值＋纯数值数组）。
+const SECTIONS = [
+  { section_id: "frame-e", plugin_id: "plg", render_hint: "fetch-frame", source_face: "/face-e",
+    value_key: "routable", value_unit: "none" },
+  { section_id: "frame-f", plugin_id: "plg", render_hint: "fetch-frame", source_face: "/face-f",
+    value_key: "in_flight_total", value_unit: "count" },
+  { section_id: "frame-g", plugin_id: "plg", render_hint: "fetch-frame", source_face: "/face-g",
+    value_key: "no_such_key", value_unit: "count" },
+  { section_id: "frame-h", plugin_id: "plg", render_hint: "fetch-frame", source_face: "/face-h" },
+];
+global.fetch = async (url) => {
+  const u = String(url);
+  if (u === "/face-e") return { ok: true, status: 200, json: async () => ({
+    ok: true, gateway: { port: 8188 }, dit_ports: [{ up: true }, { up: false }],
+    routable: false, server_time: 1797915929 }) };
+  if (u === "/face-f") return { ok: true, status: 200, json: async () => ({
+    segments: [{ role: "D", instances: 2 }], ports: [{ name: "a" }],
+    instances_total: 3, instances_up: 3, in_flight_total: 7 }) };
+  if (u === "/face-g") return { ok: true, status: 200, json: async () => ({
+    instances_total: 3, instances_up: 2 }) };
+  if (u === "/face-h") return { ok: true, status: 200, json: async () => ({
+    queue: 42, role: "local-split", series: [1, 2] }) };
+  if (u.includes("/metrics")) {
+    return { ok: true, status: 200, json: async () => ({
+      engine: { state: "idle", expert_slots: 2, expert_cache_mib: 512, max_context: 131072 },
+      live: { state: "idle", prompt_tokens: 0, max_context: 131072 },
+      hardware: {}, hardware_static: {}, history: {}, requests: [], requests_kept: 0,
+      totals: {}, conversation_cache: { enabled: false } }) };
+  }
+  if (u.includes("/ext.json")) {
+    return { ok: true, status: 200, json: async () => ({
+      ok: true, ts: vnow / 1000, gpus: [], ram: { used: 8e9, total: 32e9 },
+      swap: { used: 0, total: 0 }, disks: [], net: [], plugin_sections: SECTIONS }) };
+  }
+  return { ok: true, status: 200, json: async () => ({}) };
+};
+const plugOut = () => {
+  const out = {};
+  for (const id of Object.keys(els)) {
+    if (!/^plug-[0-9a-z]+$/.test(id)) continue;
+    out[id] = { v: els[id + "-v"] ? els[id + "-v"].innerHTML : null,
+                s: els[id + "-s"] ? els[id + "-s"].innerHTML : null };
+  }
+  return out;
+};
+try {
+  (0, eval)(src);
+  process.on("uncaughtException", (e) => { console.error("PLUGSEM SMOKE FAIL (async):", (e && e.stack) || e); process.exit(1); });
+  process.on("unhandledRejection", (e) => { console.error("PLUGSEM SMOKE FAIL (rejection):", (e && e.stack) || e); process.exit(1); });
+  const settle = () => new Promise((res) => realSetTimeout(res, 80));
+  (async () => {
+    await settle();
+    for (let i = 0; i < 4 && Object.keys(plugOut()).length < 4; i++) {
+      if (global.__tick) await global.__tick();
+      await settle();
+    }
+    console.log("PLUGSEM PLUGS " + JSON.stringify(plugOut()));
+    console.log("PLUGSEM SMOKE DONE");
+    process.exit(0);
+  })().catch((e) => { console.error("PLUGSEM SMOKE FAIL:", (e && e.stack) || e); process.exit(1); });
+} catch (e) {
+  console.error("PLUGSEM SMOKE FAIL:", (e && e.stack) || e);
+  process.exit(1);
+}
+"""
+        with _tf.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as _t:
+            _t.write(_PLUGSEM_SMOKE)
+            _psfp = _t.name
+        try:
+            _psr = _sp.run([_node, _psfp, os.path.join(HERE, "monitor", "monitor.js")],
+                           capture_output=True, text=True, timeout=30)
+            _psout = _psr.stdout or ""
+
+            def _psget(tag):
+                for _ln in _psout.splitlines():
+                    if _ln.startswith(tag + " "):
+                        try:
+                            return json.loads(_ln[len(tag) + 1:])
+                        except Exception:
+                            return None
+                return None
+
+            def _psfn36(n):
+                digs = "0123456789abcdefghijklmnopqrstuvwxyz"
+                if n == 0:
+                    return "0"
+                out = ""
+                while n:
+                    n, r = divmod(n, 36)
+                    out = digs[r] + out
+                return out
+
+            def _psdomid(prefix, sid):
+                h = 0
+                for ch in sid:
+                    h = (h * 31 + ord(ch)) & 0xFFFFFFFF
+                return prefix + "-" + _psfn36(h)
+
+            _psplugs = _psget("PLUGSEM PLUGS") or {}
+            _psEN = "\u2013"
+
+            def _pspv(sid, suf="v"):
+                return (_psplugs.get(_psdomid("plug", sid)) or {}).get(suf) or ""
+
+            def _psdetail():
+                return "rc=%s e=%r f=%r g=%r h=%r err=%s" % (
+                    _psr.returncode, _pspv("frame-e"), _pspv("frame-f"),
+                    _pspv("frame-g"), _pspv("frame-h"),
+                    (_psr.stderr or _psout or "").strip()[-100:])
+
+            rec("rev-PLUGSEM G-P1 declared value_key wins: boolean key rendered as bare value, "
+                "timestamp no longer rendered as GB/s (routable -> false, not 1755777.27 GB/s)",
+                _psr.returncode == 0 and _pspv("frame-e") == "false",
+                _psdetail())
+            rec("rev-PLUGSEM G-P2 count unit: in_flight_total -> 7 个 (no MB/s unit)",
+                _pspv("frame-f") == "7<small>个</small>", _psdetail())
+            rec("rev-PLUGSEM G-P3 declared key absent -> en-dash, no fallback sniffing "
+                "(instances_total must NOT leak into the main value)",
+                _pspv("frame-g") == _psEN, _psdetail())
+            rec("rev-PLUGSEM G-P4 zero declaration keeps today's order (rate 42 MB/s + array arm)",
+                _pspv("frame-h").startswith("42") and "MB/s" in _pspv("frame-h"),
+                _psdetail())
+        finally:
+            try:
+                os.unlink(_psfp)
+            except OSError:
+                pass
+    else:
+        rec("rev-PLUGSEM G-P1 declared value_key wins: boolean key rendered as bare value, "
+            "timestamp no longer rendered as GB/s (routable -> false, not 1755777.27 GB/s)",
+            False, "node not installed")
+        rec("rev-PLUGSEM G-P2 count unit: in_flight_total -> 7 个 (no MB/s unit)",
+            False, "node not installed")
+        rec("rev-PLUGSEM G-P3 declared key absent -> en-dash, no fallback sniffing "
+            "(instances_total must NOT leak into the main value)", False, "node not installed")
+        rec("rev-PLUGSEM G-P4 zero declaration keeps today's order (rate 42 MB/s + array arm)",
+            False, "node not installed")
 
     rec("unknown path falls through to upstream", m.answer("/v1/models") is None)
     rec('"/" is NOT claimed (console belongs to upstream)', m.answer("/") is None)

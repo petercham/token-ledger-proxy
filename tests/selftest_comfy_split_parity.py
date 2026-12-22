@@ -199,7 +199,13 @@ PINNED = {
     # P5GATE-ADJ 四甲一承解在册）＝本票合法改码＝载荷后现值现算滚更＝随修
     # 口径同上
     # ＝686cfd18f55fadf0a015552c73d2036ae9acac9c→58c4029ae823aca7e793b5f81c7b9f87eb5f4bb1）
-    "plugin_declaration.py":      ("58c4029ae823aca7e793b5f81c7b9f87eb5f4bb1", "M-D"),
+    # rev-PLUGSEM 再随修（TK-MON-PLUGSEM-20261222-1＝插件卡「语义误读」直修＝
+    # observability 段键闭集扩两枚可选键 value_key／value_unit＋形状闸（缺省则
+    # 不携键、携则非空字符串）＋value_key 伴随律（source_face 缺位＝孤立承载键）
+    # ＝与内核主钉 plugin_registry 同势 J-1 甲插件侧辅钉随迁＝本票合法改码＝
+    # 载荷后现值现算滚更＝随修口径同上
+    # ＝58c4029ae823aca7e793b5f81c7b9f87eb5f4bb1→9d93da34eccb87543fbbdc12651217ffed3549c0）
+    "plugin_declaration.py":      ("9d93da34eccb87543fbbdc12651217ffed3549c0", "M-D"),
     # rev-OBSFACE 随修（S-4 申报面滚＝contract v3＋七节 hint→fetch-frame＋
     # source_face 指针＋route_prefixes 扩两枚 GET 只读前缀＝本票合法改码＝
     # 载荷后现值现算滚更＝同上口径＝P1 parity 随钉重编译随笔沿 b0e2879 先例）
@@ -278,7 +284,14 @@ PINNED = {
     # 沿本册先例（＝a7159f80→d3ef951c＝恰回到 SAMEGATE-ON 时代历史钉值＝
     # 开满即回退＝raw CRLF 态现算 6c348b59（len 5935）以现算为准入注沿
     # 双态并收先例）＝本票合法改码＝随修口径同上）
-    "plugin_declaration.json":    ("d3ef951c5b1f684e087796dd12289233eeb15bc8", "M-D"),
+    # rev-PLUGSEM 再随修（TK-MON-PLUGSEM-20261222-1＝observability 两节各增两枚
+    # 可选键 value_key／value_unit 面值＝status-capability 取 routable（none）／
+    # status-unified 取 in_flight_total（count）＝修「首数值标量当速率」的语义
+    # 误读（用户截图：server_time→1755777.27 GB/s、instances_total→3.0 MB/s）
+    # ＝后端响应形制零触（comfy_gateway.py 零改）＝本票合法改码＝载荷后现值
+    # 现算滚更＝随修口径同上
+    # ＝d3ef951c5b1f684e087796dd12289233eeb15bc8→d6a8ea177edbfa6d67d45899ddec6ad965477e03）
+    "plugin_declaration.json":    ("d6a8ea177edbfa6d67d45899ddec6ad965477e03", "M-D"),
     # rev-TERMDOM 刀二再随修（key 台账族更名＝keys_path() 单点滚
     # facade_keys.json→gateway_keys.json＋print 前缀族清算＋docstring 术语随滚
     # ＝本票合法改码＝载荷后现值现算滚更＝随修口径同上）

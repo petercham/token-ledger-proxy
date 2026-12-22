@@ -62,8 +62,12 @@ COMPONENTS = {
 # 硬编码的键族）。段内其余键＝插件业务字段＝只透传、容器不读不解释。
 # rev-OBSFACE＝契约 v3 可选键 source_face 入元数据闭集（门内路路径面值指针
 # ＝内核只随段透传零解释＝缺位＝段渲染退化为纯元数据卡＝现势合法）。
+# rev-PLUGSEM（TK-MON-PLUGSEM-20261222-1）＝再入两枚 fetch-frame 主数值位
+# 声明指针键 value_key／value_unit（键名面值与单位面值皆申报面词汇＝内核零
+# 解释＝入元数据族不当值列渲染＝与前端 PLUGIN_META 同势）。
 SECTION_META_KEYS = ("plugin_id", "section_id", "render_hint",
-                     "source", "shape_policy_ref", "source_face")
+                     "source", "shape_policy_ref", "source_face",
+                     "value_key", "value_unit")
 
 
 # 归因去重记忆面（TK-UNIGW-OBSFIX-20261214-1 S-1.2·J-1 采甲）＝当拍在报的

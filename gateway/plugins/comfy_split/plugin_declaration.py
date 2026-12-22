@@ -192,8 +192,13 @@ def check_shape(decl):
             # （门内只读路路径面值＝非空字符串＝内核零解释只查形状＝K-6 律；
             # 与内核主钉 plugin_registry observability 形状闸同势＝J-1 甲
             # 插件侧辅钉随迁＝缺位＝纯元数据卡现势合法）
+            # rev-PLUGSEM（TK-MON-PLUGSEM-20261222-1）＝段键闭集再扩两枚可选
+            # 展示元数据键 value_key／value_unit＝fetch-frame 腿主数值位的
+            # 声明驱动指针（键名面值与单位面值皆申报面词汇＝内核零解释）：
+            # 零声明＝渲染侧现势序不变（向后兼容超集）；缺位则不携键、携则非空。
             sec_keys = set(sec) - {"section_id", "source", "render_hint",
-                                   "shape_policy_ref", "source_face"}
+                                   "shape_policy_ref", "source_face",
+                                   "value_key", "value_unit"}
             if sec_keys:
                 errors.append("observability[%d] 野键 %s" % (i, sorted(sec_keys)))
             for k in ("section_id", "source", "render_hint"):
@@ -206,6 +211,13 @@ def check_shape(decl):
             if "source_face" in sec and not _nonempty_str(sec["source_face"]):
                 errors.append("observability[%d].source_face 缺省则不携键、"
                               "携则非空字符串（契约 v3 rev-OBSFACE）" % i)
+            for k in ("value_key", "value_unit"):
+                if k in sec and not _nonempty_str(sec[k]):
+                    errors.append("observability[%d].%s 缺省则不携键、携则非空"
+                                  "字符串（rev-PLUGSEM）" % (i, k))
+            if "value_key" in sec and "source_face" not in sec:
+                errors.append("observability[%d].value_key 是 fetch-frame 腿的"
+                              "取数指针伴随键＝source_face 缺位即孤立承载键" % i)
             sid = sec.get("section_id")
             if _nonempty_str(sid):
                 if sid in seen_sections:
