@@ -21,8 +21,12 @@
 # 该示例图携占位权重拒放＝白名单语义本体）。
 # 追加裁定八（2026-12-23 00:02 用户裁）＝drama3_w4a8experts_bf16 不登记：
 #   该枚盘上实存但用户裁不入白名单＝拒放语义本体（引用该权重提交拒放）。
-#   勘察 17 枚登记缺口余枚（krea2 lora 全族 10＋MiniMax Acc 2＋boogu/gemma/
-#   minimax/motion 系）处置候用户另裁，本裁仅钉 w4a8 一枚。
+# 追加裁定九（2026-12-23 00:03 用户裁）＝所有 LoRA 本期都不入册：
+#   勘察 17 枚登记缺口中 loras/ 落点 15 枚（krea2 风格 lora 全族 10＋MiniMax-H3
+#   Acc 系列 2＋boogu turbo lora＋gemma abliterated lora＋minimax fl2v lightx2v
+#   ＋motion_helper）全数不入册＝拒放语义本体；本期＝LoRA 族整体不登记，
+#   后续期若须放行随票另裁。在册 lora 枚（H3_Combat_V2 等既有）零触＝本裁
+#   仅钉「本期新登记面」不触存量。
 weights:
   - {file: "H3_Combat_V2.safetensors", family: misc, kind: lora}
   - {file: "H3_Fight_Flow_V1.safetensors", family: misc, kind: lora}

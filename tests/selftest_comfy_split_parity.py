@@ -164,9 +164,9 @@ PINNED = {
     # ＋头注自指随改触字节＝钉键名随改名＋钉值载荷后现值现算滚更＝沿 KEYGATE/
     # CONDCACHE 先例「载荷后现值现算滚更」口径＝f7f73f8e907f39da0221425879b98b0b196da069→
     # 507d61ad4d5438e424919e6d229bde93b7be3b9c＝weights: 段 81 枚条目逐字零触）
-    # 追加裁定八（2026-12-23 用户裁 w4a8 不登记）头注追加触字节＝钉值再滚更
-    # 507d61ad…→1dd1d9ef…＝weights: 段 81 枚条目逐字零触（裁定八仅头注登记零条目增删）
-    "mmd_weights.yaml":           ("1dd1d9ef15124c184424d9c4a6ba8660a86c3f57", "M-C"),
+    # 追加裁定八（2026-12-23 用户裁 w4a8 不登记）＋裁定九（所有 LoRA 本期不入册）
+    # 头注追加触字节＝钉值再滚更 1dd1d9ef…→9bb863cf…＝weights: 段 81 枚条目逐字零触
+    "mmd_weights.yaml":           ("9bb863cf433ef02240864253fef661f1a1793ea4", "M-C"),
     "gateway_safety_lines.yaml":  ("bf8a4b890fb27ef15b25a3a950e875f312cd17d1", "M-C"),
     # B-UNIGW-8188-HANDLER-20261215 S-2 随修钉＝契约 v2 三处一体之插件自校验处滚
     # （CONTRACT_ID→v2＋BG_KEYS_CLOSED 五键＋gate_kind 两值闸＋handler 携 serve 拒绝
