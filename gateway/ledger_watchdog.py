@@ -154,10 +154,37 @@ def _child_env():
         return None
 
 
-def log(msg, path=None):
-    """Append a timestamped line to stdout and the watchdog log (best effort)."""
+# True while the last console write was an inplace (no-newline) heartbeat
+# rewrite: the next normal line must first terminate that row with "\n".
+# log() is only ever called from the main loop thread (and one-shot helpers
+# it calls), so this flag needs no lock.
+_INPLACE_ACTIVE = False
+
+
+def log(msg, path=None, console=True, inplace=False):
+    """Append a timestamped line to stdout and the watchdog log (best effort).
+
+    console=False writes only to the log file (no stdout).
+    inplace=True (heartbeat only) rewrites the CURRENT console row in
+    place: "\\r" + line + erase-to-EOL (ANSI ESC[K, supported by Windows
+    Terminal and cmd), no newline -- the next heartbeat re-writes the same
+    row. The file leg is unchanged either way (append line + "\\n").
+    A normal line written while an inplace row is open first emits "\\n"
+    to close it, then prints its own newline-terminated row and clears
+    the flag, so the next heartbeat starts on the following row.
+    """
+    global _INPLACE_ACTIVE
     line = f"[{datetime.now():%Y-%m-%d %H:%M:%S}] {msg}"
-    print(line, flush=True)
+    if console:
+        if inplace:
+            sys.stdout.write("\r" + line + "\x1b[K")
+            sys.stdout.flush()
+            _INPLACE_ACTIVE = True
+        else:
+            if _INPLACE_ACTIVE:
+                sys.stdout.write("\n")
+                _INPLACE_ACTIVE = False
+            print(line, flush=True)
     try:
         with open(path or LOG_PATH, "a", encoding="utf-8") as f:
             f.write(line + "\n")
@@ -1330,7 +1357,7 @@ def main():
     if args.lock_port is None:
         args.lock_port = cfg_lock
     log_path = args.log or LOG_PATH
-    log_fn = lambda m: log(m, log_path)
+    log_fn = lambda m, **kw: log(m, log_path, **kw)
     flag_path = os.path.join(os.path.dirname(args.config), WAKE_FLAG_NAME)
 
     # Keep `lock` alive for the whole resident loop. Only one copy may probe.
@@ -1414,7 +1441,7 @@ def main():
             last_beat = time.monotonic()
             log_fn("heartbeat ok: probe %d up, guards=%d, cycle=%d"
                    % (args.port, len(states),
-                      cycle))
+                      cycle), inplace=True)
         interval, cooldown = read_settings(args.config)
         if (interval, cooldown) != last_settings:
             log_fn(f"settings reloaded: interval={interval:g}s cooldown={cooldown:g}s")
