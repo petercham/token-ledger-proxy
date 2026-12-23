@@ -1205,6 +1205,10 @@ def main():
         # ＝单行滚动非静音）＝main 一行合法改码＝心跳调用 console=False→
         # inplace=True（\r 原地重写、事件行前导换行收束＝log() 侧形制）
         # ＝载荷后现值现算滚正＝7725b098→25f9a7cc＝其余 15 枚臂零触】
+        # 【首跳注 TK-MAINT-WATCHDOG-HEARTBEAT-CONSOLE-20261223-1（用户口径
+        # ＝启动即打首跳、同行更新 cycle）＝last_beat 初始化 time.monotonic()
+        # →0.0（首轮即触发、随后刷新为真实读数、600s 节律不变）＝载荷后现值
+        # 现算滚正＝25f9a7cc→b7d2f8c4＝其余 15 枚臂零触】
         ANCHOR_ARM_HASH = {
             "launch_guarded": "9c0f5c23", "launch_ledger": "d1b4f0d7",
             "launch_engine": "87a2648b", "child_alive": "2ef131c6",
@@ -1216,7 +1220,7 @@ def main():
             "merge_declared_guard_entries": "f1727799",
             "read_guard_roster": "be301d7d",
             "apply_type_gate": "1076d940",
-            "_install_crash_forensics": "a999e470", "main": "25f9a7cc",
+            "_install_crash_forensics": "a999e470", "main": "b7d2f8c4",
         }
         _src = open(WD_SCRIPT, encoding="utf-8").read()
         _tree = ast.parse(_src)

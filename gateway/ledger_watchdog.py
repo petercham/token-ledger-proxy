@@ -1420,7 +1420,13 @@ def main():
     last_launch = 0.0
     last_settings = (interval, cooldown)
     _install_crash_forensics(log_fn)
-    last_beat = time.monotonic()
+    # 0.0 = first heartbeat fires on the first loop pass (user ruling
+    # 2026-12-23: heartbeat prints immediately at startup, then the same
+    # console line updates in place every 600s). Unlike the grace init
+    # below, this is deliberate: monotonic() on Windows does not start at
+    # zero, so 0.0 here can only mean "never beaten yet" -> immediate first
+    # beat, after which last_beat is refreshed to a real monotonic reading.
+    last_beat = 0.0
     # None = never launched by this process: the first probe of each boot must
     # check immediately. time.monotonic() is NOT zero at process start on
     # Windows (fast-boot QPC offsets of hundreds of seconds were observed
@@ -1435,8 +1441,10 @@ def main():
     port_gens = {}
     cycle = 0
     while True:
-        # Heartbeat: one line every 10 min while healthy. A log gap then
-        # localizes the death time of silent watchdog deaths (2026-11-23/24).
+        # Heartbeat: first beat immediately at startup, then one line every
+        # 10 min while healthy (console line updates in place; file gets a
+        # fresh line each beat). A log gap then localizes the death time of
+        # silent watchdog deaths (2026-11-23/24).
         if time.monotonic() - last_beat >= 600:
             last_beat = time.monotonic()
             log_fn("heartbeat ok: probe %d up, guards=%d, cycle=%d"

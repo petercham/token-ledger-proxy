@@ -15,6 +15,8 @@ Pins:
   HB-6 console=False kept: file only, stdout silent, flag untouched.
   HB-7 source pin: the heartbeat call passes inplace=True, and
       inplace=True) occurs exactly once in the module.
+  HB-8 first-beat pin: last_beat initialises to 0.0 (immediate first
+      heartbeat at startup, then 600s cadence) -- never monotonic().
 
 Form: importlib load of gateway/ledger_watchdog.py, explicit path= temp file
 for every log() call (module LOG_PATH global never touched, real logs/ never
@@ -153,6 +155,15 @@ def main():
     rec("HB-7 inplace=True call-site occurs exactly once",
         src.count("inplace=True)") == 1,
         "count=%d" % src.count("inplace=True)"))
+
+    # ---- HB-8: first beat at startup: last_beat initialises to 0.0 ----
+    # (init exactly once, and the post-beat refresh to a real monotonic
+    # reading exactly once -- the refresh is what restores 600s cadence)
+    rec("HB-8 last_beat initialises to 0.0, refreshed once per beat",
+        src.count("last_beat = 0.0") == 1
+        and src.count("last_beat = time.monotonic()") == 1,
+        "init=%d refresh=%d" % (src.count("last_beat = 0.0"),
+                                src.count("last_beat = time.monotonic()")))
 
     shutil.rmtree(tmp, ignore_errors=True)
     print("\nRESULT: %d passed, %d failed" % (len(PASS), len(FAIL)))

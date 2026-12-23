@@ -184,13 +184,33 @@ def main():
             (out.strip().splitlines() or ["no out"])[-1])
 
         # ---- state C 心跳断代（7000s >> 1200s 阈＝2×600s 节律对齐面值）----
+        # 首跳改动（2026-12-23：启动即打首跳）后，预置陈旧行会被首跳盖过，
+        # 且 arm_heartbeat 取尾窗内时间戳最大者（非最后一条），追加无效。
+        # 故改为：启动 fixture 看门狗、等首跳落盘后，把日志中首跳行的
+        # 时间戳回拨 7000s（活体进程 600s 内不再写心跳，探针 5s 窗内稳定）。
+        # 锁臂/wake 臂仍由活体满足，三臂语义与旧夹具一致。
         with open(wdlog, "w", encoding="utf-8"):
             pass
         fixture_cfg()
-        seed_heartbeat(7000)
         wdc = launch_fixture_wd()
         ready_c = wait_wd_ready(wdc)
         if ready_c:
+            _t0 = time.monotonic()
+            while time.monotonic() - _t0 < 8.0 and "heartbeat ok" not in wdlog_text():
+                time.sleep(0.1)
+            _txt = wdlog_text()
+            if "heartbeat ok" in _txt:
+                import re as _re
+                _stale_ts = (datetime.now()
+                             - timedelta(seconds=7000)).strftime(
+                                 "%Y-%m-%d %H:%M:%S")
+                _txt = _re.sub(r"\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\] "
+                               r"(heartbeat ok[^\n]*)",
+                               lambda m: "[%s] %s" % (_stale_ts, m.group(1)),
+                               _txt)
+                with open(wdlog, "w", encoding="utf-8") as _f:
+                    _f.write(_txt)
+            ready_c = "heartbeat ok" in wdlog_text()
             r = run_probe(5.0)
             rc_states.append(r.returncode)
             out = r.stdout or ""
