@@ -60,7 +60,12 @@ def stub(cfg_dict, extra_files=None):
     cp_path = os.path.join(d, "config.json")
     with open(cp_path, "w", encoding="utf-8") as f:
         json.dump(cfg_dict, f)
-    return SimpleNamespace(cfg=cp.load_config(cp_path), cfg_path=cp_path, gate=None)
+    # TK-MAINT-AGGLEG-20261223-1：聚合腿 client_ip 透传＝_gateway_status_payload
+    # 内 client_ip(handler) 读 client_address（:304 形制）＝stub 补真机探针
+    # 地址（192.168.31.230＝_probe_ip_ok 注释先例值）＝F-3 client_ip 断言面。
+    return SimpleNamespace(cfg=cp.load_config(cp_path), cfg_path=cp_path,
+                           gate=None,
+                           client_address=("192.168.31.230", 12345))
 
 
 def _llm_row(p):
@@ -305,6 +310,9 @@ def main():
         and _reqs[0].get("path") == "/fx/status"
         and _reqs[0].get("body") is None,
         "reqs=%s" % _reqs)
+    rec("F-3: 聚合腿 req 透传 client_ip（TK-MAINT-AGGLEG 刀一＝与 _gate_dispatch 同源）",
+        len(_reqs) == 1 and _reqs[0].get("client_ip") == "192.168.31.230",
+        "reqs=%s" % _reqs)
     rec("F-3: 域面值＝face_values.domain_value 直读（零词表）＋sections 按 section_id 嵌入",
         _fxrow.get("sections", {}).get("fx-section") == _fx_obj
         and "error" not in _fxrow,
@@ -313,6 +321,33 @@ def main():
         _emb is not None
         and json.dumps(_emb, separators=(",", ":")).encode("utf-8") == _fx_body,
         "emb=%r" % (_emb,))
+
+    # ---------------- F-3L 本地路由 source_face 直答钉（AGGLEG 刀二） ----------------
+    # source_face 命中 _monitor_ext.answer 本地路由（/health 轻量无采样依赖
+    # ＝answer 恒返 b'{"ok":true}'）＝聚合腿直答嵌入、零 handler 调用；
+    # 插件面 /fx/status 仍走 handler（F-3 上钉已覆盖，零改）。fake handler
+    # 若被调用则计数＋返回 404 形（死探针案型）＝本钉证实未被探。
+    _local_decl = dict(_fx_decl)
+    _local_decl["observability"] = [
+        {"section_id": "fx-health", "source": "fixture",
+         "render_hint": "fetch-frame", "source_face": "/health"}]
+    _local_calls = [0]
+
+    def _local_probe(req):
+        _local_calls[0] += 1
+        return {"kind": "fixed", "status": 404, "body": b'{"error": "nope"}'}
+
+    h = stub({"listen": "127.0.0.1:18182", "backend_plugins": [_local_decl]})
+    p = _payload_with(h, {"agg-fixture-domain": _fx_door(_local_probe)})
+    _lrow = {}
+    for d in (p.get("domains") or []):
+        if d.get("domain") == "fxdomain":
+            _lrow = d
+    rec("F-3L: source_face 命中本地路由 /health -> 段嵌入 {ok: True} 且 handler 调用计数 0",
+        (_lrow.get("sections") or {}).get("fx-health") == {"ok": True}
+        and "error" not in _lrow
+        and _local_calls[0] == 0,
+        "row=%s calls=%s" % (_lrow, _local_calls))
 
     # ---------------- F-4 败域具名 error 三态钉 ----------------
     # (a) gate_unregistered＝门在岗但申报缺位（装载真路＝有效集空＝取数

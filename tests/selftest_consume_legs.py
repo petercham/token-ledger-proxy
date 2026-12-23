@@ -164,7 +164,16 @@ ZERO_TOUCH = (
     # 载荷后现值现算滚更（adc0e244/3317→9f6ce238/3343）＝同上形制沿
     # KEYGATE 随修注同款＝合法改码非弱化＝零回改承诺对象＝blob＋行数
     # 恒等校验本体零触＝其余四枚钉零触）
-    ("gateway/collector_proxy.py", "9f6ce2381c346a3372af8c1432d72c82e036664c", 3343),
+    # ＝ TK-MAINT-AGGLEG-LOCALFACE-20261223-1 再随修（聚合腿两刀＝
+    # _aggregate_plugin_domains 增 client_ip_val 透传键（缺位 "-" 禁猜）
+    # ＋节循环先查 _monitor_ext.answer 本地直答（命中 fixed/200 喂既有
+    # 校验链、未命中走 handler 零触、异常 payload_invalid fail-soft）
+    # ＋_gateway_status_payload 调用点 try 兜底取 client_ip(handler)
+    # （缺属性直调夹具 "-" 禁猜＝payload 面永不因透传键崩面）＝本票
+    # 合法改码＝载荷后现值现算滚更（9f6ce238/3343→3c08ee7b/3377）＝同上
+    # 形制沿 ATTRIBUTION-IP 随修注同款＝合法改码非弱化＝零回改承诺对象＝
+    # blob＋行数恒等校验本体零触＝其余四枚钉零触）
+    ("gateway/collector_proxy.py", "3c08ee7b592edd51a134caf49ace1cc8608be27f", 3377),
 )
 
 NINE = ["/prompt", "/history", "/queue", "/view", "/object_info",

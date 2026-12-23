@@ -1322,19 +1322,26 @@ def _agg_call_handler(door, req):
     return box.get("resp")
 
 
-def _aggregate_plugin_domains(cfg, cfg_path):
+def _aggregate_plugin_domains(cfg, cfg_path, client_ip_val=None):
     """插件域段聚合（逐在岗门一域一行）→ [{domain, sections}|{domain, error}].
 
     域面值＝申报 face_values.domain_value 直读（零词表）；域名面值缺位或
     observability 无 source_face 节＝取数载体未注册语义＝以门键具名＋
     gate_unregistered（诚实登记＝缺位不猜）；逐节进程内 GET（req 形制＝
-    _gate_dispatch 同款 method/path/headers/body）→fixed 200＋JSON 对象按
+    _gate_dispatch 同款 method/path/headers/body＋client_ip 透传键＝与
+    记账行 ip 同源 client_ip()）→fixed 200＋JSON 对象按
     section_id 原样嵌入（逐字节透传＝内核零解释）；具名 error 三值＝
     handler_timeout（预算超时/handler 抛）／payload_invalid（非 fixed 形状、
     非 200、body 非 JSON 对象）／gate_unregistered。逐域独立 fail-soft＝一域
     败不殃及它域与 llm 段（ADR §三-2）。永不 raise。
     rev-KEYGATE（TK-MAINT-KEYGATE-20261222-1）＝凭证腿退役＝进程内免 key
-    直调（headers 零凭证注入＝插件侧零闸语义对偶）。"""
+    直调（headers 零凭证注入＝插件侧零闸语义对偶）。
+    rev-AGGLEG（TK-MAINT-AGGLEG-LOCALFACE-20261223-1）＝① client_ip_val
+    透传（缺位直调/夹具写 "-" 禁猜＝与 comfy_gateway req.get("client_ip")
+    or "-" 兜底同律）；② source_face 先查 _monitor_ext.answer 本地直答
+    （命中＝内核本地路由如 /ext.json＝构造 fixed/200 喂同一校验链、零
+    handler 探针；未命中＝插件面走 _agg_call_handler 零触；answer() 抛
+    异常＝该节 payload_invalid fail-soft 永不 raise＝沿既有逐节收口）。"""
     rows = []
     roster = _agg_plugin_gates()
     try:
@@ -1353,9 +1360,28 @@ def _aggregate_plugin_domains(cfg, cfg_path):
         sections = {}
         err = None
         for sid, face in secs:
-            resp = _agg_call_handler(
-                door, {"method": "GET", "path": face,
-                       "headers": {}, "body": None})
+            # rev-AGGLEG 刀二＝先查 _monitor_ext.answer 本地直答（内核本地
+            # 路由如 /ext.json＝插件运行时无此路由＝探 handler 必 404 死探针
+            # ＝命中时构造 fixed/200 喂既有校验链、零 handler 调用；未命中
+            # None＝插件面走原 _agg_call_handler 路径零触）。answer() 抛异常
+            # ＝本地答载荷不可用＝payload_invalid fail-soft（沿逐节收口律，
+            # 永不 raise、永不殃及它域）。
+            local = None
+            try:
+                if _monitor_ext is not None:
+                    local = _monitor_ext.answer(face)
+            except Exception:
+                err = "payload_invalid"
+                break
+            if local is not None:
+                lb, lctype = local
+                resp = {"kind": "fixed", "status": 200,
+                        "headers": {"Content-Type": lctype}, "body": lb}
+            else:
+                resp = _agg_call_handler(
+                    door, {"method": "GET", "path": face,
+                           "headers": {}, "body": None,
+                           "client_ip": client_ip_val or "-"})
             if resp is None:
                 err = "handler_timeout"
                 break
@@ -1442,6 +1468,13 @@ def _gateway_status_payload(handler):
     gpu = _engine_gpu_snapshot(cfg)
     if gpu is not None:
         row["gpu"] = gpu
+    # rev-AGGLEG 刀一＝聚合腿 client_ip 透传（生产 handler＝BaseHTTPRequest-
+    # Handler 恒带 client_address；缺属性的直调夹具 fail-soft 兜 "-" 禁猜，
+    # 沿 req 侧 or "-" 兜底同律＝payload 面永不因透传键崩面）。
+    try:
+        _agg_client_ip = client_ip(handler)
+    except Exception:
+        _agg_client_ip = "-"
     return {
         "schema": "unified-status/v1",
         "machine_id": machine_id,
@@ -1455,7 +1488,8 @@ def _gateway_status_payload(handler):
         # domain/ports[] 退场不留双形（ADR §一-2/§4.1）
         "domains": [{"domain": _AGG_DOMAIN_FACE,
                      "sections": {_AGG_LLM_SECTION_FACE: {"ports": [row]}}}]
-                    + _aggregate_plugin_domains(cfg, handler.cfg_path),
+                    + _aggregate_plugin_domains(cfg, handler.cfg_path,
+                                                client_ip_val=_agg_client_ip),
     }
 
 
