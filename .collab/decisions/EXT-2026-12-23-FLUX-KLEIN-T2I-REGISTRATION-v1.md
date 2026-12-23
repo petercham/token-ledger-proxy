@@ -84,3 +84,4 @@ C 侧现势面（本仓 HEAD＝27f24a141e931efe4994af71064d48efec2520e0（面单
 回流挂钩：工单件被我域票链消费时＝票链侧回流件引用工单件号 EXT-2026-12-23-FLUX-KLEIN-T2I-REGISTRATION-v1＋盘 blob 成对（工作树现势 blob 随盘时现取）；工单件侧不反向写票体。
 
 状态行：已登记（2026-12-23 成文＋登记＋呈递主理人）。
+状态行：已投递（2026-12-23 主理人主根窗投递，HJH-AILab/RoundAbout issue #14 https://github.com/HJH-AILab/RoundAbout/issues/14，created_at 2026-12-23T02:19:49Z）。
