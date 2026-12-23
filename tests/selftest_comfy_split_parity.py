@@ -636,7 +636,12 @@ PINNED = {
     # 404/405 归因臂，source 带 method/path+key 指纹，应答字节零触；旧
     # _ROUTE_ERR_LAST 节流字典退场）＝本处置合法改码＝载荷后现值现算滚更
     # ＝bf40f0b59481dc6249cf30bfb8d446ec11d8a9a6→d4ef891b8dc83c4f44a1b55c12d3506587bf98eb）
-    "comfy_gateway.py":           ("d4ef891b8dc83c4f44a1b55c12d3506587bf98eb", "M-E"),
+    # rev-ATTRIBUTION-IP 随修（2026-12-23 归因规范 §2 补目＝handle_request
+    # 404/405 source 统一序 method path ip= fp= xff=：ip 取内核
+    # _gate_dispatch 透传的 req["client_ip"]（与记账行 ip/auth reject 日志
+    # 同源 client_ip()）；应答字节零触；facade 册 F5c 增 client_ip 透传钉）
+    # ＝d4ef891b8dc83c4f44a1b55c12d3506587bf98eb→6b3c14b9db2659eda954b07f3f6a18681c3ce434）
+    "comfy_gateway.py":           ("6b3c14b9db2659eda954b07f3f6a18681c3ce434", "M-E"),
     # rev-REGCONSUME 新目入册（TK-UNIGW-REGCONSUME-20261217-1 §②-1＝注册表
     # 直读腿新件＝P0 目录闭集扩一枚（主理裁 HU-REGCONSUME-2 甲案租约扩目＝
     # P0 应到集扩 registry_face 一枚白纸在册＝判定结构零变＝非加格非弱化）＝

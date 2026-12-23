@@ -7156,11 +7156,16 @@ def handle_request(req):
         code = ("route_not_registered" if he.status == 404
                 else "http_error_%d" % he.status)
         # 统一归因打印（emit 单点：flush=True＋节流＋来源事实）；应答字节
-        # 零触——仅压制刷屏，不藏错误事实。source 带 method/path+query 与
-        # 客户端头指纹/IP（缺位写 '-'，禁猜），使 404/405 首行即见真章：
-        # 过去无 path 的 print 导致无法定位是谁打的、打的什么接口。
+        # 零触——仅压制刷屏，不藏错误事实。source 统一口径（归因规范 §2）：
+        # method+path+query ＋ ip（内核 _gate_dispatch 透传的 client_ip，
+        # 与记账行 ip / auth reject 日志同源同律）＋ fp（key 指纹，永不落
+        # 明文）＋ xff（转发头在场时首段）；缺位写 '-'，禁猜。使 404/405
+        # 首行即见真章：过去无 path/ip 的 print 导致无法定位是谁打的、
+        # 打的什么接口。
         _hdrs = req.get("headers") or {}
-        _src = "%s %s" % (req.get("method") or "-", req.get("path") or "-")
+        _src = "%s %s ip=%s" % (req.get("method") or "-",
+                                req.get("path") or "-",
+                                req.get("client_ip") or "-")
         _fp = _hdrs.get("x-api-key") or _hdrs.get("X-Api-Key") or ""
         if _fp:
             _src += " fp=%s" % hashlib.sha256(

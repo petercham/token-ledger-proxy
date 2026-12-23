@@ -158,7 +158,13 @@ ZERO_TOUCH = (
     # （37d9dc50/3376→adc0e244/3317）＝同上形制沿 GWFACADE/BRIDGECID
     # 随修注同款＝合法改码非弱化＝零回改承诺对象＝blob＋行数恒等校验本体
     # 零触＝其余四枚钉零触＝gate_registry 照钉恒等）
-    ("gateway/collector_proxy.py", "adc0e24405f7362d73ea5dab7fe38ac1ac6560d2", 3317),
+    # ＝ rev-ATTRIBUTION-IP 再随修（2026-12-23 归因规范 §2 补目＝
+    # _gate_dispatch 构造 req 增 client_ip 透传键（与记账行 ip 同源
+    # client_ip()）＝handler 消费 req 新增键零行为差＝本处置合法改码＝
+    # 载荷后现值现算滚更（adc0e244/3317→9f6ce238/3343）＝同上形制沿
+    # KEYGATE 随修注同款＝合法改码非弱化＝零回改承诺对象＝blob＋行数
+    # 恒等校验本体零触＝其余四枚钉零触）
+    ("gateway/collector_proxy.py", "9f6ce2381c346a3372af8c1432d72c82e036664c", 3343),
 )
 
 NINE = ["/prompt", "/history", "/queue", "/view", "/object_info",

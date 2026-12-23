@@ -131,13 +131,26 @@ def f1_f3_f4_runtime_face():
             "[gateway] runtime route error" in buf1.getvalue()
             and "route_not_registered" in buf1.getvalue(),
             "stdout=%r" % buf1.getvalue()[:200])
-        # 归因规范（docs/observability-attribution.md，2026-12-23）＝归因行必带
-        # 来源事实：method+path 与 key 指纹（fp=sha256[:8]，永不落明文）
+        # 归因规范（docs/observability-attribution.md §2，2026-12-23）＝归因行
+        # 必带统一来源序：method+path+ip（内核透传 client_ip；夹具直调
+        # handle_request 无内核透传＝ip=- 缺位律）+ key 指纹（永不落明文）
         _fp = cg._keyauth.fp_of(key_raw)
-        rec("F5c attribution norm: route line carries source (method+path+fp)",
-            ("source=GET /view/cec5798ee1564c489a7db59f285d9df8"
+        rec("F5c attribution norm: route line carries source (method+path+ip+fp)",
+            ("source=GET /view/cec5798ee1564c489a7db59f285d9df8 ip=-"
              " fp=%s" % _fp) in buf1.getvalue(),
             "stdout=%r" % buf1.getvalue()[:300])
+        # 内核透传面：req 带 client_ip 时 source 带真实 ip（与账本行 ip 同口径）
+        buf_ip = io.StringIO()
+        with contextlib.redirect_stdout(buf_ip):
+            cg.handle_request({
+                "method": "GET",
+                "path": "/view/cec5798ee1564c489a7db59f285d9df8",
+                "headers": {"x-api-key": key_raw},
+                "body": b"", "client_ip": "192.168.31.230"})
+        rec("F5c attribution norm: client_ip passthrough lands in source ip=",
+            "source=GET /view/cec5798ee1564c489a7db59f285d9df8 "
+            "ip=192.168.31.230 fp=%s" % _fp in buf_ip.getvalue(),
+            "stdout=%r" % buf_ip.getvalue()[:300])
         rec("F5c attribution norm: raw key never lands on the print line",
             key_raw not in buf1.getvalue(), "stdout=%r" % buf1.getvalue()[:200])
 

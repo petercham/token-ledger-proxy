@@ -2338,8 +2338,13 @@ class Handler(BaseHTTPRequestHandler):
             u = (self.headers.get("Upgrade") or "").strip()
             if u:
                 hdrs["Upgrade"] = u
+        # 归因规范（docs/observability-attribution.md §2 补目）＝req 透传
+        # 客户端真实 IP（client_ip 单点，与记账行 ip 同源同律：::ffff: 归一）；
+        # 插件侧归因行 source 带 ip=（与内核 auth reject/账本行同口径），
+        # 缺位写 '-' 禁猜。只加键零行为差（handler 消费 req 字典新增键无害）。
         req = {"method": self.command, "path": self.path,
-               "headers": hdrs, "body": body}
+               "headers": hdrs, "body": body,
+               "client_ip": client_ip(self)}
         responded = False
         try:
             resp = handler(req)
