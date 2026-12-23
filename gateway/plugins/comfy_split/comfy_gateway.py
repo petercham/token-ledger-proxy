@@ -141,6 +141,30 @@ _HOSTS = []
 # untouched under the J-25 pre-ruling.
 A_URL = _URLS.get("A", "http://127.0.0.1:1101")
 B_URL = _URLS.get("B", "http://127.0.0.1:2001")
+# ---------------------------------------------------------------------------
+# 统一归因打印规范（2026-12-23 立＝见 docs/observability-attribution.md）
+# 所有网关归因行经 emit() 单点发出，强制三件事：flush=True（防缓冲乱序/滞后）、
+# 节流键（同键窗内至多一行，防刷屏）、可选 source（method/path/IP/指纹等来源
+# 事实，缺位不猜）。无 source 的旧 print 不受影响（只加不改），新归因一律走
+# emit。应答字节零触——emit 只写 stdout。
+# ---------------------------------------------------------------------------
+_EMIT_LAST = {}
+
+
+def emit(tag, msg, *, source=None, throttle_s=60.0):
+    """统一归因行：print(flush=True) + 可选节流。tag 形如 '[gateway] route'。
+    节流键＝(tag, msg, source)；首次必打，窗内同键压制。"""
+    key = (tag, msg, source)
+    now = time.time()
+    if throttle_s and now - _EMIT_LAST.get(key, 0.0) < throttle_s:
+        return
+    _EMIT_LAST[key] = now
+    if source:
+        print("%s %s | source=%s" % (tag, msg, source), flush=True)
+    else:
+        print("%s %s" % (tag, msg), flush=True)
+
+
 _PROF_CACHE = None    # (path, (mtime_ns, size), prof|None, drifts|None) —
                       # one atomic rebind (TK-ARCH-20261202-2 注②: the 4th
                       # slot carries the degraded-face drifts summary;
@@ -390,12 +414,6 @@ LOOP = None  # asyncio loop, set in main
 # by lane threads at submit, read by the per-host WS bridge on the loop;
 # plain GIL-safe dict (last-write-wins discipline of the _PROF_CACHE family).
 SEG_JOBS = {}
-# route-error 归因 print 节流（2026-12-23 处置）：死路轮询（退役 /facade/*
-# 旧路每秒打 404）曾把控制台刷屏淹没；同 code+detail 首次必打，后续
-# 60s 窗内只打一次，窗口关闭后恢复打印——可诊断性保留，应答字节零触。
-_ROUTE_ERR_LAST = {}
-
-
 # hot-set self-ledger (TK-F-20261125-6 S1 a, 13:1x 热态自账律): lane name
 # -> the model list of that lane's LAST SUCCESSFUL D-segment submit. The
 # gateway is itself the party that submits every D segment, so this is a
@@ -7137,14 +7155,21 @@ def handle_request(req):
         # 同款形制。print 行与 502 臂同规格（控制台可见面沿 WINCONSOLE 现状）。
         code = ("route_not_registered" if he.status == 404
                 else "http_error_%d" % he.status)
-        # 节流打印（同 code+detail 60s 窗内至多一行，首次必打）；应答
-        # 字节零触——仅压制刷屏，不藏错误事实（窗口关闭后恢复）。
-        _rk = (code, str(he)[:200])
-        _now = time.time()
-        if _now - _ROUTE_ERR_LAST.get(_rk, 0.0) >= 60.0:
-            _ROUTE_ERR_LAST[_rk] = _now
-            print("[gateway] runtime route error: %s %s"
-                  % (code, str(he)[:200]), flush=True)
+        # 统一归因打印（emit 单点：flush=True＋节流＋来源事实）；应答字节
+        # 零触——仅压制刷屏，不藏错误事实。source 带 method/path+query 与
+        # 客户端头指纹/IP（缺位写 '-'，禁猜），使 404/405 首行即见真章：
+        # 过去无 path 的 print 导致无法定位是谁打的、打的什么接口。
+        _hdrs = req.get("headers") or {}
+        _src = "%s %s" % (req.get("method") or "-", req.get("path") or "-")
+        _fp = _hdrs.get("x-api-key") or _hdrs.get("X-Api-Key") or ""
+        if _fp:
+            _src += " fp=%s" % hashlib.sha256(
+                _fp.encode("utf-8", "surrogateescape")).hexdigest()[:8]
+        _ip = _hdrs.get("x-forwarded-for") or _hdrs.get("X-Forwarded-For") or ""
+        if _ip:
+            _src += " xff=%s" % str(_ip).split(",", 1)[0].strip()
+        emit("[gateway] runtime route error", "%s %s" % (code, str(he)[:200]),
+             source=_src, throttle_s=60.0)
         return {"kind": "fixed", "status": int(he.status), "headers": {},
                 "body": json.dumps(
                     {"error": {"message": "route not registered"

@@ -128,8 +128,18 @@ def f1_f3_f4_runtime_face():
             # rev-TERMDOM 刀二随修钉＝print 前缀族清算 [facade]→[gateway]
             # （TK-UNIGW-TERMDOM-20261215-1 顺位二载荷＝本票合法改码面值滚
             # ＝钉值随滚新前缀＝沿 F3 夹具随修口径）
-            "[gateway] runtime route error: route_not_registered"
-            in buf1.getvalue(), "stdout=%r" % buf1.getvalue()[:200])
+            "[gateway] runtime route error" in buf1.getvalue()
+            and "route_not_registered" in buf1.getvalue(),
+            "stdout=%r" % buf1.getvalue()[:200])
+        # 归因规范（docs/observability-attribution.md，2026-12-23）＝归因行必带
+        # 来源事实：method+path 与 key 指纹（fp=sha256[:8]，永不落明文）
+        _fp = cg._keyauth.fp_of(key_raw)
+        rec("F5c attribution norm: route line carries source (method+path+fp)",
+            ("source=GET /view/cec5798ee1564c489a7db59f285d9df8"
+             " fp=%s" % _fp) in buf1.getvalue(),
+            "stdout=%r" % buf1.getvalue()[:300])
+        rec("F5c attribution norm: raw key never lands on the print line",
+            key_raw not in buf1.getvalue(), "stdout=%r" % buf1.getvalue()[:200])
 
         # rev-TERMDOM 随修（TK-UNIGW-TERMDOM-20261215-1 刀一）＝405 族夹具径
         # 随命名域滚：旧裸径 /history 已退注册（＝route-miss 404 现值如实），
@@ -148,9 +158,11 @@ def f1_f3_f4_runtime_face():
         # rev-KEYGATE（TK-MAINT-KEYGATE-20261222-1 滚新）＝插件闸退役后进程内
         # 零闸语义：无 key GET /view/<pid> 不再 401＝路由面兜底臂照旧（/view
         # 裸径非在册注册面＝route-miss 404 具名）＝零 401＝鉴权归内核闸。
-        r5 = cg.handle_request({
-            "method": "GET", "path": "/view/cec5798ee1564c489a7db59f285d9df8",
-            "headers": {}, "body": b""})
+        buf5 = io.StringIO()
+        with contextlib.redirect_stdout(buf5):
+            r5 = cg.handle_request({
+                "method": "GET", "path": "/view/cec5798ee1564c489a7db59f285d9df8",
+                "headers": {}, "body": b""})
         e5 = _error_of(r5)
         rec("F4 no-key direct-through after plugin key-gate retirement (rev-KEYGATE): "
             "route-miss 404 named, zero 401",
@@ -161,6 +173,13 @@ def f1_f3_f4_runtime_face():
                                    (r5.get("body") or b"")[:200]))
         rec("F4 404 face zero runtime_handler_failed code",
             b"runtime_handler_failed" not in (r5.get("body") or b""), "")
+        # 归因规范节流律：F1 已打过同键（tag+msg+source 除 fp/xff 外同面，
+        # F4 无 key 故 source 异键——不判节流；改判 F1 窗内恰一行）
+        rec("F5c throttle: F1 window prints the route line exactly once",
+            buf1.getvalue().count("[gateway] runtime route error") == 1,
+            "count=%d stdout=%r" % (
+                buf1.getvalue().count("[gateway] runtime route error"),
+                buf1.getvalue()[:200]))
     finally:
         cg.stop_runtime(handle)
 
