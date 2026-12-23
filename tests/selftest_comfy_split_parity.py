@@ -627,7 +627,11 @@ PINNED = {
     # 原键零触＝聚合腿/handler/准入腿/key 闸/探针腿零触＝超集律只加键零滚版
     # ＝本票合法改码＝载荷后现值现算滚更＝随修口径同上＝P0 目录闭集零变
     # ＝b37825fca9ee45cb68eda8fed3e989ee3a827df8→c75bbed1cb3cdc00b19d513e378d2afe7c49340e）
-    "comfy_gateway.py":           ("c75bbed1cb3cdc00b19d513e378d2afe7c49340e", "M-E"),
+    # rev-ROUTELOG-THROTTLE 随修（2026-12-23 处置＝handle_request 404/405 归因
+    # print 节流：同 code+detail 60s 窗内至多一行、首次必打，应答字节零触＝
+    # 应答形制零触＝本处置合法改码＝载荷后现值现算滚更＝随修口径同上）
+    # ＝c75bbed1cb3cdc00b19d513e378d2afe7c49340e→bf40f0b59481dc6249cf30bfb8d446ec11d8a9a6）
+    "comfy_gateway.py":           ("bf40f0b59481dc6249cf30bfb8d446ec11d8a9a6", "M-E"),
     # rev-REGCONSUME 新目入册（TK-UNIGW-REGCONSUME-20261217-1 §②-1＝注册表
     # 直读腿新件＝P0 目录闭集扩一枚（主理裁 HU-REGCONSUME-2 甲案租约扩目＝
     # P0 应到集扩 registry_face 一枚白纸在册＝判定结构零变＝非加格非弱化）＝

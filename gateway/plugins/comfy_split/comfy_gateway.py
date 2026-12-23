@@ -390,6 +390,10 @@ LOOP = None  # asyncio loop, set in main
 # by lane threads at submit, read by the per-host WS bridge on the loop;
 # plain GIL-safe dict (last-write-wins discipline of the _PROF_CACHE family).
 SEG_JOBS = {}
+# route-error 归因 print 节流（2026-12-23 处置）：死路轮询（退役 /facade/*
+# 旧路每秒打 404）曾把控制台刷屏淹没；同 code+detail 首次必打，后续
+# 60s 窗内只打一次，窗口关闭后恢复打印——可诊断性保留，应答字节零触。
+_ROUTE_ERR_LAST = {}
 
 
 # hot-set self-ledger (TK-F-20261125-6 S1 a, 13:1x 热态自账律): lane name
@@ -7133,8 +7137,14 @@ def handle_request(req):
         # 同款形制。print 行与 502 臂同规格（控制台可见面沿 WINCONSOLE 现状）。
         code = ("route_not_registered" if he.status == 404
                 else "http_error_%d" % he.status)
-        print("[gateway] runtime route error: %s %s"
-              % (code, str(he)[:200]), flush=True)
+        # 节流打印（同 code+detail 60s 窗内至多一行，首次必打）；应答
+        # 字节零触——仅压制刷屏，不藏错误事实（窗口关闭后恢复）。
+        _rk = (code, str(he)[:200])
+        _now = time.time()
+        if _now - _ROUTE_ERR_LAST.get(_rk, 0.0) >= 60.0:
+            _ROUTE_ERR_LAST[_rk] = _now
+            print("[gateway] runtime route error: %s %s"
+                  % (code, str(he)[:200]), flush=True)
         return {"kind": "fixed", "status": int(he.status), "headers": {},
                 "body": json.dumps(
                     {"error": {"message": "route not registered"
