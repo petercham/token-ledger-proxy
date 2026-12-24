@@ -2474,7 +2474,12 @@ def t20_reflatent_static():
             # ＝7f744f5e→29021db9·与 G-D6 同笔收敛＝一次改判一钉零二次滚）
             "29021db9ec3dbca3f8e4311638633c94047b99c0d57c49628fc54f38110830bc",
         ("gw", "cond_cache_store"):
-            "1ae6ca4ca66c4cbc910a9ea16fe73877d6508adf5eaeca45c006ae4b3792b078",
+            # rev-SCALAR-RETURN 随修滚值（TK-FEAT-SCALAR-RETURN-20261224-1
+            # ＝本票白纸点名写面＝签名扩 scalars 形参＋条目写 scalars 子面
+            # （仅 scalar_return 且 rewrites 非空·缺省无键零漂移）＝
+            # 1ae6ca4c→763bd2d4 滚值随登＝与 G-D6 同笔收敛＝一次改判一钉
+            # 零二次滚）
+            "763bd2d4811351be82e5e636694c1814ee5748199647fc328300987cd04db773",
         ("gw", "_condcache_index_load"):
             "c30224d8fa38594c971edf5bad87c9493d92cc47b57ca7ed374b4bd773bf9e76",
         ("gw", "_condcache_index_save"):
@@ -2538,7 +2543,11 @@ def t20_reflatent_static():
             # shape_scalar_return_unavailable·先于分叉①与 T 腿 _submit）＝
             # 本票白纸点名写面＝6876c998→25d3c95c 滚值随登＝与 G-D6 同笔
             # 收敛·执行时序其余字节零动）
-            "25d3c95c8239e1e272d3fa3e89bda0936b1ffde73feb3b4268d64962abfdf601",
+            # rev-SCALAR-RETURN 再随修滚值（TK-FEAT-SCALAR-RETURN-20261224-1
+            # ＝两阶段执行腿：锚点① 探针注入＋② 读标量＋③ 改写＋命中侧
+            # 缓存 scalars 归一＋分叉② store scalars 传入＝25d3c95c→
+            # fca530e6 滚值随登＝与 G-D6 同笔收敛·硬拒发闸段字节零动）
+            "fca530e630f46b26f2af55f9dd99869e64f6e1cc14e4d2cf0dd861fbf0e526a7",
         ("sr", "cond_fingerprint"):
             # rev-REFPARSE 随修滚值（TK-OPS-REFPARSE-CONDCACHE-1 §②-1＋②-4＝
             # 素材摘要腿具名键族点名＋出口②落点臂＝函数体改判＝预期内哈希滚值
@@ -3259,7 +3268,12 @@ def t26_ditout_static():
             # ＝7f744f5e→29021db9·与 G-D6 同笔收敛＝一次改判一钉零二次滚）
             "29021db9ec3dbca3f8e4311638633c94047b99c0d57c49628fc54f38110830bc",
         ("gw", "cond_cache_store"):
-            "1ae6ca4ca66c4cbc910a9ea16fe73877d6508adf5eaeca45c006ae4b3792b078",
+            # rev-SCALAR-RETURN 随修滚值（TK-FEAT-SCALAR-RETURN-20261224-1
+            # ＝本票白纸点名写面＝签名扩 scalars 形参＋条目写 scalars 子面
+            # （仅 scalar_return 且 rewrites 非空·缺省无键零漂移）＝
+            # 1ae6ca4c→763bd2d4 滚值随登＝与 G-D6 同笔收敛＝一次改判一钉
+            # 零二次滚）
+            "763bd2d4811351be82e5e636694c1814ee5748199647fc328300987cd04db773",
         ("gw", "_condcache_index_load"):
             "c30224d8fa38594c971edf5bad87c9493d92cc47b57ca7ed374b4bd773bf9e76",
         ("gw", "_condcache_index_save"):
@@ -3445,8 +3459,8 @@ def t26_ditout_static():
     # 硬拒发闸（scalar_return → ShapeHardFail shape_scalar_return_unavailable
     # ·先于分叉①与 T 腿 _submit）＝6876c998→25d3c95c 滚值随登＝与 G-L6
     # 同笔收敛·执行时序其余字节零动）
-    rec("G-D6 tsplit body pin rolled (本票写面随滚登记＝795897de→a300e05f→d08c73e5→9f5d8f46→a9941ed9→352f6a45→6876c998→25d3c95c＝禁动面另证)",
-        got == "25d3c95c8239e1e272d3fa3e89bda0936b1ffde73feb3b4268d64962abfdf601",
+    rec("G-D6 tsplit body pin rolled (本票写面随滚登记＝795897de→a300e05f→d08c73e5→9f5d8f46→a9941ed9→352f6a45→6876c998→25d3c95c→fca530e6＝禁动面另证)",
+        got == "fca530e630f46b26f2af55f9dd99869e64f6e1cc14e4d2cf0dd861fbf0e526a7",
         "got=%s" % got[:12])
 
     # 「tsplit 内 cond 分叉区段哈希恒等」子钉（票面白纸＝cond 面零扰动直证）
@@ -3470,8 +3484,12 @@ def t26_ditout_static():
     # rev-RAMADMISSION 再随修滚值（TK-MAINT-RAMADMISSION-CALIBRATION-
     # 20261224-1＝区内 T 挂点换 _pre_submit_calibrate＝79a5c734→
     # 983aa08f 随滚＝cond 判定/搬运面字节零动（区内只改 T 挂点一行）
-    rec("G-D6 cond-fork region inside tsplit sha256 identity (b1cb358d→5013f794→2769a179→79a5c734→6b6a7752＝P5GATE 挂记两点入区随滚＋BRIDGECID T 提交行 cid 实参随滚＋EMPTYTEXT 归因 print 一行入区随滚＋RAMADMISSION T 挂点换名＝cond 判定面零扰动＝diff 面直证)",
-        got == "983aa08f103d2726edc63675c1eb2cb87f66579d05970220e695f9c31f51f08a",
+    # rev-SCALAR-RETURN 再随修滚值（TK-FEAT-SCALAR-RETURN-20261224-1＝区内
+    # 命中侧 scalars 归一＋锚点① 注入＋锚点② 读标量＋分叉② store scalars
+    # 传入四处＝983aa08f→7cb5f18a 随滚＝cond 判定/搬运面字节零动·锚点落点
+    # B6 源文本钉直证＝与 G-L6/G-D6 同笔收敛）
+    rec("G-D6 cond-fork region inside tsplit sha256 identity (b1cb358d→5013f794→2769a179→79a5c734→6b6a7752→983aa08f→7cb5f18a＝P5GATE 挂记两点入区随滚＋BRIDGECID T 提交行 cid 实参随滚＋EMPTYTEXT 归因 print 一行入区随滚＋RAMADMISSION T 挂点换名＋SCALAR-RETURN 锚点①②与命中侧 scalars 归一入区＝cond 判定面零扰动＝diff 面直证)",
+        got == "7cb5f18ab35197f962de64706831773462ea7425eb5b5858f361da581fe79f56",
         "got=%s" % got[:12])
 
     # ---- G-D8 注入号零碰撞反验 ----

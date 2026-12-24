@@ -1862,6 +1862,120 @@ def _submit(base, graph, cid, front=False):
     return r["prompt_id"]
 
 
+def _scalar_probe_id(i):
+    """探针 id 形制（TK-FEAT-SCALAR-RETURN-20261224-1 锚点①）：912<n>，n=1
+    起按 shape.edges 顺序枚举——与 910<n>（apply_cond_t）/ 911<n>
+    （apply_cond_d）号段零撞号。"""
+    return "912%d" % (i + 1)
+
+
+def _inject_scalar_probes(tg, edges):
+    """锚点① 探针注入：按 shape.edges 顺序逐边向 T 图 tg 注入一枚
+    SaveScalarProbe 固定 id 912<n>，形制钉死：
+    {"class_type": "SaveScalarProbe", "inputs": {"value": [src, src_index]}}。
+    原地改 tg（apply_cond_t 返回图）并返 tg；edges 缺位 / 非 list → 零注入。
+    边缺 src/src_index → 跳过该边（调用方注入后 validate_quiet 悬空校验
+    兜底：注入不全的残缺边在 D 图侧读标量 / 改写阶段以 shape_scalar_read_miss
+    炸穿）。"""
+    if not isinstance(edges, list):
+        return tg
+    for i, edge in enumerate(edges):
+        if not isinstance(edge, dict) or "src" not in edge \
+                or "src_index" not in edge:
+            continue
+        tg[_scalar_probe_id(i)] = {
+            "class_type": "SaveScalarProbe",
+            "inputs": {"value": [edge["src"], edge["src_index"]]},
+        }
+    return tg
+
+
+def _read_probe_scalars(th, edges):
+    """锚点② 读标量：按 shape.edges 顺序逐边读 T 腿 history UI 面
+    th["outputs"][probe_id]["scalar"][0]（探针 OUTPUT_NODE 纯 UI 回显·列表
+    化形制·取首元素，设计件 §7.2 定案）。命中返 rewrites = {node: {input:
+    value}}（锚点③ / 分叉② 持久化消费）；缺 outputs / 缺 probe_id / 缺
+    scalar 键 / scalar 为空列表 / 元素不可用 → raise ShapeHardFail(
+    code="shape_scalar_read_miss", edges=<本配方 shape.edges>)，_diag 形制
+    `shape scalar read miss @edge <node>.<input> (probe <probe_id>)` + 边清单。
+    读不到处置＝炸穿（零 D 腿提交、零 passthrough、零两腿重跑）。"""
+    outputs = (th or {}).get("outputs") if isinstance(th, dict) else None
+    rewrites = {}
+    for i, edge in enumerate(edges or []):
+        probe_id = _scalar_probe_id(i)
+        node = edge.get("node") if isinstance(edge, dict) else None
+        inp = edge.get("input") if isinstance(edge, dict) else None
+        face = outputs.get(probe_id) if isinstance(outputs, dict) else None
+        scalar = face.get("scalar") if isinstance(face, dict) else None
+        if not isinstance(scalar, (list, tuple)) or not scalar:
+            raise split_rules.ShapeHardFail(
+                "shape_scalar_read_miss", edges=edges or [],
+                message="shape scalar read miss @edge %s.%s (probe %s)"
+                        % (node, inp, probe_id))
+        value = scalar[0]
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise split_rules.ShapeHardFail(
+                "shape_scalar_read_miss", edges=edges or [],
+                message="shape scalar read miss @edge %s.%s (probe %s)"
+                        % (node, inp, probe_id))
+        rewrites.setdefault(str(node), {})[str(inp)] = value
+    return rewrites
+
+
+def _rewrite_scalar_edges(dg, rewrites, edges):
+    """锚点③ 改写：逐条 dg[node]["inputs"][input] = value（连线 [src, oi]
+    → 字面量）。原地改 dg 并返 dg。dg 缺 node → raise ShapeHardFail(
+    code="shape_scalar_read_miss", edges=edges)，_diag 前缀 `shape rewrite
+    target missing @<node>`；改写后 validate_quiet(dg) 非空 → 同 code raise
+    （_diag 前缀 `shape rewrite dangling @<node>.<input>`，首个悬空边）。
+    命中侧 / 未命中路标量来源二选一由调用方注入 rewrites（未命中路取锚点
+    ② 读数、命中路取 cond_cache 持久化 scalars 归一形制）。"""
+    for node, inputs in (rewrites or {}).items():
+        if str(node) not in dg:
+            raise split_rules.ShapeHardFail(
+                "shape_scalar_read_miss", edges=edges or [],
+                message="shape rewrite target missing @%s" % node)
+        for inp, value in (inputs or {}).items():
+            dg[str(node)]["inputs"][str(inp)] = value
+    bad = split_rules.validate_quiet(dg)
+    if bad:
+        first = bad[0].split("->", 1)[0]
+        raise split_rules.ShapeHardFail(
+            "shape_scalar_read_miss", edges=edges or [],
+            message="shape rewrite dangling @%s" % first)
+    return dg
+
+
+def _rewrites_to_scalars(rewrites):
+    """rewrites {node: {input: value}} → 持久化 scalars {edge_key: scalar}，
+    edge_key 钉死 `<node>.<input>`（与锚点② _diag 边键同形）。"""
+    return {("%s.%s" % (node, inp)): value
+            for node, inputs in (rewrites or {}).items()
+            for inp, value in (inputs or {}).items()}
+
+
+def _scalars_to_rewrites(scalars, edges):
+    """命中侧持久化 scalars {edge_key: scalar} → rewrites {node: {input:
+    value}}（按 shape.edges 逐边查 edge_key）。缺 scalars 子面（None / 空）
+    或缺任一 edge_key → raise ShapeHardFail(code="shape_scalar_read_miss",
+    edges=edges)，_diag 前缀 `shape cache scalar miss @<edge_key>`，零 D 腿
+    提交、零 passthrough、零近似字面量（存量无 scalars 子面条目同此臂·禁回退
+    T 腿重跑）。"""
+    for edge in edges or []:
+        node = edge.get("node") if isinstance(edge, dict) else None
+        inp = edge.get("input") if isinstance(edge, dict) else None
+        edge_key = "%s.%s" % (node, inp)
+        if not isinstance(scalars, dict) or edge_key not in scalars:
+            raise split_rules.ShapeHardFail(
+                "shape_scalar_read_miss", edges=edges or [],
+                message="shape cache scalar miss @%s" % edge_key)
+    rewrites = {}
+    for edge in edges or []:
+        rewrites.setdefault(str(edge["node"]), {})[str(edge["input"])] \
+            = scalars["%s.%s" % (edge["node"], edge["input"])]
+    return rewrites
+
+
 def _wait(base, pid, timeout=3600):
     t0 = time.time()
     while time.time() - t0 < timeout:
@@ -3248,7 +3362,29 @@ def cond_cache_lookup(fp):
         return dict(keys)
 
 
-def cond_cache_store(fp, keys, nbytes):
+def cond_cache_scalars_lookup(fp):
+    """scalars 读腿（TK-FEAT-SCALAR-RETURN-20261224-1·设计件 §7.3 归属
+    回传票）：命中侧 scalar_return 改写消费面——返索引条目 `scalars` 子面
+    {edge_key: scalar} 的 dict 副本；无条目 / 无 scalars 子面（存量条目）/
+    scalars 非 dict → None（缺位不猜＝调用方 hard_fail 零 D 腿提交，禁回退
+    T 腿重跑）。纯只读：不刷新 ts、不写索引（cond_cache_lookup 命中侧已刷新
+    ts——两腿语义分层：keys 命中判据零触，scalars 只是读索引条目随附面）。
+    毒指纹名单门在 cond_cache_lookup 锁外早退先行——本腿只被 lookup 命中
+    后调用，毒 fp 不会到达（双保险沿门面语义：本腿不重复名单判定＝命中
+    语义唯一在 lookup）。"""
+    if not fp:
+        return None
+    with _CONDCACHE_LOCK:
+        ent = (_condcache_index_load() or {}).get(fp)
+        if not isinstance(ent, dict):
+            return None
+        scalars = ent.get("scalars")
+        if not isinstance(scalars, dict) or not scalars:
+            return None
+        return dict(scalars)
+
+
+def cond_cache_store(fp, keys, nbytes, scalars=None):
     """入库腿（内核三腿名钉死 S-4·§7 store 面＝含 §5.4 前置检查与拒存降级）：
     锁内演出＝①盘可用读数（读失败 None＝拒存）②free ≥ 待存体积＋安全垫？不足
     →先触回收腿→复读→仍不足→拒存（该条目不落缓存＋该发走现 tag 路照常执行
@@ -3280,9 +3416,14 @@ def cond_cache_store(fp, keys, nbytes):
                         os.remove(p)            # 同 fp 覆写＝旧具名件点删
                     except OSError:
                         pass
+        # TK-FEAT-SCALAR-RETURN-20261224-1：scalars 子面（键=cfp·值={edge_key:
+        # scalar}）仅 scalar_return 且 rewrites 非空时传入；缺省 / 空 → 条目
+        # 无 scalars 键（存量条目形制零漂移·命中侧读腿返 None → hard_fail）。
         entries[fp] = {"keys": dict(keys), "bytes": int(nbytes or 0),
                        "ts": now,
-                       "sig": ent.get("sig") if isinstance(ent, dict) else None}
+                       "sig": ent.get("sig") if isinstance(ent, dict) else None,
+                       **({"scalars": dict(scalars)}
+                          if isinstance(scalars, dict) and scalars else {})}
         _condcache_index_save(entries)
         _condcache_sweep_locked(now)            # 回收四腿＝事件驱动
         return True
@@ -3333,6 +3474,14 @@ def run_generic_tsplit(job, recipe, lane=None):
     bridge = (recipe.get("_diag") or {}).get("bridge") or "img"
     dit_url = (lane or {}).get("url") or D_URL
     a_path, b_path = _ab_bridge_paths(tag, bridge)
+    # TK-FEAT-SCALAR-RETURN-20261224-1：两阶段执行腿口径（硬拒发闸在位期间
+    # scalar_return 配方入口即被拒发、本段仅同 leg/same_leg 配方到达）——
+    # scalar_return 标记与 shape.edges 消费面：锚点① 探针注入（未命中路）/
+    # 锚点② 读标量 / 锚点③ 改写（命中路取缓存 scalars）。闸删除后本段
+    # 接管 scalar_return 执行腿（前置：探针注册验收回执·未到前闸保留）。
+    _scalar_return = _shape.get("disposition") == "scalar_return"
+    _shape_edges = _shape.get("edges") or []
+    scalar_rewrites = None          # 未命中路锚点②读数 / 命中路缓存归一
 
     # ---- rev-CONDCACHE 分叉①＝T 提交前查索引（开关开＋fp 在位→lookup）----
     # 命中＝T 段整段零提交（零 pick/零 submit/零 wait/零 gauge 计量＝legs 面
@@ -3356,6 +3505,14 @@ def run_generic_tsplit(job, recipe, lane=None):
             cfp = None        # 盘读数腿失败＝该发不可缓存（C-3 缺位不猜）＝现 tag 命名
         hit = cond_cache_lookup(cfp) if cfp else None
         if hit and set(hit) == set(refs):       # 条目键集与配方 ref 键集不合＝判缺
+            if _scalar_return:
+                # TK-FEAT-SCALAR-RETURN-20261224-1 命中侧改写：cond_cache
+                # 持久化 scalars 直接归一改写、不重跑 T 腿、不注入探针；
+                # 缺子面 / 缺 edge_key → ShapeHardFail 炸穿（零 D 腿提交、
+                # 零 passthrough）。缺位时 raise——hits 侧 ts 刷新已由 lookup
+                # 完成，炸穿语义独立于 ts 面。
+                scalar_rewrites = _scalars_to_rewrites(
+                    cond_cache_scalars_lookup(cfp), _shape_edges)
             for key in sorted(hit):
                 emb = os.path.basename(str(hit[key]))
                 dst = os.path.join(EMBEDS, emb)
@@ -3393,7 +3550,24 @@ def run_generic_tsplit(job, recipe, lane=None):
             prefix_pos = "conditioning/facade_" + tag + "_ts"
             prefix_neg = "conditioning/facade_" + tag + "_ts_neg"
         tg = split_rules.apply_cond_t(g, recipe, prefix_pos, prefix_neg)
-        if tg is None or split_rules.validate_quiet(tg):
+        if tg is None:
+            return run_generic_ab(job, recipe, lane)
+        if _scalar_return:
+            # TK-FEAT-SCALAR-RETURN-20261224-1 锚点①：apply_cond_t 之后、
+            # T 腿 _submit 之前注入 912<n> 探针（apply_cond_t 本体零改）。
+            # 注入后 validate_quiet(tg) 悬空 → ShapeHardFail(
+            # code="shape_unreachable") 炸穿（M-2 钉死：探针注入悬空＝shape
+            # 边源不在 T 图＝构图缺陷 / shape 数据管线异常，不走 run_generic_ab
+            # 兜底——与 D 图 :3474 既有兜底区分，T 图注入后悬空是本票新引入
+            # 的异常面）。tg is None 既有两腿兜底逐字不动。
+            tg = _inject_scalar_probes(tg, _shape_edges)
+            if split_rules.validate_quiet(tg):
+                raise split_rules.ShapeHardFail(
+                    "shape_unreachable", edges=_shape_edges,
+                    message="shape probe inject dangling: probe src "
+                            "outside T graph (edges=%s)"
+                            % (_shape_edges,))
+        elif split_rules.validate_quiet(tg):
             return run_generic_ab(job, recipe, lane)
         _pre_submit_calibrate("T", aux_url, tg)   # TK-MAINT-RAMADMISSION-CALIBRATION-20261224-1 六腿统一校准入口（tsplit T 挂点换名）
         tpre = _gauge_pre("T", aux_url, tg)
@@ -3415,11 +3589,23 @@ def run_generic_tsplit(job, recipe, lane=None):
             _seg_register(tpid, job, "T")
             _aux_gate_mark(job, aux)  # P5GATE Y2 挂记（同点位形制沿 _ab_leg_b）
             try:
-                _wait(aux_url, tpid)
+                th = _wait(aux_url, tpid)
+                if _scalar_return:
+                    # TK-FEAT-SCALAR-RETURN-20261224-1 锚点②：读标量代码落
+                    # 内层 try 内（M-1 钉死）——ShapeHardFail 非 RuntimeError
+                    # 子类，不落外层 except RuntimeError 兜底；内层 finally
+                    # 先行 _seg_release / _aux_gate_release 释放（register 与
+                    # release 配对），外层 except ShapeHardFail 剥 T 行后原样
+                    # 冒泡至 worker 既有 except Exception → job.state="error"
+                    # 硬失败出口。零 D 腿提交、零 passthrough、零两腿重跑。
+                    scalar_rewrites = _read_probe_scalars(th, _shape_edges)
                 _weight_gauge_register("T", aux_url, tg, tpre)
             finally:
                 _seg_release(tpid)
                 _aux_gate_release(job)  # P5GATE 对称卸记（同 _ab_leg_b 形制）
+        except split_rules.ShapeHardFail:
+            job.legs[:] = [l for l in job.legs if l[0] != "T"]
+            raise
         except RuntimeError:
             job.legs[:] = [l for l in job.legs if l[0] != "T"]
             return run_generic_ab(job, recipe, lane)
@@ -3461,7 +3647,13 @@ def run_generic_tsplit(job, recipe, lane=None):
                     keep_map[key] = keep
                 except OSError:
                     pass
-            if keep_map and not cond_cache_store(cfp, keep_map, total_b):
+            # TK-FEAT-SCALAR-RETURN-20261224-1：scalar_return 且 rewrites
+            # 非空 → 随 store 写 scalars 子面（edge_key "<node>.<input>"）；
+            # 非 scalar_return 发 scalars 缺省不写（旧索引条目形制零漂移）。
+            if keep_map and not cond_cache_store(
+                    cfp, keep_map, total_b,
+                    scalars=(_rewrites_to_scalars(scalar_rewrites)
+                             if _scalar_return and scalar_rewrites else None)):
                 for p in keep_map.values():
                     try:
                         os.remove(p)   # 拒存＝缓存面零增长坐实
@@ -3471,7 +3663,22 @@ def run_generic_tsplit(job, recipe, lane=None):
     job.phase = "D@D"
     ag0 = split_rules.apply_a(g, recipe, a_path)
     dg = split_rules.apply_cond_d(ag0, recipe, emb_names)
-    if dg is None or split_rules.validate_quiet(dg):
+    if _scalar_return:
+        # TK-FEAT-SCALAR-RETURN-20261224-1 锚点③：apply_a / apply_cond_d
+        # 之后、_submit(dit_url, dg) 之前逐条改写连线 → 字面量（未命中路取
+        # 锚点② 读数、命中路取 cond_cache 持久化 scalars 归一形制）。
+        # scalar_rewrites 缺位（分叉① 命中键集不合判缺降级 → cache_hit False
+        # 走未命中路锚点② 恒有读数；或未命中路 _scalar_return 读标量已炸穿
+        # 不可达）→ 守卫 raise shape_scalar_read_miss，禁带着连线进 D 腿。
+        if not scalar_rewrites:
+            raise split_rules.ShapeHardFail(
+                "shape_scalar_read_miss", edges=_shape_edges,
+                message="shape rewrite scalar missing: no rewrites "
+                        "(cache_hit=%s)" % cache_hit)
+        dg = _rewrite_scalar_edges(dg, scalar_rewrites, _shape_edges)
+        if dg is None:
+            return run_generic_ab(job, recipe, lane)
+    elif dg is None or split_rules.validate_quiet(dg):
         return run_generic_ab(job, recipe, lane)
     dg = split_rules.rewrite_arch_suffix(dg, _host_sm((lane or {}).get("host")))
     # rev-DITOUT 写入扣押判定（tsplit·D 提交前算 dfp）＝载体三三段侧＝

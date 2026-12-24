@@ -735,7 +735,13 @@ PINNED = {
     # 零触＝本票合法改码＝载荷后现值现算滚更；CRLF 工作面下钉值取
     # CRLF→LF 归一态现算值（raw 态 b4d99aac…随注沿双态并收先例）
     # ＝660677b238fb65e6cc36eb910452f21a16465a1c→cf3940ef2c80a3b2ca032308c494d9e86052381d）
-    "split_gateway.py":           ("cf3940ef2c80a3b2ca032308c494d9e86052381d", "M-E"),
+    # rev-SCALAR-RETURN 再随修（TK-FEAT-SCALAR-RETURN-20261224-1 插件侧＝
+    # 锚点① 探针注入 helper＋② 读标量＋③ 改写＋命中侧 scalars 归一与
+    # cond_cache_store scalars 子面（本票白纸点名写面）＝硬拒发闸段字节
+    # 零动＝载荷后现值现算滚更；CRLF 工作面下钉值取 CRLF→LF 归一态现算值
+    # （raw 态 868c8540302694611a86126fb903a673aa5ac1b0 随注沿双态并收先例）
+    # ＝cf3940ef2c80a3b2ca032308c494d9e86052381d→f3ff2401b9be4cb068e66bcffd31525f9cdf2efa）
+    "split_gateway.py":           ("f3ff2401b9be4cb068e66bcffd31525f9cdf2efa", "M-E"),
     # rev-MEDIAPROFILE 新目入册（TK-FEAT-MEDIAPROFILE-20261224-1 §②-R1＝
     # 介质剖面静态登记表新模块 media_profile.py＝P0 目录闭集扩一枚（票面
     # 租约 path_globs 在案·运行时判定腿·split_rules import 消费）＝
