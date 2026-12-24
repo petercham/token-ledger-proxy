@@ -433,12 +433,14 @@ def a6_boundary(sr):
     rec("A6a 边界零触：CACHE_CLASSES/detect_cut_payload/NESTED_AV_*/"
         "find_bridge/apply_cond_t/apply_cond_d 与 HEAD 逐字未动",
         not bad, "; ".join(bad))
-    # 硬拒发闸具名字面在位（diff 中具名标出）
+    # 删闸收口（TK-FEAT-SCALAR-RETURN-20261224-1）：硬拒发闸 raise 点已
+    # 删，split_gateway.py 源文本 shape_scalar_return_unavailable 零命中；
+    # split_rules.py:276 code 闭集注释引用保留（历史 code 保留在闭集定义
+    # 面属预期·本钉只钉 split_gateway.py 零命中）。
     gw = open(os.path.join(PKG, "split_gateway.py"), encoding="utf-8").read()
-    rec("A6b 硬拒发闸具名标出：shape_scalar_return_unavailable 字面在位",
-        'code="shape_scalar_return_unavailable"' in gw
-        or '"shape_scalar_return_unavailable"' in gw,
-        "字面缺位")
+    rec("A6b 删闸后零残留：split_gateway.py 无 shape_scalar_return_unavailable 字面",
+        "shape_scalar_return_unavailable" not in gw,
+        "字面残留")
     # fallback 处置语境零命中：只查本票新增代码段（media_profile.py 全文 +
     # split_rules ShapeHardFail/shape_cross_leg/wiring_defect/derive shape
     # 段 + split_gateway 硬拒发闸/捕获点段）——存量代码既有 fallback 词
@@ -454,11 +456,16 @@ def a6_boundary(sr):
                   encoding="utf-8").read()
     gw_new = gw_src[gw_src.index("    # TK-FEAT-MEDIAPROFILE-20261224-1 R3 捕获点钉死"):]
     gw_new = gw_new[:gw_new.index("    if recipe is None:")]
-    gw_gate = gw_src[gw_src.index("    # TK-FEAT-MEDIAPROFILE-20261224-1 R3 硬拒发闸"):]
-    gw_gate = gw_gate[:gw_gate.index("    cond = recipe.get")]
+    # 删闸收口：原硬拒发闸段锚点已删，新锚点取两阶段标记注释段
+    # （`# TK-FEAT-SCALAR-RETURN-20261224-1：两阶段执行腿口径——` 至
+    # `_scalar_return =` 行）——删闸后 run_generic_tsplit 入口的 scalar_return
+    # 标记定义段；fallback 词零命中判据语义不变（该段无 fallback 词）。
+    gw_gate = gw_src[gw_src.index(
+        "    # TK-FEAT-SCALAR-RETURN-20261224-1：两阶段执行腿口径——"):]
+    gw_gate = gw_gate[:gw_gate.index("    _scalar_return =")]
     for name, src in (("media_profile.py", mp_src), ("split_rules.py 新增段", sr_new),
                       ("split_gateway.py 捕获点段", gw_new),
-                      ("split_gateway.py 硬拒发闸段", gw_gate)):
+                      ("split_gateway.py 两阶段标记段", gw_gate)):
         for i, line in enumerate(src.splitlines(), 1):
             if "fallback" in line.lower():
                 hits.append("%s:%d %s" % (name, i, line.strip()[:80]))
@@ -479,9 +486,15 @@ def a6_boundary(sr):
 
 
 def a3_gateface(sr):
-    """硬拒发闸夹具（验收③）：scalar_return 配方经 run_generic_tsplit →
-    ShapeHardFail(shape_scalar_return_unavailable)、零提交；job.legs 无
-    ("T", ...) / ("D", ...) 行；job.state == "error"（worker 出口形制）。
+    """删闸后执行腿到达夹具（TK-FEAT-SCALAR-RETURN-20261224-1 删闸收口·
+    判据票 §③ 验收③ 删闸后对照）：scalar_return 配方经 run_generic_tsplit
+    不再 raise shape_scalar_return_unavailable，进入两阶段执行腿——T 腿
+    _submit 恰 1 次、T 图含探针 9121/9122 注入，_wait 伪造 history 探针
+    scalar 命中读数，搬运预置通达后 D 图字面量改写等于伪造标量、legs 含
+    ("T", ...) 行。桩化口径同 tests/selftest_scalar_return.py B5（模块级
+    monkeypatch 执行腿 I/O 面与段释放记号面，try/finally 恢复原函数，不
+    替换锚点 helper 与 run_generic_tsplit 主体）；断言边界写死：本格钉 T
+    腿到达 + 注入 + 读标量命中 + D 图改写（B 腿 _ab_leg_b 收尾不作断言）。
     split_gateway 导入面需 COMFY_ROOT 隔离（cond_split 模块级 env.comfy_out
     求值）——指 .scratch 临时根，零真宿主面。"""
     os.environ.setdefault("COMFY_ROOT", os.path.join(SCRATCH, "comfy_root"))
@@ -491,42 +504,93 @@ def a3_gateface(sr):
     try:
         import split_gateway as gw
     except ImportError as exc:
-        rec("A3g 硬拒发闸：tsplit 入口拒发 + job.state=error", False,
+        rec("A3g 删闸后执行腿到达：T 腿注入 + D 图改写", False,
             "split_gateway import 失败（缺 aiohttp/yaml·宿主解释器口径）：%s"
             % exc)
         return
-    g = _synthetic_audio_graph(120.0, link_seconds=["13", 1])
+    g = _synthetic_audio_graph(120.0, link_seconds=["13", 1],
+                               batch_link=["13", 1])
     r, why = sr.derive(g)
     if why != "ok" or (r or {}).get("shape", {}).get("disposition") != "scalar_return":
-        rec("A3g 硬拒发闸夹具预置：derive 出 scalar_return 配方", False,
-            "why=%s shape=%s" % (why, (r or {}).get("shape")))
+        rec("A3g 删闸后执行腿到达夹具预置：derive 出 scalar_return 配方",
+            False, "why=%s shape=%s" % (why, (r or {}).get("shape")))
         return
     job = types.SimpleNamespace(graph=g, pid="test-pid-1234567890",
                                 legs=[], phase="?", state="running")
-    gate_exc = None
+    # 搬运段推定名律：cfp None 时 prefix_pos = "conditioning/facade_" +
+    # tag + "_ts"（tag = job.pid[:12]）；预置两桥文件使搬运段通达 D 腿。
+    tag = job.pid[:12]
+    os.makedirs(gw.EMBEDS, exist_ok=True)
+    bridge_dir = os.path.join(gw.COMFY_OUT, "conditioning")
+    made = []
+    for suffix in ("_ts", "_ts_neg"):
+        p = os.path.join(bridge_dir, "facade_%s%s_00001_.safetensors"
+                         % (tag, suffix))
+        os.makedirs(bridge_dir, exist_ok=True)
+        with open(p, "wb") as fh:
+            fh.write(b"stub")
+        made.append(p)
+    stub_names = ("_submit", "_wait", "_aux_pick", "_pre_submit_calibrate",
+                  "_gauge_pre", "_weight_gauge_register", "_seg_register",
+                  "_seg_release", "_aux_gate_mark", "_aux_gate_release",
+                  "run_generic_ab", "cond_cache_switch_face")
+    orig = {n: getattr(gw, n) for n in stub_names}
+    calls = {"submit": [], "wait": 0, "ab": 0}
+
+    def _fake_submit(base, graph, cid, front=False):
+        calls["submit"].append((base, graph))
+        return "pid-%d" % len(calls["submit"])
+
+    def _fake_wait(base, pid, timeout=3600):
+        calls["wait"] += 1
+        return {"outputs": {"9121": {"scalar": [30.0]},
+                            "9122": {"scalar": [2]}}}
+
+    gw._submit, gw._wait = _fake_submit, _fake_wait
+    gw._aux_pick = lambda seg, preferred=None: {
+        "url": "http://aux:8188", "name": "aux1"}
+    gw._pre_submit_calibrate = lambda *a, **k: None
+    gw._gauge_pre = lambda *a, **k: None
+    gw._weight_gauge_register = lambda *a, **k: None
+    gw._seg_register = lambda *a: None
+    gw._seg_release = lambda *a: None
+    gw._aux_gate_mark = lambda *a: None
+    gw._aux_gate_release = lambda *a: None
+    gw.run_generic_ab = lambda *a, **k: calls.__setitem__("ab", calls["ab"] + 1) or "ab"
+    gw.cond_cache_switch_face = lambda: False
+    exc = None
     try:
-        gw.run_generic_tsplit(job, r, {"url": "http://dit:8188"})
-        rec("A3g 硬拒发闸：tsplit 入口拒发 + job.state=error", False,
-            "未 raise")
-        return
-    except sr.ShapeHardFail as exc:
-        # worker 出口形制复刻：except Exception → job.state = "error"
-        gate_exc = exc
-        job.state = "error"
-        job.error = str(exc)[:500]
-    except Exception as exc:  # noqa: BLE001
-        rec("A3g 硬拒发闸：tsplit 入口拒发 + job.state=error", False,
-            "异常类型非 ShapeHardFail：%r" % exc)
-        return
-    ok = (gate_exc is not None
-          and gate_exc.code == "shape_scalar_return_unavailable"
-          and job.state == "error"
-          and not any(l[0] == "T" for l in job.legs)
-          and not any(l[0] == "D" for l in job.legs)
-          and not any(l[0] == "full" for l in job.legs))
-    rec("A3g 硬拒发闸：tsplit 入口拒发 + job.state=error + legs 零 T/D/full",
-        ok, "code=%s state=%s legs=%s"
-            % (getattr(gate_exc, "code", None), job.state, job.legs))
+        # lane 须带 host 名（D 腿 _submit_cid 缺位即 raise RuntimeError·
+        # 缺位不猜 cid 律）；T 腿宿主名由 _aux_pick 桩供给。
+        gw.run_generic_tsplit(job, r, {"url": "http://dit:8188", "host": "dit1"})
+    except Exception as e:  # noqa: BLE001
+        exc = e
+    finally:
+        for n, v in orig.items():
+            setattr(gw, n, v)
+        for p in made:
+            try:
+                os.remove(p)
+            except OSError:
+                pass
+    tg = calls["submit"][0][1] if calls["submit"] else {}
+    dg = calls["submit"][1][1] if len(calls["submit"]) > 1 else {}
+    rec("A3g 删闸后执行腿到达：T 腿 _submit 恰 1 次 + 9121/9122 注入 + "
+        "D 图字面量改写等于伪造标量 + legs 含 T 行",
+        exc is None
+        and len(calls["submit"]) >= 2
+        and calls["wait"] >= 2
+        and any(l[0] == "T" for l in job.legs)
+        and tg.get("9121") == {"class_type": "SaveScalarProbe",
+                               "inputs": {"value": ["13", 1]}}
+        and tg.get("9122") == {"class_type": "SaveScalarProbe",
+                               "inputs": {"value": ["13", 1]}}
+        and dg.get("15", {}).get("inputs", {}).get("seconds") == 30.0
+        and dg.get("15", {}).get("inputs", {}).get("batch_size") == 2,
+        "exc=%r n_submit=%d wait=%d legs=%s tg9=%s dg15=%s"
+        % (exc, len(calls["submit"]), calls["wait"], job.legs,
+           {k: v for k, v in tg.items() if k.startswith("9")},
+           dg.get("15")))
 
 
 def main():

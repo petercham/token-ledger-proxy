@@ -3454,31 +3454,17 @@ def run_generic_tsplit(job, recipe, lane=None):
     existing failure family (task-level raise / face-missing passthrough)."""
     g = job.graph
     tag = job.pid[:12]
-    # TK-FEAT-MEDIAPROFILE-20261224-1 R3 硬拒发闸（本票期间·回传腿未落地）：
-    # scalar_return 配方在回传票落地前硬拒发——raise ShapeHardFail
-    # (code="shape_scalar_return_unavailable")，零提交、不 passthrough、不
-    # run_generic_ab。闸位钉死：run_generic_tsplit 入口即检，先于 cond_cache
-    # 分叉① 与 T 腿 _submit / legs.append(("T", ...)) 之前触发——job.legs
-    # 零 ("T", ...) / ("D", ...) 行、零 passthrough 整图提交；异常冒泡至
-    # worker 既有 except Exception → job.state = "error" 硬失败出口。
-    # 回传票落地后删除本闸、接管执行腿（探针注入 / 读标量 / D 图改写）。
-    _shape = recipe.get("shape") or {}
-    if _shape.get("disposition") == "scalar_return":
-        raise split_rules.ShapeHardFail(
-            "shape_scalar_return_unavailable",
-            edges=_shape.get("edges") or [],
-            message="shape scalar_return recipe refused: return leg not "
-                    "landed yet (code=shape_scalar_return_unavailable)")
     cond = recipe.get("cond") or {}
     refs = cond.get("refs") or {}
     bridge = (recipe.get("_diag") or {}).get("bridge") or "img"
     dit_url = (lane or {}).get("url") or D_URL
     a_path, b_path = _ab_bridge_paths(tag, bridge)
-    # TK-FEAT-SCALAR-RETURN-20261224-1：两阶段执行腿口径（硬拒发闸在位期间
-    # scalar_return 配方入口即被拒发、本段仅同 leg/same_leg 配方到达）——
+    # TK-FEAT-SCALAR-RETURN-20261224-1：两阶段执行腿口径——
     # scalar_return 标记与 shape.edges 消费面：锚点① 探针注入（未命中路）/
-    # 锚点② 读标量 / 锚点③ 改写（命中路取缓存 scalars）。闸删除后本段
-    # 接管 scalar_return 执行腿（前置：探针注册验收回执·未到前闸保留）。
+    # 锚点② 读标量 / 锚点③ 改写（命中路取缓存 scalars）。硬拒发闸已删
+    # （删闸收口·前置 SaveScalarProbe 注册验收回执在位），scalar_return
+    # 配方改走本段两阶段执行腿。
+    _shape = recipe.get("shape") or {}
     _scalar_return = _shape.get("disposition") == "scalar_return"
     _shape_edges = _shape.get("edges") or []
     scalar_rewrites = None          # 未命中路锚点②读数 / 命中路缓存归一

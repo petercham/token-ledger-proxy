@@ -350,48 +350,69 @@ def b4_condcache(gw):
 
 
 # --------------------------------------------------------------------------
-# B5 硬拒发闸在位（真实 run_generic_tsplit + _submit 桩计数）
+# B5 删闸后行为对照（票 §③-5 验收⑤ 删闸半·真实 run_generic_tsplit +
+# _submit / _wait 桩化口径同册头部 L-3 / gated 执行体）：scalar_return
+# 配方不再被入口硬拒发闸拦截，进入既有两阶段执行腿——T 腿恰 1 次 _submit
+# 且 T 图含探针 9121/9122 注入，_wait 伪造 history 探针 scalar 命中读数，
+# 搬运段推定桥文件预置后 D 图改写后字面量等于伪造标量、D 腿 _submit 恰
+# 1 次。不 raise shape_scalar_return_unavailable。
+# 断言边界写死：本格钉 T 腿到达 + 注入 + 读标量命中 + 搬运通达 + D 图
+# 改写 + D 腿到达（搬运缺位时 run_generic_ab 兜底属既有语义·G1/G3 已
+# 覆盖，不在本格断言）；B 图等后续段不在断言面。
 # --------------------------------------------------------------------------
 def b5_gate(gw, sr):
     _g, r = _scalar_return_recipe(sr)
-    counts = {"submit": 0, "seg_register": 0, "ab": 0, "passthrough": 0}
-    orig = {n: getattr(gw, n) for n in ("_submit", "_seg_register",
-                                        "run_generic_ab", "run_passthrough")}
-
-    def _fake_submit(base, graph, cid, front=False):
-        counts["submit"] += 1
-        return "pid-fake"
-
-    def _fake_register(seg_pid, job, seg):
-        counts["seg_register"] += 1
-
-    def _fake_ab(job, recipe, lane=None):
-        counts["ab"] += 1
-        return "ab"
-
-    def _fake_pt(job):
-        counts["passthrough"] += 1
-        return "pt"
-
-    gw._submit, gw._seg_register = _fake_submit, _fake_register
-    gw.run_generic_ab, gw.run_passthrough = _fake_ab, _fake_pt
-    job = types.SimpleNamespace(graph=_g, pid="test-pid-1234567890",
-                                legs=[], phase="?", state="running")
+    # 搬运段推定名律（split_gateway :3601-3606）：cfp None 时 prefix_pos =
+    # "conditioning/facade_" + tag + "_ts"（tag = job.pid[:12]）；预置两桥
+    # 文件使搬运段通达 D 腿。主仓 COMFY_OUT 经 env.comfy_out() 现读。
+    job = _gated_job(_g)
+    tag = job.pid[:12]
+    os.makedirs(gw.EMBEDS, exist_ok=True)   # 搬运段 copyfile 目标目录
+    bridge_dir = os.path.join(gw.COMFY_OUT, "conditioning")
+    made = []
+    for suffix in ("_ts", "_ts_neg"):
+        p = os.path.join(bridge_dir, "facade_%s%s_00001_.safetensors"
+                         % (tag, suffix))
+        os.makedirs(bridge_dir, exist_ok=True)
+        with open(p, "wb") as fh:
+            fh.write(b"stub")
+        made.append(p)
+    calls, restore = _install_gated_stubs(
+        gw, {"outputs": {"9121": {"scalar": [30.0]},
+                         "9122": {"scalar": [2]}}})
     exc = None
     try:
-        gw.run_generic_tsplit(job, r, {"url": "http://dit:8188"})
+        # lane 须带 host 名（D 腿 _submit_cid 缺位即 raise RuntimeError·
+        # 缺位不猜 cid 律·:4548-4555）；T 腿宿主名由 _aux_pick 桩供给。
+        gw.run_generic_tsplit(job, r, {"url": "http://dit:8188", "host": "dit1"})
     except sr.ShapeHardFail as e:
         exc = e
     finally:
-        for n, v in orig.items():
-            setattr(gw, n, v)
-    rec("B5 硬拒发闸在位：scalar_return → shape_scalar_return_unavailable"
-        " + _submit 零调用 + legs 零 T/D",
-        exc is not None and exc.code == "shape_scalar_return_unavailable"
-        and counts["submit"] == 0 and counts["seg_register"] == 0
-        and counts["ab"] == 0 and counts["passthrough"] == 0
-        and not any(l[0] in ("T", "D", "full") for l in job.legs),
-        "exc=%r counts=%s legs=%s" % (exc, counts, job.legs))
+        restore()
+        for p in made:
+            try:
+                os.remove(p)
+            except OSError:
+                pass
+    tg = calls["submit"][0][1] if calls["submit"] else {}
+    dg = calls["submit"][1][1] if len(calls["submit"]) > 1 else {}
+    rec("B5 删闸后行为对照：scalar_return 进入两阶段执行腿"
+        "（T 腿 _submit 恰 1 次 + 9121/9122 注入 + D 图字面量改写等于伪造标量）",
+        exc is None
+        # T 腿恰 1 次（calls["submit"][0]）+ D 腿恰 1 次（[1]·dg15 已证改写）
+        # + B 腿 _ab_leg_b 恰 1 次（[2]·既有三段收尾）；wait T/D/B 各 1 次。
+        and len(calls["submit"]) == 3
+        and calls["wait"] == 3
+        and tg.get("9121") == {"class_type": "SaveScalarProbe",
+                               "inputs": {"value": ["13", 1]}}
+        and tg.get("9122") == {"class_type": "SaveScalarProbe",
+                               "inputs": {"value": ["13", 1]}}
+        and dg.get("15", {}).get("inputs", {}).get("seconds") == 30.0
+        and dg.get("15", {}).get("inputs", {}).get("batch_size") == 2,
+        "exc=%r n_submit=%d wait=%d tg9=%s dg15=%s"
+        % (exc, len(calls["submit"]), calls["wait"],
+           {k: v for k, v in tg.items() if k.startswith("9")},
+           dg.get("15")))
 
 
 # --------------------------------------------------------------------------
@@ -428,9 +449,11 @@ def b6_layout():
     checks.append(("B6d 分叉② store 调用传 scalars=",
                    "cond_cache_store(\n                    cfp, keep_map, total_b,"
                    "\n                    scalars=" in src))
-    # 闸段 + 捕获点 + _wait 轮询语义逐字在位
-    checks.append(("B6e 硬拒发闸字面在位（shape_scalar_return_unavailable）",
-                   '"shape_scalar_return_unavailable"' in src))
+    # 删闸收口：raise 点零残留（split_gateway.py 源文本零命中）+ 捕获点 +
+    # _wait 轮询语义逐字在位。split_rules.py:276 code 闭集注释保留不动
+    # （历史 code 保留在闭集定义面属预期·本钉只钉 split_gateway.py 零命中）。
+    checks.append(("B6e 删闸后零残留：split_gateway.py 无 shape_scalar_return_unavailable 字面",
+                   "shape_scalar_return_unavailable" not in src))
     checks.append(("B6f run_split 捕获点逐字在位",
                    "    try:\n        recipe = split_rules.resolve_recipe(g)\n"
                    "    except split_rules.ShapeHardFail:\n        raise" in src))

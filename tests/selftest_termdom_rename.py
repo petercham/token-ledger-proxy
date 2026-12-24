@@ -2547,7 +2547,11 @@ def t20_reflatent_static():
             # ＝两阶段执行腿：锚点① 探针注入＋② 读标量＋③ 改写＋命中侧
             # 缓存 scalars 归一＋分叉② store scalars 传入＝25d3c95c→
             # fca530e6 滚值随登＝与 G-D6 同笔收敛·硬拒发闸段字节零动）
-            "fca530e630f46b26f2af55f9dd99869e64f6e1cc14e4d2cf0dd861fbf0e526a7",
+            # rev-SCALAR-RETURN-GATE-REMOVAL 再随修滚值（TK-FEAT-SCALAR-
+            # RETURN-20261224-1 删闸收口＝入口硬拒发闸块＋注释段删除、_shape
+            # 定义下移至两阶段标记处＝本票白纸点名写面＝fca530e6→
+            # d146ec62 滚值随登＝与 G-D6 同笔收敛·执行腿其余字节零动）
+            "d146ec62d7ed44dc5b10bd730a304bb9120cfa03b216886aa4c3684907b08619",
         ("sr", "cond_fingerprint"):
             # rev-REFPARSE 随修滚值（TK-OPS-REFPARSE-CONDCACHE-1 §②-1＋②-4＝
             # 素材摘要腿具名键族点名＋出口②落点臂＝函数体改判＝预期内哈希滚值
@@ -3459,8 +3463,12 @@ def t26_ditout_static():
     # 硬拒发闸（scalar_return → ShapeHardFail shape_scalar_return_unavailable
     # ·先于分叉①与 T 腿 _submit）＝6876c998→25d3c95c 滚值随登＝与 G-L6
     # 同笔收敛·执行时序其余字节零动）
-    rec("G-D6 tsplit body pin rolled (本票写面随滚登记＝795897de→a300e05f→d08c73e5→9f5d8f46→a9941ed9→352f6a45→6876c998→25d3c95c→fca530e6＝禁动面另证)",
-        got == "fca530e630f46b26f2af55f9dd99869e64f6e1cc14e4d2cf0dd861fbf0e526a7",
+    # rev-SCALAR-RETURN-GATE-REMOVAL 再随修滚值（TK-FEAT-SCALAR-RETURN-
+    # 20261224-1 删闸收口＝入口硬拒发闸块＋注释段删除、_shape 定义下移至
+    # 两阶段标记处＝本票白纸点名写面＝fca530e6→d146ec62 滚值随登＝与
+    # G-L6 同笔收敛·执行腿其余字节零动）
+    rec("G-D6 tsplit body pin rolled (本票写面随滚登记＝795897de→a300e05f→d08c73e5→9f5d8f46→a9941ed9→352f6a45→6876c998→25d3c95c→fca530e6→d146ec62＝禁动面另证)",
+        got == "d146ec62d7ed44dc5b10bd730a304bb9120cfa03b216886aa4c3684907b08619",
         "got=%s" % got[:12])
 
     # 「tsplit 内 cond 分叉区段哈希恒等」子钉（票面白纸＝cond 面零扰动直证）

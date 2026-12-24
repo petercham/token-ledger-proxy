@@ -741,7 +741,13 @@ PINNED = {
     # 零动＝载荷后现值现算滚更；CRLF 工作面下钉值取 CRLF→LF 归一态现算值
     # （raw 态 868c8540302694611a86126fb903a673aa5ac1b0 随注沿双态并收先例）
     # ＝cf3940ef2c80a3b2ca032308c494d9e86052381d→f3ff2401b9be4cb068e66bcffd31525f9cdf2efa）
-    "split_gateway.py":           ("f3ff2401b9be4cb068e66bcffd31525f9cdf2efa", "M-E"),
+    # rev-SCALAR-RETURN-GATE-REMOVAL 再随修（TK-FEAT-SCALAR-RETURN-
+    # 20261224-1 删闸收口＝run_generic_tsplit 入口硬拒发闸块＋注释段删除、
+    # _shape 定义下移至两阶段标记处（本票白纸点名写面）＝执行腿其余字节
+    # 零动＝载荷后现值现算滚更；CRLF 工作面下钉值取 CRLF→LF 归一态现算值
+    # （raw 态 d788321ccf58bfdf98a8837c20860190769dc511 随注沿双态并收先例）
+    # ＝f3ff2401b9be4cb068e66bcffd31525f9cdf2efa→5b851cbc6beb216e5104b8579c01bd6247f8a2ee）
+    "split_gateway.py":           ("5b851cbc6beb216e5104b8579c01bd6247f8a2ee", "M-E"),
     # rev-MEDIAPROFILE 新目入册（TK-FEAT-MEDIAPROFILE-20261224-1 §②-R1＝
     # 介质剖面静态登记表新模块 media_profile.py＝P0 目录闭集扩一枚（票面
     # 租约 path_globs 在案·运行时判定腿·split_rules import 消费）＝
