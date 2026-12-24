@@ -800,7 +800,7 @@ def t9_blade2_term_face():
     src = open(os.path.join(PKG, "comfy_gateway.py"),
                encoding="utf-8-sig").read()
     rec("T9e history submit label rolled to gateway tag",
-        '"prompt": [self.pid, "gateway", self.graph' in src
+        '"prompt": [self.pid, "gateway", self.graph_frozen' in src
         and '"prompt": [self.pid, "facade", self.graph' not in src, "")
 
     # T-9f print 前缀族清算＝三件零 [facade]＋[gateway] 在位

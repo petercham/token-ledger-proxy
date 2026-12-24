@@ -42,6 +42,7 @@ Order in the list is advisory only.
 """
 import argparse
 import asyncio
+import copy
 import functools
 import hashlib
 import json
@@ -319,6 +320,11 @@ class Job:
         self.pid = pid
         self.kind = kind          # "split" | "passthrough"
         self.graph = graph
+        # TK-MAINT-HISTORY-ORIGINAL-GRAPH-20261223-1 刀 B＝构造时冻结原始图
+        # 快照：history_entry 只读本字段，执行面 self.graph 与提交入口原对象
+        # 后续任何突变不污染回显。冻结点在构造内（_size_semantics_apply
+        # 之后）＝与现役回显物语义一致，本刀不改回显内容只加隔离。
+        self.graph_frozen = copy.deepcopy(graph)
         self.state = "queued"     # queued / running / done / error
         self.phase = ""
         self.t0 = time.time()
@@ -353,7 +359,7 @@ class Job:
 
     def history_entry(self):
         entry = {
-            "prompt": [self.pid, "gateway", self.graph, {}, ""],
+            "prompt": [self.pid, "gateway", self.graph_frozen, {}, ""],
             "outputs": self.outputs,
             "status": {
                 "status_str": {"done": "success", "error": "error"}.get(
@@ -6063,6 +6069,13 @@ def _door_path_hit(path):
     return path in _DOOR_NATIVE or path.startswith("/history/")
 
 
+def _is_history_face(path):
+    """history 面判定（TK-MAINT-HISTORY-ORIGINAL-GRAPH-20261223-1 刀 A）：
+    /history 与 /history/* 收归路由册 h_history 应答，永不经 _door_forward
+    转发到段宿主原生 /history（上游只见提交原始图，零段结构）。"""
+    return path == "/history" or path.startswith("/history/")
+
+
 async def _door_forward(request, upstream, path_qs=None):
     # TERMDOM 刀一＝转发面取去别名前缀后的 path+query（上游 ComfyUI 只认裸
     # 原生路径＝剥前缀属匹配/寻址面＝纯透传语义零变＝method/body 照旧零改写）
@@ -6142,8 +6155,17 @@ async def door_routing_middleware(request, handler):
             # (path face, zero body parsing) — clears that door's
             # lane entry, then the delegation itself stays as-is.
             for _hk in _FREE_OBS_HOOKS: _hk(up)
-        if up and _door_path_hit(path):
+        if up and _door_path_hit(path) and not _is_history_face(path):
             return await _door_forward(request, up, path_qs)
+        # TK-MAINT-HISTORY-ORIGINAL-GRAPH-20261223-1 刀 A：history 面收归
+        # h_history（读 Job.history_entry() 冻结原始图），永不转发宿主段图。
+        # 裸 /history（无别名前缀）未注册路由，须按 path 注入 pid 再调；
+        # 带别名前缀时路由册已匹配，match_info.pid 既在位零动。
+        if _is_history_face(path):
+            if path != _ALIAS_PREFIX + "/history" and not path.startswith(_ALIAS_PREFIX + "/history/"):
+                request.match_info["pid"] = path[len("/history/"):] \
+                    if path.startswith("/history/") else ""
+            return await h_history(request)
         # management/native-diagnostics paths on a door: same handlers
         # (寄居 semantics, whole-machine answers) — fall through.
     return await handler(request)

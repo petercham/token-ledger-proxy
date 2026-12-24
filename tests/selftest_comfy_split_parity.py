@@ -658,7 +658,13 @@ PINNED = {
     # split_rules.py 整文件零动＝本票合法改码＝载荷后现值现算滚更＝随修口径
     # 同上
     # ＝6b3c14b9db2659eda954b07f3f6a18681c3ce434→2c6bb21d270190b049223cea556f203eaadc3d6c）
-    "comfy_gateway.py":           ("2c6bb21d270190b049223cea556f203eaadc3d6c", "M-E"),
+    # rev-HISTORY-ORIGINAL 随修（TK-MAINT-HISTORY-ORIGINAL-GRAPH-20261223-1
+    # ＝刀 A 门 history 收归 h_history（_is_history_face 豁免＋裸径 pid 注入）
+    # ＋刀 B Job 构造 graph_frozen deepcopy 冻结＋history_entry 改读冻结字段）
+    # ＝2c6bb21d270190b049223cea556f203eaadc3d6c→63135e777de6655fbfd05f67c1fc4a283dab0f49
+    # 随修再滚（history 臂收进 d is not None 块内＝非门命中 path 未定义守卫）
+    # ＝63135e777de6655fbfd05f67c1fc4a283dab0f49→343793390364b0a37a8470038bb1e01ec6d4966f
+    "comfy_gateway.py":           ("343793390364b0a37a8470038bb1e01ec6d4966f", "M-E"),
     # rev-REGCONSUME 新目入册（TK-UNIGW-REGCONSUME-20261217-1 §②-1＝注册表
     # 直读腿新件＝P0 目录闭集扩一枚（主理裁 HU-REGCONSUME-2 甲案租约扩目＝
     # P0 应到集扩 registry_face 一枚白纸在册＝判定结构零变＝非加格非弱化）＝
@@ -839,6 +845,7 @@ def main():
     p2_import_closure()
     p3_behaviour_baseline()
     p4_injector_removal_pins()
+    p5_history_original_pins()
 
 
 def p4_injector_removal_pins():
@@ -867,6 +874,129 @@ def p4_injector_removal_pins():
     rec("P4 write-only face: ag[\"9011\"] construction == 1",
         src.count('ag["9011"]') == 1,
         "count=%d" % src.count('ag["9011"]'))
+
+
+def p5_history_original_pins():
+    """TK-MAINT-HISTORY-ORIGINAL-GRAPH-20261223-1 刀 A/刀 B 机械钉
+    （验收①②③⑤ 的 parity 册直证格；文本级计数＋子进程行为夹具）：
+      刀 B：self.graph 赋值点 == 1、graph_frozen 赋值点 == 1、
+      history_entry 读 graph_frozen；刀 A：_is_history_face 豁免在中间件
+      转发守卫前、h_history 直调在场、_DOOR_NATIVE 闭集字面零动、
+      _door_forward 本体无 history 字面；行为钉：构造 Job 后深突变
+      job.graph，history_entry 图与构造时逐字节恒等（graph_frozen 与
+      job.graph 互不共享引用）；门 history 不转发＝中间件在 _DOORS 注入
+      upstream 桩时 GET /history* 落 h_history（桩计数 0）。"""
+    import re
+    src = open(os.path.join(PKG, "comfy_gateway.py"), encoding="utf-8-sig").read()
+    lines = src.splitlines()
+    rec("P5 self.graph assignment count == 1",
+        len([l for l in lines if re.search(r"\.graph\s*=", l)]) == 1,
+        "lines=%s" % [l.strip() for l in lines if re.search(r"\.graph\s*=", l)])
+    rec("P5 graph_frozen assignment count == 1",
+        src.count("self.graph_frozen = ") == 1,
+        "count=%d" % src.count("self.graph_frozen = "))
+    rec("P5 history_entry reads graph_frozen",
+        '"prompt": [self.pid, "gateway", self.graph_frozen, {}, ""]' in src, "")
+    rec("P5 _DOOR_NATIVE closed set literal unchanged (history still in)",
+        '_DOOR_NATIVE = frozenset({"/prompt", "/queue", "/history", "/view",\n'
+        '                          "/object_info", "/system_stats", "/free",\n'
+        '                          "/interrupt"})' in src, "")
+    i0 = src.index("async def door_routing_middleware(")
+    body = src[i0:i0 + 1600]
+    gi = body.index("if up and _door_path_hit(path)")
+    rec("P5 door history exempt from _door_forward",
+        "_is_history_face(path)" in body[gi:gi + 200]
+        and "return await _door_forward(request, up, path_qs)" in body[gi:gi + 200],
+        body[gi:gi + 200].replace("\n", " "))
+    rec("P5 door history falls to h_history directly",
+        "return await h_history(request)" in body, "")
+    i1 = src.index("async def _door_forward(")
+    fwd = src[i1:i1 + 900]
+    rec("P5 _door_forward body has no history face (verbatim zero-touched)",
+        "history" not in fwd.lower(), "")
+    py = parity_py()
+    if not os.path.isfile(py):
+        rec("P5 behaviour fixture interpreter present", False, py)
+        return
+    code = (
+        "import sys, os, json, asyncio\n"
+        "sys.path.insert(0, PKG)\n"
+        "import comfy_gateway as cg\n"
+        "g = {'1': {'class_type': 'KSampler', 'inputs': {'seed': 1, 'steps': 4}, 'outputs': []}, "
+        "'2': {'class_type': 'SaveImage', 'inputs': {'images': ['1', 0]}, 'outputs': []}}\n"
+        "want = json.dumps(g, sort_keys=True)\n"
+        "job = cg.Job('hist-p5-000000000001', 'split', g)\n"
+        "job.state = 'done'\n"
+        "assert job.graph_frozen is not job.graph, 'frozen shares ref'\n"
+        "job.graph['1']['inputs']['seed'] = 9999\n"
+        "job.graph['3'] = {'class_type': '9001', 'inputs': {}, 'outputs': []}\n"
+        "job.graph['1']['inputs']['facade_'] = 'x'\n"
+        "e = job.history_entry()\n"
+        "assert json.dumps(e['prompt'][2], sort_keys=True) == want, 'frozen polluted'\n"
+        "blob = json.dumps(e)\n"
+        "assert all(('\"' + n + '\"') not in blob for n in ('9011', '9012', '9005', '9101', '9102')), 'segment marker leak'\n"
+        "assert 'facade_' not in blob, 'facade leak'\n"
+        "assert cg._is_history_face('/history') and cg._is_history_face('/history/abc')\n"
+        "assert not cg._is_history_face('/queue') and not cg._is_history_face('/historyx')\n"
+        "assert cg._door_path_hit('/history') and cg._door_path_hit('/history/abc')\n"
+        "print('P5_FROZEN_OK')\n"
+    ) % ()
+    code = code.replace("PKG", repr(PKG))
+    tmp = tempfile.mkdtemp(prefix="parity_hist_p5_")
+    r = subprocess.run([py, "-B", "-c", code], cwd=PKG, env=guarded_env(tmp),
+                       capture_output=True, text=True, timeout=60)
+    rec("P5 frozen isolation + zero segment markers (behaviour fixture)",
+        r.returncode == 0 and "P5_FROZEN_OK" in r.stdout,
+        (r.stderr or "").strip()[-200:] or (r.stdout or "").strip()[-80:])
+
+    code2 = (
+        "import sys, os, json, asyncio\n"
+        "from types import SimpleNamespace\n"
+        "sys.path.insert(0, PKG)\n"
+        "import comfy_gateway as cg\n"
+        "from aiohttp import web\n"
+        "hits = []\n"
+        "class _FakeSess:\n"
+        "    async def request(self, *a, **k):\n"
+        "        hits.append((a, k))\n"
+        "        raise AssertionError('door forward hit upstream')\n"
+        "job = cg.Job('hist-door-00000000001', 'split', {'1': {'class_type': 'KSampler', 'inputs': {}, 'outputs': []}})\n"
+        "job.state = 'done'\n"
+        "cg.JOBS.clear(); cg.JOBS[job.pid] = job\n"
+        "cg._DOORS.clear(); cg._DOORS[19001] = {'upstream': 'http://127.0.0.1:19999'}\n"
+        "async def _run():\n"
+        "    app = web.Application(); app['sess'] = _FakeSess()\n"
+        "    _faces = {}\n"
+        "    _orig_face = cg._door_path_face\n"
+        "    def _fake_face(req):\n"
+        "        p = cg._strip_alias_prefix(_faces[id(req)])\n"
+        "        return p, p\n"
+        "    cg._door_path_face = _fake_face\n"
+        "    def _req(path):\n"
+        "        r = SimpleNamespace(query_string='', url=SimpleNamespace(port=19001), app=app, match_info={})\n"
+        "        _faces[id(r)] = path\n"
+        "        return r\n"
+        "    async def _handler(req):\n"
+        "        return web.json_response({'handler_fallthrough': req.path})\n"
+        "    r1 = await cg.door_routing_middleware(_req('/history'), _handler)\n"
+        "    b1 = r1.text; d1 = json.loads(b1)\n"
+        "    assert 'hist-door-00000000001' in d1 and d1['hist-door-00000000001']['prompt'][1] == 'gateway', b1[:200]\n"
+        "    r2 = await cg.door_routing_middleware(_req('/history/unknown-pid-xyz'), _handler)\n"
+        "    assert json.loads(r2.text) == {'unknown_prompt_id': 'unknown-pid-xyz'}, 'unknown arm'\n"
+        "    r3 = await cg.door_routing_middleware(_req('/comfy/history/hist-door-00000000001'), _handler)\n"
+        "    assert json.loads(r3.text)['prompt'][1] == 'gateway', 'prefixed arm'\n"
+        "    assert not hits, 'upstream forwarded: ' + repr(hits)\n"
+        "    cg._door_path_face = _orig_face\n"
+        "    print('P5_DOOR_OK')\n"
+        "asyncio.run(_run())\n"
+    )
+    code2 = code2.replace("PKG", repr(PKG))
+    r2 = subprocess.run([py, "-B", "-c", code2], cwd=PKG, env=guarded_env(tmp),
+                        capture_output=True, text=True, timeout=60)
+    rec("P5 door history routes to h_history, upstream never hit",
+        r2.returncode == 0 and "P5_DOOR_OK" in r2.stdout,
+        ((r2.stderr or "").strip()[:220] + " ... " + (r2.stderr or "").strip()[-220:])
+        if r2.returncode else (r2.stdout or "").strip()[-80:])
     print("\nRESULT: %d passed, %d failed" % (len(PASS), len(FAIL)))
     if FAIL:
         for name in FAIL:
