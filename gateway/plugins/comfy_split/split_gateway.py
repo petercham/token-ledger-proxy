@@ -3005,6 +3005,12 @@ _CONDCACHE_SWITCH_STAMP = None   # print-once 归因族沿 *_REJECT_STAMP 先例
 _CONDCACHE_CAP_CACHE = None      # 同形制＝(path,guard,int|None,why|None)
 _CONDCACHE_CAP_STAMP = None
 _COND_EMBED_PREFIX = "facade_cfp_"    # 保温落盘件名族（缓存根内·J-2 甲案）
+# 命中侧毒指纹名单门（TK-MAINT-CONDCACHE-POISON-20261224-1 §②-1 方案甲·
+# C-2 裁定）：命中侧纵深防御＝清盘外第二道门——既有毒条目 e0d8 在索引内
+# 仍可被命中（第六型只挡新发 fp），名单门在 cond_cache_lookup 锁外早退挡其
+# 复发。开集：后续毒指纹随票追加；面值与工具 condcache_purge_tool.py
+# POISON_FP_LIST 同值——双真源须双笔同改，禁单改其一。
+CONDCACHE_POISON_FP = frozenset({"e0d8c7215f43e47ae819ed88"})
 
 
 def cond_cache_switch_face():
@@ -3211,6 +3217,9 @@ def cond_cache_lookup(fp):
     （内核 §4 命中语义律）。命中同时刷新 ts（最后使用＝LRU 依据·锁内演出）。
     读失败＝None（缺位不猜＝只紧不松）。"""
     if not fp:
+        return None
+    if fp in CONDCACHE_POISON_FP:  # 名单门（锁外早退·不刷新 ts·不写索引）
+        print("[gateway] condcache lookup refused: poison fp=%s" % fp)
         return None
     with _CONDCACHE_LOCK:
         entries = _condcache_index_load()

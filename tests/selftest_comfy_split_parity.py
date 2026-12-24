@@ -696,7 +696,13 @@ PINNED = {
     # 本票合法改码＝载荷后现值现算滚更＝随修口径同上；CRLF 工作面下
     # P1 双态并收＝钉值取 CRLF→LF 归一态现算值，判定结构零变）
     # ＝a4d1a598bfd72f93511170993e23216190ab985f→5c572590e1ffeef242894ffa3c75046467ee66c2）
-    "split_gateway.py":           ("5c572590e1ffeef242894ffa3c75046467ee66c2", "M-E"),
+    # rev-CONDCACHE-POISON 随修（TK-MAINT-CONDCACHE-POISON-20261224-1 §②-1
+    # 方案甲＝cond_cache_lookup 入口增 CONDCACHE_POISON_FP 名单门锁外早退＋
+    # 模块级常量落 _COND_EMBED_PREFIX 下方邻域＝其余逻辑字节恒等·名单门与
+    # 第六型正交·本票合法改码＝载荷后现值现算滚更；CRLF 工作面下钉值取
+    # CRLF→LF 归一态现算值，判定结构零变）
+    # ＝5c572590e1ffeef242894ffa3c75046467ee66c2→89a358047c5b617f8be7263b04c38784e9f88069）
+    "split_gateway.py":           ("89a358047c5b617f8be7263b04c38784e9f88069", "M-E"),
     # rev-REGCONSUME 新目入册（TK-UNIGW-REGCONSUME-20261217-1 §②-1＝注册表
     # 直读腿新件＝P0 目录闭集扩一枚（主理裁 HU-REGCONSUME-2 甲案租约扩目＝
     # P0 应到集扩 registry_face 一枚白纸在册＝判定结构零变＝非加格非弱化）＝

@@ -2468,7 +2468,11 @@ def t20_reflatent_static():
 
     pins = {
         ("gw", "cond_cache_lookup"):
-            "7f744f5ec513de90a7da2e1f2e90417e267b4d0ae4f1e6611e707feed082c0fc",
+            # rev-CONDCACHE-POISON 随修滚值（TK-MAINT-CONDCACHE-POISON-
+            # 20261224-1 §②-1 方案甲＝本票白纸点名写面＝入口增
+            # CONDCACHE_POISON_FP 名单门锁外早退三行·其余逻辑字节恒等
+            # ＝7f744f5e→29021db9·与 G-D6 同笔收敛＝一次改判一钉零二次滚）
+            "29021db9ec3dbca3f8e4311638633c94047b99c0d57c49628fc54f38110830bc",
         ("gw", "cond_cache_store"):
             "1ae6ca4ca66c4cbc910a9ea16fe73877d6508adf5eaeca45c006ae4b3792b078",
         ("gw", "_condcache_index_load"):
@@ -3239,7 +3243,11 @@ def t26_ditout_static():
     zero_pins = {
         # 载体一 cond 族九腿（G-L6 在册值恒等＝_body3 顶格终止形制现算）
         ("gw", "cond_cache_lookup"):
-            "7f744f5ec513de90a7da2e1f2e90417e267b4d0ae4f1e6611e707feed082c0fc",
+            # rev-CONDCACHE-POISON 随修滚值（TK-MAINT-CONDCACHE-POISON-
+            # 20261224-1 §②-1 方案甲＝本票白纸点名写面＝入口增
+            # CONDCACHE_POISON_FP 名单门锁外早退三行·其余逻辑字节恒等
+            # ＝7f744f5e→29021db9·与 G-D6 同笔收敛＝一次改判一钉零二次滚）
+            "29021db9ec3dbca3f8e4311638633c94047b99c0d57c49628fc54f38110830bc",
         ("gw", "cond_cache_store"):
             "1ae6ca4ca66c4cbc910a9ea16fe73877d6508adf5eaeca45c006ae4b3792b078",
         ("gw", "_condcache_index_load"):
