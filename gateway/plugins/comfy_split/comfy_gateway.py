@@ -618,7 +618,7 @@ def _weights_extract(graph):
 def _family_book_gate(graph, prompt_ext, observe=False):
     """族册判定腿（rev-REGCONSUME 刀二＝原 `_weights_gate` 判定本体随名平移＝
     面值/拒形逐字零动＝S 系/G 系拒因钉零翻红；派发面见新 `_weights_gate`）。
-    observe=True＝观察拍（票 §②-2＝族册现腿在在册模下降格为文件准入观察面＝
+    observe=True＝观察拍（票 §②-2＝族册现腿在分段模下降格为文件准入观察面＝
     能力真源退役＝PRDDOC 条目33 两闸合一读注册表）＝判定形制照跑照返，账行
     事件名换 observe_family_book* 前缀（未拒发＝submit_reject_* 词汇归属诚实
     分立＝回执观察项在册；族册文件本体观察一拍后 OPS 薄票退役沿票边界白纸）。
@@ -685,11 +685,11 @@ def _family_book_gate(graph, prompt_ext, observe=False):
 #     →渲染整图→进既有受理链）＋② 词汇贯通（查询面注册语义节＝capabilities/
 #     aliases 逐字节原样＝AC-4 零翻译硬闸）＋③ 计量行注册名维度（family 段别
 #     词汇零改＝两维分立互不翻译＝条目30）；
-#   刀二＝在册模（split_switch=False）能力准入闸源归一＝提交面注册语义闸改读读腿
+#   刀二＝分段模（split_switch=True）能力准入闸源归一＝提交面注册语义闸改读读腿
 #     （册外名/册外工作流＝具名拒 not_in_registry）；族册 _weights_gate 现腿在
-#     在册模下降格为文件准入观察面（能力真源退役＝HR-SPLITSWITCH 迁移路径在册
+#     分段模下降格为文件准入观察面（能力真源退役＝HR-SPLITSWITCH 迁移路径在册
 #     ＝拒放语义仍逐字节现值不动＝防既有 S 系/G 系拒因钉翻红＝如实登记回执）；
-#     直通模（True）全闸旁路＝SWITCHCTRL 票语义零动。
+#     直投基线模（False）全闸旁路＝SWITCHCTRL 票语义零动。
 # 硬闸面：h_prompt 现腿字节零动（禁动面白纸＝AC-5 零回归）；族册 mmd_weights.yaml
 # 不吸收注册数据（不转存）；查询面禁另立第二套在册回显（本票＝形制真源持有者
 # ＝产品席联动①点名）。
@@ -701,25 +701,26 @@ _REG_FACE = None   # (guard, face|None, why) — 注册面权重集守卫缓存�
 def _weights_gate(graph, prompt_ext):
     """rev-REGCONSUME 刀二＝准入闸派发位（闸源归一＝PRDDOC 条目33/AC-8）＝
     h_prompt/`_intake_submit` 两提交路调用名零改＝挂点位零动（h_prompt 现腿
-    字节零动＝禁动面白纸）。双模派发：
-      · 直通模（split_switch=True）＝全闸旁路返 None＝册外权重/工作流验证需求
-        在此模内合法化（条目33 白纸）＝SWITCHCTRL 票语义零动（该票「本票不预动
-        准入语义」注记的兑现位＝本票）；
-      · 在册模（False）＝能力准入闸源归一＝判定读注册表（`_registry_gate`＝
+    字节零动＝禁动面白纸）。    双模派发：
+      · 直投基线模（split_switch=False）＝全闸旁路返 None＝册外权重/工作流验证
+        需求在此模内合法化（条目33 白纸·语义反转后 False＝不分段跑串行基线
+        整图直投 D 段宿主）＝SWITCHCTRL 票语义零动（该票「本票不预动准入
+        语义」注记的兑现位＝本票）；
+      · 分段模（True）＝能力准入闸源归一＝判定读注册表（`_registry_gate`＝
         提交图权重枚 ⊆ 注册面权重集，册外＝403 具名拒 not_in_registry）；
         族册腿同拍跑观察臂（observe=True＝判定照跑不入拒＝文件准入观察面归因
         账行 observe_family_book*＝票 §②-2 降格语义＝拒放词汇归属诚实分立）。
     两闸互不复制数据＝族册不吸收注册数据/注册面不落我方册（AC-3 不转存硬闸＝
     两路 grep 数据源互不包含＝AC-6 现段直证面）。"""
-    if _split_switch_face():
-        return None                     # 直通模＝全闸旁路（SWITCHCTRL 语义零动）
+    if not _split_switch_face():
+        return None                     # 直投基线模＝全闸旁路（SWITCHCTRL 语义零动）
     rej = _registry_gate(graph, prompt_ext)
     _family_book_gate(graph, prompt_ext, observe=True)   # 观察拍＝只归因不入拒
     return rej
 
 
 def _registry_weight_face():
-    """刀二＝注册面权重集（在册模能力准入闸的判定源＝读腿→各在册条目配套
+    """刀二＝注册面权重集（分段模能力准入闸的判定源＝读腿→各在册条目配套
     workflow 图→宽口径提权重枚＝「RoundAbout 在册条目＋配套 workflow 图」口径
     的机器面真值·含 device_weights 本机覆盖后的实际枚名）。
 
@@ -727,7 +728,7 @@ def _registry_weight_face():
     models.local.yaml mtime_ns+size 元组）＝命中零 stat 零提枚（热改下一守卫拍
     换generation＝P-2 秒级机制面同款）；模板文件本体漂移＝语义级兜底（AC-1
     同图一致）＋族册观察面照拍不失明（如实登记回执观察项）。
-    读腿不可用＝(None, why)＝具名缺位（在册模 fail-closed＝沿追加裁定五形制）。"""
+    读腿不可用＝(None, why)＝具名缺位（分段模 fail-closed＝沿追加裁定五形制）。"""
     global _REG_FACE
     guard, state, why = _registry_face.registry_load()
     if state is None:
@@ -757,13 +758,13 @@ def _registry_weight_face():
 
 
 def _registry_gate(graph, prompt_ext):
-    """刀二＝在册模能力准入闸（源归一＝读注册表·PRDDOC 条目33/AC-8）＝挂在
+    """刀二＝分段模能力准入闸（源归一＝读注册表·PRDDOC 条目33/AC-8）＝挂在
     _weights_gate 判定源位（h_prompt 现腿字节零动＝禁动面白纸不破＝AC-5 零回归
     构造性成立）。
 
     判定闭集＝提交图提取的权重枚 ⊆ 注册面权重集；任一 miss＝403 具名拒放
     error=not_in_registry（＋missing 逐枚可反查＝拒放回执词汇原样）。
-    读腿缺位＝403 具名 registry_path_unset（禁猜路径＝在册模 fail-closed＝
+    读腿缺位＝403 具名 registry_path_unset（禁猜路径＝分段模 fail-closed＝
     沿追加裁定五「拒准入不拒启动」形制）。
     零提取枚＝无权重载荷＝放行沿现律（修订注A⑤(b) 写死语义零变＝零新语义）。
     计量拒发行 reason 直取拒体 error 面值＝单源律沿制。"""
@@ -954,7 +955,7 @@ def _intake_submit(graph, key_id=None, reg_name=None, client_id=None):
                              reg_name=reg_name)
         return web.json_response(dict(shape_rej[1], prompt_ext=ext),
                                  status=shape_rej[0])
-    if _split_switch_face():
+    if not _split_switch_face():
         kind = "passthrough"
     else:
         kind = split_rules.classify(graph)
@@ -980,8 +981,8 @@ def _intake_submit(graph, key_id=None, reg_name=None, client_id=None):
                       flush=True)
     except Exception as exc:
         print("[gateway] size-semantics inject error: %s" % exc, flush=True)
-    # 刀二闸源归一臂＝上方 `_weights_gate` 派发位已按双模归一（直通模全闸旁路／
-    # 在册模闸源＝注册表＝册外权重枚具名拒 not_in_registry＋族册观察拍归因），
+    # 刀二闸源归一臂＝上方 `_weights_gate` 派发位已按双模归一（直投基线模全闸旁路／
+    # 分段模闸源＝注册表＝册外权重枚具名拒 not_in_registry＋族册观察拍归因），
     # 注册名在册判定另在 h_generate 前置完成（resolve_entry 命中＝在册）＝
     # 两路共用一套闸派发＝本段零补腿（防双闸＝单源）。
     cid = client_id
@@ -4381,13 +4382,13 @@ async def h_prompt(request):
     # kind 只落诊断面 jobs 现键内＝消费者面无感律（11:4x-a）。
     # rev-SWITCHCTRL 双模开关消费腿（TK-UNIGW-SWITCHCTRL-20261217-1 §二-1）＝
     # 提交时刻读 _split_switch_face()（mtime 守卫缓存＝命中一次 os.stat）：
-    # True＝直通模＝跳过三段拆分判定（classify 零触＝编排判定腿零触），kind
-    # 面值＝"passthrough"＝整图直投 D 段现腿（run_passthrough＝A_URL＝主生产
-    # 段宿主＝legs 单腿 family=full 收口行自然成形＝AC-7）；False＝在册模＝
-    # 现行链路逐字零动。在途任务按提交时模式跑完＝kind 入栈定判＝执行器既有
-    # 语义零新机制（AC-9）。准入闸（_weights_gate 族册）零触＝本票不预动
-    # 准入语义（在册模闸源归一归 REGCONSUME 票刀二＝票 §二-1 白纸）。
-    if _split_switch_face():
+    # False＝直投基线模＝跳过三段拆分判定（classify 零触＝编排判定腿零触），
+    # kind 面值＝"passthrough"＝整图直投 D 段现腿（run_passthrough＝A_URL＝
+    # 主生产段宿主＝legs 单腿 family=full 收口行自然成形＝AC-7）；True＝分段
+    # 模＝现行分段链路逐字零动。在途任务按提交时模式跑完＝kind 入栈定判＝
+    # 执行器既有语义零新机制（AC-9）。准入闸（_weights_gate 族册）零触＝本
+    # 票不预动准入语义（分段模闸源归一归 REGCONSUME 票刀二＝票 §二-1 白纸）。
+    if not _split_switch_face():
         kind = "passthrough"
     else:
         kind = split_rules.classify(graph)
@@ -6500,8 +6501,9 @@ def _split_switch_face():
     _WEIGHTS_CACHE/_TIER_CACHE 先例逐字形制＝命中一次 os.stat 零开零解析）：
     读申报件 split_switch.value（真源＝申报面＝条目35＝路径单源取
     _plugin_decl.DECLARATION_PATH＝装载器同文件零第二源）。缺节/缺键/非布尔
-    ＝last-good 优先、无 good＝缺省 False（直通模须显式开启＝呈拍五裁）＋一行
-    归因 print-once＝禁静默猜值。热改随下一守卫拍生效＝≤5s 承诺面值
+    ＝last-good 优先、无 good＝缺省 False（直投安全缺省＝缺省不分段、整图直投
+    D 段宿主；分段须显式开启＝呈拍五裁）＋一行归因 print-once＝禁静默猜值。
+    热改随下一守卫拍生效＝≤5s 承诺面值
     （呈拍二甲案秒级＝HOTWIRE 撤/增申报 ≤5s 同款读数形制）。"""
     global _SPLIT_SWITCH_CACHE, _SPLIT_SWITCH_STAMP
     path = _plugin_decl.DECLARATION_PATH
@@ -6603,7 +6605,7 @@ async def h_admin_switch(request):
         sec = doc.get("split_switch") if isinstance(doc, dict) else None
         old_v = sec.get("value") if isinstance(sec, dict) else None
         if not isinstance(old_v, bool):
-            old_v = False               # 缺省态面值（呈拍五裁 False 白纸＝非猜值）
+            old_v = False               # 缺省态面值（直投安全缺省 False＝非猜值）
         doc["split_switch"] = {"value": new_v}
         tmp = path + ".sw.tmp"
         try:
@@ -6629,7 +6631,7 @@ async def h_admin_page(request):
     ＝AC-13；本面独立导航互不混卡＝条目36）。GET 只读零闸外语义＝落同矩阵
     闸内（闸先于路由＝零第二凭证）；页内数据读取走既有 GET 面＋POST 带 key
     （页体 fetch 沿 monitor 现制凭据载体）。当前读数＝申报面值随页装载注入
-    （BOOT＝一次守卫读＝页零新数据面）；直通模（True）开启态页面常驻警示条
+    （BOOT＝一次守卫读＝页零新数据面）；直投基线模（False）开启态页面常驻警示条
     （条目35 二次确认＋常驻警示白纸）；闭集其余六对象不预建卡（YAGNI＝
     条目39 分级排程在册）。样式基线＝/monitor.css 只读引用（monitor 文件零触）。"""
     try:

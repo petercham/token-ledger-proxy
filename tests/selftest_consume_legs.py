@@ -853,7 +853,11 @@ def c8():
 # （锚＝本票开工基线 HEAD＝段哈希 315d406a…/108 行现读自证＝HEAD 与工作区段
 # 哈希对表同值＝本票对 h_prompt 零字节直证在册）；反转变体零＝本票载荷只在
 # 其外（派发名 _weights_gate 调用位字节零动＝闸源归一发生在其 callee 内）。
-H_PROMPT_PIN = ("315d406a3de9f45bdce8ae3aa26c5d22027eeb96", 108)
+# rev-SPLITSWITCH-REVERSAL 随修（TK-MAINT-SPLITSWITCH-SEMANTIC-REVERSAL-
+# 20261224-1＝消费腿 `if _split_switch_face():`→`if not _split_switch_face():`
+# ＋双模注释滚正＝本票合法改码随登＝段哈希 315d406a…→b2a531df…/108 行
+# 守恒＝条件取反行数零增减）。
+H_PROMPT_PIN = ("b2a531dfa907902f9603cf54ac90c1ed4a4b31a3", 108)
 
 
 def c9():

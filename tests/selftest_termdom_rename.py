@@ -3869,7 +3869,11 @@ def t28_visquery_static():
     # 漂移」同款＝如实对钉在册注记）＝ANCHOR 现算值入册＝本票写面零触直证）
     va1 = {
         "h_prompt":
-            "4672c143df62182b4916d03dcbc54c783c95d09dce2301413595836ca9f0b098",
+            # rev-SPLITSWITCH-REVERSAL 随修（TK-MAINT-SPLITSWITCH-SEMANTIC-
+            # REVERSAL-20261224-1＝消费腿 `if _split_switch_face():`→`if not
+            # _split_switch_face():`＋双模注释滚正＝本选段含条件行与注释块＝
+            # 合法改码随登；其余三枚零动＝4672c143→d4776da0 滚值随登）
+            "d4776da002e4b16e8e9d175d81b732683f0df0876dc89791b716a2e5c232c9f3",
         "_registry_h_generate":
             "0c3f59feda74c81c22a7acebab4f17eb0dd41e5d7a1bd4fbb06934a41b3ba2f3",
         "h_interrupt":

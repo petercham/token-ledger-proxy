@@ -24,8 +24,9 @@ key 册＝temp work 面 fixture（auth middleware mtime-guarded 读）。
      ＋申报夹具文件落值＋审计行一行形制四键 {ts,key_fp,object,old,new}
      （AC-12；key_fp＝None 挂值缺位不猜＝过渡期）＋管控页 GET 200 text/html
      ＋BOOT 注入＋样式只读引用钉；
-  S4 直通模提交面＝编排判定腿零触读数（桩计＝split_rules.classify 计数零）＋
-     kind 面值 passthrough＋计量提交行 kind_task 随体；
+  S4 直投基线模提交面＝编排判定腿零触读数（桩计＝split_rules.classify 计数零，
+     value=False 触发）＋kind 面值 passthrough＋计量提交行 kind_task 随体；
+     分段模臂（value=True）＝classify 计数 1＋kind 命中分段判定；
   S5 在途按提交时模式（语义钉）＝提交定判后翻开关，job.kind 零变；
   S6 两面分治静态钉（AC-13 机械臂）＝monitor.js/ext.js 零 POST 写面字样
      （fetch POST/method POST 双串）＋admin 页资产零写 /monitor 面字样。
@@ -74,7 +75,7 @@ with open(FIX_PROFILE, "w", encoding="utf-8") as f:
 FIX_DECL = os.path.join(TMP, "switchctrl_declaration.json")
 _decl_live = json.load(open(os.path.join(PKG, "plugin_declaration.json"),
                             encoding="utf-8"))
-_decl_live["split_switch"] = {"value": False}
+_decl_live["split_switch"] = {"value": True}
 with open(FIX_DECL, "w", encoding="utf-8") as f:
     json.dump(_decl_live, f, ensure_ascii=False)
 
@@ -132,7 +133,7 @@ def s1_default_and_attribution():
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf):
         v = cg._split_switch_face()
-    rec("S1a declared false -> face False (在册模缺省·呈拍五)", v is False,
+    rec("S1a declared false -> face False (直投安全缺省·呈拍五)", v is False,
         "got=%r" % v)
     _write_decl("absent")
     buf = io.StringIO()
@@ -297,8 +298,8 @@ def s3_write_face_runtime():
         rec("S3h page GET no key -> 200 direct-through (rev-KEYGATE 插件闸退役零 401)",
             call("GET", "/comfy/admin", headers={}).get("status") == 200, "")
 
-        # ------------------------------------------------------- S4 直通模零编排
-        _write_decl(True)
+        # ------------------------------------------------------- S4 直投基线模零编排
+        _write_decl(False)
         cg._SPLIT_SWITCH_CACHE = None
         orig_cls = srules.classify
         counts = {"classify": 0}
@@ -335,11 +336,27 @@ def s3_write_face_runtime():
                 "status=%s body=%r" % (rq.get("status"),
                                        json.dumps(jq, ensure_ascii=False)[:160]))
             job = cg.JOBS.get(pid)
-            rec("S4b classify leg zero-touched + kind=passthrough (编排判定腿桩计零触)",
+            rec("S4b classify leg zero-touched + kind=passthrough (直投基线模 value=False 编排判定腿桩计零触)",
                 counts["classify"] == 0 and job is not None
                 and job.kind == "passthrough",
                 "classify=%s kind=%s" % (counts["classify"],
                                          getattr(job, "kind", None)))
+            # 分段模臂（value=True）＝classify 被触＋kind 命中分段判定
+            # （kind != passthrough 或 classify 判定结果逐值；夹具图出界族
+            # classify 仍返 passthrough 亦合法＝本格只钉 classify 被触计数）
+            _write_decl(True)
+            cg._SPLIT_SWITCH_CACHE = None
+            counts["classify"] = 0
+            rq2 = call("POST", "/comfy/prompt", body=graph)
+            jq2 = _error_of(rq2) or {}
+            pid2 = jq2.get("prompt_id")
+            job2 = cg.JOBS.get(pid2)
+            rec("S4d 分段模 value=True -> classify 被触 (计数 1) + 提交 200",
+                rq2.get("status") == 200 and bool(pid2)
+                and counts["classify"] == 1 and job2 is not None,
+                "status=%s classify=%s kind=%s"
+                % (rq2.get("status"), counts["classify"],
+                   getattr(job2, "kind", None)))
             # 计量提交行 kind_task 随体（提交面消费腿读数面直证）
             meter = os.path.join(TMP, "facade_task_metering.jsonl")
             mrows = []
@@ -357,7 +374,7 @@ def s3_write_face_runtime():
             _write_decl(False)
             cg._SPLIT_SWITCH_CACHE = None
             before = job.kind
-            # 提交后翻开关（True→False 与在途窗交叠＝kind 零变语义钉）
+            # 提交后翻开关（False→True 与在途窗交叠＝kind 零变语义钉）
             _write_decl(True)
             time.sleep(0.05)
             kind_after = cg.JOBS.get(pid, job).kind

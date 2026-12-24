@@ -134,7 +134,7 @@
     "expose": ["comfy-A"]
   },
   "split_switch": {
-    "value": false
+    "value": true
   },
   "cond_cache": {
     "value": true

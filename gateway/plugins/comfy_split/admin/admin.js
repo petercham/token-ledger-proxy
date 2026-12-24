@@ -1,7 +1,7 @@
 // rev-SWITCHCTRL（TK-UNIGW-SWITCHCTRL-20261217-1）＝管控页最小逻辑：
 // split-switch 控制卡＝当前读数回显（BOOT 装载注入＋提交回显更新）→二次确认
 // 弹窗→POST /comfy/admin/split-switch（带 key＝写面在 key 闸内）→回显更新→
-// 直通模（True）开启态常驻警示条。两面分治白纸＝本页零触碰 /monitor 面；
+// 直投基线模（False）开启态常驻警示条。两面分治白纸＝本页零触碰 /monitor 面；
 // 数据读取走既有 GET 面＋POST 带 key（凭据载体沿监视页现制＝localStorage
 // "strata.apikey" 只读同款键名＝monitor 文件零改动）。
 (function () {
@@ -19,10 +19,10 @@
   var current = !!(BOOT && BOOT.split_switch);
 
   function render() {
-    stateEl.textContent = current ? "直通模（True）" : "在册模（False）";
+    stateEl.textContent = current ? "分段模（True）" : "直投基线模（False）";
     stateEl.className = "state " + (current ? "on" : "off");
-    toggleBtn.textContent = current ? "切换为在册模" : "切换为直通模";
-    warnbar.classList.toggle("show", current);
+    toggleBtn.textContent = current ? "切换为直投基线模" : "切换为分段模";
+    warnbar.classList.toggle("show", !current);
   }
 
   function apiKey() {
@@ -94,8 +94,8 @@
   toggleBtn.addEventListener("click", function () {
     var target = !current;
     var words = target
-      ? "直通模＝任意合法图整图直投主生产段，能力闸旁路（测试兼容模）。确认开启？"
-      : "在册模＝按册三段路由（生产缺省）。确认切回？";
+      ? "分段模＝按分段调度重编译成三段投送。确认开启？"
+      : "直投基线模＝整图直投 D 段宿主、能力闸旁路（串行基线）。确认切换？";
     if (!window.confirm(words)) return;      // 二次确认（条目35 白纸）
     toggleBtn.disabled = true;
     setMsg("提交中…", "");
@@ -118,7 +118,7 @@
         if (r.status === 200 && j && j.ok) {
           current = !!j.value;
           render();
-          setMsg("已切换为" + (current ? "直通模" : "在册模")
+          setMsg("已切换为" + (current ? "分段模" : "直投基线模")
                  + "，" + (j.effective_by_s || 5) + "s 内提交面行为随模生效"
                  + "（零重启）。", "ok");
           return;

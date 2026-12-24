@@ -256,7 +256,8 @@ PINNED = {
     # status-unified＋status-capability＝本票合法改码＝载荷后现值现算滚更
     # ＝随修口径同上＝eccbfcfc→d03cb52bfa1ca08bed80a7339fd6fd64a4db34ce）
     # rev-SWITCHCTRL 再随修（TK-UNIGW-SWITCHCTRL-20261217-1＝申报段新增
-    # split_switch 附挂节 {"value": false}＝开关真源在申报面（条目35 白纸）＝
+    # split_switch 附挂节 {"value": true}（语义反转后＝分段模在岗；反转前
+    # {"value": false}＝旧语义在册模）＝开关真源在申报面（条目35 白纸）＝
     # 本票合法改码＝载荷后现值现算滚更＝随修口径同上）
     # rev-REGCONSUME 再随修（TK-UNIGW-REGCONSUME-20261217-1＝申报段新增
     # registry_paths 附挂节 instances 三枚（comfy-A/B/V6→实例侧 RoundAbout
@@ -361,7 +362,12 @@ PINNED = {
     # 摘除后事实面一致（只写不读、读取面无复活路径）＝本票合法改码＝载荷后
     # 现值现算滚更＝随修口径同上
     # ＝8609024c8d460576236a4df58358286cb71de5ed→c4107996d402e467c896a6cb67fdc95848f7fa85）
-    "plugin_declaration.json":    ("c4107996d402e467c896a6cb67fdc95848f7fa85", "M-D"),
+    # rev-SPLITSWITCH-REVERSAL 随修（TK-MAINT-SPLITSWITCH-SEMANTIC-REVERSAL-
+    # 20261224-1 §②-2＝split_switch.value false→true 与消费腿取反同提交
+    # 保在岗分段行为，其余节字节零动＝本票合法改码＝载荷后现值现算滚更
+    # ＝随修口径同上
+    # ＝c4107996d402e467c896a6cb67fdc95848f7fa85→0aca0561bf9dc2b292d585f1acf3e5ccaa6985ad）
+    "plugin_declaration.json":    ("0aca0561bf9dc2b292d585f1acf3e5ccaa6985ad", "M-D"),
     # rev-TERMDOM 刀二再随修（key 台账族更名＝keys_path() 单点滚
     # facade_keys.json→gateway_keys.json＋print 前缀族清算＋docstring 术语随滚
     # ＝本票合法改码＝载荷后现值现算滚更＝随修口径同上）
@@ -418,12 +424,13 @@ PINNED = {
     # _split_switch_face mtime 守卫布尔装载腿（_WEIGHTS_CACHE 先例逐字）＋写面
     # h_admin_switch（key 闸复用现腿＝401 同闸逐字节对等）＋审计行 append
     # comfy-admin-audit.jsonl 四键形制 fail-open＋h_admin_page 页骨架＋提交面
-    # 消费腿（直通模＝classify 零触 kind=passthrough 整图直投现腿；在册模逐字
-    # 零动）＋路由册两枚挂 /comfy 前缀＝本票合法改码＝载荷后现值现算滚更＝
-    # 随修口径同上）
+    # 消费腿（直投基线模 False＝classify 零触 kind=passthrough 整图直投
+    # D 段宿主；分段模 True 逐字零动）＋路由册两枚挂 /comfy 前缀＝本票
+    # 合法改码＝载荷后现值现算滚更＝随修口径同上）
     # rev-REGCONSUME 再随修（TK-UNIGW-REGCONSUME-20261217-1＝注册表直消费三腿
-    # 载荷＝import registry_face＋_weights_gate 派发位双模归一（直通模全闸旁路／
-    # 在册模闸源＝注册表具名拒 not_in_registry＋族册降格观察拍 observe_ 账行）
+    # 载荷＝import registry_face＋_weights_gate 派发位双模归一（直投基线模
+    # 全闸旁路／分段模闸源＝注册表具名拒 not_in_registry＋族册降格观察拍
+    # observe_ 账行）
     # ＋POST /comfy/generate 语义提交渲染路＋查询面 registry 键两枚（超集律）＋
     # 计量行 reg_name 可选键（只增键）＝h_prompt 现腿字节零动（C9 consume_legs
     # 段哈希恒等钉直证）＝本票合法改码＝载荷后现值现算滚更＝随修口径同上）
@@ -664,7 +671,14 @@ PINNED = {
     # ＝2c6bb21d270190b049223cea556f203eaadc3d6c→63135e777de6655fbfd05f67c1fc4a283dab0f49
     # 随修再滚（history 臂收进 d is not None 块内＝非门命中 path 未定义守卫）
     # ＝63135e777de6655fbfd05f67c1fc4a283dab0f49→343793390364b0a37a8470038bb1e01ec6d4966f
-    "comfy_gateway.py":           ("343793390364b0a37a8470038bb1e01ec6d4966f", "M-E"),
+    # rev-SPLITSWITCH-REVERSAL 随修（TK-MAINT-SPLITSWITCH-SEMANTIC-REVERSAL-
+    # 20261224-1＝消费真值取反三腿 h_prompt/_intake_submit/_weights_gate
+    # `if _split_switch_face():`→`if not _split_switch_face():`（False＝直投
+    # 基线整图直投 D 段宿主、True＝分段模 classify 分段判定）＋缺省态标签
+    # 改「直投安全缺省」真值零动＋admin/h_admin_page 注释滚更＝闸体与装载腿
+    # 函数体零动＝本票合法改码＝载荷后现值现算滚更＝随修口径同上
+    # ＝343793390364b0a37a8470038bb1e01ec6d4966f→75be156a35455fe2e0808ecac4f362f0c8a5e89d）
+    "comfy_gateway.py":           ("75be156a35455fe2e0808ecac4f362f0c8a5e89d", "M-E"),
     # rev-REGCONSUME 新目入册（TK-UNIGW-REGCONSUME-20261217-1 §②-1＝注册表
     # 直读腿新件＝P0 目录闭集扩一枚（主理裁 HU-REGCONSUME-2 甲案租约扩目＝
     # P0 应到集扩 registry_face 一枚白纸在册＝判定结构零变＝非加格非弱化）＝
