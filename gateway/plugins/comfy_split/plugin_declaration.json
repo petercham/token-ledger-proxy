@@ -53,7 +53,7 @@
       "stages": ["submit", "close"],
       "outcomes": ["done", "error", "rejected"],
       "families": ["T", "D", "V", "A", "B", "full"],
-      "laws": "两阶段 append（提交相一行＋收口相一行＝prompt_id 键配对）；词汇全部取现面值＝零另造名目；fail-open 写死＝记账异常该发缺行＋一行 print 归因＝零扰动业务路；不轮转不设上限（comfy_gateway.py :604-635 头注词汇登记面＝描述性登记不落行为＝票 §一-1.5）"
+      "laws": "两阶段 append（提交相一行＋收口相一行＝prompt_id 键配对）；词汇全部取现面值＝零另造名目；fail-open 写死＝记账异常该发缺行＋一行 print 归因＝零扰动业务路；不轮转不设上限（split_gateway.py 头注词汇登记面＝描述性登记不落行为＝票 §一-1.5）"
     }
   },
   "guard_entries": [

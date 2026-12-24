@@ -3,7 +3,7 @@ r"""TK-OPS-TASKERR-20261220-1 守卫册（F 系）：task-errors 日分片败因
 
 判据真源＝票 §F 测项 F-1..F-10（QA 席 T-1..T-10 直誊·F-4/F-6＝QA 不签红线
 ＝实体 fixture 不得空转）＋裁定段①-⑧面值。被检面＝gateway/plugins/
-comfy_split/comfy_gateway.py（写手＋两臂插桩）＋消费面零引用 grep 面。
+comfy_split/split_gateway.py（写手＋两臂插桩）＋消费面零引用 grep 面。
 
 形制＝in-process 免真机（沿 selftest_p5gate_samecard/selftest_switchctrl
 先例＝GATEWAY_WORK/GATEWAY_PROFILE/GATEWAY_DECLARATION/COMFY_ROOT 指本票
@@ -106,7 +106,7 @@ os.environ["COMFY_ROOT"] = SCRATCH
 
 sys.path.insert(0, os.path.join(ROOT, "gateway"))
 sys.path.insert(0, PKG)
-import comfy_gateway as cg          # noqa: E402
+import split_gateway as cg          # noqa: E402
 
 PASS, FAIL = [], []
 
@@ -268,7 +268,7 @@ def run_live_fixtures_armb():
 # F-1 写点唯一＋具名钉
 # ---------------------------------------------------------------------------
 def f1_write_point_unique():
-    src = open(os.path.join(PKG, "comfy_gateway.py"),
+    src = open(os.path.join(PKG, "split_gateway.py"),
                encoding="utf-8-sig").read()
     writer = getattr(cg, "_task_errors_write", None)
     rec("F-1a 写手函数具名在册 _task_errors_write（唯一写手＝全仓打开点）",
@@ -514,7 +514,7 @@ def f8_fail_open():
 # ---------------------------------------------------------------------------
 def f9_consumer_zero():
     hits = []
-    gw_self = os.path.normpath(os.path.join(PKG, "comfy_gateway.py"))
+    gw_self = os.path.normpath(os.path.join(PKG, "split_gateway.py"))
     bases = [os.path.join(ROOT, d) for d in ("gateway", "reporting",
                                              "monitor")]
     for base in bases:
@@ -559,7 +559,7 @@ def f10_arms_and_mutex():
         % (ok_a, ok_b, len(a_rows), len(b_rows)))
     # 互斥闭集＝submit_reject_not_in_registry 类拒因已在 profile_events
     # 在岗＝不入本册（同败因恰落一册＝双写红）
-    src = open(os.path.join(PKG, "comfy_gateway.py"),
+    src = open(os.path.join(PKG, "split_gateway.py"),
                encoding="utf-8-sig").read()
     body = src[src.index("def _registry_gate("):
                src.index("def _registry_entry_or_none(")]

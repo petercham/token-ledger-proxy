@@ -98,7 +98,7 @@ BG_KEYS_CLOSED = frozenset(
 GATE_KIND_CLOSED = ("url", "handler")   # 面值二值辅钉（fail-early＝主钉归内核）
 
 # ---- rev-BHANDLER S-2 装载腿运行环境自申报面（选型 1 主理批形 2026-12-15）----
-# 插件运行时（comfy_gateway start_runtime）import 时冷读 env.py 三键＋启动参数＝
+# 插件运行时（split_gateway start_runtime）import 时冷读 env.py 三键＋启动参数＝
 # 插件自持环境事实（值归插件＝内核装载腿零解释＝只 setdefault 注入＋直递
 # start_runtime）＝不落契约申报 JSON（契约 v2 只加 gate_kind＝票面白纸）＝不落
 # config 键（内核零第二参数源）。形制＝模块常量＝插件侧改环境＝改本件随票滚。
@@ -649,7 +649,7 @@ def check_exposure_face(decl):
     """rev-EXPVIZ 刀一（ADR-EXPVIZ §四.5）＝status_exposure.expose name 命中
     校验＝降格臂不整拒：元素应命中 guard_entries[].name 集，不命中＝该元素
     降格不采＋归因（沿装载器 fail-open 族＝print-once 由 load_declaration
-    归因面持）。只归因不阻塞＝消费腿（comfy_gateway._decl_expose_names）对
+    归因面持）。只归因不阻塞＝消费腿（split_gateway._decl_expose_names）对
     不上的 name 天然零行。"""
     drifts = []
     if not isinstance(decl, dict):
@@ -716,7 +716,7 @@ def check_guard_face(decl, hosts, full=False):
 
 
 def _compose_watch_row(h, w, port):
-    """现腿合成分复演（形制沿 comfy_gateway.h_watchlist 现腿 :4334-4342 逐字节，
+    """现腿合成分复演（形制沿 split_gateway.h_watchlist 现腿逐字节，
     含 ComSpec 缺省字面 `C://Windows//System32//cmd.exe` 的双斜杠面值原样）＝
     只读漂移校验用，不改现腿本体。"""
     cmd = [os.environ.get("ComSpec", r"C://Windows//System32//cmd.exe"),

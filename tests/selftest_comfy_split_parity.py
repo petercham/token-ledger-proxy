@@ -67,7 +67,7 @@ print）＋P0 目录闭集扩目一枚（condcache_purge_tool.py＝票面租约�
      keys_pull 非引用＝AST 面直证零引用（防混白纸＝申报面 plugin_declaration
      与内核 plugin_registry 消费面两层各持＝CONSUME 契约沿册＝本腿零互 import）；
   P3 行为等价基线格＝随迁 .py 全部 py_compile 绿＋yaml/json 配置面装载解析绿
-     ＋终态（STAGE=4）本体 import 面拉起直证＋`comfy_gateway.py -h` argparse
+     ＋终态（STAGE=4）本体 import 面拉起直证＋`split_gateway.py -h` argparse
      面 exit 0 直证（main() 有 argparse＝:5026 直证）。解释器＝
      C:/Work/ComfyUI-cu130/python/python.exe（aiohttp/yaml 在岗环境＝SUPPLYOBJ
      格二 L2 服务腿解释器白纸＝bat GPY 同款）＝COMFY_SPLIT_PY env 可覆写；
@@ -167,7 +167,7 @@ PINNED = {
     # 追加裁定八（2026-12-23 用户裁 w4a8 不登记）＋裁定九（所有 LoRA 本期不入册）
     # 头注追加触字节＝钉值再滚更 1dd1d9ef…→9bb863cf…＝weights: 段 81 枚条目逐字零触
     "mmd_weights.yaml":           ("9bb863cf433ef02240864253fef661f1a1793ea4", "M-C"),
-    "gateway_safety_lines.yaml":  ("bf8a4b890fb27ef15b25a3a950e875f312cd17d1", "M-C"),
+    "gateway_safety_lines.yaml":  ("a5ea4a3441f140d3ce38d939a187bf49c9dd5b5e", "M-C"),
     # B-UNIGW-8188-HANDLER-20261215 S-2 随修钉＝契约 v2 三处一体之插件自校验处滚
     # （CONTRACT_ID→v2＋BG_KEYS_CLOSED 五键＋gate_kind 两值闸＋handler 携 serve 拒绝
     # ＋RUNTIME_ENV/RUNTIME_ARGS 插件自持装载面＝主理批复选型一）＝本票合法改码＝
@@ -239,7 +239,7 @@ PINNED = {
     # value/box/sub_port_key/value_kind 至多携一＝两卡对称三段声明形制
     # ＝本票合法改码＝载荷后现值现算滚更＝随修口径同上
     # ＝cf692226b7119ae4d5567d1c39e33c108c50165d→ea5f3adf775b8573917fe4c64430f11ce7713cd2）
-    "plugin_declaration.py":      ("ea5f3adf775b8573917fe4c64430f11ce7713cd2", "M-D"),
+    "plugin_declaration.py":      ("fe458701cb375547a414e67bb79d42fb49e78703", "M-D"),
     # rev-OBSFACE 随修（S-4 申报面滚＝contract v3＋七节 hint→fetch-frame＋
     # source_face 指针＋route_prefixes 扩两枚 GET 只读前缀＝本票合法改码＝
     # 载荷后现值现算滚更＝同上口径＝P1 parity 随钉重编译随笔沿 b0e2879 先例）
@@ -367,7 +367,7 @@ PINNED = {
     # 保在岗分段行为，其余节字节零动＝本票合法改码＝载荷后现值现算滚更
     # ＝随修口径同上
     # ＝c4107996d402e467c896a6cb67fdc95848f7fa85→0aca0561bf9dc2b292d585f1acf3e5ccaa6985ad）
-    "plugin_declaration.json":    ("0aca0561bf9dc2b292d585f1acf3e5ccaa6985ad", "M-D"),
+    "plugin_declaration.json":    ("182450a815e6c17fb7c85f3932aa9456d1cd63d0", "M-D"),
     # rev-TERMDOM 刀二再随修（key 台账族更名＝keys_path() 单点滚
     # facade_keys.json→gateway_keys.json＋print 前缀族清算＋docstring 术语随滚
     # ＝本票合法改码＝载荷后现值现算滚更＝随修口径同上）
@@ -375,7 +375,7 @@ PINNED = {
     # rev-TERMDOM 刀二再随修＝example 台账名随更名（facade_keys.example.json →
     # gateway_keys.example.json＝票 §四-5 写面闭集点名枚）＋_usage 文案术语随滚
     # ＝P0 目录闭集与 P1 钉名同步滚新名＝载荷后现值现算滚更＝同上口径
-    "gateway_keys.example.json":  ("5b5447b6dd61b129709a87bbd7413437d44c6899", "M-D"),
+    "gateway_keys.example.json":  ("277bdb115ba9f2f9bf5ea65efff07df6adb215bb", "M-D"),
     # B-UNIGW-8188-HANDLER-20261215 S-2 随修钉＝runtime 形状面滚（main() 拆
     # _build_app＋start_runtime/stop_runtime 生命周期＋siteless AppRunner 零监听＋
     # mocked-request 适配器＋_RuntimeWs 帧 shim＝5129 语义腿零重写＝只开 runtime 出口）
@@ -702,7 +702,12 @@ PINNED = {
     # 第六型正交·本票合法改码＝载荷后现值现算滚更；CRLF 工作面下钉值取
     # CRLF→LF 归一态现算值，判定结构零变）
     # ＝5c572590e1ffeef242894ffa3c75046467ee66c2→89a358047c5b617f8be7263b04c38784e9f88069）
-    "split_gateway.py":           ("89a358047c5b617f8be7263b04c38784e9f88069", "M-E"),
+    # rev-RENAME 收尾随修（TK-MAINT-COMFY-GATEWAY-RENAME-20261224-1＝
+    # split_gateway.py docstring 首行＋自引用注释两处改新名＝其余字节恒等·
+    # 本票合法改码＝载荷后现值现算滚更；CRLF 工作面下钉值取 LF 归一态现算值，
+    # raw 态 39e596794312dfb482e4ec6193389ad43aa133ee 随注沿双态并收先例，判定结构零变）
+    # ＝89a358047c5b617f8be7263b04c38784e9f88069→660677b238fb65e6cc36eb910452f21a16465a1c）
+    "split_gateway.py":           ("660677b238fb65e6cc36eb910452f21a16465a1c", "M-E"),
     # rev-REGCONSUME 新目入册（TK-UNIGW-REGCONSUME-20261217-1 §②-1＝注册表
     # 直读腿新件＝P0 目录闭集扩一枚（主理裁 HU-REGCONSUME-2 甲案租约扩目＝
     # P0 应到集扩 registry_face 一枚白纸在册＝判定结构零变＝非加格非弱化）＝
@@ -721,7 +726,7 @@ PINNED = {
     # 注入结果面字节级零变＝零 raise 零兜底零改写图＝本票合法改码＝载荷后
     # 现值现算滚更＝随修口径同上
     # ＝af8931ba2fcf43841ddd6537bcd81bc4e1509578→9ec632563c79265421fc520269ae5bacf584a5dc）
-    "registry_face.py":           ("9ec632563c79265421fc520269ae5bacf584a5dc", "M-E"),
+    "registry_face.py":           ("ab6c89723c934eff6d05d2afe2ff38ca90654b15", "M-E"),
     # rev-CONDCACHE-EMPTYTEXT 新目入册（TK-MAINT-CONDCACHE-EMPTYTEXT-20261222-1
     # §②-4＝存量清理工具件 condcache_purge_tool.py＝P0 目录闭集扩一枚＝票面
     # 租约 path_globs 在案（工具体裁·沿 keybook_tool.py 工具先例＝插件目录内
@@ -730,7 +735,7 @@ PINNED = {
     # argparse/json/os/sys/threading＋env 兄弟叶＝闭集内）
     # ＝03d386230b537cd2e6933676311928abed758ea4（git hash-object 口径＝raw/
     # CRLF 双态并收现算一致））
-    "condcache_purge_tool.py":    ("03d386230b537cd2e6933676311928abed758ea4", "M-E"),
+    "condcache_purge_tool.py":    ("9ddc1f812d932327a9ae93e36473bbcf32b38c71", "M-E"),
 }
 BLADE_ORDER = ["M-B", "M-C", "M-D", "M-E"]
 STAGE = 4  # 终态＝本 commit 覆盖至 M-E＝P0 恰 17 枚（转递清单 15＋rev-REGCONSUME

@@ -173,7 +173,12 @@ ZERO_TOUCH = (
     # 合法改码＝载荷后现值现算滚更（9f6ce238/3343→3c08ee7b/3377）＝同上
     # 形制沿 ATTRIBUTION-IP 随修注同款＝合法改码非弱化＝零回改承诺对象＝
     # blob＋行数恒等校验本体零触＝其余四枚钉零触）
-    ("gateway/collector_proxy.py", "3c08ee7b592edd51a134caf49ace1cc8608be27f", 3377),
+    # ＝ TK-MAINT-COMFY-GATEWAY-RENAME-20261224-1 再随修（collector_proxy
+    # 两处注释字面 comfy_gateway→split_gateway＋:2721/:2814 行号锚漂移删行号
+    # 保留语义＝行为零动＝本票合法改码＝载荷后现值现算滚更（3c08ee7b/3377→
+    # f1b7b5b0/3377）＝同上形制沿 AGGLEG 随修注同款＝合法改码非弱化＝零回改
+    # 承诺对象＝blob＋行数恒等校验本体零触＝其余四枚钉零触）
+    ("gateway/collector_proxy.py", "f1b7b5b09efc574d5f38b6080a523f70621f1dd4", 3377),
 )
 
 NINE = ["/prompt", "/history", "/queue", "/view", "/object_info",
@@ -799,7 +804,7 @@ def c7():
     # plugins.llm_probe 唯一一枚 → 三枚（comfy_split 申报面＋runtime 面＝静态显式
     # 仍零动态装载）；次序＝ast.walk 现序现读＝合法扩非弱化
     if static_plugin != ["plugins.comfy_split.plugin_declaration",
-                         "plugins.comfy_split.comfy_gateway",
+                         "plugins.comfy_split.split_gateway",
                          "plugins.llm_probe"]:
         fails.append("C7 plugin_bootstrap static plugin import whitelist drift: %s"
                      % static_plugin)
@@ -864,7 +869,7 @@ def c9():
     import hashlib
     fails = []
     rel = os.path.join(ROOT, "gateway", "plugins", "comfy_split",
-                       "comfy_gateway.py")
+                       "split_gateway.py")
     src = open(rel, encoding="utf-8-sig").read()
     tree = ast.parse(src)
     target = None

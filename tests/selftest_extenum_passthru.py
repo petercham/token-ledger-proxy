@@ -7,7 +7,7 @@ r"""TK-OPS-EXTENUM-20261220-1 先验红随码钉册：产出物透传律（job.o
 2026-12-20 18:17「产出什么就是什么，为什么要枚举」＋前帖「对于后端来说，
 所有产出物无论什么类型都是同一套逻辑」。
 
-被检面＝gateway/plugins/comfy_split/comfy_gateway.py 三族 outputs 面：
+被检面＝gateway/plugins/comfy_split/split_gateway.py 三族 outputs 面：
   ① 注册收集臂 `_ab_face`（枚举序七枚闭集＋单对象收窄腿＋abspath 合成键）
   ② V 段收腿（`.mp4` 单枚硬编＋`{"92":{"videos"}}` 重打包＋subfolder 反斜杠改写）
   ③ `_pick_output`／`_newest` 枚举腿本体。
@@ -83,11 +83,11 @@ os.environ["GATEWAY_PROFILE"] = os.path.join(TMP, "no_such_profile.json")
 os.environ["COMFY_ROOT"] = TMP
 
 sys.path.insert(0, PKG)
-import comfy_gateway as cg  # noqa: E402  （import-safe＝main() 有闸）
+import split_gateway as cg  # noqa: E402  （import-safe＝main() 有闸）
 
 RESULTS = []
 
-SRC = open(os.path.join(PKG, "comfy_gateway.py"), encoding="utf-8-sig").read()
+SRC = open(os.path.join(PKG, "split_gateway.py"), encoding="utf-8-sig").read()
 SRC_LINES = SRC.splitlines(True)
 
 # 开工轮现算基线（.scratch/TK-OPS-EXTENUM-20261220-1/baseline-body-sha256.txt
@@ -108,7 +108,7 @@ SRC_LINES = SRC.splitlines(True)
 # full@A→full@D＝本票合法改码＝载荷后现值现算滚更＝11024315→f3a6a7be
 # （一次改判一钉零二次滚）；F3b 整包腿面值零变恒绿直证）
 BASELINE_RUN_PASSTHROUGH = \
-    "f3a6a7bebaf6933aad138c9ab6fccbbb0ae6bc9d838d36d0fb5cb1dd4fa85183"
+    "d34ac93309beafa4de18ae13290d639acd51f4c80bba8a7e94b42dee645b6371"
 BASELINE_AB_SAVE_FACE = \
     "c62ce39ebe86bf5ea85f78efc1bab7c1b22e34f5c54e2368bc89966151025f27"
 

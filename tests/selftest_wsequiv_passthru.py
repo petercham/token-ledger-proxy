@@ -109,11 +109,11 @@ os.environ["COMFY_ROOT"] = SCRATCH
 
 sys.path.insert(0, os.path.join(ROOT, "gateway"))
 sys.path.insert(0, PKG)
-import comfy_gateway as cg  # noqa: E402  （import-safe＝main() 有闸）
+import split_gateway as cg  # noqa: E402  （import-safe＝main() 有闸）
 
 RESULTS = []
 
-SRC = open(os.path.join(PKG, "comfy_gateway.py"), encoding="utf-8-sig").read()
+SRC = open(os.path.join(PKG, "split_gateway.py"), encoding="utf-8-sig").read()
 
 # 常驻环＝_bridge_event 的 ensure_future 真码路落点（零端口＝收桩面）
 LOOP = asyncio.new_event_loop()

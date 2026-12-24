@@ -84,10 +84,10 @@ os.environ["COMFY_ROOT"] = TMP
 sys.path.insert(0, os.path.join(ROOT, "gateway"))
 sys.path.insert(0, PKG)
 import aiohttp  # noqa: E402  （网关同解释器依赖＝3.8.5 在册）
-import comfy_gateway as cg  # noqa: E402  （import-safe＝main() 有闸）
+import split_gateway as cg  # noqa: E402  （import-safe＝main() 有闸）
 
 RESULTS = []
-SRC = open(os.path.join(PKG, "comfy_gateway.py"), encoding="utf-8-sig").read()
+SRC = open(os.path.join(PKG, "split_gateway.py"), encoding="utf-8-sig").read()
 
 DIT_URL = "http://127.0.0.1:1101"
 LOOP = asyncio.new_event_loop()

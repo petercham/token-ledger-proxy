@@ -4,7 +4,7 @@ r"""TK-UNIGW-TERMDOM-20261215-1 刀一行为钉册：/comfy/* 命名域更名＋
 
 判据真源＝票 §二 裁定一（更名终形/别名过渡腿/控制面三枚退场/门辨腿剥前缀臂）
 ＋裁定二（role 行键＋逐 vport 在岗归因两补键）＋裁定四（epoch 面值）＋§三
-G-1/G-2/G-3 单元臂。被检面＝主仓 gateway/plugins/comfy_split/comfy_gateway.py
+G-1/G-2/G-3 单元臂。被检面＝主仓 gateway/plugins/comfy_split/split_gateway.py
 （装载态权威面）＋gateway/collector_proxy.py（epoch 一臂）＋申报件面值。
 
 形制＝in-process 免真机（沿 selftest_facade_route_arm/selftest_consume_legs
@@ -57,7 +57,7 @@ rev-TERMDOM 刀二钉（顺位二＝码内/台账面术语迁移·票 §裁定�
      fixture 写新名后闸在岗（T1 带 key 200 已含＝补钉名面）；
   T-9e history 回显内部提交标签滚＝源面 "gateway", self.graph 提交标签在位
      ＋旧 "facade" 标签零在位（史面 append-only 不回改＝只钉码面）；
-  T-9f print 前缀族清算＝comfy_gateway/keyauth/safety_lines 三件
+  T-9f print 前缀族清算＝split_gateway/keyauth/safety_lines 三件
      print("[facade] 零在位＋print("[gateway] 在位；
   T-9g 死注册配套死腿清算＝plugin_declaration watchlist_rows 退场（AST
      现读无此定义）＋活腿 check_guard_face 保留在岗（S-6 申报消费腿）；
@@ -1708,7 +1708,7 @@ def t16_condcache_static():
         "got=%s" % got[:16])
 
     # G-K8②（态乙）＝内核三腿函数体点名字面读数：cond_fingerprint（split_rules）
-    # ＋cond_cache_lookup／cond_cache_store（comfy_gateway）三体内
+    # ＋cond_cache_lookup／cond_cache_store（split_gateway）三体内
     # "LoadImage"/"embeddings"/"conditioning/" 字面读数＝0（ComfyUI 特定项归位
     # 适配层名册常量/注释＝白名单引用居常量不居函数体＝态乙如实读数）。
     sr_src = open(os.path.join(PKG, "split_rules.py"),

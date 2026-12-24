@@ -765,7 +765,7 @@ def _due(holder, key, now, every):
 # User L2 ruling DEC-HOST-2026-12-19-SAMEGATE-ADJ: LLM instances and DiT /
 # main-generation (D-segment) hosts must NEVER co-reside on one GPU =
 # placement/relaunch-level exclusion, NOT the take-work deferral layer
-# (samecard_gate in comfy_gateway is a separate gate with a separate ledger -
+# (samecard_gate in split_gateway is a separate gate with a separate ledger -
 # 两闸分账互不替). This leg sits ONLY in this watchdog's relaunch leg:
 # disposal = refuse the relaunch + one named attribution line. Disposal三禁
 # white paper = never move cards, never widen alerts (zero new alert

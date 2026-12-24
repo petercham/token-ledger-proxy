@@ -4,7 +4,7 @@ r"""TK-UNIGW-SWITCHCTRL-20261217-1 行为钉册（S 系）：控制面基建＝�
 
 判据真源＝票 §二-1（_split_switch_face mtime 守卫装载腿/写面三态闭集/审计行
 四键/提交面消费腿/在途按提交时模式）＋§三 AC-10~13 机械臂＋PRDDOC v0.2 增补段
-7.5/九节（AC 编号真源）。被检面＝gateway/plugins/comfy_split/comfy_gateway.py
+7.5/九节（AC 编号真源）。被检面＝gateway/plugins/comfy_split/split_gateway.py
 （装载态权威面）＋admin/ 页资产＋申报件附挂节形状（plugin_declaration.py）。
 
 形制＝in-process 免真机（沿 selftest_termdom_rename/selftest_facade_route_arm
@@ -87,7 +87,7 @@ os.environ["COMFY_ROOT"] = TMP
 
 sys.path.insert(0, os.path.join(ROOT, "gateway"))
 sys.path.insert(0, PKG)   # PKG 居首＝插件自持 keyauth 单源（沿 termdom/parity 口径）
-import comfy_gateway as cg        # noqa: E402
+import split_gateway as cg        # noqa: E402
 import plugin_declaration as pdecl  # noqa: E402
 import split_rules as srules      # noqa: E402
 

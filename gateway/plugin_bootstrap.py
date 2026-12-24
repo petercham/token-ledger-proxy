@@ -182,7 +182,7 @@ def _load_plugin_runtime():
         if _leaf is not None and os.path.dirname(
                 os.path.abspath(getattr(_leaf, "__file__", "") or "")) != pkg_dir:
             del sys.modules["keyauth"]                    # 同名叶遮蔽（见册头白纸＝内核已绑引用零触）
-        import plugins.comfy_split.comfy_gateway as _plugin_runtime
+        import plugins.comfy_split.split_gateway as _plugin_runtime
         handle = _plugin_runtime.start_runtime(
             dict(_plugin_decl_face.RUNTIME_ARGS or {}))
         _RUNTIME_HANDLE = {

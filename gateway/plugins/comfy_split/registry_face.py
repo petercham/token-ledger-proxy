@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """registry_face.py — 实例侧注册表直读腿（TK-UNIGW-REGCONSUME-20261217-1 刀一 §②-1）.
 
-单一读腿＝注册数据唯一消费入口：其余文件（comfy_gateway 提交面/查询面/闸面）
+单一读腿＝注册数据唯一消费入口：其余文件（split_gateway 提交面/查询面/闸面）
 只经本件读面取注册语义＝NAS 换载体（HTTP）时只动本枚件（票 §边界·读腿已抽象）。
 
 载体＝文件直读（架构席会签件 §B 判定）：`models.yaml` ∪ `models.local.yaml`

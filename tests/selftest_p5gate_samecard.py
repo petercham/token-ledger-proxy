@@ -4,7 +4,7 @@ r"""TK-FEAT-P5GATE-20261219-1 行为钉册（P 系）：Pro5000 同卡对门面�
 判据真源＝票 §② 方案甲（rev-2 定稿＝J-1 甲／J-2 甲／J-3 承解／J-4 甲／J-5 甲）
 ＋§完工判据 G 系定版＋随修段 Y1/Y2 口径（效力居随修段＝aux 归属挂记＝G-1 补句
 「aux 挂记在场＝闸对 aux 活跃可触发直证」）。被检面＝gateway/plugins/
-comfy_split/comfy_gateway.py（装载态权威面）＋申报附挂节 samecard_gate 形状
+comfy_split/split_gateway.py（装载态权威面）＋申报附挂节 samecard_gate 形状
 （plugin_declaration.py／plugin_declaration.json）。
 
 形制＝in-process 免真机（沿 selftest_switchctrl/selftest_termdom_rename 先例＝
@@ -116,7 +116,7 @@ os.environ["COMFY_ROOT"] = TMP
 
 sys.path.insert(0, os.path.join(ROOT, "gateway"))
 sys.path.insert(0, PKG)
-import comfy_gateway as cg          # noqa: E402
+import split_gateway as cg          # noqa: E402
 import plugin_declaration as pdecl  # noqa: E402
 
 PASS, FAIL = [], []
@@ -366,7 +366,7 @@ def p3_tv_parallel():
 # P-4 G-4 零执行纯度（新码面 grep）
 # ---------------------------------------------------------------------------
 def p4_purity():
-    src = open(os.path.join(PKG, "comfy_gateway.py"),
+    src = open(os.path.join(PKG, "split_gateway.py"),
                encoding="utf-8-sig").read()
     lines = src.splitlines(True)
 
@@ -480,7 +480,7 @@ def p6_one_line():
 # P-7 静态钉＝挂记/卸记点位在册＋P1 三钉滚值随登（防漂）
 # ---------------------------------------------------------------------------
 def p7_static_pins():
-    src = open(os.path.join(PKG, "comfy_gateway.py"),
+    src = open(os.path.join(PKG, "split_gateway.py"),
                encoding="utf-8-sig").read()
     marks = sum(1 for l in src.splitlines()
                 if l.strip().startswith("_aux_gate_mark(job, aux)"))

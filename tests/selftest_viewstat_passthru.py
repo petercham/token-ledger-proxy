@@ -5,7 +5,7 @@ r"""TK-OPS-VIEWSTAT-20261220-1 先验红随码钉册：h_view 上游 status verb
 门面逐态 status 恒等直证）＋§二 载荷射程闭集（status 一枚；content_type
 回退腿零动＝如实保留注记；其余腿零动）。
 
-被检面＝gateway/plugins/comfy_split/comfy_gateway.py `h_view` 响应构造。
+被检面＝gateway/plugins/comfy_split/split_gateway.py `h_view` 响应构造。
 先验红口径＝开工轮对未施工码直跑＝V-1b（404+0B）／V-1c（403+富体）两格
 必红（现码 `web.Response(body=...)` 未带 status＝上游缺席出门面成
 200+空体＝缺席伪装成功＝A 侧采回腿误判源）；V-1a（200 格）与 V-2/V-3
@@ -24,7 +24,7 @@ P3/SCRATCH 纪律）＝h_view 直调＋`request.app["sess"]` 具名假上游桩�
   V-1c 403+富体 → 门面 status 恒等 403（先验红格②）＋富体逐字节恒等；
   V-2 content_type 回退腿零动＝上游 content_type 空串 → 门面 "image/png"
      （回退面值沿现码＝如实保留）；上游带 ct → verbatim；
-  V-3 query 串直转腿零动＝假上游收址恒等 B_URL+/view?<原 query_string>；
+  V-3 query 串直转腿零动＝假上游收址恒等 T_URL+/view?<原 query_string>；
   V-4 邻面零触＝h_upload 既有 status=r.status 对照先例源面在场＋
      /comfy/view 路由注册面值零动。
 
@@ -55,7 +55,7 @@ os.environ["GATEWAY_PROFILE"] = os.path.join(TMP, "no_such_profile.json")
 os.environ["COMFY_ROOT"] = TMP
 
 sys.path.insert(0, PKG)
-import comfy_gateway as cg  # noqa: E402  （import-safe＝main() 有闸）
+import split_gateway as cg  # noqa: E402  （import-safe＝main() 有闸）
 
 RESULTS = []
 
@@ -117,8 +117,8 @@ def _call_view(status, body, ct, query="filename=absent.png&type=output"):
 
 def v1_three_state_status_identity():
     """F-1 夹具级三态＝门面 status 恒等直证（V-1b/V-1c 先验红格）."""
-    orig_b = cg.B_URL
-    cg.B_URL = FIXTURE_UPSTREAM
+    orig_b = cg.T_URL
+    cg.T_URL = FIXTURE_UPSTREAM
     try:
         # V-1a 200+body
         r, _ = _call_view(200, b"\x89PNG-fixture-bytes", "image/png")
@@ -140,13 +140,13 @@ def v1_three_state_status_identity():
         rec("V1c rich body verbatim (403 格)",
             r.body == rich, "body=%r" % (r.body or b"")[:64])
     finally:
-        cg.B_URL = orig_b
+        cg.T_URL = orig_b
 
 
 def v2_content_type_legs_zero_touch():
     """F-2 content_type 腿零动＝回退面值沿现码＋带 ct verbatim."""
-    orig_b = cg.B_URL
-    cg.B_URL = FIXTURE_UPSTREAM
+    orig_b = cg.T_URL
+    cg.T_URL = FIXTURE_UPSTREAM
     try:
         r, _ = _call_view(200, b"x", "")
         rec("V2a upstream empty content_type -> fallback image/png (现码沿册)",
@@ -155,13 +155,13 @@ def v2_content_type_legs_zero_touch():
         rec("V2b upstream content_type verbatim",
             r.content_type == "image/jpeg", "got=%r" % r.content_type)
     finally:
-        cg.B_URL = orig_b
+        cg.T_URL = orig_b
 
 
 def v3_query_passthru_zero_touch():
     """F-3 query 串直转腿零动＝收址恒等."""
-    orig_b = cg.B_URL
-    cg.B_URL = FIXTURE_UPSTREAM
+    orig_b = cg.T_URL
+    cg.T_URL = FIXTURE_UPSTREAM
     try:
         q = "filename=abc%20one.png&type=output&subfolder=s"
         r, sess = _call_view(200, b"ok", "image/png", query=q)
@@ -169,12 +169,12 @@ def v3_query_passthru_zero_touch():
             sess.urls == [FIXTURE_UPSTREAM + "/view?" + q],
             "urls=%r" % sess.urls)
     finally:
-        cg.B_URL = orig_b
+        cg.T_URL = orig_b
 
 
 def v4_neighbor_zero_touch():
     """F-3 邻面＝h_upload 对照先例源面在场＋/comfy/view 路由册面值零动."""
-    src = open(os.path.join(PKG, "comfy_gateway.py"),
+    src = open(os.path.join(PKG, "split_gateway.py"),
                encoding="utf-8-sig").read()
     i0 = src.index("async def h_upload(")
     body = src[i0:src.index("async def h_object_info(", i0)]

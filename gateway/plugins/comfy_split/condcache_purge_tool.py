@@ -3,7 +3,7 @@ r"""condcache_purge_tool.py — cond 缓存存量毒条目点名清理工具
 （TK-MAINT-CONDCACHE-EMPTYTEXT-20261222-1 §②-4＝工具化一次清·主理人裁）。
 
 行为规格（票面白纸）：
-- 读 CONDCACHE_ROOT（comfy_gateway.py:2921＝env.work_dir()/cache/cond_cache/
+- 读 CONDCACHE_ROOT（split_gateway.py：env.work_dir()/cache/cond_cache/
   同款解析制＝env 回落层单源零第二源）index.json；
 - 筛 fp ∈ 显式点名清单 POISON_FP_LIST（在册＝e0d8c7215f43e47ae819ed88＝
   裁决件 §〇-8 离线重算实证毒条目；判据面值＝fp 值 ∈ 点名清单＝**禁模式
@@ -19,7 +19,7 @@ r"""condcache_purge_tool.py — cond 缓存存量毒条目点名清理工具
 - index 形制零改＝{"__v__": 1, "entries": {...}}（CONDCACHE_VERSION=1 沿册）。
 
 落位＝gateway/plugins/comfy_split/ 插件目录内独立工具件非网关运行时腿
-（沿 gateway/keybook_tool.py 工具先例）；comfy_gateway.py 本体零触。
+（沿 gateway/keybook_tool.py 工具先例）；split_gateway.py 本体零触。
 退出码闭集＝0 成（含零命中）／2 具名败（含用法错·index 不可读）。
 钉册＝tests/selftest_condcache_purge_tool.py。
 """
@@ -35,7 +35,7 @@ if HERE not in sys.path:
 
 import env  # noqa: E402  兄弟叶名＝env 回落层（P2 import 闭集内）
 
-# CONDCACHE_ROOT 同款解析（comfy_gateway.py:2921＝env.work_dir()/cache/
+# CONDCACHE_ROOT 同款解析（split_gateway.py：env.work_dir()/cache/
 # cond_cache/＝运行时缓存面专属目录＝零第二源）
 CONDCACHE_ROOT = os.path.join(env.work_dir(), "cache", "cond_cache")
 CONDCACHE_INDEX_FILE = os.path.join(CONDCACHE_ROOT, "index.json")

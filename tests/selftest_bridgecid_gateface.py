@@ -75,13 +75,13 @@ os.environ["COMFY_ROOT"] = TMP
 
 sys.path.insert(0, os.path.join(ROOT, "gateway"))
 sys.path.insert(0, PKG)
-import comfy_gateway as cg  # noqa: E402  （import-safe＝main() 有闸）
+import split_gateway as cg  # noqa: E402  （import-safe＝main() 有闸）
 
 cg._profile_refresh()       # 夹具档案装载＝_URLS 反查面有面可对（D/T 两行）
                             # （沿真装载腿＝零 monkeypatch＝形状被拒＝本册红）
 
 RESULTS = []
-SRC = open(os.path.join(PKG, "comfy_gateway.py"), encoding="utf-8-sig").read()
+SRC = open(os.path.join(PKG, "split_gateway.py"), encoding="utf-8-sig").read()
 
 AUX_URL = "http://127.0.0.1:2001"
 DIT_URL = "http://127.0.0.1:1101"

@@ -3,7 +3,7 @@ r"""TK-UNIGW-LEGFAC-20261215-1 行为钉册：门面 runtime 兜底臂分形制�
 
 判据真源＝票 §二 裁定二＋§三 G-3（新行为钉＝/view/<pid>→404 具名＋HTTPException
 分臂单元钉＋502 臂回归邻面）。被检面＝gateway/plugins/comfy_split/
-comfy_gateway.py 的 handle_request 异常面（主仓副本＝装载态权威面）。
+split_gateway.py 的 handle_request 异常面（主仓副本＝装载态权威面）。
 
 形制＝in-process 免真机（沿 selftest_consume_legs/selftest_llm_probe 先例＝
 start_runtime 装载面拉起＝runner.setup 后 middlewares 在岗＝生产形制同源＋
@@ -62,7 +62,7 @@ os.environ["GATEWAY_PROFILE"] = os.path.join(TMP, "no_such_profile.json")
 os.environ["COMFY_ROOT"] = TMP
 
 sys.path.insert(0, PKG)
-import comfy_gateway as cg  # noqa: E402  （import-safe＝main() 有闸＝fallback shape 回落面在岗）
+import split_gateway as cg  # noqa: E402  （import-safe＝main() 有闸＝fallback shape 回落面在岗）
 
 RESULTS = []
 
@@ -80,7 +80,7 @@ def _error_of(resp):
 
 
 def f0_static_arm_shape():
-    src = open(os.path.join(PKG, "comfy_gateway.py"), encoding="utf-8-sig").read()
+    src = open(os.path.join(PKG, "split_gateway.py"), encoding="utf-8-sig").read()
     i0 = src.index("def handle_request(")
     i1 = src.index("def main(", i0)
     body = src[i0:i1]

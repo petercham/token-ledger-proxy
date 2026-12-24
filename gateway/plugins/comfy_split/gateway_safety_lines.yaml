@@ -110,7 +110,7 @@ vram_lines:
     value: 16384
     unit: MiB
     anchor:
-      - {file: gateway/comfy_gateway.py, section: null, label: "代码锚·收编后单读取点（_d_floor_mib 经本单）"}
+      - {file: gateway/split_gateway.py, section: null, label: "代码锚·收编后单读取点（_d_floor_mib 经本单）"}
       - {file: docs/product/prd-resource-governance.md, section: "护栏条款", label: "GR-2（显存水位红线 · 双账准入）语义反查（GR 条款在 §四 护栏条款节内）", mode: semantic}
     falsify: "docs 面无数值行锚（登记出入六）——B 族该枚退化为代码锚＋PRD GR-2 反查（豁免枚·守卫注释在册）"
     status: active   # 收编后现码零残留（守卫 C 族静态扫描判据）

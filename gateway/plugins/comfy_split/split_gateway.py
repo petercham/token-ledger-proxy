@@ -1,5 +1,5 @@
 ﻿# -*- coding: utf-8 -*-
-"""comfy_gateway.py - the standing ComfyUI split gateway (rev17c).
+"""split_gateway.py - the standing ComfyUI split gateway (rev17c).
 
 Virtual port 8188 (standard ComfyUI port) is the ONLY outward door (federation law: the real segment
 hosts bind loopback and stay LAN-invisible). A client posts a full H3 graph to
@@ -5157,7 +5157,7 @@ _FREE_OBS_HOOKS = []
 # _door_close / _ensure_doors removal points, so a reopened door can never
 # ride an old upstream's numbers.
 # GATEWAY_QUEUE_READ_TTL_S (default 3s) = freshness window, resolved inline
-# in comfy_gateway.py (M-2 甲案: landing point named = this file, env-first
+# in split_gateway.py (M-2 甲案: landing point named = this file, env-first
 # -> default form of the GATEWAY_TIER_WINDOW_S precedent family, NOT
 # gateway/env.py); the self-test shortens through the same key. GET /queue
 # timeout cap 1.5s; any failure = the row is not refreshed and ages out.

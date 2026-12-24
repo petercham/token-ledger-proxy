@@ -1337,7 +1337,7 @@ def _aggregate_plugin_domains(cfg, cfg_path, client_ip_val=None):
     rev-KEYGATE（TK-MAINT-KEYGATE-20261222-1）＝凭证腿退役＝进程内免 key
     直调（headers 零凭证注入＝插件侧零闸语义对偶）。
     rev-AGGLEG（TK-MAINT-AGGLEG-LOCALFACE-20261223-1）＝① client_ip_val
-    透传（缺位直调/夹具写 "-" 禁猜＝与 comfy_gateway req.get("client_ip")
+    透传（缺位直调/夹具写 "-" 禁猜＝与 split_gateway req.get("client_ip")
     or "-" 兜底同律）；② source_face 先查 _monitor_ext.answer 本地直答
     （命中＝内核本地路由如 /ext.json＝构造 fixed/200 喂同一校验链、零
     handler 探针；未命中＝插件面走 _agg_call_handler 零触；answer() 抛
@@ -1479,7 +1479,7 @@ def _gateway_status_payload(handler):
         "schema": "unified-status/v1",
         "machine_id": machine_id,
         # TK-UNIGW-TERMDOM-20261215-1 裁定四＝对外面值换 epoch 秒（插件面先例
-        # comfy_gateway :2721/:2814 int(time.time()) 并轨＝免疫装载态 stdlib
+        # split_gateway int(time.time()) 并轨＝免疫装载态 stdlib
         # 显示层 era 补丁污染＝OPS-1216-GWNOISE-1 环境层根因另案不入本票）
         "generated_at": int(time.time()),
         # TK-UNIGW-GWFACADE-20261220-1 换代＝逐在岗域一行（llm＝内核自身域

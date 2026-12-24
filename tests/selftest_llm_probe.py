@@ -331,7 +331,7 @@ def t4():
     # 滚三枚＝沿 CONSUME 随修注口径＝合法扩非弱化＝零动态装载语义不变；
     # selftest_consume_legs C7 同名针同笔滚＝两册镜像一致性随票收口】
     if static_plugin != ["plugins.comfy_split.plugin_declaration",
-                         "plugins.comfy_split.comfy_gateway",
+                         "plugins.comfy_split.split_gateway",
                          "plugins.llm_probe"]:
         fails.append("T4 plugin_bootstrap.py static plugin import whitelist "
                      "drift: %s" % static_plugin)

@@ -193,7 +193,7 @@ _write_models()
 
 sys.path.insert(0, os.path.join(ROOT, "gateway"))
 sys.path.insert(0, PKG)
-import comfy_gateway as cg               # noqa: E402
+import split_gateway as cg               # noqa: E402
 import registry_face as rf               # noqa: E402
 import plugin_declaration as pdecl       # noqa: E402
 
@@ -797,8 +797,8 @@ def r10_guard_legs():
     rec("R10b in-process guard: key-name __REF / mid-string / clean -> no hit "
         "(only string VALUES checked)", ok3, "")
 
-    # 进程内臂落点＝渲染后进受理链前（comfy_gateway 现读对位＝调用名在场）
-    gw = open(os.path.join(PKG, "comfy_gateway.py"), encoding="utf-8").read()
+    # 进程内臂落点＝渲染后进受理链前（split_gateway 现读对位＝调用名在场）
+    gw = open(os.path.join(PKG, "split_gateway.py"), encoding="utf-8").read()
     rec("R10c guard call-site present in generate leg before intake "
         "(assert_no_ref_placeholder wired)",
         "_registry_face.assert_no_ref_placeholder(graph)" in gw
