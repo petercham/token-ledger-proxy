@@ -2017,73 +2017,38 @@ def run_generic_ab(job, recipe, lane=None):
     dit_url = (lane or {}).get("url") or A_URL
     a_path, b_path = _ab_bridge_paths(tag, bridge)
 
-    # ---- rev-REFLATENT 分叉①＝A 提交前查索引（开关开＋段在位＋fp 在位→
-    # lookup）＝仅两腿 A 路＝tsplit/h3/av 全零触（票裁定四禁动白纸）。
-    # 命中＝encode 子树整段零提交（carve＝closure 减共享装载双留沿 cond 面
-    # carve 先例；切点桥 save 9001 在岗＝采样段仍须过桥喂 B＝非 encode 面）
-    # ＋LoadLatent（id "9012"＝CACHE_CLASSES["img"]["load"] 家族表按名承接）
-    # 按 consumers 全量重接＋保温件从缓存根复制到 input 根 flat（LoadLatent
-    # enum＝input 根一层＝D-2.3 先例）＝当发瞬时件·当发收口删（J-2 甲案
-    # 同制）；复制失败＝判缺降级＝现路照常（只紧不松）。
-    # 未命中（fp 在位）＝现路 A 图叠 SaveLatent 注入（具名 id "9011" 吃
-    # [encode_nid,0]＋推定名律 filename_prefix "Latent/facade_lfp_<fp>_enc"）
-    # ＋提交前预清理腿（复用 _condcache_presweep_presubmit 调用＝体零改＝
-    # 消指纹名复用×原生 counter 自增＝提交后 _00001_.latent 推定由构造成立）。
+    # ---- rev-REFLATENT 写入判定＝A 提交前算 lseg/lfp（开关开＋段在位＋fp
+    # 在位→叠 9011 写入叠注）＝仅两腿 A 路＝tsplit/h3/av 全零触（票裁定
+    # 四禁动白纸）。TK-MAINT-LATENTCACHE-INJECTOR-REMOVAL-20261223-1 刀 A
+    # ＝命中路摘除后 A 段恒走段内生成（encode 子树照常提交、切点桥 save
+    # 9001 在岗过桥喂 B）；写入叠注（具名 id 9011 吃 [encode_nid, 0]＋推定
+    # 名律 filename_prefix "Latent/facade_lfp_<fp>_enc"）＋提交前预清理腿
+    # （复用 _condcache_presweep_presubmit 调用＝体零改＝消指纹名复用×原生
+    # counter 自增＝提交后 _00001_.latent 推定由构造成立）只写不读保留。
     # 开关 False／段不可识别／fp None／盘读数 None＝现路字节级现状
     # （G-L7＋G-L5 零扰动＝分叉全旁路）。
-    # ---- rev-DITOUT 分叉①＝A 提交前查索引（载体三＝开关开＋桥族 img＋fp
-    # 在位→lookup）＝D 段产出＝切点桥 save（recipe save_id 9001）落盘件＝
-    # 扣押面在搬运腿（分叉②）；命中＝A 段整段零提交（零 _submit/零 _wait/
-    # 零 legs ("A",…) 行/零 gauge/零 hot-register 计量＝G-D2 机械判点）＝
-    # 保温件复制 input 根 flat 当发瞬时件→b_path 按名替换→直落 _ab_leg_b
-    # 现腿零改（零新桥节点零新注入号＝裁定三白纸）。复制失败＝判缺降级＝
-    # 现路照常（只紧不松）。开关 False／桥族非 img／fp None／盘读数 None＝
-    # 现路字节级现状（G-D4＋G-D6 零扰动）。
-    # 与载体二正交注＝ditout 命中＝A 段（含 encode 子树）整段不执行＝命中路
-    # 在本分叉直接收口返回＝载体二 A 侧分叉天然旁路（各载体各 key＝零互咬）；
-    # 未命中路＝载体二分叉现状照走。
+    # rev-DITOUT 写入扣押判定（载体三＝开关开＋桥族 img＋fp 在位→算 dfp）
+    # ＝D 段产出＝切点桥 save（recipe save_id 9001）落盘件＝扣押面在搬运腿
+    # （分叉②）只写不读。TK-MAINT-LATENTCACHE-INJECTOR-REMOVAL-20261223-1
+    # 刀 B：命中旁路摘除＝不再查索引（ditout_cache_lookup 零调用点）、不再
+    # 复制 input 当发件、不再 b_path 按名替换早返＝A 段恒走段内生成（开关
+    # False／桥族非 img／fp None／盘读数 None＝现路字节级现状＝G-D4 零扰动）。
     dfp = None
-    ditout_hit = False
-    dout_keep_dst = []                        # 命中路 input 当发件（收口删）
     if bridge == "img" and ditout_switch_face():
         dfp = split_rules.ditout_fingerprint(g, recipe)
         if dfp and ditout_disk_free() is None:
             dfp = None      # 盘读数腿失败＝该发不可缓存（缺位不猜）＝现路现状
-        dhit = ditout_cache_lookup(dfp) if dfp else None
-        if dhit:
-            dkeep = str(next(iter(dhit.values())))
-            dname = os.path.basename(dkeep)
-            ddst = os.path.join(COMFY_IN, dname)
-            try:
-                shutil.copyfile(dkeep, ddst)
-                dout_keep_dst = [ddst]        # 当发瞬时件（收口删＝不入账）
-                ditout_hit = True
-                b_path = dname                # b_path 按名替换（LoadLatent enum）
-            except OSError:
-                dout_keep_dst = []            # 判缺降级＝现路照常（只紧不松）
 
-    if ditout_hit:
-        # 命中路＝A 段整段零提交（现腿零触＝apply_a/提交/gauge/hot-set 全旁路）
-        # →V/B 段直续（_ab_leg_b 现腿按 b_path＝保温件复制名读取）→收口删
-        # input 当发件（缓存根保温件不清＝单一真相源＝内核 §4「已做的不该丢」
-        # ＝V/B 段异常同此清单＝载体二 _reflatent_ab_clean 同语义随动）。
-        try:
-            _ab_leg_b(job, recipe, b_path)
-            _ab_face(job)
-        finally:
-            for p in dout_keep_dst:
-                try:
-                    os.remove(p)
-                except OSError:
-                    pass
-        return
-
+    # rev-REFLATENT 写入判定（只写不读）：开关开＋段在位＋fp 在位时叠 9011
+    # 写入叠注（lseg 定位 encode 节点供 [encode, 0]、lfp 命名保温件）。
+    # TK-MAINT-LATENTCACHE-INJECTOR-REMOVAL-20261223-1 刀 A：命中路摘除
+    # ＝不再查索引（reflatent_cache_lookup 零调用点）、不再复制 input 当发
+    # 件、不再摘 encode 子树注入 9012＝A 段恒走段内生成（开关 False／段
+    # 不可识别／fp None／盘读数 None＝现路字节级现状＝G-L7 零扰动）。
     lfp = None
-    latent_hit = False
-    lat_keep_name = None                      # 命中路 input 当发件名
     lat_dst = []                              # input 根当发瞬时件（收口删）
     lat_out = []                              # 9011 output 落盘件（收口删）
-    lat_face = None                           # 未命中路 9011 注入标记（含前缀）
+    lat_face = None                           # 9011 注入标记（含前缀）
     lseg = None
     if bridge == "img" and reflatent_switch_face():
         smp = str((recipe.get("cut") or {}).get("cut_node") or "")
@@ -2092,32 +2057,19 @@ def run_generic_ab(job, recipe, lane=None):
             lfp = split_rules.latent_fingerprint(g, lseg)
             if lfp and reflatent_disk_free() is None:
                 lfp = None      # 盘读数腿失败＝该发不可缓存（缺位不猜）＝现路现状
-        hit = reflatent_cache_lookup(lfp) if lfp else None
-        if hit:
-            keep_p = str(next(iter(hit.values())))
-            fname = os.path.basename(keep_p)
-            dst = os.path.join(COMFY_IN, fname)
-            try:
-                shutil.copyfile(keep_p, dst)
-                lat_dst = [dst]             # 当发瞬时件（收口删＝不入 Σbytes 账）
-            except OSError:
-                lat_dst = []                # 判缺降级＝现路照常（只紧不松）
-                hit = None
-            if hit:
-                latent_hit = True
-                lat_keep_name = fname
-        elif lfp:
+        if lfp:
             lat_face = {"prefix": "Latent/" + _REFLATENT_KEEP_PREFIX + lfp
                         + "_enc"}
 
     def _reflatent_ab_clean():
-        """A 路异常/兜底分支清当发落盘件（9011 output 推定名件＋input 根当发
-        件）＝不清缓存根保温件（＝「已做的不该丢」内核 §4＝载体一裁定三同语义
-        随动）；零 9011/零注入发＝两清单空＝清理面零触＝现路清理语义零扰动。"""
+        """A 路异常/兜底分支清 9011 output 推定名件（lat_dst 恒空＝刀 A
+        命中路摘除后无 input 当发件）＝不清缓存根保温件（＝「已做的不该
+        丢」内核 §4＝载体一裁定三同语义随动）；零 9011 发＝清单空＝清理
+        面零触＝现路清理语义零扰动。"""
         for p in ([os.path.join(COMFY_OUT, "Latent",
                                 _REFLATENT_KEEP_PREFIX + lfp + "_enc"
                                 + "_00001_.latent")]
-                  if (lat_face and lfp) else []) + lat_dst:
+                  if (lat_face and lfp) else []):
             try:
                 os.remove(p)
             except OSError:
@@ -2129,27 +2081,8 @@ def run_generic_ab(job, recipe, lane=None):
     ag = split_rules.rewrite_arch_suffix(ag, _host_sm((lane or {}).get("host")))
     # ---- rev-REFLATENT 分叉①续＝命中路在 apply_a 产物上叠 encode 子树摘除
     # ＋LoadLatent 注入；未命中路（fp 在位）叠 SaveLatent 9011＋预清理 ----
-    if latent_hit:
-        gone = set(lseg["carve"])
-        ag = {nid: node for nid, node in ag.items() if nid not in gone}
-        ag["9012"] = {
-            "class_type": split_rules.CACHE_CLASSES["img"]["load"],
-            "inputs": {"latent": lat_keep_name},
-            "_meta": {"title": "A: load latent (reflatent hit)"}}
-        for d, k, oi in lseg["consumers"]:
-            if d in ag:
-                ag[d]["inputs"][k] = ["9012", 0]
-        ag.pop(str(lseg["encode"]), None)
-        # 残留悬空入边按 _strip 语义具名摘除（carve 外节点吃被摘节点＝装载
-        # 双留面理论不撞＝防御性零悬空腿＝只紧不松）
-        gone_all = gone | {str(lseg["encode"])}
-        for node in ag.values():
-            ins = node.get("inputs") or {}
-            for k, v in list(ins.items()):
-                if (isinstance(v, list) and len(v) >= 2
-                        and str(v[0]) in gone_all):
-                    ins.pop(k, None)
-    elif lat_face:
+    # ---- rev-REFLATENT 写入叠注＝只写不读：fp 在位时叠 SaveLatent 9011＋预清理
+    if lat_face:
         # ag＝apply_a 新造图（_strip deepcopy 产物＝突变零外溢＝零第二副本）
         ag["9011"] = {
             "class_type": split_rules.CACHE_CLASSES["img"]["save"],
@@ -3385,49 +3318,17 @@ def run_generic_tsplit(job, recipe, lane=None):
     if dg is None or split_rules.validate_quiet(dg):
         return run_generic_ab(job, recipe, lane)
     dg = split_rules.rewrite_arch_suffix(dg, _host_sm((lane or {}).get("host")))
-    # ---- rev-DITOUT 分叉①（tsplit·D 提交前查索引）＝载体三三段侧＝开关开
-    # ＋桥族 img＋fp 在位→lookup。命中＝D 腿整段零提交（零 gauge 计量/零
-    # _submit/零 legs ("D",…) 行＝G-D5 机械判点）＋保温件复制 input 根 flat
-    # 当发瞬时件→b_path 按名替换→V/B 段直续（_ab_leg_b 现腿零改）。cond 面照
-    # 载体一＝两载体独立正交＝「T 命中＋D 命中＝直续 V 段」全命中链＝G-D5
-    # 验收例＝本分叉落在 cond 分叉之后＝T 命中路 emb_names 已填＝D 命中路
-    # 同路承接（T 段当发件入收口清单）。复制失败＝判缺降级＝现路照常（只紧
-    # 不松）。开关 False／桥族非 img／fp None／盘读数 None＝现路字节级现状。
+    # rev-DITOUT 写入扣押判定（tsplit·D 提交前算 dfp）＝载体三三段侧＝
+    # 开关开＋桥族 img＋fp 在位→算 dfp 供 D 搬运段扣押腿写入（只写不读）。
+    # TK-MAINT-LATENTCACHE-INJECTOR-REMOVAL-20261223-1 刀 B：命中旁路摘除
+    # ＝不再查索引（ditout_cache_lookup 零调用点）、不再复制 input 当发件、
+    # 不再 b_path 按名替换早返＝D 腿恒走段内生成（开关 False／桥族非 img
+    # ／fp None／盘读数 None＝现路字节级现状）。
     dfp = None
-    ditout_hit = False
-    dout_keep_dst = []                        # 命中路 input 当发件（收口删）
     if bridge == "img" and ditout_switch_face():
         dfp = split_rules.ditout_fingerprint(g, recipe)
         if dfp and ditout_disk_free() is None:
             dfp = None      # 盘读数腿失败＝该发不可缓存（缺位不猜）＝现路现状
-        dhit = ditout_cache_lookup(dfp) if dfp else None
-        if dhit:
-            dkeep = str(next(iter(dhit.values())))
-            dname = os.path.basename(dkeep)
-            ddst = os.path.join(COMFY_IN, dname)
-            try:
-                shutil.copyfile(dkeep, ddst)
-                dout_keep_dst = [ddst]        # 当发瞬时件（收口删＝不入账）
-                ditout_hit = True
-                b_path = dname                # b_path 按名替换（LoadLatent enum）
-            except OSError:
-                dout_keep_dst = []            # 判缺降级＝现路照常（只紧不松）
-    if ditout_hit:
-        # D 腿整段零提交（提交/gauge/hot-set/seg-register 全旁路＝dg 只判不
-        # 提交＝现路 dg 校验语义前置于本分叉＝零扰动）＝V/B 段直续；本发 T 段
-        # 当发件（cond_src/cond_dst）＋input 当发件同清单收口删（finally＝
-        # V/B 异常同此清单＝「已做的不该丢」＝缓存根保温件两载体各自不清）；
-        # 载体二 A 侧分叉在 tsplit 路零在场（现腿白纸）＝正交零触。
-        try:
-            _ab_leg_b(job, recipe, b_path)
-            _ab_face(job)
-        finally:
-            for p in dout_keep_dst + cond_src + cond_dst:
-                try:
-                    os.remove(p)
-                except OSError:
-                    pass
-        return
     dpre = _gauge_pre("D", dit_url, dg)
     _ram_admission_or_reject("D", dit_url)
     # D 腿 submit 校验拒（类面值/入边形制在该 DiT 宿主不可验证）＝三段表达

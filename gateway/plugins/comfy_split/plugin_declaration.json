@@ -143,13 +143,13 @@
     "value": 0
   },
   "reflatent_cache": {
-    "value": true
+    "value": false
   },
   "reflatent_cache_cap": {
     "value": 0
   },
   "ditout_cache": {
-    "value": true
+    "value": false
   },
   "ditout_cache_cap": {
     "value": 0

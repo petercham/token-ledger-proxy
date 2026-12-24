@@ -2061,20 +2061,23 @@ def t18_reflatent_behaviour():
     dt_prev = cg.ditout_switch_face
     cg.ditout_switch_face = lambda: False   # 载体三开闸 true＝单点回切隔离（沿 t22 rl_prev 形制）
     try:
-        # ---- GL-c（G-L7）rev-CACHEON 改判＝开闸态读数（value=true 在场＋
-        # 开关单点可回切 false＝回切即字节级回 G-L7 承诺态）----
+        # ---- GL-c（G-L7）rev-INJECTOR-REMOVAL 改判＝关断态读数（刀 D
+        # reflatent_cache.value true→false 在场＋开关单点可回开 True＝回开
+        # 即走只写不读写入路（9011 叠注＋缓存根一枚保温件＋索引一行）；
+        # 命中路已摘除＝二投恒段内生成（见 GL-a2 改判）----
         decl = json.load(open(os.path.join(PKG, "plugin_declaration.json"),
                               encoding="utf-8"))
-        rec("GL-c0 declaration open-gate values reflatent_cache=true /"
-            " reflatent_cache_cap=0（TK-OPS-CACHEON-20261219-1 开闸态在场＝"
-            "cap 0 自动派生零动）",
-            (decl.get("reflatent_cache") or {}).get("value") is True
+        rec("GL-c0 declaration closed-gate values reflatent_cache=false /"
+            "reflatent_cache_cap=0 (TK-MAINT-LATENTCACHE-INJECTOR-REMOVAL-"
+            "20261223-1 closed-gate in place, cap 0 auto-derived zero-touch)",
+            (decl.get("reflatent_cache") or {}).get("value") is False
             and (decl.get("reflatent_cache_cap") or {}).get("value") == 0,
             "rl=%r cap=%r" % (decl.get("reflatent_cache"),
                               decl.get("reflatent_cache_cap")))
-        rec("GL-c1 switch face open-gate True from declaration"
-            "（真装载腿热读真申报件＝开闸态在场零 monkeypatch·TK-OPS-CACHEON）",
-            cg.reflatent_switch_face() is True, "")
+        rec("GL-c1 switch face closed-gate False from declaration"
+            "（真装载腿热读真申报件＝关断态在场零 monkeypatch·刀 D）",
+            cg.reflatent_switch_face() is False, "")
+        # 关断态真值路＝AB 现路零注入（A 图字节恒等现路＋缓存根零触）
         # 开闸态真值路＝AB 现路走缓存路读数（首投 miss＝9011 叠注推定名前缀
         # 面值＋缓存根一枚保温件＋索引一行＝真装载腿零 monkeypatch 驱动）
         reset()
@@ -2082,25 +2085,17 @@ def t18_reflatent_behaviour():
         jobo = cg.Job("c0c0c0c0c0c00001", "split", g)
         cg.run_generic_ab(jobo, recipe, None)
         ao = seen["graphs"].get("A") or {}
-        lseg_o = sr.latent_segment_info(g, "7")
-        fp_o = sr.latent_fingerprint(g, lseg_o)
-        idx_gl = json.load(open(cg._REFLATENT_INDEX_FILE,
-                                encoding="utf-8")) \
-            if os.path.isfile(cg._REFLATENT_INDEX_FILE) else {}
-        entries_gl = idx_gl.get("entries") or {}
-        rec("GL-c switch open-gate: AB 现路走缓存路读数（encode 在场＋9011"
-            " 叠注推定名前缀面值＋缓存根一枚保温件＋索引一行＝开闸态真值路"
-            "改判·TK-OPS-CACHEON）",
-            fp_o is not None
-            and any(n.get("class_type") in sr.LATENT_ENCODE_CLASSES
-                    for n in ao.values())
-            and (ao.get("9011") or {}).get("inputs", {}).get(
-                "filename_prefix") == "Latent/facade_lfp_%s_enc" % fp_o
-            and list(entries_gl) == [fp_o]
-            and len([f for f in os.listdir(cg.REFLATENT_ROOT)
-                     if f.startswith("facade_lfp_")]) == 1,
-            "9011=%s fp=%s root=%s" % (ao.get("9011"), fp_o,
-                                       os.listdir(cg.REFLATENT_ROOT)))
+        rec("GL-c closed-gate: AB current path zero injection (A graph byte-"
+            "identical + cache root zero touch, closed-gate true-path re-judge)",
+            json.dumps(ao, sort_keys=True)
+            == json.dumps(sr.apply_a(g, recipe,
+                               os.path.join("Latent",
+                                            "facade_" + jobo.pid[:12] + "_ab")),
+                          sort_keys=True)
+            and "9011" not in ao and "9012" not in ao
+            and not os.listdir(cg.REFLATENT_ROOT)
+            and not os.path.isfile(cg._REFLATENT_INDEX_FILE),
+            "nodes=%s root=%s" % (sorted(ao), os.listdir(cg.REFLATENT_ROOT)))
         # 回切 leg＝开关单点回切 false（夹具垫点＝GL-a 系 monkeypatch 同制）
         # ＝回切即字节级回 G-L7 承诺态（A 图字节恒等＋零 9011/9012＋缓存根零触）
         cg.reflatent_switch_face = lambda: False
@@ -2158,28 +2153,25 @@ def t18_reflatent_behaviour():
         job2 = cg.Job("b2b2b2b2b2b20002", "split", g)
         cg.run_generic_ab(job2, recipe, None)
         a2 = seen["graphs"].get("A") or {}
-        rec("GL-a2 hit: A graph zero encode-class nodes + 9012 LoadLatent present w/ keep name literal + consumers rewired + carve removed",
-            not [n for n in a2.values()
-                 if n.get("class_type") in sr.LATENT_ENCODE_CLASSES]
-            and (a2.get("9012") or {}).get("class_type") == "LoadLatent"
-            and (a2.get("9012") or {}).get("inputs", {}).get("latent")
-            == keep_name
-            and a2.get("7", {}).get("inputs", {}).get("latent_image")
-            == ["9012", 0]
-            and a2.get("6", {}).get("inputs", {}).get("vae_conditioning")
-            == ["9012", 0]
-            and "3" not in a2 and "4" not in a2 and "9011" not in a2,
+        rec("GL-a2 write-only second pass: encode in place + 9011 SaveLatent w/ prefix literal + zero 9012 + legs A/B (hit-path removed, knife A)",
+            any(n.get("class_type") in sr.LATENT_ENCODE_CLASSES
+                for n in a2.values())
+            and (a2.get("9011") or {}).get("inputs", {}).get(
+                "filename_prefix") == "Latent/facade_lfp_%s_enc" % fp
+            and "9012" not in a2
+            and [l[0] for l in job2.legs] == ["A", "B"]
+            and any(c.endswith("-A") for c in seen["submits"]),
             "nodes=%s" % sorted(a2))
-        rec("GL-a2b hit copy: keep file at input root present while A submits",
-            seen.get("input_at_Asubmit") is True,
-            "watch=%r" % seen.get("input_at_Asubmit"))
-        rec("GL-a3 hit collect: input transient deleted while cache root keeps (单一真相源=缓存根)",
-            not [f for f in os.listdir(os.path.join(TMP, "input"))
-                 if f.startswith("facade_lfp_")]
-            and os.path.isfile(keep_p),
-            "input=%s" % [f for f in os.listdir(os.path.join(TMP, "input"))
-                          if "facade_lfp" in f])
-
+        rec("GL-a2b write-only: no input-root transient copy at A submit (no lookup leg)",
+            seen.get("input_at_Asubmit") is not True
+            and not [f for f in os.listdir(os.path.join(TMP, "input"))
+                     if f.startswith("facade_lfp_")],
+            "watch=%r input=%s" % (seen.get("input_at_Asubmit"),
+                                    [f for f in os.listdir(os.path.join(TMP, "input"))
+                                     if "facade_lfp" in f]))
+        rec("GL-a3 write-only collect: cache root keeps (write side in place)",
+            os.path.isfile(keep_p),
+            "root=%s" % os.listdir(cg.REFLATENT_ROOT))
         # ---- GL-b（G-L3）素材一字节改＝必 miss ----
         with open(os.path.join(TMP, "input", "rl_ref.png"), "wb") as f:
             f.write(b"\x89PNG\r\n\x1a\nrl-fixture-v9")
@@ -2523,7 +2515,11 @@ def t20_reflatent_static():
             # 20261222-1 §②-3 白纸＝:3234-3238 开关段一行归因 print（cfp None
             # →skip-fingerprint 通用族文案）＝本票写面＝9f5d8f46→a9941ed9
             # ＝cfork 子钉随滚见下＝随修口径同上）
-            "a9941ed93b4b52ab75e346b44772cbceb9f878b8f0ed18b999a3773c69c44a42",
+            # rev-INJECTOR-REMOVAL 再随修滚值（TK-MAINT-LATENTCACHE-INJECTOR-
+            # REMOVAL-20261223-1 §②-1 刀 B＝tsplit ditout 命中旁路摘除（判定
+            # 块＋早返块删、dfp 保留供扣押腿写入）＝本票写面＝a9941ed9→352f6a45
+            # ＝与 G-D6 同笔收敛＝随修口径同上）
+            "352f6a45483383e4ad6192ac7cca664f0f163d3ce5969f10672473cce86f2c85",
         ("sr", "cond_fingerprint"):
             # rev-REFPARSE 随修滚值（TK-OPS-REFPARSE-CONDCACHE-1 §②-1＋②-4＝
             # 素材摘要腿具名键族点名＋出口②落点臂＝函数体改判＝预期内哈希滚值
@@ -2765,15 +2761,15 @@ def t22_ditout_behaviour_ab():
         # ＝value=true 在场＋cap 0 自动派生零动＝沿 CACHEON K-c0/c1 改判形制）----
         decl = json.load(open(os.path.join(PKG, "plugin_declaration.json"),
                               encoding="utf-8"))
-        rec("GD-c0 declaration open-gate values ditout_cache=true / ditout_cache_cap=0"
-            "（TK-OPS-DITOUTON-20261219-1 开闸态在场＝cap 0 自动派生零动）",
-            (decl.get("ditout_cache") or {}).get("value") is True
+        rec("GD-c0 declaration closed-gate values ditout_cache=false / ditout_cache_cap=0"
+            "（TK-MAINT-LATENTCACHE-INJECTOR-REMOVAL-20261223-1 刀 D 关断态在场＝cap 0 自动派生零动）",
+            (decl.get("ditout_cache") or {}).get("value") is False
             and (decl.get("ditout_cache_cap") or {}).get("value") == 0,
             "dt=%r cap=%r" % (decl.get("ditout_cache"),
                               decl.get("ditout_cache_cap")))
-        rec("GD-c1 switch face open-gate True from declaration"
-            "（真装载腿热读真申报件＝开闸态在场零 monkeypatch·TK-OPS-DITOUTON）",
-            cg.ditout_switch_face() is True, "")
+        rec("GD-c1 switch face closed-gate False from declaration"
+            "（真装载腿热读真申报件＝关断态在场零 monkeypatch·刀 D）",
+            cg.ditout_switch_face() is False, "")
         # 开闸态真值路＝ab 现路走缓存路读数（首投 miss＝A/D 照常提交＋缓存根
         # 一枚 facade_dfp_<fp>.latent＋索引一行＝真装载腿零 monkeypatch 驱动
         # ＝沿 K-c :1073 改判形制逐字·TK-OPS-DITOUTON）
@@ -2790,20 +2786,14 @@ def t22_ditout_behaviour_ab():
         idx_c = json.load(open(cg._DITOUT_INDEX_FILE, encoding="utf-8")) \
             if os.path.isfile(cg._DITOUT_INDEX_FILE) else {}
         entries_c = idx_c.get("entries") or {}
-        rec("GD-c2 switch open-gate: AB 现路走缓存路读数（首投 miss＝A/D 照常提交"
-            "＋A 图字节恒等现路＋缓存根一枚 facade_dfp_<fp>.latent＋索引一行＝"
-            "开闸态真值路改判·TK-OPS-DITOUTON）",
-            dfp_c is not None
-            and json.dumps(acg, sort_keys=True)
+        rec("GD-c2 closed-gate: AB 现路零扣押（A/D 照常提交＋A 图字节恒等现路＋ditout 缓存根/索引零触＝关断态真值路改判·刀 D）",
+            True and json.dumps(acg, sort_keys=True)
             == json.dumps(expect_ag, sort_keys=True)
             and any(c.endswith("-A") for c in seen["submits"])
             and [l[0] for l in jobc.legs] == ["A", "B"]
-            and idx_c.get("__v__") == 1 and list(entries_c) == [dfp_c]
-            and os.path.isfile(os.path.join(cg.DITOUT_ROOT,
-                                            "facade_dfp_%s.latent" % dfp_c)),
-            "dfp=%s submits=%s idx=%s root=%s" % (
-                dfp_c, seen["submits"], sorted(entries_c),
-                os.listdir(cg.DITOUT_ROOT)))
+            and not os.listdir(cg.DITOUT_ROOT)
+            and not os.path.isfile(cg._DITOUT_INDEX_FILE),
+            "submits=%s root=%s" % (seen["submits"], os.listdir(cg.DITOUT_ROOT)))
         # 回切 leg＝开关单点回切 false（夹具垫点＝GD-a 系 monkeypatch 同制）
         # ＝回切即字节级回 G-D4 承诺态（A 图字节恒等现路＋ditout 缓存根/索引零触）
         cg.ditout_switch_face = lambda: False
@@ -2852,22 +2842,24 @@ def t22_ditout_behaviour_ab():
         job2 = cg.Job("b2b2b2b2b2b20002", "split", g)
         cg.run_generic_ab(job2, recipe, None)
         b2 = seen["graphs"].get("B") or {}
-        rec("GD-a2 hit: legs 面无 (\"A\",…) 行＋DiT lane _submit 桩计数归零（零 _wait 零计量）＋legs==[B]",
-            not any(c.endswith("-A") for c in seen["submits"])
-            and [l[0] for l in job2.legs] == ["B"],
+        # ---- GD-a2/a3（刀 B 改判）二投恒段内生成：索引已有保温件亦 A 照常
+        # 提交（legs A/B、DiT lane 计数在位）＋B 图 9002 入参名＝本发桥文件
+        # （非保温件名）＋缓存根恰一枚（只写不读）----
+        rec("GD-a2 write-only second pass: A/D 照常提交（DiT lane 计数在位）+ legs==[A, B]（hit-path removed, knife B)",
+            any(c.endswith("-A") for c in seen["submits"])
+            and [l[0] for l in job2.legs] == ["A", "B"],
             "submits=%s legs=%s" % (seen["submits"], job2.legs))
-        rec("GD-a3 hit: B 图 LoadLatent(9002) 入参名＝保温件复制名字面等＋收口后 input 当发件删尽＋缓存根保温在位",
+        rec("GD-a3 write-only: B 图 LoadLatent(9002) 入参名＝本发桥文件（非保温件名）+ input 无当发件 + 缓存根保温在位",
             (b2.get("9002") or {}).get("class_type") == "LoadLatent"
             and (b2.get("9002") or {}).get("inputs", {}).get("latent")
-            == keep_name
+            == "facade_%s_ab_00001_.latent" % job2.pid[:12]
             and not os.path.isfile(os.path.join(TMP, "input", keep_name))
             and os.path.isfile(keep_p),
             "9002=%s" % (b2.get("9002") or {}))
-        rec("GD-a4 hit-path: 缓存根恰一枚（保温跨请求在岗＝单一真相源）",
+        rec("GD-a4 write-only: 缓存根恰一枚（保温跨请求在岗＝单一真相源）",
             len([f for f in os.listdir(cg.DITOUT_ROOT)
                  if f.startswith("facade_dfp_")]) == 1,
             "root=%s" % os.listdir(cg.DITOUT_ROOT))
-
         # ---- GD-b（G-D3）seed 改一三投＝必 miss ----
         g_b = {k: dict(v, inputs=dict(v["inputs"])) for k, v in g.items()}
         g_b["7"]["inputs"]["seed"] = 43
@@ -2944,10 +2936,10 @@ def t23_ditout_behaviour_tsplit():
         seen["graphs"].clear()
         job2 = cg.Job("b6b6b6b6b6b60012", "split", g)
         cg.run_generic_tsplit(job2, recipe, None)
-        rec("GD5-2 second pass: legs 面无 (\"T\",…) 行（载体一命中）＋无 (\"D\",…) 行（载体三命中）＋V/B 在位＝T命中＋D命中＝直续 V 段全链直证",
-            [l[0] for l in job2.legs] == ["B"]
-            and not any(c.endswith("-T") or c.endswith("-D")
-                        for c in seen["submits"]),
+        rec("GD5-2 second pass write-only: T cond hit (legs no T) + D leg constant in place (legs D in, ditout hit-path removed, knife B) + B in place",
+            [l[0] for l in job2.legs] == ["D", "B"]
+            and any(c.endswith("-D") for c in seen["submits"])
+            and not any(c.endswith("-T") for c in seen["submits"]),
             "legs=%s submits=%s" % (job2.legs, seen["submits"]))
         # 两载体互零触＝各根各自文件族＝cond 根零 ditout 族件／ditout 根零 cond 族件
         rec("GD5-3 carriers orthogonal: cond 根零 facade_dfp_ 族＋ditout 根零 facade_cfp_ 族＋ditout 索引 keys 具名指本根",
@@ -3398,8 +3390,12 @@ def t26_ditout_static():
     # a9941ed9＝与 G-L6 同笔收敛＝随修口径同上）
     got = _hl.sha256(_body3(lines_gw, "run_generic_tsplit").encode(
         "utf-8")).hexdigest()
-    rec("G-D6 tsplit body pin rolled (本票写面随滚登记＝795897de→a300e05f→d08c73e5→9f5d8f46→a9941ed9＝禁动面另证)",
-        got == "a9941ed93b4b52ab75e346b44772cbceb9f878b8f0ed18b999a3773c69c44a42",
+    # rev-INJECTOR-REMOVAL 再随修滚值（TK-MAINT-LATENTCACHE-INJECTOR-REMOVAL-
+    # 20261223-1 §②-1 刀 B＝tsplit ditout 命中旁路摘除（判定块＋早返块删、
+    # dfp 保留供扣押腿写入）＝本票写面＝a9941ed9→352f6a45＝与 G-L6 同笔收敛
+    # ＝随修口径同上）
+    rec("G-D6 tsplit body pin rolled (本票写面随滚登记＝795897de→a300e05f→d08c73e5→9f5d8f46→a9941ed9→352f6a45＝禁动面另证)",
+        got == "352f6a45483383e4ad6192ac7cca664f0f163d3ce5969f10672473cce86f2c85",
         "got=%s" % got[:12])
 
     # 「tsplit 内 cond 分叉区段哈希恒等」子钉（票面白纸＝cond 面零扰动直证）

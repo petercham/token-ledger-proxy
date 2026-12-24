@@ -355,7 +355,13 @@ PINNED = {
     # 业务门/metering/guard_entries 全余节字节级零触＝本票合法改码＝载荷后
     # 现值现算滚更＝随修口径同上
     # ＝c41c66dda2bb796f5ffd04db2a8c2efbaecff56d→8609024c8d460576236a4df58358286cb71de5ed）
-    "plugin_declaration.json":    ("8609024c8d460576236a4df58358286cb71de5ed", "M-D"),
+    # rev-INJECTOR-REMOVAL 随修（TK-MAINT-LATENTCACHE-INJECTOR-REMOVAL-20261223-1
+    # §②-3 刀 D 申报面裁定＝reflatent_cache.value／ditout_cache.value
+    # true→false（cap 两节值 0 字节零动、其余节零动＝diff 恰两行）＝与代码
+    # 摘除后事实面一致（只写不读、读取面无复活路径）＝本票合法改码＝载荷后
+    # 现值现算滚更＝随修口径同上
+    # ＝8609024c8d460576236a4df58358286cb71de5ed→c4107996d402e467c896a6cb67fdc95848f7fa85）
+    "plugin_declaration.json":    ("c4107996d402e467c896a6cb67fdc95848f7fa85", "M-D"),
     # rev-TERMDOM 刀二再随修（key 台账族更名＝keys_path() 单点滚
     # facade_keys.json→gateway_keys.json＋print 前缀族清算＋docstring 术语随滚
     # ＝本票合法改码＝载荷后现值现算滚更＝随修口径同上）
@@ -446,11 +452,12 @@ PINNED = {
     # （tmp＋os.replace 原子写）＋_reflatent_sweep_locked（回收四腿）＋
     # reflatent_cache_lookup／reflatent_cache_store（含 §5.4 前置检查拒存降级）
     # ＋六常量册（TTL/条数界/Σbytes 护城河/安全垫/版本/2GiB 素材上界）＋缓存根
-    # cache/reflatent_cache/＋专属锁＋run_generic_ab 三处分叉（A 提交前查索引＝
-    # 命中摘 encode 子树＋LoadLatent 9012 注入／未命中 SaveLatent 9011 叠注＋
-    # 预清理＝A _wait 后 FileLocator 直读搬缓存根＋store＝收口清理腿）＋异常/
+    # cache/reflatent_cache/＋专属锁＋run_generic_ab 写入分叉（A 提交前算
+    # lseg/lfp＝fp 在位叠 SaveLatent 9011 写入叠注＋预清理＝A _wait 后
+    # FileLocator 直读搬缓存根＋store＝收口清理腿；TK-MAINT-LATENTCACHE-
+    # INJECTOR-REMOVAL-20261223-1 刀 A 摘除命中路（9012 LoadLatent 注入
+    # 整块删、lookup 调用点全灭＝只写不读）＝异常/兜底分支清理腿
     # 兜底分支清理腿＝run_generic_tsplit 本体／cond_cache_*／_condcache_*／
-    # _ab_bridge_paths／_ab_save_face／_run_h3_three_leg／h3 T 段命名区段函数体
     # 哈希恒等反验在册（termdom 册 G-L6 十五枚＝tsplit 795897de／
     # _ab_bridge_paths 1099936c／_run_h3_three_leg ab56ef68 三枚零触）＝本票
     # 合法改码＝载荷后现值现算滚更＝随修口径同上
@@ -461,10 +468,11 @@ PINNED = {
     # （§5.2 缺省派生）＋_ditout_index_load／_save（tmp＋os.replace 原子写）＋
     # _ditout_sweep_locked（回收四界）＋ditout_cache_lookup／ditout_cache_store
     # （含 §5.4 前置检查拒存降级）＋五常量册（TTL/条数界/Σbytes 护城河/安全垫/
-    # 版本）＋缓存根 cache/ditout_cache/＋专属锁＋run_generic_ab 两分叉（A 提交
-    # 前查索引＝命中 A 段零提交＋input 当发件＋b_path 按名替换自收口返回／搬运
-    # 段扣押腿＝copyfile 成功后加拍缓存根＋store）＋run_generic_tsplit 两分叉
-    # （D 提交前查索引／D 搬运段扣押腿）＝_ab_bridge_paths／_run_h3_three_leg／
+    # 版本）＋缓存根 cache/ditout_cache/＋专属锁＋run_generic_ab 写入分叉（A 提交
+    # 前算 dfp 供搬运段扣押腿写入＝只写不读；TK-MAINT-LATENTCACHE-INJECTOR-
+    # REMOVAL-20261223-1 刀 B 摘除命中旁路（b_path 按名替换早返块删、
+    # lookup 调用点全灭）＋run_generic_tsplit 扣押判定分叉（D 提交前算 dfp／
+    # D 搬运段扣押腿）＝_ab_bridge_paths／_run_h3_three_leg／
     # _ab_save_face／_ab_leg_b／cond_cache_*／_condcache_*／reflatent_cache_*／
     # _reflatent_* 全腿函数体哈希恒等反验在册（termdom 册 G-D6＝十五枚在册恒等
     # ＋新落九腿入册＋tsplit 哈希滚值登记＝795897de→a300e05f（过渡值 0097bc82
@@ -641,7 +649,16 @@ PINNED = {
     # _gate_dispatch 透传的 req["client_ip"]（与记账行 ip/auth reject 日志
     # 同源 client_ip()）；应答字节零触；facade 册 F5c 增 client_ip 透传钉）
     # ＝d4ef891b8dc83c4f44a1b55c12d3506587bf98eb→6b3c14b9db2659eda954b07f3f6a18681c3ce434）
-    "comfy_gateway.py":           ("6b3c14b9db2659eda954b07f3f6a18681c3ce434", "M-E"),
+    # rev-INJECTOR-REMOVAL 随修（TK-MAINT-LATENTCACHE-INJECTOR-REMOVAL-20261223-1
+    # §②-1 刀 A/刀 B＝run_generic_ab 命中路摘除（reflatent 命中判定＋9012
+    # LoadLatent 注入整块删、写入叠注改挂只写不读）＋ditout 命中旁路摘除
+    # （两处 b_path 按名替换早返块删、dfp 保留供扣押腿写入）＝lookup 调用点
+    # 全灭、写入面只写不读保留（9011 叠注＋store 扣押腿零触）；cond_split.py
+    # 零动（刀 C 拆出另票 TK-MAINT-H3-EMPTYLATENT-BYPASS-20261224-1）；
+    # split_rules.py 整文件零动＝本票合法改码＝载荷后现值现算滚更＝随修口径
+    # 同上
+    # ＝6b3c14b9db2659eda954b07f3f6a18681c3ce434→2c6bb21d270190b049223cea556f203eaadc3d6c）
+    "comfy_gateway.py":           ("2c6bb21d270190b049223cea556f203eaadc3d6c", "M-E"),
     # rev-REGCONSUME 新目入册（TK-UNIGW-REGCONSUME-20261217-1 §②-1＝注册表
     # 直读腿新件＝P0 目录闭集扩一枚（主理裁 HU-REGCONSUME-2 甲案租约扩目＝
     # P0 应到集扩 registry_face 一枚白纸在册＝判定结构零变＝非加格非弱化）＝
@@ -821,6 +838,35 @@ def main():
     p1_blob_pins()
     p2_import_closure()
     p3_behaviour_baseline()
+    p4_injector_removal_pins()
+
+
+def p4_injector_removal_pins():
+    """TK-MAINT-LATENTCACHE-INJECTOR-REMOVAL-20261223-1 刀 A/刀 B 机械钉
+    （文本级计数＝验收①②④ 的 parity 册直证格；刀 C 延后至另票）：
+      9012 命中路字面计数＝0（构造与注释残留皆清）；
+      reflatent_cache_lookup／ditout_cache_lookup 调用点＝0（def 保留）；
+      写入面保留钉＝reflatent_cache_store／ditout_cache_store 调用点 1＋2、
+      ag["9011"] 构造点＝1（只写不读）。"""
+    src = open(os.path.join(PKG, "comfy_gateway.py"), encoding="utf-8-sig").read()
+    rec("P4 9012 hit-path literal count == 0 (TK-INJECTOR-REMOVAL 刀 A)",
+        src.count('"9012"') == 0, "count=%d" % src.count('"9012"'))
+    rec("P4 CACHE_CLASSES img load hit-path count == 0",
+        src.count('CACHE_CLASSES["img"]["load"]') == 0,
+        "count=%d" % src.count('CACHE_CLASSES["img"]["load"]'))
+    calls = [ln for ln in src.splitlines()
+             if ("reflatent_cache_lookup(" in ln or "ditout_cache_lookup(" in ln)
+             and not ln.strip().startswith("def ")]
+    rec("P4 cache lookup call sites == 0 (defs retained, TK-INJECTOR-REMOVAL 刀 A/B)",
+        not calls, "calls=%s" % calls)
+    rec("P4 write-only face: reflatent_cache_store calls == 1 / ditout_cache_store calls == 2",
+        src.count("reflatent_cache_store(") == 2  # 1 call + 1 def
+        and src.count("ditout_cache_store(") == 3,  # 2 calls + 1 def
+        "rl=%d dt=%d" % (src.count("reflatent_cache_store("),
+                          src.count("ditout_cache_store(")))
+    rec("P4 write-only face: ag[\"9011\"] construction == 1",
+        src.count('ag["9011"]') == 1,
+        "count=%d" % src.count('ag["9011"]'))
     print("\nRESULT: %d passed, %d failed" % (len(PASS), len(FAIL)))
     if FAIL:
         for name in FAIL:
