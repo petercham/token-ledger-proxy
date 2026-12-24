@@ -48,6 +48,11 @@ aux 归属挂记四点对称臂＋transition 一行制归因腿（落账复用�
 第六型 None 出口＋具名文本键册 CONDCACHE_TEXT_KEYS＋tsplit 开关段一行归因
 print）＋P0 目录闭集扩目一枚（condcache_purge_tool.py＝票面租约在案工具体裁
 ＝16→17）＝判定结构零变＝非加格非弱化＝随修口径同上。
+册头随登（rev-MEDIAPROFILE·TK-FEAT-MEDIAPROFILE-20261224-1 判据票施工＝P1
+三钉现算滚更（split_rules/split_gateway 两枚＝shape_cross_leg/wiring_defect
+判定腿＋derive shape 字段接入＋run_split 捕获点＋run_generic_tsplit 硬拒发
+闸）＋P0 目录闭集扩目一枚（media_profile.py＝票面租约在案剖面登记表＝17→18）
+＝判定结构零变＝非加格非弱化＝随修口径同上）。
 
 格子（自具判定·exit 0/1 形制沿仓内 selftest_* 先例）：
   P0 目录闭集格＝comfy_split/ 现面文件集 == 本刀应到集（终态 STAGE=4＝恰 15 枚
@@ -160,7 +165,15 @@ PINNED = {
     # ＝素材名册/摘要腿/载体二全族/配方族恒等零触＝本票合法改码＝载荷后现值
     # 现算滚更＝随修口径同上
     # ＝2235a0eed2b0eb1074d4a47ef4bc9fbd5477b668→3ac7395a3c11108d83957e8b24893779471c4170）
-    "split_rules.py":             ("3ac7395a3c11108d83957e8b24893779471c4170", "M-C"),
+    # rev-MEDIAPROFILE 再随修（TK-FEAT-MEDIAPROFILE-20261224-1 判据票施工＝
+    # import media_profile＋ShapeHardFail 具名异常（code 闭集四枚）＋shape_cross_leg
+    # 跨腿判定（shape_params ∪ {batch_size}·cond=None 退化·表外 hard_fail）＋
+    # wiring_defect C1–C4 识别判据＋derive shape 字段接入（same_leg/scalar_return
+    # 闭集·medium None 不写 shape 键·_diag wiring_defects）＝CACHE_CLASSES/
+    # detect_cut_payload/NESTED_AV_*/find_bridge/apply_cond_t/apply_cond_d 本体
+    # 逐字零动＝本票合法改码＝载荷后现值现算滚更＝随修口径同上
+    # ＝3ac7395a3c11108d83957e8b24893779471c4170→ba45ce6ed9c004656432b57b5cc2f1933db87806）
+    "split_rules.py":             ("ba45ce6ed9c004656432b57b5cc2f1933db87806", "M-C"),
     # rev-TERMDOM 随修（TK-UNIGW-TERMDOM-20261215-1 刀二＝print 前缀族清算
     # [facade]→[gateway] 一枚＝本票合法改码＝载荷后现值现算滚更＝随修口径同上）
     "safety_lines.py":            ("4baacc6aa9547c32849d76f9c2f919039928ed02", "M-C"),
@@ -713,7 +726,23 @@ PINNED = {
     # 本票合法改码＝载荷后现值现算滚更；CRLF 工作面下钉值取 LF 归一态现算值，
     # raw 态 39e596794312dfb482e4ec6193389ad43aa133ee 随注沿双态并收先例，判定结构零变）
     # ＝89a358047c5b617f8be7263b04c38784e9f88069→660677b238fb65e6cc36eb910452f21a16465a1c）
-    "split_gateway.py":           ("660677b238fb65e6cc36eb910452f21a16465a1c", "M-E"),
+    # rev-MEDIAPROFILE 再随修（TK-FEAT-MEDIAPROFILE-20261224-1 判据票施工＝
+    # run_split resolve_recipe 调用点捕获点钉死（ShapeHardFail 重抛→worker
+    # 既有 except Exception 硬失败出口·零 passthrough/ab 兜底）＋
+    # run_generic_tsplit 入口硬拒发闸（scalar_return → ShapeHardFail
+    # shape_scalar_return_unavailable·先于分叉①与 T 腿 _submit·零提交）＝
+    # run_generic_tsplit 执行时序其余字节零动·既有 ab/passthrough 兜底面
+    # 零触＝本票合法改码＝载荷后现值现算滚更；CRLF 工作面下钉值取
+    # CRLF→LF 归一态现算值（raw 态 b4d99aac…随注沿双态并收先例）
+    # ＝660677b238fb65e6cc36eb910452f21a16465a1c→cf3940ef2c80a3b2ca032308c494d9e86052381d）
+    "split_gateway.py":           ("cf3940ef2c80a3b2ca032308c494d9e86052381d", "M-E"),
+    # rev-MEDIAPROFILE 新目入册（TK-FEAT-MEDIAPROFILE-20261224-1 §②-R1＝
+    # 介质剖面静态登记表新模块 media_profile.py＝P0 目录闭集扩一枚（票面
+    # 租约 path_globs 在案·运行时判定腿·split_rules import 消费）＝
+    # import 闭包沿 P2（stdlib∪{aiohttp,yaml}∪兄弟叶名＝本件零 import）
+    # ＝8138723f44815c80fe7ee55d9b20c8d45e61bfb6（git hash-object 口径＝
+    # raw/norm 双态现算一致））
+    "media_profile.py":           ("8138723f44815c80fe7ee55d9b20c8d45e61bfb6", "M-E"),
     # rev-REGCONSUME 新目入册（TK-UNIGW-REGCONSUME-20261217-1 §②-1＝注册表
     # 直读腿新件＝P0 目录闭集扩一枚（主理裁 HU-REGCONSUME-2 甲案租约扩目＝
     # P0 应到集扩 registry_face 一枚白纸在册＝判定结构零变＝非加格非弱化）＝
@@ -744,9 +773,11 @@ PINNED = {
     "condcache_purge_tool.py":    ("9ddc1f812d932327a9ae93e36473bbcf32b38c71", "M-E"),
 }
 BLADE_ORDER = ["M-B", "M-C", "M-D", "M-E"]
-STAGE = 4  # 终态＝本 commit 覆盖至 M-E＝P0 恰 17 枚（转递清单 15＋rev-REGCONSUME
+STAGE = 4  # 终态＝本 commit 覆盖至 M-E＝P0 恰 18 枚（转递清单 15＋rev-REGCONSUME
            # 新目一枚＝HU-REGCONSUME-2 甲案裁入＋rev-CONDCACHE-EMPTYTEXT 新目一枚
            # ＝TK-MAINT-CONDCACHE-EMPTYTEXT-20261222-1 §②-4 工具体裁租约在案
+           # ＋rev-MEDIAPROFILE 新目一枚＝TK-FEAT-MEDIAPROFILE-20261224-1
+           # §②-R1 media_profile.py 剖面登记表租约在案
            # ＝册头随登注释沿 SWITCHCTRL 先例）
 
 SIBLING_LEAVES = {n[:-3] for n in PINNED if n.endswith(".py")}

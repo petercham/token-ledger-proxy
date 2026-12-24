@@ -2533,7 +2533,12 @@ def t20_reflatent_static():
             # rev-RAMADMISSION 随修（TK-MAINT-RAMADMISSION-CALIBRATION-
             # 20261224-1＝tsplit T/D 挂点换 _pre_submit_calibrate＝
             # ded635c6→6876c998 滚值随登＝与 G-D6 同笔收敛）
-            "6876c99866e89e177b2b3f84a0f52f9ac80b2424c70dad9117dfcc00cc03d268",
+            # rev-MEDIAPROFILE 再随修滚值（TK-FEAT-MEDIAPROFILE-20261224-1
+            # 判据票施工＝入口硬拒发闸（scalar_return → ShapeHardFail
+            # shape_scalar_return_unavailable·先于分叉①与 T 腿 _submit）＝
+            # 本票白纸点名写面＝6876c998→25d3c95c 滚值随登＝与 G-D6 同笔
+            # 收敛·执行时序其余字节零动）
+            "25d3c95c8239e1e272d3fa3e89bda0936b1ffde73feb3b4268d64962abfdf601",
         ("sr", "cond_fingerprint"):
             # rev-REFPARSE 随修滚值（TK-OPS-REFPARSE-CONDCACHE-1 §②-1＋②-4＝
             # 素材摘要腿具名键族点名＋出口②落点臂＝函数体改判＝预期内哈希滚值
@@ -2543,7 +2548,12 @@ def t20_reflatent_static():
             # →None）＋docstring ⑥行＝函数体改判＝预期内哈希滚值＝旧→新对注
             # ＝d7be1615…ed2a→67c23eb9…aa9＝G-D6 同笔收敛（一次改判一钉零
             # 二次滚））
-            "67c23eb996d42528728b49f72ccc935e85f6cc59d5f3bee03b14cd7f7d91daa9",
+            # rev-MEDIAPROFILE 再随修滚值（TK-FEAT-MEDIAPROFILE-20261224-1
+            # 判据票施工＝ShapeHardFail/shape_cross_leg/wiring_defect 判定腿
+            # 插入 cond_fingerprint 与 is_sampler 之间＝函数体逐字未动·_body
+            # 切段把插入段注释头算入＝预期内哈希滚值＝67c23eb9…aa9→42b8aaab
+            # ＝G-D6 同笔收敛·一次改判一钉零二次滚）
+            "42b8aaabec449a2c7bac78162c2363185d2501b39518ffb14806d81bd8a0db0a",
         ("sr", "_condcache_file_digest"):
             "c07037f179bb5e7a19b75e86bb2613630c87adf64cff84982f0239fcde760770",
     }
@@ -3328,6 +3338,11 @@ def t26_ditout_static():
             # 20261222-1 §②-1＝第六型检查＋docstring ⑥行＝函数体改判＝预期内
             # 哈希滚值＝d7be1615…ed2a→67c23eb9…aa9＝与 G-L6 同笔收敛（一次
             # 改判一钉零二次滚））
+            # rev-MEDIAPROFILE 零滚核验（TK-FEAT-MEDIAPROFILE-20261224-1
+            # 判据票施工＝ShapeHardFail/shape_cross_leg/wiring_defect 判定腿
+            # 插入 cond_fingerprint 与 is_sampler 之间＝函数体逐字未动·_body3
+            # 顶格终止形制切段不含插入段＝67c23eb9…aa9 恒等零滚·与 G-L6
+            # 的 _body 切段滚值 42b8aaab 形制分立（注释头算入））
             "67c23eb996d42528728b49f72ccc935e85f6cc59d5f3bee03b14cd7f7d91daa9",
         ("sr", "_condcache_file_digest"):
             "c07037f179bb5e7a19b75e86bb2613630c87adf64cff84982f0239fcde760770",
@@ -3346,7 +3361,12 @@ def t26_ditout_static():
         ("sr", "apply_cond_d"):
             "5e166edcf38a5a830c12187adb947fc9f2bf18732ffb2e8f06c9066713547fac",
         ("sr", "derive"):
-            "f126ca6523cff86eb6c68bb504e50006ddccea43dbb4156b363ad9a7b1594e17",
+            # rev-MEDIAPROFILE 随修滚值（TK-FEAT-MEDIAPROFILE-20261224-1
+            # 判据票施工＝shape_cross_leg 判定接入＋shape 字段入配方（medium
+            # None 不写键）＋_diag wiring_defects＝f126ca65→3e6ecbc7 滚值
+            # 随登·CACHE_CLASSES/detect_cut_payload/NESTED_AV_*/find_bridge/
+            # apply_cond_t/apply_cond_d 本体逐字零动）
+            "3e6ecbc745015ad749260392cd652b10b8e94134960df9b2996e4a82fb59a568",
         ("sr", "apply_a"):
             "9683bc6254b56d98ce81230d3aae96bf04447fc195470f85c246c74b4c196f12",
         ("sr", "apply_b"):
@@ -3421,8 +3441,12 @@ def t26_ditout_static():
     # rev-RAMADMISSION 再随修滚值（TK-MAINT-RAMADMISSION-CALIBRATION-
     # 20261224-1＝tsplit T/D 挂点换 _pre_submit_calibrate＝ded635c6→
     # 6876c998 滚值随登＝与 G-L6 同笔收敛＝随修口径同上）
-    rec("G-D6 tsplit body pin rolled (本票写面随滚登记＝795897de→a300e05f→d08c73e5→9f5d8f46→a9941ed9→352f6a45→6876c998＝禁动面另证)",
-        got == "6876c99866e89e177b2b3f84a0f52f9ac80b2424c70dad9117dfcc00cc03d268",
+    # rev-MEDIAPROFILE 再随修滚值（TK-FEAT-MEDIAPROFILE-20261224-1＝入口
+    # 硬拒发闸（scalar_return → ShapeHardFail shape_scalar_return_unavailable
+    # ·先于分叉①与 T 腿 _submit）＝6876c998→25d3c95c 滚值随登＝与 G-L6
+    # 同笔收敛·执行时序其余字节零动）
+    rec("G-D6 tsplit body pin rolled (本票写面随滚登记＝795897de→a300e05f→d08c73e5→9f5d8f46→a9941ed9→352f6a45→6876c998→25d3c95c＝禁动面另证)",
+        got == "25d3c95c8239e1e272d3fa3e89bda0936b1ffde73feb3b4268d64962abfdf601",
         "got=%s" % got[:12])
 
     # 「tsplit 内 cond 分叉区段哈希恒等」子钉（票面白纸＝cond 面零扰动直证）

@@ -42,6 +42,7 @@ import os
 import re
 
 import env
+import media_profile  # TK-FEAT-MEDIAPROFILE-20261224-1：介质剖面登记表（纯静态判定面）
 
 RECIPE_VERSION = 2   # TK-UNIGW-TSPLIT-20261216-1：配方增 cond 侧桥面＝换代
                      # （旧 v1 配方查版本不命中＝作废重推，零迁移零清理面）
@@ -250,6 +251,189 @@ def cond_fingerprint(g, cond):
                 return None                     # ④ 未知类引文件＝不可摘要
     return hashlib.sha256("\n".join(sorted(lines)).encode(
         "utf-8")).hexdigest()[:24]
+
+
+# ===========================================================================
+# 介质剖面 / shape 一致性判据（TK-FEAT-MEDIAPROFILE-20261224-1 R2–R4·设计件
+# .collab/architect/设计-介质剖面-20261224.md §五）：剖面登记面在
+# media_profile.py（静态表·纯判定）；本节为图消费侧判定纯函数——
+#   ShapeHardFail  具名硬失败异常（code 闭集四枚·§5.2 形制定谳）：derive
+#     侧 raise、resolve_recipe 不捕获（(None, reason)→passthrough 折叠路径
+#     对本类失效）、冒泡至网关入口 run_split→worker 既有 except Exception
+#     →job.state="error" 硬失败出口（不走 run_passthrough / run_generic_ab）。
+#   shape_cross_leg  跨腿边判定（shape_params ∪ {batch_size} 遍历·源 ∈
+#     cond 闭包＝跨腿边）；cond=None 退化 closure 空集不判跨腿，源不可定位
+#     →hard_fail；表外类连线键源在 cond 闭包 →hard_fail 触发。
+#   wiring_defect    接线缺陷判据 C1–C4（识别 only·只入 _diag·不改图）。
+# 炸穿律边界（设计件 §5.2）：仅针对 shape 数据管线异常，不触既有
+# run_generic_ab / run_passthrough 执行腿兜底面（T 宿主缺位 / 桥件缺失等）。
+# ===========================================================================
+
+class ShapeHardFail(Exception):
+    """shape 数据管线不可表达 → 硬失败（设计件 §5.2 形制定谳·异常形制）。
+
+    携带 code（闭集四枚：shape_unreachable / shape_scalar_read_miss /
+    shape_scalar_return_unavailable / shape_table_outside_cross_leg）与
+    edges（不可表达边清单·derive 侧落 _diag 的归因面）。derive raise 后
+    resolve_recipe 零捕获——冒泡至网关入口 run_split→worker 既有
+    except Exception→job.state="error"（任务级拒绝、零提交、不 passthrough、
+    不 run_generic_ab）。"""
+    def __init__(self, code, edges=None, message=None):
+        self.code = code
+        self.edges = list(edges or [])
+        super().__init__(message or "shape hard fail: %s" % code)
+
+
+def shape_cross_leg(g, sampler, cond):
+    """跨腿边判定（设计件 §5.1·具名纯函数·零 mutation·零读参数值）。
+
+    采样器 latent_image 上游类 ∈ 剖面表（medium 非 None）时，遍历其
+    shape_params ∪ {batch_size} 入参：连线且源 ∈ cond 闭包 → 跨腿边
+    {"node", "input", "src", "src_index"}；源 ∉ 闭包或字面量 → 同腿。
+    返回 (medium, cross_leg_edges, same_leg)：
+      medium            剖面 medium 或 None（表外类 / 上游缺位 / 无连线）
+      cross_leg_edges   跨腿边全集（配方 shape.edges 形制）
+      same_leg          bool：无跨腿边（自产自洽 / 字面量 / 源 ∉ 闭包 /
+                        cond=None 退化）——处置 same_leg
+    cond=None（P7）：不判跨腿——退化 closure 空集，shape 随 D 图原样保留、
+    两腿现状零扰动；若 cond=None 且 shape 连线源无法定位在任何可执行节点
+    （源 id 不在图内）→ raise ShapeHardFail(code="shape_unreachable")。
+    采样器 latent_image 源类表外（medium None）且其入参含连线键且源 ∈
+    cond 闭包 → raise ShapeHardFail(code="shape_table_outside_cross_leg")
+    （§6.3 例外）；源 ∉ 闭包或无连线 → 不标记（正当不判定）。
+    latent_image 缺失 / 非连线 / 源节点缺位 → (None, [], True)（无 shape
+    语义可判·现状零扰动）；自产自洽类（self_contained）→ medium 返登记值、
+    无跨腿边（shape 与 cond 同节点自洽·不进跨腿判定）。"""
+    node = g.get(str(sampler)) or {}
+    li = (node.get("inputs") or {}).get("latent_image")
+    if not (isinstance(li, list) and len(li) >= 2):
+        return None, [], True
+    src_id = str(li[0])
+    src_node = g.get(src_id) or {}
+    ct = src_node.get("class_type", "")
+    entry = media_profile.profile_entry(ct)
+    closure = set(map(str, (cond or {}).get("closure") or [])) \
+        if isinstance(cond, dict) else set()
+    ins = src_node.get("inputs") or {}
+    medium = media_profile.profile_for_class(ct) if entry else None
+    if entry is None or not medium:
+        # 表外类（未登记 / medium=None 的登记类共走本臂）：入参含连线键且
+        # 源 ∈ cond 闭包 → hard_fail 触发（§6.3 例外·无法证明无跨腿依赖时
+        # 炸穿）；源 ∉ 闭包或无连线 → 不标记（正当不判定）
+        bad = []
+        for k, v in sorted(ins.items()):
+            if isinstance(v, list) and len(v) >= 2 and str(v[0]) in closure:
+                bad.append({"node": src_id, "input": k, "src": str(v[0]),
+                            "src_index": v[1]})
+        if bad:
+            raise ShapeHardFail("shape_table_outside_cross_leg", edges=bad)
+        return None, [], True
+    if entry.get("self_contained"):
+        # 自产自洽（H3 三类 av / LTXVImgToVideo video）：shape 入参与 cond
+        # 同节点——无跨腿边可判（处置 0·same_leg），源不可定位不适用（源
+        # 即供给节点本身在场）
+        return medium, [], True
+    if not medium:
+        return None, [], True
+    cross, same = [], True
+    for k in list(entry.get("shape_params") or []) + [media_profile.BATCH_KEY]:
+        v = ins.get(k)
+        if not (isinstance(v, list) and len(v) >= 2):
+            continue                        # 字面量 / 缺位 → 同腿
+        if str(v[0]) not in g:
+            # 连线源不可定位在任何可执行节点（cond=None 亦不掩盖·P7 边界）
+            raise ShapeHardFail("shape_unreachable",
+                                edges=[{"node": src_id, "input": k,
+                                        "src": str(v[0]), "src_index": v[1]}])
+        if str(v[0]) in closure:
+            cross.append({"node": src_id, "input": k, "src": str(v[0]),
+                          "src_index": v[1]})
+            same = False
+    return medium, cross, same
+
+
+def wiring_defect(g, sampler):
+    """接线缺陷判据 C1–C4（设计件 §5.3·具名纯函数·识别 only·零 mutation）。
+
+    定位采样器 latent_image 上游空 latent 节点 + 其 shape_params 键面值
+    （剖面表 shape_params ∪ {batch_size}），判据：
+      C1 丢弃型：TE 标量输出（media_profile.TE_SCALAR_OUTPUTS 登记类 →
+        输出索引）全图无消费者，且空 latent 对应 shape 参数为字面量
+        （TE 标量对应 shape 键＝seconds 形制：TE 节点类在登记表内即判该
+        类标量对应空 latent 的首个时间轴 shape 参数字面量态）
+      C2 弱一致型：TE 节点有 duration/max_duration 入参（非输出），空
+        latent shape 字面量数值恰等于 TE 入参
+      C3 不一致型：同 C2 但数值不等
+      C4 健康连线型：TE 标量输出被连线喂给空 latent shape 参数
+    优先级（P8）：C1 优先判定；允许双报——同一图可同时报 C1 与 C2/C3；
+    C1 与 C4 互斥（有消费者即非丢弃）。
+    返回命中的判据码列表（如 ["C1", "C2"]）——只入 _diag 内部诊断面，
+    不改图、不上报、不影响 derive 返回值；无剖面 / 无 TE 候选 → []。"""
+    node = g.get(str(sampler)) or {}
+    li = (node.get("inputs") or {}).get("latent_image")
+    if not (isinstance(li, list) and len(li) >= 2):
+        return []
+    latent = g.get(str(li[0])) or {}
+    entry = media_profile.profile_entry(latent.get("class_type", ""))
+    if entry is None or not entry.get("medium") or entry.get("self_contained"):
+        return []
+    lins = latent.get("inputs") or {}
+    shape_keys = list(entry.get("shape_params") or [])
+    codes = []
+    # C4 健康连线型：登记 TE 标量输出索引被连线喂给空 latent shape 参数
+    c4 = False
+    for k in shape_keys:
+        v = lins.get(k)
+        if not (isinstance(v, list) and len(v) >= 2):
+            continue
+        if media_profile.TE_SCALAR_OUTPUTS.get(
+                (g.get(str(v[0])) or {}).get("class_type", "")) == v[1]:
+            c4 = True
+    if c4:
+        codes.append("C4")
+    # C1 丢弃型：登记 TE 标量输出全图无消费者 + 空 latent shape 参数字面量
+    c1 = False
+    for nid, nd in g.items():
+        oi = media_profile.TE_SCALAR_OUTPUTS.get(nd.get("class_type", ""))
+        if oi is None:
+            continue
+        if any(c_oi == oi for _d, _k, c_oi in consumers_of(g, nid)):
+            continue                        # 标量输出有消费者 → 非丢弃（C1 与 C4 互斥）
+        if any(k in lins and not isinstance(lins[k], list)
+               for k in shape_keys):
+            c1 = True
+    if c1:
+        codes.append("C1")
+    # C2/C3：TE 节点 duration/max_duration 入参与空 latent shape 字面量对照。
+    # TE 候选限定 cond 闭包内（采样器 positive/negative 入边祖先·含 TE 本体）：
+    # 图内无关节点亦可有 duration 键（如 VHS_LoadAudio）——非 TE 侧声明，
+    # 不入对照（ace 现读模板误报 C3 修正）；cond 不可表达（cond=None）→
+    # 无闭包 → C2/C3 不判（只紧不松）。
+    _cond = cond_split_info(g, sampler)
+    _cond_closure = set(map(str, (_cond or {}).get("closure") or []))
+    for nid in sorted(_cond_closure, key=lambda x: (len(x), x)):
+        nd = g.get(nid) or {}
+        # TE 族限定：class_type 含 "TextEncode"（conditioning 编码节点族，
+        # 含 MiniMaxMusic3TextEncode / TextEncodeAceStepAudio1.5）；闭包内
+        # 无关载入节点（VHS_LoadAudio 等）duration 键非 TE 声明，不入对照
+        # （ace 现读模板误报 C3 修正）
+        if "TextEncode" not in str(nd.get("class_type", "")):
+            continue
+        nins = nd.get("inputs") or {}
+        for dk in media_profile.TE_DURATION_KEYS:
+            dv = nins.get(dk)
+            if isinstance(dv, list) or dv is None:
+                continue                    # 连线 / 缺位 → 不对照
+            for k in shape_keys:
+                lv = lins.get(k)
+                if isinstance(lv, list) or lv is None:
+                    continue                # 空 latent 该键连线 / 缺位 → 不对照
+                codes.append("C2" if lv == dv else "C3")
+                break
+    # 优先级：C1 优先（排首），C1 与 C4 互斥（C4 在场时 C1 不入）
+    if "C4" in codes and "C1" in codes:
+        codes.remove("C1")
+    return sorted(codes, key=lambda c: ("C1", "C2", "C3", "C4").index(c))
 
 
 def is_sampler(ct):
@@ -927,9 +1111,27 @@ def derive(g):
               for d, k, oi in consumers_of(g, s) if str(d) in b_keep]
     cut_outputs = len(set(oi for _d, _k, oi in consumers_of(g, s)))
     cond = cond_split_info(g, s)
+    # 介质剖面 / shape 一致性判定（TK-FEAT-MEDIAPROFILE-20261224-1 R2–R4）：
+    # shape_cross_leg raise ShapeHardFail → 本函数不捕获，冒泡至 resolve_recipe
+    # → 网关入口 run_split → worker 既有 except Exception 硬失败出口（不出
+    # 配方、零提交、不走 passthrough / run_generic_ab·设计件 §5.2）。
+    # medium None（表外类 / 无 shape 语义）→ 配方不写 shape 键（旧配方
+    # 无 shape 键兼容语义逐字保全）；medium 非 None → 写 shape 字段
+    # （disposition same_leg / scalar_return 闭集·hard_fail 不入配方）。
+    medium, cross_edges, same_leg = shape_cross_leg(g, s, cond)
+    shape = None
+    if medium is not None:
+        shape = {"medium": medium,
+                 "disposition": "same_leg" if same_leg else "scalar_return",
+                 "edges": cross_edges}
+    # 接线缺陷判据 C1–C4（识别 only）：只入 _diag 内部诊断面，不改图、不
+    # 影响 derive 返回值；与 shape 判定独立——hard_fail raise 前亦落盘前
+    # 无机会记 diag（异常携带 edges 归因面，run_split 捕获后由 worker 入行）。
+    defect_codes = wiring_defect(g, s)
     recipe = {
         "recipe_version": RECIPE_VERSION,
         "cond": cond,                  # 三段腿侧桥面（None＝两腿现状保全）
+        **({"shape": shape} if shape is not None else {}),
         "cut_payload": cut_payload,      # 面值字段入册（-5 §二·gate 比对右值）
         "a_strip": a_strip,
         "b_keep": sorted(b_keep, key=lambda x: (len(x), x)),
@@ -945,7 +1147,8 @@ def derive(g):
         "rewire": rewire,
         "_diag": {"sampler": s, "sampler_class": g[s]["class_type"],
                   "A": len(a_set), "B": len(b_keep),
-                  "bridge": bridge, "cut_fanout": cut_outputs},
+                  "bridge": bridge, "cut_fanout": cut_outputs,
+                  "wiring_defects": defect_codes},
     }
     return recipe, "ok"
 

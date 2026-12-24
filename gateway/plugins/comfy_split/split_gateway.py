@@ -2033,7 +2033,18 @@ def run_split(job, lane=None):
         # H3 已登记拆法＝三段腿（marker 别名快速通道命中·仅参与配方注册
         # 查找面）＝现体字节级零触腿。
         return _run_h3_three_leg(job, lane)
-    recipe = split_rules.resolve_recipe(g)
+    # TK-FEAT-MEDIAPROFILE-20261224-1 R3 捕获点钉死：resolve_recipe 调用
+    # 包裹 try/except ShapeHardFail —— shape 数据管线不可表达（derive 侧
+    # raise）不捕获进 (None, reason) 折叠、也不走 run_passthrough /
+    # run_generic_ab 兜底：捕获后如实重抛，冒泡至 worker 既有 except
+    # Exception（_lane_worker :4212 起）→ job.state = "error" 硬失败出口
+    # （任务级拒绝、零提交）。炸穿律边界：仅针对 shape 数据管线异常，不
+    # 触既有 run_generic_ab / run_passthrough 执行腿兜底面（T 宿主缺位 /
+    # 桥件缺失等）。
+    try:
+        recipe = split_rules.resolve_recipe(g)
+    except split_rules.ShapeHardFail:
+        raise
     if recipe is None:
         # 提交态中性兜底（§三 a ④·指提交态非判定态）：整图 passthrough。
         return run_passthrough(job)
@@ -3302,6 +3313,21 @@ def run_generic_tsplit(job, recipe, lane=None):
     existing failure family (task-level raise / face-missing passthrough)."""
     g = job.graph
     tag = job.pid[:12]
+    # TK-FEAT-MEDIAPROFILE-20261224-1 R3 硬拒发闸（本票期间·回传腿未落地）：
+    # scalar_return 配方在回传票落地前硬拒发——raise ShapeHardFail
+    # (code="shape_scalar_return_unavailable")，零提交、不 passthrough、不
+    # run_generic_ab。闸位钉死：run_generic_tsplit 入口即检，先于 cond_cache
+    # 分叉① 与 T 腿 _submit / legs.append(("T", ...)) 之前触发——job.legs
+    # 零 ("T", ...) / ("D", ...) 行、零 passthrough 整图提交；异常冒泡至
+    # worker 既有 except Exception → job.state = "error" 硬失败出口。
+    # 回传票落地后删除本闸、接管执行腿（探针注入 / 读标量 / D 图改写）。
+    _shape = recipe.get("shape") or {}
+    if _shape.get("disposition") == "scalar_return":
+        raise split_rules.ShapeHardFail(
+            "shape_scalar_return_unavailable",
+            edges=_shape.get("edges") or [],
+            message="shape scalar_return recipe refused: return leg not "
+                    "landed yet (code=shape_scalar_return_unavailable)")
     cond = recipe.get("cond") or {}
     refs = cond.get("refs") or {}
     bridge = (recipe.get("_diag") or {}).get("bridge") or "img"
