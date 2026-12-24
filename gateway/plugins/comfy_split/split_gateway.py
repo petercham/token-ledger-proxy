@@ -1711,12 +1711,123 @@ def _weight_admission_or_reject(seg, host_url, graph):
             % (seg, landed[0].get("unlock_ref") if landed else "ram_pad"))
 
 
-# A/D 挂点＝段级两挂点现位保留（`_ram_admission_or_reject` 两调用点字面
-# 逐字节零位移＝ram_gate_yield Y6／ram_safety_lines C8 零位移族
-# byte-literal 在册）；TK-RAM-20261203-42 footprint thread-local hand-off
-# 随减项腿退册（TK-RAM-20261209-45＝消费腿死码不留；`_gauge_pre` 返回值
-# 语义不变＝仍供登记腿 (pid, priv4) 前读对）。挂点四处＝同一
-# ram_admission_gate 腿消费＝同闸同行制＝非第二闸。
+# 提交前校准（TK-MAINT-RAMADMISSION-CALIBRATION-20261224-1）＝六腿统一入口
+# `_pre_submit_calibrate` 居两闸体之上编排（闸体本体 `_ram_admission_or_reject`
+# / `_weight_admission_or_reject` 保留不删＝回滚面与既有钉面，挂点改为调校准
+# 入口）；A/D 挂点现位保留 `_gauge_pre` 顺序、B/full 沿 `_gauge_pre` 先行。
+# 减项复活腿（C-1 主理人定值）＝`_gauges_footprint_for` 返非 None 才入对照，
+# 缺位/形制被拒退 PAD 薄判定（不得因缺标定拒发）；复检失败处置（C-2 定值）
+# ＝诚实拒发。两闸体判定式零改、让路射程零扩（A/D 拒时 `_yield_reclaim`
+# 照常，T/V/B/full 拒时不让路）。
+_PRE_SUBMIT_RECHECK_S = 60.0   # /free 后复检间隔（票 §②-2 工程选项表 60s：
+# /free 旗标须下次 prompt 消费＋回落观察窗；模块全局＝夹具可 monkeypatch）
+
+
+def _pad_gb():
+    """PAD GiB 单读点（校准腿）＝与 `safety_lines.judge_ram_admission` 同源
+    `ram_floor.safe_mb.value / 1024.0`（面值单源真源律·禁抄面值入码）。"""
+    return safety_lines.safety_lines()["ram_floor"]["safe_mb"]["value"] / 1024.0
+
+
+def _calibrate_ram_ok(avail, pad, footprint):
+    """校准判定式：有标定（footprint 非 None）→ `avail - footprint >= PAD`；
+    无标定 → `avail >= PAD` 薄判定（缺标定不拒·C-1 定值）。"""
+    if footprint is not None:
+        return avail - footprint >= pad
+    return avail >= pad
+
+
+def _calibrate_ram_ledger(seg, avail, pad, verdict, reason=None):
+    """校准 RAM 行制＝与 `safety_lines.ram_admission_gate` 同行制
+    {verdict, ts, avail_gb, pad_gb, leg:"ram", seg, [拒时 reason+unlock_ref]}；
+    减项面不入行键（历史行制 footprint_gb 退场零回改沿册）。"""
+    rec = {"verdict": verdict, "ts": int(time.time()),
+           "avail_gb": None if avail is None else round(avail, 2),
+           "pad_gb": pad, "leg": "ram", "seg": seg}
+    if reason:
+        rec["reason"] = reason
+        rec["unlock_ref"] = "ram_pad"
+    _admission_ledger_write(rec)
+    return rec
+
+
+def _calibrate_reject(seg, host_url, reason):
+    """RAM 拒发：A/D 拒时先 `_yield_reclaim` 让路再诚实拒发（沿
+    `_ram_admission_or_reject` 现成形制）；T/V/B/full 拒时不让路（沿
+    `_weight_admission_or_reject` 现成形制）＝让路射程零扩。"""
+    if seg in ("A", "D"):
+        _yield_reclaim(seg, host_url, "pad")
+    raise RuntimeError(
+        "RAM admission rejected before %s submit (ledger: "
+        "facade_admission.jsonl, unlock_ref=ram_pad)" % seg)
+
+
+def _calibrate_vram_or_reject(seg):
+    """显存腿（GPU 级现成形制）：全卡 `_gpu_free_mib_by_uuid()` 最小 free
+    对照 `_d_floor_mib()`——段宿主 GPU 归因面缺位（host_url 不携 uuid）＝
+    全机最小值保守向（任一卡低于下限即拒）；读数缺位（`{}`）→ fail closed
+    落 `free reading missing` 拒行。无按段显存 footprint（缺口登记不发明）。"""
+    free = _gpu_free_mib_by_uuid()
+    if not free:
+        _admission_reject(seg, None, None, "",
+                          "free reading missing for this uuid")
+        raise RuntimeError(
+            "VRAM admission rejected before %s submit (ledger: "
+            "facade_admission.jsonl, unlock_ref=waterline)" % seg)
+    gpu, fmib = min(free.items(), key=lambda kv: kv[1])
+    if fmib < _d_floor_mib():
+        _admission_reject(seg, gpu, fmib, _resident_note(gpu), None)
+        raise RuntimeError(
+            "VRAM admission rejected before %s submit (ledger: "
+            "facade_admission.jsonl, unlock_ref=waterline)" % seg)
+
+
+def _pre_submit_calibrate(seg, host_url, graph):
+    """六腿统一提交前校准入口（TK-MAINT-RAMADMISSION-CALIBRATION-20261224-1
+    §②-1 四步机械序·零裁量）：①实读 avail（`None` → 落账拒行＋诚实拒发，
+    fail closed 沿册）；②段预估对照：`footprint = _gauges_footprint_for(graph)`
+    （有标定入减项式、无标定退 PAD 薄判定，C-1 定值）；显存腿 GPU 级 free
+    对照 `d_floor_mib`（fail closed）；③判定不足先段内回收：向段宿主 POST
+    `/free`（复用 `_free` 形制·异常吞并归因后仍进复检）→ 复检间隔
+    `_PRE_SUBMIT_RECHECK_S` → 复检 avail 重判；④复检放行（落放行行）/
+    诚实拒发（C-2 定值·A/D 先让路）。放行返回 None。校准腿是两闸体的上层
+    调度编排，闸体判定式零改。"""
+    pad = _pad_gb()
+    try:
+        footprint = _gauges_footprint_for(graph)
+    except Exception:
+        footprint = None     # 标定腿永不成为第二失败源＝退薄判定
+    avail = safety_lines.avail_phys_gb()
+    if avail is None:
+        _calibrate_ram_ledger(seg, None, pad, "rejected",
+                              "avail reading unavailable (fail closed)")
+        _calibrate_reject(seg, host_url,
+                          "avail reading unavailable (fail closed)")
+    _calibrate_vram_or_reject(seg)   # RAM 拒时不复检：显存拒零 /free 动作（缺口不叠）
+    if _calibrate_ram_ok(avail, pad, footprint):
+        _calibrate_ram_ledger(seg, avail, pad, "admitted")
+        return
+    _free(host_url)          # 段内回收（_free 吞 POST 异常·不因异常直接拒发）
+    time.sleep(_PRE_SUBMIT_RECHECK_S)
+    avail2 = safety_lines.avail_phys_gb()
+    if avail2 is None:
+        _calibrate_ram_ledger(seg, None, pad, "rejected",
+                              "avail reading unavailable (fail closed)")
+        _calibrate_reject(seg, host_url,
+                          "avail reading unavailable (fail closed)")
+    # 复检只重判 RAM 判定式（票 §②-1 步骤 4）；显存腿首检在岗，复检不重判
+    if _calibrate_ram_ok(avail2, pad, footprint):
+        _calibrate_ram_ledger(seg, avail2, pad, "admitted")
+        return
+    if footprint is not None:
+        reason = ("avail %s GB - footprint %s GB < start pad %s GB"
+                  "（发即必败态诚实拒）"
+                  % (round(avail2, 2), round(footprint, 2), round(pad, 2)))
+    else:
+        reason = ("avail %s GB < start pad %s GB（发即必败态诚实拒）"
+                  % (round(avail2, 2), round(pad, 2)))
+    _calibrate_ram_ledger(seg, avail2, pad, "rejected", reason)
+    _calibrate_reject(seg, host_url, reason)
 
 
 def _gauge_pre(seg, url, graph):
@@ -1953,7 +2064,8 @@ def _ab_leg_b(job, recipe, b_path):
     aux_url = aux.get("url", "")
     job.phase = "B@" + str(aux.get("name") or "?")
     bg = split_rules.apply_b(job.graph, recipe, b_path)
-    bpre = _gauge_pre("B", aux_url, bg)  # 勘正注③闭合路＝B 图含喂 VAEDecode 的 VAE loader＝首装载尝试居 B 提交＝登记腿事后补账（B 段不入闸＝判定式不扩 B 挂点）
+    bpre = _gauge_pre("B", aux_url, bg)  # 勘正注③闭合路＝B 图含喂 VAEDecode 的 VAE loader＝首装载尝试居 B 提交＝登记腿事后补账
+    _pre_submit_calibrate("B", aux_url, bg)  # TK-MAINT-RAMADMISSION-CALIBRATION-20261224-1 六腿统一校准入口（B 段补挂点）
     bpid = _submit(aux_url, bg, _submit_cid(aux.get("name"), aux_url),
                    front=True)
     job.legs.append(("B", aux_url))   # TK-RAM-33 腿登记（提交点面值 B·宿主 aux）
@@ -2103,7 +2215,7 @@ def run_generic_ab(job, recipe, lane=None):
                          _REFLATENT_KEEP_PREFIX + lfp + "_enc"
                          + "_00001_.latent")])
     apre = _gauge_pre("A", dit_url, ag)  # TK-RAM-20261203-42：priv4 登记腿前读（RAM-45＝hand-off 腿随退册）
-    _ram_admission_or_reject("A", dit_url)  # TK-RAM-20261201-32 RAM 腿（GR-2 双账）
+    _pre_submit_calibrate("A", dit_url, ag)  # TK-MAINT-RAMADMISSION-CALIBRATION-20261224-1 六腿统一校准入口（A 挂点换名）
     # TK-RAM-20261202-38 勘正注④：提交点段宿主传参（dit_url :907 现成＝驻留基数所在）
     # rev-REFLATENT＝A submit 异常分支＝只清 output 落盘件（9011 推定名）＋
     # input 当发瞬时件、不清缓存根保温件（＝载体一裁定三同语义随动＝「已做的
@@ -3248,7 +3360,7 @@ def run_generic_tsplit(job, recipe, lane=None):
         tg = split_rules.apply_cond_t(g, recipe, prefix_pos, prefix_neg)
         if tg is None or split_rules.validate_quiet(tg):
             return run_generic_ab(job, recipe, lane)
-        _weight_admission_or_reject("T", aux_url, tg)   # 沿 h3 T 闸形制
+        _pre_submit_calibrate("T", aux_url, tg)   # TK-MAINT-RAMADMISSION-CALIBRATION-20261224-1 六腿统一校准入口（tsplit T 挂点换名）
         tpre = _gauge_pre("T", aux_url, tg)
         # T 腿 submit/wait 异常族＝三段表达对该宿主不可成立（类缺位验证红＝
         # 网关自选拆法失败，非消费者所求）＝退两腿兜底（会签 §一 兜底条款：
@@ -3339,7 +3451,7 @@ def run_generic_tsplit(job, recipe, lane=None):
         if dfp and ditout_disk_free() is None:
             dfp = None      # 盘读数腿失败＝该发不可缓存（缺位不猜）＝现路现状
     dpre = _gauge_pre("D", dit_url, dg)
-    _ram_admission_or_reject("D", dit_url)
+    _pre_submit_calibrate("D", dit_url, dg)  # TK-MAINT-RAMADMISSION-CALIBRATION-20261224-1 六腿统一校准入口（tsplit D 挂点换名）
     # D 腿 submit 校验拒（类面值/入边形制在该 DiT 宿主不可验证）＝三段表达
     # 不成立＝清 cond 桥件退两腿（提交前败＝无半执行面残留风险；T 腿产物
     # 未消费＝全清）。D 腿执行败＝原生红沿册（采样链真败，两腿同炸非兜底域）。
@@ -3446,7 +3558,7 @@ def _run_h3_three_leg(job, lane=None):
     tg = build_t(g, "conditioning/facade_" + tag, empty_cache, anchors)
     # TK-RAM-20261203-42 §一-3：T 段提交前入闸（TK-RAM-45 教义收口＝起跑垫
     # PAD 薄判定＝同闸同行制非第二闸；减项腿随退册，priv4 读数腿归登记腿）
-    _weight_admission_or_reject("T", aux_url, tg)
+    _pre_submit_calibrate("T", aux_url, tg)  # TK-MAINT-RAMADMISSION-CALIBRATION-20261224-1 六腿统一校准入口（h3 T 挂点换名）
     tpre = _gauge_pre("T", aux_url, tg)   # 登记腿 priv4 前读（RAM-45＝hand-off 腿随退册）
     tpid = _submit(aux_url, tg, _submit_cid(aux.get("name"), aux_url))
     job.legs.append(("T", aux_url))   # TK-RAM-33 腿登记（提交点面值 T·宿主 aux）
@@ -3525,7 +3637,7 @@ def _run_h3_three_leg(job, lane=None):
     # 架构分档改写＝DiT 腿提交前（dg 构造完备后·TK-F-20261128-6 §一）
     dg = split_rules.rewrite_arch_suffix(dg, _host_sm((lane or {}).get("host")))
     dpre = _gauge_pre("D", dit_url, dg)  # TK-RAM-20261203-42：priv4 登记腿前读（RAM-45＝hand-off 腿随退册）
-    _ram_admission_or_reject("D", dit_url)  # TK-RAM-20261201-32 RAM 腿（GR-2 双账）
+    _pre_submit_calibrate("D", dit_url, dg)  # TK-MAINT-RAMADMISSION-CALIBRATION-20261224-1 六腿统一校准入口（h3 D 挂点换名）
     # TK-RAM-20261202-38 勘正注④：提交点段宿主传参（dit_url :978 现成＝驻留基数所在）
     dpid = _submit(dit_url, dg, _submit_cid((lane or {}).get("host"),
                                             dit_url))
@@ -3557,7 +3669,7 @@ def _run_h3_three_leg(job, lane=None):
     # TK-RAM-20261203-42 §一-3：V 段提交前入闸（沿 D 形制对 VAE 枚面值；
     # B3 缺标定＝零触＝现势零位移。勘正注③如实注在册＝B 窗内 VAE 首装载
     # 无闸＋本闸居已装载后＝双记保守向＝闭合路＝B 登记腿事后补账）
-    _weight_admission_or_reject("V", aux_url, vg)
+    _pre_submit_calibrate("V", aux_url, vg)  # TK-MAINT-RAMADMISSION-CALIBRATION-20261224-1 六腿统一校准入口（V 挂点换名）
     vpre = _gauge_pre("V", aux_url, vg)   # 登记腿前读（V aux 实例 priv4 两读）
     vpid = _submit(aux_url, vg, _submit_cid(aux.get("name"), aux_url),
                    front=True)
@@ -3602,6 +3714,7 @@ def run_passthrough(job):
     # 登记＝该任务原生帧桥面失明＝与「直投同图」不等价＝补登记对称臂；
     # 自然键闭集扩 "full" 一枚＝与 _LEG_RECOVERY full 行同词汇。
     fpre = _gauge_pre("full", D_URL, job.graph)
+    _pre_submit_calibrate("full", D_URL, job.graph)  # TK-MAINT-RAMADMISSION-CALIBRATION-20261224-1 六腿统一校准入口（full 段补挂点）
     fpid = _submit(D_URL, job.graph, _submit_cid("D", D_URL))
     job.legs.append(("full", D_URL))  # TK-RAM-33 腿登记（提交点面值 full）
     _seg_register(fpid, job, "full")

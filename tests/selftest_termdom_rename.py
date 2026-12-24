@@ -141,7 +141,7 @@ os.environ["COMFY_ROOT"] = TMP
 
 sys.path.insert(0, os.path.join(ROOT, "gateway"))
 sys.path.insert(0, PKG)   # PKG 居首＝插件自持 keyauth 单源（沿 parity/consume_legs 口径）
-import comfy_gateway as cg  # noqa: E402
+import split_gateway as cg  # noqa: E402
 
 RESULTS = []
 
@@ -679,7 +679,7 @@ def t6_door_leg_strip():
         and cg._door_path_hit(s("/comfy/history/abc123"))
         and not cg._door_path_hit(s("/comfy/status")), "")
 
-    src = open(os.path.join(PKG, "comfy_gateway.py"), encoding="utf-8-sig").read()
+    src = open(os.path.join(PKG, "split_gateway.py"), encoding="utf-8-sig").read()
     i0 = src.index("async def door_routing_middleware(")
     body = src[i0:i0 + 1400]
     rec("T6d middleware single-point strip once (门辨腿必改臂静态钉)",
@@ -726,7 +726,7 @@ def t7_epoch_face():
     # ＝对外面值 epoch 钉唯一落 kernel T7a（插件面零 regenerated_at 零回潮）
     rec("T7c plugin generated_at faces retired in blade-2 (zero on plugin current face)",
         '"generated_at"' not in open(
-            os.path.join(PKG, "comfy_gateway.py"),
+            os.path.join(PKG, "split_gateway.py"),
             encoding="utf-8-sig").read(), "")
 
 
@@ -797,14 +797,14 @@ def t9_blade2_term_face():
         "got=%s" % cg._keyauth.keys_path())
 
     # T-9e history 提交标签滚＝码面新标签在位＋旧标签零在位（史面不回改）
-    src = open(os.path.join(PKG, "comfy_gateway.py"),
+    src = open(os.path.join(PKG, "split_gateway.py"),
                encoding="utf-8-sig").read()
     rec("T9e history submit label rolled to gateway tag",
         '"prompt": [self.pid, "gateway", self.graph_frozen' in src
         and '"prompt": [self.pid, "facade", self.graph' not in src, "")
 
     # T-9f print 前缀族清算＝三件零 [facade]＋[gateway] 在位
-    for leaf in ("comfy_gateway.py", "keyauth.py", "safety_lines.py"):
+    for leaf in ("split_gateway.py", "keyauth.py", "safety_lines.py"):
         txt = open(os.path.join(PKG, leaf), encoding="utf-8-sig").read()
         rec("T9f print-prefix cleared %s ([facade] zero / [gateway] present)" % leaf,
             'print("[facade]' not in txt and 'print("[gateway]' in txt,
@@ -1624,7 +1624,7 @@ def t15_condcache_sweep():
             and not os.path.isfile(os.path.join(cg.CONDCACHE_ROOT, "k_fpa.safetensors")),
             "rows=%s" % rows)
         # R-e 禁扫盘反验＝CONDCACHE 块文本面
-        src = open(os.path.join(PKG, "comfy_gateway.py"),
+        src = open(os.path.join(PKG, "split_gateway.py"),
                    encoding="utf-8-sig").read()
         i0 = src.index("# rev-CONDCACHE（TK-FEAT-CONDCACHE-20261218-1）")
         i1 = src.index("def run_generic_tsplit(")
@@ -1653,7 +1653,7 @@ def t16_condcache_static():
     （S-4 态乙口径）＋申报面附挂节形状闸两式。"""
     import hashlib as _hl
 
-    src = open(os.path.join(PKG, "comfy_gateway.py"),
+    src = open(os.path.join(PKG, "split_gateway.py"),
                encoding="utf-8-sig").read()
     lines = src.splitlines(True)
 
@@ -1686,7 +1686,11 @@ def t16_condcache_static():
             # 白纸点名写面＝T/D/V 三提交点 cid 实参换 _submit_cid 构造＝
             # 911208213e7e→f34ba638fb5b 滚值随登＝与 G-L6/G-V4 同笔收敛＝
             # 一次改判一钉零二次滚）
-            "685d0ec489935c5ea83d794a78d5454be900a2a4d0bf179b60fb4864651635ca",
+            # rev-RAMADMISSION 随修（TK-MAINT-RAMADMISSION-CALIBRATION-
+            # 20261224-1＝六腿统一校准入口＝T/D/V 三挂点逐字换
+            # _pre_submit_calibrate＝685d0ec4→26767ee0 滚值随登＝与 G-L6/
+            # G-D6/G-V4 同笔收敛＝闸体判定式零改＝随修口径同上）
+            "26767ee0ab15fb2643635925a10f237f516089b5e6e2e8e458ce62c2e64e3929",
     }
     for name, want in pins.items():
         got = _hl.sha256(_body(name).encode("utf-8")).hexdigest()
@@ -2385,7 +2389,7 @@ def t19_reflatent_sweep():
                                                 "k_fpa.latent")),
             "rows=%s" % rows)
         # GL-f5 禁扫盘文本反验
-        src = open(os.path.join(PKG, "comfy_gateway.py"),
+        src = open(os.path.join(PKG, "split_gateway.py"),
                    encoding="utf-8-sig").read()
         i0 = src.index("# rev-REFLATENT（TK-FEAT-REFLATENT-20261218-1）")
         i1 = src.index("# rev-CONDCACHE（TK-FEAT-CONDCACHE-20261218-1）")
@@ -2444,7 +2448,7 @@ def t20_reflatent_static():
     逐名在场全绿）。"""
     import hashlib as _hl
 
-    src_gw = open(os.path.join(PKG, "comfy_gateway.py"),
+    src_gw = open(os.path.join(PKG, "split_gateway.py"),
                   encoding="utf-8-sig").read()
     lines_gw = src_gw.splitlines(True)
     src_sr = open(os.path.join(PKG, "split_rules.py"),
@@ -2496,7 +2500,10 @@ def t20_reflatent_static():
             # 本票白纸点名写面＝T/D/V 三提交点 cid 实参换 _submit_cid 构造
             # ＝911208213e7e→f34ba638fb5b（与 G-K6/G-D6/G-V4 同笔收敛＝
             # 一次改判一钉零二次滚）
-            "685d0ec489935c5ea83d794a78d5454be900a2a4d0bf179b60fb4864651635ca",
+            # rev-RAMADMISSION 随修（TK-MAINT-RAMADMISSION-CALIBRATION-
+            # 20261224-1＝T/D/V 挂点换 _pre_submit_calibrate＝
+            # 685d0ec4→26767ee0 滚值随登＝与 t16 G-K6 同笔收敛）
+            "26767ee0ab15fb2643635925a10f237f516089b5e6e2e8e458ce62c2e64e3929",
         ("gw", "run_generic_tsplit"):
             # rev-DITOUT 随修滚值（TK-FEAT-DITOUT-20261219-1＝tsplit 本体＝
             # 本票写面＝哈希滚值登记沿票面 G-D6 白纸＝795897de→a300e05f＋
@@ -2519,7 +2526,10 @@ def t20_reflatent_static():
             # REMOVAL-20261223-1 §②-1 刀 B＝tsplit ditout 命中旁路摘除（判定
             # 块＋早返块删、dfp 保留供扣押腿写入）＝本票写面＝a9941ed9→352f6a45
             # ＝与 G-D6 同笔收敛＝随修口径同上）
-            "ded635c657db3e354fd43726a77633675a667e55b8254543ef313ef3eefbd159",
+            # rev-RAMADMISSION 随修（TK-MAINT-RAMADMISSION-CALIBRATION-
+            # 20261224-1＝tsplit T/D 挂点换 _pre_submit_calibrate＝
+            # ded635c6→6876c998 滚值随登＝与 G-D6 同笔收敛）
+            "6876c99866e89e177b2b3f84a0f52f9ac80b2424c70dad9117dfcc00cc03d268",
         ("sr", "cond_fingerprint"):
             # rev-REFPARSE 随修滚值（TK-OPS-REFPARSE-CONDCACHE-1 §②-1＋②-4＝
             # 素材摘要腿具名键族点名＋出口②落点臂＝函数体改判＝预期内哈希滚值
@@ -3080,7 +3090,7 @@ def t24_ditout_sweep():
                                                 "k_fpa.latent")),
             "rows=%s" % rows)
         # 禁扫盘文本反验＝DITOUT 块零扫盘族
-        src = open(os.path.join(PKG, "comfy_gateway.py"),
+        src = open(os.path.join(PKG, "split_gateway.py"),
                    encoding="utf-8-sig").read()
         i0 = src.index("# rev-DITOUT（TK-FEAT-DITOUT-20261219-1）")
         i1 = src.index("# rev-CONDCACHE（TK-FEAT-CONDCACHE-20261218-1）")
@@ -3207,7 +3217,7 @@ def t26_ditout_static():
     import re
     import hashlib as _hl
 
-    src_gw = open(os.path.join(PKG, "comfy_gateway.py"),
+    src_gw = open(os.path.join(PKG, "split_gateway.py"),
                   encoding="utf-8-sig").read()
     lines_gw = src_gw.splitlines(True)
     src_sr = open(os.path.join(PKG, "split_rules.py"),
@@ -3263,7 +3273,10 @@ def t26_ditout_static():
             # 本票白纸点名写面（票 §随修7）＝T/D/V 三提交点 cid 实参换
             # _submit_cid＝911208213e7e→f34ba638fb5b（与 t16 G-K6／t24
             # G-L6／t28 G-V4 同笔收敛＝一次改判一钉零二次滚））
-            "685d0ec489935c5ea83d794a78d5454be900a2a4d0bf179b60fb4864651635ca",
+            # rev-RAMADMISSION 随修（TK-MAINT-RAMADMISSION-CALIBRATION-
+            # 20261224-1＝T/D/V 挂点换 _pre_submit_calibrate＝
+            # 685d0ec4→26767ee0 滚值随登）
+            "26767ee0ab15fb2643635925a10f237f516089b5e6e2e8e458ce62c2e64e3929",
         # 禁动白纸随件（搬运/收口现腿＋载体二九腿＝体恒等调用复用）
         ("gw", "_ab_save_face"):
             "c62ce39ebe86bf5ea85f78efc1bab7c1b22e34f5c54e2368bc89966151025f27",
@@ -3276,7 +3289,10 @@ def t26_ditout_static():
             # 八提交点之 B 腿（票面 :1923 白纸点名）＝cid 实参换 _submit_cid
             # (aux.get("name"), aux_url)＝05f58e6db5e8→9981a6818133＝其余
             # 码面零触（挂记/卸记两点位沿册零动）＝随修口径同上）
-            "9981a68181336dcb5019e9ad911f3c10a6139bc915ceccb2cd301c9611a475b2",
+            # rev-RAMADMISSION 随修（TK-MAINT-RAMADMISSION-CALIBRATION-
+            # 20261224-1＝B 腿补挂点 _pre_submit_calibrate（_gauge_pre 先行）
+            # ＝9981a681→6fc31900 滚值随登）
+            "6fc319007dbe8aa1cf819786b1f9f2bf4f600a163e9b3958bfc3c200d5558521",
         ("gw", "reflatent_switch_face"):
             "af3181ba1cbebc5bdcfb57e345a69aecb7d6e646424782f7c0fd1ed58cf69f06",
         ("gw", "reflatent_cap_face"):
@@ -3394,8 +3410,11 @@ def t26_ditout_static():
     # 20261223-1 §②-1 刀 B＝tsplit ditout 命中旁路摘除（判定块＋早返块删、
     # dfp 保留供扣押腿写入）＝本票写面＝a9941ed9→352f6a45＝与 G-L6 同笔收敛
     # ＝随修口径同上）
-    rec("G-D6 tsplit body pin rolled (本票写面随滚登记＝795897de→a300e05f→d08c73e5→9f5d8f46→a9941ed9→352f6a45＝禁动面另证)",
-        got == "ded635c657db3e354fd43726a77633675a667e55b8254543ef313ef3eefbd159",
+    # rev-RAMADMISSION 再随修滚值（TK-MAINT-RAMADMISSION-CALIBRATION-
+    # 20261224-1＝tsplit T/D 挂点换 _pre_submit_calibrate＝ded635c6→
+    # 6876c998 滚值随登＝与 G-L6 同笔收敛＝随修口径同上）
+    rec("G-D6 tsplit body pin rolled (本票写面随滚登记＝795897de→a300e05f→d08c73e5→9f5d8f46→a9941ed9→352f6a45→6876c998＝禁动面另证)",
+        got == "6876c99866e89e177b2b3f84a0f52f9ac80b2424c70dad9117dfcc00cc03d268",
         "got=%s" % got[:12])
 
     # 「tsplit 内 cond 分叉区段哈希恒等」子钉（票面白纸＝cond 面零扰动直证）
@@ -3416,8 +3435,11 @@ def t26_ditout_static():
     i1 = next(j for j, l in enumerate(lines_gw)
               if l.startswith('    job.phase = "D@D"'))
     got = _hl.sha256("".join(lines_gw[i0:i1]).encode("utf-8")).hexdigest()
-    rec("G-D6 cond-fork region inside tsplit sha256 identity (b1cb358d→5013f794→2769a179→79a5c734＝P5GATE 挂记两点入区随滚＋BRIDGECID T 提交行 cid 实参随滚＋EMPTYTEXT 归因 print 一行入区随滚＝cond 判定面零扰动＝diff 面直证)",
-        got == "79a5c7344a89ba966582c061fe3b7aaa7950ba5cfcdefaa19af2df67f4cf1c83",
+    # rev-RAMADMISSION 再随修滚值（TK-MAINT-RAMADMISSION-CALIBRATION-
+    # 20261224-1＝区内 T 挂点换 _pre_submit_calibrate＝79a5c734→
+    # 983aa08f 随滚＝cond 判定/搬运面字节零动（区内只改 T 挂点一行）
+    rec("G-D6 cond-fork region inside tsplit sha256 identity (b1cb358d→5013f794→2769a179→79a5c734→6b6a7752＝P5GATE 挂记两点入区随滚＋BRIDGECID T 提交行 cid 实参随滚＋EMPTYTEXT 归因 print 一行入区随滚＋RAMADMISSION T 挂点换名＝cond 判定面零扰动＝diff 面直证)",
+        got == "983aa08f103d2726edc63675c1eb2cb87f66579d05970220e695f9c31f51f08a",
         "got=%s" % got[:12])
 
     # ---- G-D8 注入号零碰撞反验 ----
@@ -3784,7 +3806,7 @@ def t28_visquery_static():
     VA-1 四枚 async-aware 钉＋G-V3 零活体 grep＋G-V8 话术红线格。"""
     import hashlib as _hl
 
-    src_gw = open(os.path.join(PKG, "comfy_gateway.py"),
+    src_gw = open(os.path.join(PKG, "split_gateway.py"),
                   encoding="utf-8-sig").read()
     lines_gw = src_gw.splitlines(True)
 
@@ -3818,7 +3840,10 @@ def t28_visquery_static():
             # 换 _submit_cid＝911208213e7e→f34ba638fb5b（与 t16 G-K6／
             # t24 G-L6／t26 G-D6 同笔收敛＝一次改判一钉零二次滚）；
             # 其余七枚零触恒等＝随修口径同上）
-            "685d0ec489935c5ea83d794a78d5454be900a2a4d0bf179b60fb4864651635ca",
+            # rev-RAMADMISSION 随修（TK-MAINT-RAMADMISSION-CALIBRATION-
+            # 20261224-1＝T/D/V 挂点换 _pre_submit_calibrate＝
+            # 685d0ec4→26767ee0 滚值随登＝与 t16/t24/t26 同笔收敛）
+            "26767ee0ab15fb2643635925a10f237f516089b5e6e2e8e458ce62c2e64e3929",
         "_ab_bridge_paths":
             "1099936ccf33494716a372ce92c8e509a47ad67e7d60005b3bed16a54b81953d",
         "h_queue":

@@ -684,7 +684,14 @@ PINNED = {
     # full@A→full@D/D@A→D@D＋启动横幅 D/T/V 形制＝本票合法改码＝载荷后
     # 现值现算滚更＝随修口径同上
     # ＝75be156a35455fe2e0808ecac4f362f0c8a5e89d→32fa59998ed67546c5c9f6d53a466396a1b0875e）
-    "comfy_gateway.py":           ("32fa59998ed67546c5c9f6d53a466396a1b0875e", "M-E"),
+    # rev-RENAME+RAMADMISSION 随修（TK-MAINT-COMFY-GATEWAY-RENAME-20261224-1
+    # git mv comfy_gateway.py→split_gateway.py 已暂存（内容 0 diff）＋
+    # TK-MAINT-RAMADMISSION-CALIBRATION-20261224-1＝`_pre_submit_calibrate`
+    # 六腿统一校准入口新增＋八挂点逐字替换＋闸体本体零改＝本票合法改码＝
+    # 载荷后现值现算滚更＝随修口径同上；PINNED 钉键改名＝改名暂存事实随动，
+    # 判定结构零变）
+    # ＝32fa59998ed67546c5c9f6d53a466396a1b0875e→a4d1a598bfd72f93511170993e23216190ab985f）
+    "split_gateway.py":           ("a4d1a598bfd72f93511170993e23216190ab985f", "M-E"),
     # rev-REGCONSUME 新目入册（TK-UNIGW-REGCONSUME-20261217-1 §②-1＝注册表
     # 直读腿新件＝P0 目录闭集扩一枚（主理裁 HU-REGCONSUME-2 甲案租约扩目＝
     # P0 应到集扩 registry_face 一枚白纸在册＝判定结构零变＝非加格非弱化）＝
@@ -843,13 +850,13 @@ def p3_behaviour_baseline():
             cwd=PKG, capture_output=True, text=True)
         rec("P3b config load parse (yaml/json x%d)" % len(cfgs), r.returncode == 0,
             (r.stderr or "").strip()[-200:] or "exit 0")
-    if STAGE >= 4 and "comfy_gateway.py" in exp:
+    if STAGE >= 4 and "split_gateway.py" in exp:
         env = guarded_env(tmp)
-        r = subprocess.run([py, "-B", "-c", "import comfy_gateway; print('IMPORT_OK')"],
+        r = subprocess.run([py, "-B", "-c", "import split_gateway; print('IMPORT_OK')"],
                            cwd=PKG, env=env, capture_output=True, text=True)
         rec("P3c body import face (module-level load_required+env legs)",
             r.returncode == 0, (r.stderr or "").strip()[-200:] or (r.stdout or "").strip())
-        r = subprocess.run([py, "-B", "comfy_gateway.py", "-h"],
+        r = subprocess.run([py, "-B", "split_gateway.py", "-h"],
                            cwd=PKG, env=env, capture_output=True, text=True)
         rec("P3d body argparse -h exit 0", r.returncode == 0,
             (r.stderr or "").strip()[-200:] or "exit 0")
@@ -875,7 +882,7 @@ def p4_injector_removal_pins():
       reflatent_cache_lookup／ditout_cache_lookup 调用点＝0（def 保留）；
       写入面保留钉＝reflatent_cache_store／ditout_cache_store 调用点 1＋2、
       ag["9011"] 构造点＝1（只写不读）。"""
-    src = open(os.path.join(PKG, "comfy_gateway.py"), encoding="utf-8-sig").read()
+    src = open(os.path.join(PKG, "split_gateway.py"), encoding="utf-8-sig").read()
     rec("P4 9012 hit-path literal count == 0 (TK-INJECTOR-REMOVAL 刀 A)",
         src.count('"9012"') == 0, "count=%d" % src.count('"9012"'))
     rec("P4 CACHE_CLASSES img load hit-path count == 0",
@@ -907,7 +914,7 @@ def p5_history_original_pins():
       job.graph 互不共享引用）；门 history 不转发＝中间件在 _DOORS 注入
       upstream 桩时 GET /history* 落 h_history（桩计数 0）。"""
     import re
-    src = open(os.path.join(PKG, "comfy_gateway.py"), encoding="utf-8-sig").read()
+    src = open(os.path.join(PKG, "split_gateway.py"), encoding="utf-8-sig").read()
     lines = src.splitlines()
     rec("P5 self.graph assignment count == 1",
         len([l for l in lines if re.search(r"\.graph\s*=", l)]) == 1,
@@ -941,7 +948,7 @@ def p5_history_original_pins():
     code = (
         "import sys, os, json, asyncio\n"
         "sys.path.insert(0, PKG)\n"
-        "import comfy_gateway as cg\n"
+        "import split_gateway as cg\n"
         "g = {'1': {'class_type': 'KSampler', 'inputs': {'seed': 1, 'steps': 4}, 'outputs': []}, "
         "'2': {'class_type': 'SaveImage', 'inputs': {'images': ['1', 0]}, 'outputs': []}}\n"
         "want = json.dumps(g, sort_keys=True)\n"
@@ -973,7 +980,7 @@ def p5_history_original_pins():
         "import sys, os, json, asyncio\n"
         "from types import SimpleNamespace\n"
         "sys.path.insert(0, PKG)\n"
-        "import comfy_gateway as cg\n"
+        "import split_gateway as cg\n"
         "from aiohttp import web\n"
         "hits = []\n"
         "class _FakeSess:\n"
