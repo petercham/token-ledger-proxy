@@ -63,10 +63,14 @@ def load_watchdog():
 # 16->17 键注源滚更＝OPS-1215-WINLESS-RETRO §⑤ 裁决（甲案扩键进闭集＝
 # windowless＝条目级载体形制事实＝缺省 0 现势零变＝三处一体之测试断言面；
 # 文档照录行同票随滚＝docs/watch-guard-contract.md §2）.
+# 17->19 键注源滚更＝TK-MAINT-WATCHDOG-MEMPRESSURE-20261224-1：mem_pressure_*
+# ＝条目级内存巡检附挂面（缺省继承/缺省 alarm，破值只关内存腿不丢条目，
+# 三处一体之测试断言面随扩目滚正）。
 GUARD_ITEM_KEYS = {
     "name", "port", "cmd", "cwd", "grace_s", "cooldown_s", "wait_for",
     "stabilize_s", "wait_timeout_s", "dep_timeout_action", "family",
     "watch_url", "enabled", "use", "role", "model", "windowless",
+    "mem_pressure_enabled", "mem_pressure_action",
 }
 
 ABS_SHAPE = re.compile(r"^(?:[A-Za-z]:[\\/]|\\\\)")
@@ -169,8 +173,12 @@ def main():
     hits = sorted(roots & GATEWAY_MODULES)
     rec("T4 no gateway-module import (AST names only)", not hits,
         "hits=%s" % hits)
-    rec("T4 import-node count == 18 (QA baseline ANCHOR cc342d7)",
-        len(nodes) == 18, "count=%d" % len(nodes))
+    # 18->20 随修注 TK-MAINT-WATCHDOG-MEMPRESSURE-20261224-1：stdlib ctypes
+    # 顶层导入 +1（原生内存探针），mem_pressure_action 内函数级 urllib 导入
+    # +1（/free 广播，沿 fetch_watchlist 函数级导入先例）；std lib ∪ {paths}
+    # 集合判据不动。
+    rec("T4 import-node count == 20 (mem-pressure leg roll)",
+        len(nodes) == 20, "count=%d" % len(nodes))
 
     print("=== T5 contract document presence pin (dual candidate) ===")
     path = next((p for p in CONTRACT_CANDIDATES if os.path.isfile(p)), None)

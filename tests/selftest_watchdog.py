@@ -1209,18 +1209,23 @@ def main():
         # ＝启动即打首跳、同行更新 cycle）＝last_beat 初始化 time.monotonic()
         # →0.0（首轮即触发、随后刷新为真实读数、600s 节律不变）＝载荷后现值
         # 现算滚正＝25f9a7cc→b7d2f8c4＝其余 15 枚臂零触】
+        # 【随修注 TK-MAINT-WATCHDOG-MEMPRESSURE-20261224-1＝main 一行合法改码
+        # ＝guard_cycle 调用位补 mem_settings 实参（read_mem_pressure_settings
+        # 热读）＝内存巡检腿接线＝载荷后现值现算滚正＝b7d2f8c4→bc1af4f7＝
+        # 其余 15 枚臂零触；_validate_guard_item 扩 mem_pressure_* 两键滚正
+        # ＝a6de72aa→5a5579aa 同记】
         ANCHOR_ARM_HASH = {
             "launch_guarded": "9c0f5c23", "launch_ledger": "d1b4f0d7",
             "launch_engine": "87a2648b", "child_alive": "2ef131c6",
             "_due": "9f90cb7c", "port_is_up": "0b7adcbf",
             "wait_cycle": "e9b0667f", "split_cmd": "067c8eb1",
-            "_validate_guard_item": "a6de72aa",
+            "_validate_guard_item": "5a5579aa",
             "read_guard_services": "262244d0",
             "read_declared_guard_groups": "6fce37e2",
             "merge_declared_guard_entries": "f1727799",
             "read_guard_roster": "be301d7d",
             "apply_type_gate": "1076d940",
-            "_install_crash_forensics": "a999e470", "main": "b7d2f8c4",
+            "_install_crash_forensics": "a999e470", "main": "bc1af4f7",
         }
         _src = open(WD_SCRIPT, encoding="utf-8").read()
         _tree = ast.parse(_src)

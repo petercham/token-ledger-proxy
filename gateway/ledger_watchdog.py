@@ -82,6 +82,7 @@ Selftest / temporary-port overrides (never used in production):
   --config PATH  --port N  --lock-port N  --log PATH  --launch-cmd "..."  --cycles N
 """
 import argparse
+import ctypes
 import json
 import os
 import shlex
@@ -270,6 +271,55 @@ def read_settings(config_path):
         return interval, cooldown
     except (OSError, ValueError, TypeError, AttributeError):
         return DEFAULT_INTERVAL_S, DEFAULT_COOLDOWN_S
+
+
+# ---- mem-pressure patrol leg (TK-MAINT-WATCHDOG-MEMPRESSURE-20261224-1) ----
+# Port-alive-but-RAM-exhausted fallback: a guarded comfyui host that keeps its
+# port open while system available memory sits under the safety pad must be
+# ALARMED (and, for free/restart tiers, POSTed a system-level /free), never
+# restarted — the watchdog cannot see in-flight work (SEG_JOBS lives in the
+# gateway process), so the restart tier caps at an escalated alarm. The pad
+# itself comes ONLY from gateway_safety_lines.yaml (single source of truth):
+# no threshold value ever appears in this file. Everything here is fail-open:
+# a blind probe or an unreadable pad disables the leg silently (one throttled
+# line), never mistakes a healthy host for a sick one.
+MEM_PRESSURE_MIN_SAMPLE_S = 5.0   # probe-storm floor (engineering option)
+MEM_PRESSURE_DEFAULT_N = 3.0      # consecutive over-threshold samples
+MEM_PRESSURE_DEFAULT_RECHECK_S = 60.0
+MEM_PRESSURE_ACTIONS = ("alarm", "free", "restart")
+
+
+def read_mem_pressure_settings(config_path):
+    """Mem-pressure patrol config, hot-read like the interval (fail-open).
+
+    Returns (enabled, sample_s, consecutive_n, recheck_s). enabled defaults
+    False (出厂零行为变化); sample_s floors at 5 s and defaults to the
+    watchdog interval so the leg samples on the same cadence by default.
+    consecutive_n / recheck_s are engineering options (ticket §②-2.1, not
+    rulings). No memory threshold ever enters this face — the pad is read
+    from the safety-lines yaml only.
+    """
+    try:
+        with open(config_path, encoding="utf-8") as f:
+            cfg = json.load(f)
+    except (OSError, ValueError, TypeError, AttributeError):
+        return False, DEFAULT_INTERVAL_S, MEM_PRESSURE_DEFAULT_N, \
+            MEM_PRESSURE_DEFAULT_RECHECK_S
+    interval = _bounded(cfg.get("watchdog_interval_s", DEFAULT_INTERVAL_S),
+                        DEFAULT_INTERVAL_S, "watchdog_interval_s")
+    sample = _bounded_range(
+        cfg.get("watchdog_mem_pressure_sample_s", interval), interval,
+        MEM_PRESSURE_MIN_SAMPLE_S, MAX_S, "watchdog_mem_pressure_sample_s")
+    n = _bounded_range(
+        cfg.get("watchdog_mem_pressure_consecutive_n", MEM_PRESSURE_DEFAULT_N),
+        MEM_PRESSURE_DEFAULT_N, 1.0, MAX_S,
+        "watchdog_mem_pressure_consecutive_n")
+    recheck = _bounded_range(
+        cfg.get("watchdog_mem_pressure_recheck_s", MEM_PRESSURE_DEFAULT_RECHECK_S),
+        MEM_PRESSURE_DEFAULT_RECHECK_S, 1.0, MAX_S,
+        "watchdog_mem_pressure_recheck_s")
+    return (cfg.get("watchdog_mem_pressure_enabled") is True, sample, n,
+            recheck)
 
 
 # ---- consecutive-relaunch failure alarm leg (TK-OPS-SAFELOAD-20261220-1 腿二) ----
@@ -476,6 +526,21 @@ def _validate_guard_item(item, config_dir):
         # needed). OFF (default) = CREATE_NEW_CONSOLE titled window, the
         # bat-launched engine shape (2026-12-06 console-title ruling kept).
         "windowless": item.get("windowless", 0) not in (0, False, "0", "false", "off"),
+        # mem-pressure patrol (TK-MAINT-WATCHDOG-MEMPRESSURE-20261224-1):
+        # appended face — a broken value only drops the mem leg, never the
+        # entry itself. mem_pressure_enabled None = inherit the top-level
+        # switch; any other value = entry-level override. mem_pressure_action
+        # parses alarm/free/restart, default alarm; the "restart" value is
+        # accepted here but the execution leg caps it at an alarm (in-flight
+        # judgement unavailable, ticket §〇).
+        "mem_pressure_enabled": (
+            None if item.get("mem_pressure_enabled") is None
+            else item.get("mem_pressure_enabled") not in
+            (0, False, "0", "false", "off")),
+        "mem_pressure_action": (
+            item.get("mem_pressure_action")
+            if item.get("mem_pressure_action") in MEM_PRESSURE_ACTIONS
+            else "alarm"),
     }
 
 
@@ -761,6 +826,145 @@ def _due(holder, key, now, every):
     return False
 
 
+# ---- mem-pressure probes (TK-MAINT-WATCHDOG-MEMPRESSURE-20261224-1 §②-1) ----
+# All three are pure reads: zero side effects, zero prints. Attribution lines
+# land at the patrol call site, never here. The watchdog is a standalone
+# process that imports no plugin module, so the safety pad is read with a
+# narrow text parse of the single yaml (no yaml dependency, no other section
+# touched) — the same fail-open direction as the rest of this file.
+_PAD_CACHE = {"key": None, "guard": None, "value": None}
+
+
+def _safety_lines_path():
+    """GATEWAY_SAFETY_LINES env first, then the two candidate homes.
+
+    The ticket's default (gateway/gateway_safety_lines.yaml) does not exist
+    on disk; the live manifest sits under gateway/plugins/comfy_split/ —
+    read the env value verbatim, then fall back to both homes in order.
+    """
+    env_path = os.environ.get("GATEWAY_SAFETY_LINES")
+    if env_path:
+        return env_path
+    for cand in (os.path.join(HERE, "gateway_safety_lines.yaml"),
+                 os.path.join(HERE, "plugins", "comfy_split",
+                              "gateway_safety_lines.yaml")):
+        if os.path.isfile(cand):
+            return cand
+    return os.path.join(HERE, "gateway_safety_lines.yaml")
+
+
+def safety_pad_gb():
+    """Safety pad in GiB from gateway_safety_lines.yaml's ram_floor.safe_mb.
+
+    Narrow parse only: the `value:` integer line inside the `safe_mb:` block
+    inside the `ram_floor:` section. Missing file/section/key, non-integer or
+    non-positive value -> None (caller disables the leg; never a guessed pad).
+    Result is cached under an (mtime_ns, size) guard like safety_lines.py.
+    """
+    path = _safety_lines_path()
+    try:
+        st = os.stat(path)
+        guard = (st.st_mtime_ns, st.st_size)
+    except OSError:
+        return None
+    if (_PAD_CACHE["key"] == path and _PAD_CACHE["guard"] == guard
+            and _PAD_CACHE["value"] is not None):
+        return _PAD_CACHE["value"]
+    in_ram_floor = in_safe_mb = False
+    value = None
+    try:
+        with open(path, encoding="utf-8") as f:
+            for raw in f:
+                line = raw.rstrip()
+                stripped = line.strip()
+                if not stripped or stripped.startswith("#"):
+                    continue
+                indent = len(line) - len(line.lstrip(" "))
+                if indent == 0 and ":" in stripped:
+                    # trailing comment allowed (ram_floor: # ...)
+                    in_ram_floor = stripped.split(":", 1)[0].strip() == "ram_floor"
+                    in_safe_mb = False
+                    continue
+                if indent == 2 and ":" in stripped:
+                    in_safe_mb = in_ram_floor and \
+                        stripped.split(":", 1)[0].strip() == "safe_mb"
+                    continue
+                if indent == 4 and in_ram_floor and in_safe_mb \
+                        and stripped.startswith("value:"):
+                    token = stripped.split(":", 1)[1].strip().strip('"').strip("'")
+                    try:
+                        value = int(token)
+                    except ValueError:
+                        value = None
+                    break
+    except OSError:
+        return None
+    if value is None or value <= 0:
+        return None
+    pad = value / 1024.0   # MiB -> GiB, §15.0 ledger caliber (same as yaml)
+    _PAD_CACHE.update({"key": path, "guard": guard, "value": pad})
+    return pad
+
+
+def system_avail_gb():
+    """System available physical memory in GiB (GlobalMemoryStatusEx)."""
+    try:
+        class _MEMORYSTATUSEX(ctypes.Structure):
+            _fields_ = [("dwLength", ctypes.c_uint32),
+                        ("dwMemoryLoad", ctypes.c_uint32),
+                        ("ullTotalPhys", ctypes.c_uint64),
+                        ("ullAvailPhys", ctypes.c_uint64),
+                        ("ullTotalPageFile", ctypes.c_uint64),
+                        ("ullAvailPageFile", ctypes.c_uint64),
+                        ("ullTotalVirtual", ctypes.c_uint64),
+                        ("ullAvailVirtual", ctypes.c_uint64),
+                        ("ullAvailExtendedVirtual", ctypes.c_uint64)]
+        x = _MEMORYSTATUSEX()
+        x.dwLength = ctypes.sizeof(_MEMORYSTATUSEX)
+        if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(x)):
+            return None
+        return x.ullAvailPhys / 2**30
+    except Exception:
+        return None
+
+
+def proc_working_set_gb(pid):
+    """Working Set of one pid in GiB (K32 GetProcessMemoryInfo)."""
+    try:
+        if not isinstance(pid, int) or pid <= 0:
+            return None
+        PROCESS_QUERY_INFORMATION, PROCESS_VM_READ = 0x0400, 0x0010
+        kernel32 = ctypes.windll.kernel32
+
+        class _PMC(ctypes.Structure):
+            _fields_ = [("cb", ctypes.c_uint32),
+                        ("PageFaultCount", ctypes.c_uint32),
+                        ("PeakWorkingSetSize", ctypes.c_size_t),
+                        ("WorkingSetSize", ctypes.c_size_t),
+                        ("QuotaPeakPagedPoolUsage", ctypes.c_size_t),
+                        ("QuotaPagedPoolUsage", ctypes.c_size_t),
+                        ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t),
+                        ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
+                        ("PagefileUsage", ctypes.c_size_t),
+                        ("PeakPagefileUsage", ctypes.c_size_t)]
+
+        pmc = _PMC()
+        pmc.cb = ctypes.sizeof(_PMC)
+        handle = kernel32.OpenProcess(PROCESS_QUERY_INFORMATION | PROCESS_VM_READ,
+                                      False, pid)
+        if not handle:
+            return None
+        try:
+            if not kernel32.K32GetProcessMemoryInfo(handle, ctypes.byref(pmc),
+                                                    pmc.cb):
+                return None
+            return pmc.WorkingSetSize / 2**30
+        finally:
+            kernel32.CloseHandle(handle)
+    except Exception:
+        return None
+
+
 # ---- LLM x D-segment host same-card exclusion (TK-FEAT-LLMCOCAP-20261219-1) ----
 # User L2 ruling DEC-HOST-2026-12-19-SAMEGATE-ADJ: LLM instances and DiT /
 # main-generation (D-segment) hosts must NEVER co-reside on one GPU =
@@ -980,8 +1184,154 @@ def card_exclusion_block(svc, profile_map, log_fn, st, now=None):
                   % (gpu_uuid, proc_name, pid))
 
 
+# ---- mem-pressure patrol leg (TK-MAINT-WATCHDOG-MEMPRESSURE-20261224-1) ----
+# Runs ONLY on the port-UP path for family "comfyui": a live port says nothing
+# about memory. State per service lives in the existing `states` dict
+# (mem_* keys, _due precedent): consecutive over-threshold streak, stage
+# 0/1/2 (alarm issued / /free broadcast, recheck pending), last sample and
+# action stamps. No new disk state, no cooldown/gens consumption, no
+# SAFELOAD fail counting — the port-DOWN relaunch leg is untouched.
+# Zero process actions by design: the only actuator is the HTTP /free POST
+# (system-level fallback, ticket §〇). The "restart" tier caps at an
+# escalated alarm — in-flight work is invisible to this process.
+MEM_PRESSURE_LOG_EVERY_S = GUARD_ALARM_LOG_EVERY_S
+
+
+def _mem_ws(st):
+    """Working Set GiB of the child WE launched, when one is on record.
+
+    st["proc"] is only set for our own children; externally launched hosts
+    have no pid here (and port->pid lookup is banned), so WS stays absent
+    and only the system-available criterion drives the leg.
+    """
+    proc = st.get("proc")
+    pid = getattr(proc, "pid", None) if proc is not None else None
+    return proc_working_set_gb(pid) if pid else None
+
+
+def _mem_reset(st):
+    st["mem_streak"] = 0
+    st["mem_stage"] = 0
+    st["mem_action_at"] = None
+    st["mem_probe_logged"] = False
+    st["mem_guard_logged"] = False
+    st["mem_esc_logged"] = False
+
+
+def mem_pressure_probe(svc, st, log_fn, now, settings):
+    """One sample + stage judgement for one port-UP comfyui entry.
+
+    settings = (enabled, sample_s, consecutive_n, recheck_s) from
+    read_mem_pressure_settings. Reads through the module-level probe
+    functions so selftests can monkeypatch them. Never raises: any
+    unexpected error is swallowed so the port guard loop keeps running.
+    """
+    try:
+        enabled, sample_s, need_n, recheck_s = settings
+        if not enabled or svc.get("family") != "comfyui":
+            return
+        if svc.get("mem_pressure_enabled") is False:
+            return
+        last = st.get("mem_last_sample")
+        if last is not None and now - last < sample_s:
+            return
+        st["mem_last_sample"] = now
+        pad = safety_pad_gb()
+        if pad is None:
+            if _due(st, "memguard", now, MEM_PRESSURE_LOG_EVERY_S) \
+                    or st.get("mem_guard_logged") is not True:
+                st["mem_guard_logged"] = True
+                log_fn("GUARD MEM-PRESSURE: %s:%d safety pad unreadable "
+                       "(safety lines yaml) - mem patrol disabled (fail-open)"
+                       % (svc["name"], svc["port"]))
+            return
+        avail = system_avail_gb()
+        if avail is None:
+            if _due(st, "memprobe", now, MEM_PRESSURE_LOG_EVERY_S) \
+                    or st.get("mem_probe_logged") is not True:
+                st["mem_probe_logged"] = True
+                log_fn("GUARD MEM-PRESSURE: %s:%d probe blind (avail read "
+                       "failed) - no action (fail-open)"
+                       % (svc["name"], svc["port"]))
+            return
+        if avail >= pad:
+            _mem_reset(st)
+            return
+        # over threshold from here
+        st["mem_streak"] = st.get("mem_streak", 0) + 1
+        action = svc.get("mem_pressure_action", "alarm")
+        stage = st.get("mem_stage", 0)
+        if stage == 2:
+            # recheck window after a /free broadcast
+            last_action = st.get("mem_action_at")
+            if last_action is None or now - last_action < recheck_s:
+                return
+            # recheck still over threshold: escalate once, cap at alarm.
+            # The streak must be full again so one post-recheck sample
+            # alone cannot re-escalate; afterwards stay escalated until
+            # memory recovers.
+            if st["mem_streak"] >= need_n:
+                if _due(st, "memesc", now, MEM_PRESSURE_LOG_EVERY_S) \
+                        or st.get("mem_esc_logged") is not True:
+                    st["mem_esc_logged"] = True
+                    log_fn("GUARD MEM-PRESSURE ESCALATED: %s:%d avail=%.2fGB "
+                           "pad=%.2fGB (free broadcast issued, still over "
+                           "threshold)"
+                           % (svc["name"], svc["port"], avail, pad))
+                st["mem_stage"] = 3
+            return
+        if stage == 3:
+            return   # already escalated; wait for recovery
+        if st["mem_streak"] < need_n:
+            return
+        # full streak: first-level alarm (first occurrence always logs;
+        # repeats stay _due-throttled)
+        if _due(st, "memalarm", now, MEM_PRESSURE_LOG_EVERY_S) \
+                or stage == 0:
+            ws = _mem_ws(st)
+            log_fn("GUARD MEM-PRESSURE: %s:%d avail=%.2fGB pad=%.2fGB "
+                   "ws=%s" % (svc["name"], svc["port"], avail, pad,
+                              "%.2fGB" % ws if ws is not None else "-"))
+        if action == "alarm":
+            st["mem_stage"] = 1
+            return
+        # free / restart tiers: one system-level /free broadcast, then
+        # the recheck stage. "restart" deliberately has no execution leg
+        # beyond this — it caps at the escalated alarm above.
+        mem_pressure_action(svc, st, log_fn, now)
+        st["mem_stage"] = 2
+        st["mem_action_at"] = now
+    except Exception:
+        pass   # fail-open: the probe leg never takes the port guard down
+
+
+def mem_pressure_action(svc, st, log_fn, now):
+    """Broadcast one system-level /free to the host (POST /free).
+
+    Payload mirrors the gateway's own _free shape. Exceptions are swallowed
+    with a throttled attribution line; this function never touches any
+    process (no launch, no kill) — the restart tier shares this body only.
+    """
+    try:
+        from urllib.request import build_opener, ProxyHandler, Request
+        opener = build_opener(ProxyHandler({}))
+        req = Request(
+            "http://127.0.0.1:%d/free" % svc["port"],
+            data=json.dumps({"unload_models": True,
+                             "free_memory": True}).encode("utf-8"),
+            method="POST")
+        opener.open(req, timeout=3.0)
+    except Exception as exc:
+        if _due(st, "memfree", now, MEM_PRESSURE_LOG_EVERY_S):
+            log_fn("GUARD MEM-PRESSURE: %s:%d /free broadcast failed: %s: %s"
+                   % (svc["name"], svc["port"], type(exc).__name__, exc))
+
+
 def guard_cycle(services, states, log_fn, cooldown, now, gens=None,
-                fail_n=DEFAULT_FAIL_ALARM_N):
+                fail_n=DEFAULT_FAIL_ALARM_N,
+                mem_settings=(False, DEFAULT_INTERVAL_S,
+                              MEM_PRESSURE_DEFAULT_N,
+                              MEM_PRESSURE_DEFAULT_RECHECK_S)):
     """One probe/relaunch pass over all guard_services entries.
 
     rev17f rules:
@@ -1021,6 +1371,7 @@ def guard_cycle(services, states, log_fn, cooldown, now, gens=None,
         if port_is_up(LEDGER_HOST, svc["port"]):
             st["proc"] = None
             st["fails"] = 0      # 端口见上＝连败清零（SAFELOAD 腿二）
+            mem_pressure_probe(svc, st, log_fn, now, mem_settings)
             continue
         cd = svc["cooldown_s"] if svc["cooldown_s"] is not None else cooldown
         # ---- dependency-generation gate: RAM race guard ----
@@ -1577,7 +1928,8 @@ def main():
             if services:
                 guard_cycle(services, states, log_fn, cooldown,
                             time.monotonic(), port_gens,
-                            read_fail_alarm_n(args.config))
+                            read_fail_alarm_n(args.config),
+                            read_mem_pressure_settings(args.config))
         except Exception:
             log_fn(f"guard_services ERROR: {traceback.format_exc()}")
         cycle += 1
