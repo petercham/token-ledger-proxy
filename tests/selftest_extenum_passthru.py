@@ -103,8 +103,12 @@ SRC_LINES = SRC.splitlines(True)
 # 写面（passthrough full 腿＝八提交点之一）＝整包出包腿 h.get("outputs", {})
 # 逐字节零变＝F3b 恒绿直证＝本票合法改码＝载荷后现值现算滚更＝0bc50665→
 # 11024315（一次改判一钉零二次滚）；BASELINE_AB_SAVE_FACE 零触恒等沿册）
+# rev-HOST-NAME-TERMINOLOGY 随修（TK-MAINT-HOST-NAME-TERMINOLOGY-20261224-1
+# ＝run_passthrough A_URL→D_URL／_submit_cid("A")→("D")／phase
+# full@A→full@D＝本票合法改码＝载荷后现值现算滚更＝11024315→f3a6a7be
+# （一次改判一钉零二次滚）；F3b 整包腿面值零变恒绿直证）
 BASELINE_RUN_PASSTHROUGH = \
-    "11024315e2cfb07f68704f1f2e684cdef4a1bb4572091c26d5dcc27ea4accbf7"
+    "f3a6a7bebaf6933aad138c9ab6fccbbb0ae6bc9d838d36d0fb5cb1dd4fa85183"
 BASELINE_AB_SAVE_FACE = \
     "c62ce39ebe86bf5ea85f78efc1bab7c1b22e34f5c54e2368bc89966151025f27"
 
@@ -247,13 +251,15 @@ def _h3_stubs(seen, v_face):
              "resolve_cut_sampler", "vae_backfill_closure", "_t_member_ids")
     for name in names:
         prev[name] = getattr(cg, name)
-    # rev-BRIDGECID 随修＝_URLS 夹具行一枚（A→A_URL 对位）＝DiT 腿 lane
+    # rev-BRIDGECID 随修＝_URLS 夹具行一枚（D→D_URL 对位）＝DiT 腿 lane
     # 缺位形制＝本册调用逐字零改（_run_h3_three_leg(job, None)＝(lane or
     # {}) 现腿）＝提交 cid 构造走票 §裁定一 具名兜底腿＝_URLS 反查
-    # url→name 命中＝A 宿主身份由夹具档案面给定＝非猜测（缺位不猜语义沿
+    # url→name 命中＝D 宿主身份由夹具档案面给定＝非猜测（缺位不猜语义沿
     # 册＝反查面在场＝G-B3b 同款路径）＝收口随 prev 复原
+    # rev-HOST-NAME-TERMINOLOGY 随修（TK-MAINT-HOST-NAME-TERMINOLOGY-
+    # 20261224-1＝夹具行随段别名面 A→D / A_URL→D_URL 滚更）
     prev["_URLS"] = cg._URLS
-    cg._URLS = {"A": cg.A_URL}
+    cg._URLS = {"D": cg.D_URL}
 
     def _aux_pick(seg, preferred=None):
         return {"url": "http://127.0.0.1:9", "name": "ee-fixture"}

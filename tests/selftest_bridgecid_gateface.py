@@ -29,7 +29,7 @@ client_id 同值连接发执行帧＝桥订阅名册与段提交名册不相交�
 
 形制＝in-process 免真机免网络（沿 selftest_extenum_passthru/_h3_stubs 先例＝
 GATEWAY_WORK/GATEWAY_PROFILE/COMFY_ROOT 全指系统 temp＝零仓内落盘＝夹具档案
-两枚具名宿主 A/B＝_URLS 反查面有面可对）；段构/准入/计量腿＝具名恒等桩；
+两枚具名宿主 D/T＝_URLS 反查面有面可对）；段构/准入/计量腿＝具名恒等桩；
 订阅臂＝假 sess 捕获 ws_connect params 后抛＝桥连接静默吸收腿沿 M-2 现制。
 
 exit≠0 即红。
@@ -57,9 +57,9 @@ FIX_PROFILE = os.path.join(TMP, "gateway_profile.json")
 with open(FIX_PROFILE, "w", encoding="utf-8") as _f:
     json.dump({
         "hosts": [
-            {"name": "A", "url": "http://127.0.0.1:1101", "services": ["D"],
+            {"name": "D", "url": "http://127.0.0.1:1101", "services": ["D"],
              "slots": 1},
-            {"name": "B", "url": "http://127.0.0.1:2001",
+            {"name": "T", "url": "http://127.0.0.1:2001",
              "services": ["T", "V"], "slots": 1},
         ],
         "gpus": [], "ram_total_gb": 1, "comfyui_version": None,
@@ -77,7 +77,7 @@ sys.path.insert(0, os.path.join(ROOT, "gateway"))
 sys.path.insert(0, PKG)
 import comfy_gateway as cg  # noqa: E402  （import-safe＝main() 有闸）
 
-cg._profile_refresh()       # 夹具档案装载＝_URLS 反查面有面可对（A/B 两行）
+cg._profile_refresh()       # 夹具档案装载＝_URLS 反查面有面可对（D/T 两行）
                             # （沿真装载腿＝零 monkeypatch＝形状被拒＝本册红）
 
 RESULTS = []
@@ -85,7 +85,7 @@ SRC = open(os.path.join(PKG, "comfy_gateway.py"), encoding="utf-8-sig").read()
 
 AUX_URL = "http://127.0.0.1:2001"
 DIT_URL = "http://127.0.0.1:1101"
-LANE = {"host": "A", "url": DIT_URL, "up": True, "busy": None,
+LANE = {"host": "D", "url": DIT_URL, "up": True, "busy": None,
         "thread": None, "retired": False}
 
 LOOP = asyncio.new_event_loop()
@@ -138,7 +138,7 @@ def _install_stubs(captured):
         prev[name] = getattr(cg, name)
 
     def _aux_pick(seg, preferred=None):
-        return {"url": AUX_URL, "name": "B", "services": ["T", "V"]}
+        return {"url": AUX_URL, "name": "T", "services": ["T", "V"]}
 
     graphs = {}
 
@@ -265,7 +265,7 @@ def gb1_submit_subscribe_identity():
 
     rows = []
     try:
-        # ---- 提交臂①＝run_generic_ab（A 腿宿主 A＋B 腿宿主 B）----
+        # ---- 提交臂①＝run_generic_ab（D 腿宿主 D＋T 腿宿主 T）----
         cap = []
         prev = _install_stubs(cap)
         try:
@@ -273,10 +273,10 @@ def gb1_submit_subscribe_identity():
             cg.run_generic_ab(job, recipe, dict(LANE))
         finally:
             _restore(prev)
-        rows += [("ab-A", cap[0][1], "A"), ("ab-B", cap[1][1], "B")] \
+        rows += [("ab-D", cap[0][1], "D"), ("ab-T", cap[1][1], "T")] \
             if len(cap) == 2 else [("ab", None, None)]
 
-        # ---- 提交臂②＝run_generic_tsplit（T 腿宿主 B＋D 腿宿主 A）----
+        # ---- 提交臂②＝run_generic_tsplit（T 腿宿主 T＋D 腿宿主 D）----
         cap = []
         prev = _install_stubs(cap)
         try:
@@ -287,12 +287,12 @@ def gb1_submit_subscribe_identity():
         tsubs = [c for c in cap if c[2] is False and c[0] == AUX_URL]
         dsubs = [c for c in cap if c[0] == DIT_URL]
         bsubs = [c for c in cap if c[2] is True]
-        rows += ([("tsplit-T", tsubs[0][1], "B"),
-                  ("tsplit-D", dsubs[0][1], "A")]
+        rows += ([("tsplit-T", tsubs[0][1], "T"),
+                  ("tsplit-D", dsubs[0][1], "D")]
                  if tsubs and dsubs else [("tsplit", None, None)])
-        rows += [("tsplit-B", bsubs[0][1], "B")] if bsubs else []
+        rows += [("tsplit-B", bsubs[0][1], "T")] if bsubs else []
 
-        # ---- 提交臂③＝_run_h3_three_leg（T/D/V＝B/A/B·cond 推定名夹具预置）----
+        # ---- 提交臂③＝_run_h3_three_leg（T/D/V＝T/D/T·cond 推定名夹具预置）----
         cap = []
         prev = _install_stubs(cap)
         try:
@@ -308,11 +308,11 @@ def gb1_submit_subscribe_identity():
         finally:
             _restore(prev)
         h3 = [c for c in cap if c[0] in (AUX_URL, DIT_URL)]
-        rows += ([("h3-T", h3[0][1], "B"), ("h3-D", h3[1][1], "A"),
-                  ("h3-V", h3[2][1], "B")]
+        rows += ([("h3-T", h3[0][1], "T"), ("h3-D", h3[1][1], "D"),
+                  ("h3-V", h3[2][1], "T")]
                  if len(h3) == 3 else [("h3", None, None)])
 
-        # ---- 提交臂④＝run_passthrough（full 腿宿主 A＝A_URL 对位名）----
+        # ---- 提交臂④＝run_passthrough（full 腿宿主 D＝D_URL 对位名）----
         cap = []
         prev = _install_stubs(cap)
         try:
@@ -321,7 +321,7 @@ def gb1_submit_subscribe_identity():
             cg.run_passthrough(job)
         finally:
             _restore(prev)
-        rows += [("full", cap[0][1], "A")] if cap else [("full", None, None)]
+        rows += [("full", cap[0][1], "D")] if cap else [("full", None, None)]
     finally:
         for n, v in sw_prev.items():
             setattr(cg, n, v)
@@ -370,7 +370,7 @@ def gb1_submit_subscribe_identity():
         def ws_connect(self, url, **kw):
             return _FakeConnCtx(url, **kw)
 
-    for host_name, host_url in (("A", DIT_URL), ("B", AUX_URL)):
+    for host_name, host_url in (("D", DIT_URL), ("T", AUX_URL)):
         seen.clear()
         LOOP.run_until_complete(cg._bridge_conn({"sess": _FakeSess()},
                                                 host_name, host_url))
@@ -424,8 +424,8 @@ def gb3_unresolved_named_reject():
     rec("G-B3a 宿主名＋_URLS 反查双缺位＝提交具名 RuntimeError（缺位不猜）",
         ok_raise and "10.255.255.1" in msg, "msg=%r" % msg[:120])
     rec("G-B3b _URLS 反查兜底臂＝名缺位 url→name 命中＝cid＝_bridge_cid(反查名)",
-        sc(None, AUX_URL) == _bc("B"), "got=%r want=%r"
-        % (sc(None, AUX_URL), _bc("B")))
+        sc(None, AUX_URL) == _bc("T"), "got=%r want=%r"
+        % (sc(None, AUX_URL), _bc("T")))
     rec("G-B3c 名在场＝url 不可反查仍按名构造（名取值优先＝零猜 url）",
         sc("Z", "http://10.255.255.2:2") == _bc("Z"),
         "got=%r" % sc("Z", "http://10.255.255.2:2"))

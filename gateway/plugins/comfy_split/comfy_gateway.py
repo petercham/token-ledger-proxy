@@ -133,15 +133,15 @@ def _declaration_refresh():
 _PROF = {}
 _URLS = {}
 _HOSTS = []
-# TK-F-20261125-7 old-face retirement note (registration note, not a
-# removal): the A_URL/B_URL name-keyed pair exits the split-path auxiliary
-# landing chain — the T/V legs are archive-declaration-driven now
-# (_aux_pick below). Every other consumer of this pair (h_view /
-# h_object_info / h_system_stats / h_free / h_interrupt / run_passthrough /
-# the startup banner, and the _profile_apply rebind lines) stays byte-level
-# untouched under the J-25 pre-ruling.
-A_URL = _URLS.get("A", "http://127.0.0.1:1101")
-B_URL = _URLS.get("B", "http://127.0.0.1:2001")
+# TK-MAINT-HOST-NAME-TERMINOLOGY-20261224-1 段别名面注：D_URL/T_URL/V_URL
+# 按段别命名（D=DiT 主生成段 1101、T=TE 段 2001、V=VAE 段 3001）；旧
+# 双字母名面退役。T/V 腿分段落点仍由档案声明驱动（_aux_pick 按
+# services 判定）；其余消费点（h_view / h_object_info / h_system_stats /
+# h_free / h_interrupt / run_passthrough / 启动横幅 / _profile_apply
+# 重绑腿）随段别名面同步改写。
+D_URL = _URLS.get("D", "http://127.0.0.1:1101")
+T_URL = _URLS.get("T", "http://127.0.0.1:2001")
+V_URL = _URLS.get("V", "http://127.0.0.1:3001")
 # ---------------------------------------------------------------------------
 # 统一归因打印规范（2026-12-23 立＝见 docs/observability-attribution.md）
 # 所有网关归因行经 emit() 单点发出，强制三件事：flush=True（防缓冲乱序/滞后）、
@@ -176,13 +176,14 @@ _DEGRADE_STAMP = None  # (path, guard, drifts-tuple) print-once family (TK-ARCH-
 
 
 def _profile_apply(prof):
-    global _PROF, _URLS, _HOSTS, A_URL, B_URL
+    global _PROF, _URLS, _HOSTS, D_URL, T_URL, V_URL
     _PROF = prof
     _URLS = {h["name"]: h["url"] for h in prof.get("hosts", [])}
     if prof.get("hosts"):
         _HOSTS = list(prof["hosts"])
-    A_URL = _URLS.get("A", A_URL)
-    B_URL = _URLS.get("B", B_URL)
+    D_URL = _URLS.get("D", D_URL)
+    T_URL = _URLS.get("T", T_URL)
+    V_URL = _URLS.get("V", V_URL)
 
 
 _PROFILE_EVENTS = threading.Lock()  # profile-events writer lock (its own
@@ -273,8 +274,9 @@ def _profile_refresh():
 
 _profile_refresh()  # first read at import (same guarded path as later reloads)
 if not _HOSTS:
-    _HOSTS = [{"name": "A", "url": A_URL, "services": ["D"]},
-              {"name": "B", "url": B_URL, "services": ["T", "V"]}]
+    _HOSTS = [{"name": "D", "url": D_URL, "services": ["D"]},
+              {"name": "T", "url": T_URL, "services": ["T"]},
+              {"name": "V", "url": V_URL, "services": ["V"]}]
 
 # rev17d: the gateway is the ONLY LAN door; segments stay loopback.
 _SERVE_HOST = "0.0.0.0"
@@ -1816,13 +1818,13 @@ def _seg_release(seg_pid):
 # judgement law), never narrowed to TE+VAE (13:0x naming ruling).
 # A segment leg lands on an archive hosts row that DECLARES auxiliary
 # service: its services list carries the segment tag ("T" / "V") or the
-# general "AUX" tag (08:1x-a: no preset closed enum). Name keys (A_URL /
-# B_URL) no longer decide the aux landing.
+# general "AUX" tag (08:1x-a: no preset closed enum). Segment-name keys
+# (D_URL / T_URL / V_URL) no longer decide the aux landing.
 # DiT-declaring rows (services carries "D") are excluded from the candidate
 # set = the dual face of "the DiT trunk never runs on an aux instance":
 # auxiliary work never occupies a DiT host. Under the real archive shape
-# (A=["D"] / B=["T","V"]) the landing is the same row as before = degenerate
-# equivalence clause (live behaviour zero change).
+# (D=["D"] / T=["T"] / V=["V"]) the landing is the same row as before =
+# degenerate equivalence clause (live behaviour zero change).
 # Selection order = registration order (archive hosts array order = the
 # registration-order truth source, F1-D rev3 same-family reading; J-24
 # alpha): the first ALIVE declared row wins. Liveness reuses the existing
@@ -2021,7 +2023,7 @@ def run_generic_ab(job, recipe, lane=None):
     g = job.graph
     tag = job.pid[:12]
     bridge = (recipe.get("_diag") or {}).get("bridge") or "img"
-    dit_url = (lane or {}).get("url") or A_URL
+    dit_url = (lane or {}).get("url") or D_URL
     a_path, b_path = _ab_bridge_paths(tag, bridge)
 
     # ---- rev-REFLATENT 写入判定＝A 提交前算 lseg/lfp（开关开＋段在位＋fp
@@ -3182,7 +3184,7 @@ def run_generic_tsplit(job, recipe, lane=None):
     cond = recipe.get("cond") or {}
     refs = cond.get("refs") or {}
     bridge = (recipe.get("_diag") or {}).get("bridge") or "img"
-    dit_url = (lane or {}).get("url") or A_URL
+    dit_url = (lane or {}).get("url") or D_URL
     a_path, b_path = _ab_bridge_paths(tag, bridge)
 
     # ---- rev-CONDCACHE 分叉①＝T 提交前查索引（开关开＋fp 在位→lookup）----
@@ -3431,7 +3433,7 @@ def _run_h3_three_leg(job, lane=None):
     empty_cache = os.path.join(CACHE_DIR, tag + "_empty.safetensors")
     av_cache = os.path.join(CACHE_DIR, tag + "_av.safetensors")
     emb_name = "facade_" + tag + ".safetensors"
-    dit_url = (lane or {}).get("url") or A_URL
+    dit_url = (lane or {}).get("url") or D_URL
 
     aux = _aux_pick("T")
     aux_url = aux.get("url", "")
@@ -3499,7 +3501,7 @@ def _run_h3_three_leg(job, lane=None):
     shutil.copyfile(cond_file, os.path.join(EMBEDS, emb_name))
     _free(aux_url)  # pipe3 policy: drop CLIP before the decode stage later
 
-    job.phase = "D@A"
+    job.phase = "D@D"
     dg = build_dv(g, emb_name, empty_cache, anchors)
     # TK-D-20261201-4 strip 腿换代（设计 §2.2 落点定形＝回填豁免落点居本
     # 现位；build_dv 内做会被本腿再摘＝无效落点）：摘除集＝DV_STRIP 基线
@@ -3590,7 +3592,7 @@ def _run_h3_three_leg(job, lane=None):
 
 
 def run_passthrough(job):
-    job.phase = "full@A"
+    job.phase = "full@D"
     # TK-RAM-33：单提交内联形制拆为两行＝机械等价（_submit 返回值先落名，
     # _wait 入参与调序逐字节不变）；legs 登记面自此可达（full 提交点面值）。
     # TK-RAM-20261203-42 勘正注③如实注＝passthrough/full 图含全套 loader＝
@@ -3599,17 +3601,17 @@ def run_passthrough(job):
     # rev-WSEQUIV（载荷③＝ADR §一-5 推论裁定）＝passthrough 现制零 SEG_JOBS
     # 登记＝该任务原生帧桥面失明＝与「直投同图」不等价＝补登记对称臂；
     # 自然键闭集扩 "full" 一枚＝与 _LEG_RECOVERY full 行同词汇。
-    fpre = _gauge_pre("full", A_URL, job.graph)
-    fpid = _submit(A_URL, job.graph, _submit_cid("A", A_URL))
-    job.legs.append(("full", A_URL))  # TK-RAM-33 腿登记（提交点面值 full）
+    fpre = _gauge_pre("full", D_URL, job.graph)
+    fpid = _submit(D_URL, job.graph, _submit_cid("D", D_URL))
+    job.legs.append(("full", D_URL))  # TK-RAM-33 腿登记（提交点面值 full）
     _seg_register(fpid, job, "full")
     try:
-        h = _wait(A_URL, fpid)
+        h = _wait(D_URL, fpid)
         # §三 a 直修（TK-D-20261126-1 D-1）：_wait 返回＝历史条目本体
         # （L338 return h[pid]），values() 循环多余一层——首值＝prompt 五元列表，
         # 逐值 .get 必崩（真机 'list' object has no attribute 'get'）。直取。
         job.outputs = h.get("outputs", {})
-        _weight_gauge_register("full", A_URL, job.graph, fpre)
+        _weight_gauge_register("full", D_URL, job.graph, fpre)
     finally:
         _seg_release(fpid)
 
@@ -3625,18 +3627,18 @@ def run_passthrough(job):
 # ＝候裁②随裁，本腿居 except＝执行错族统一扣＝保守超卸少报向，登记回执）。
 # ---------------------------------------------------------------------------
 
-# 段身份面值→动作 路由表（六面值闭集·设计 §3.2＋§七注记① B 行；表外
-# 面值＝保守零动作＋落账，不猜）。free＝_free 现位逐字节复用；shrink＝
-# 2001 te-pinvalve 实体刀（TK-RAM-30 在册面）。
-_LEG_RECOVERY = {"D": "free", "A": "free", "full": "free",
-                 "V": "free", "B": "free", "T": "shrink"}
+# 段身份面值→动作 路由表（段面值闭集 {"D", "full", "V", "T"}·设计 §3.2；
+# 表外面值＝保守零动作＋落账，不猜）。free＝_free 现位逐字节复用；shrink＝
+# T 段 2001 te-pinvalve 实体刀（TK-RAM-30 在册面）。
+_LEG_RECOVERY = {"D": "free", "full": "free",
+                 "V": "free", "T": "shrink"}
 
 
 def _post_failure_unload(job):
     """Failure-path resident-weight reclaim, routed off job.legs (TK-RAM-33
-    乙域). Action set = legs projected onto _LEG_RECOVERY, deduped per url
+    乙域).     Action set = legs projected onto _LEG_RECOVERY, deduped per url
     = 恰一发; a url carrying both a free-family leg and a T leg takes
-    `free` = conservative over-unload (2001 dual-role door: TE 全卸一次性
+    `free` = conservative over-unload (T 段 2001 door: TE 全卸一次性
     冷读税入代价账＝修订注③定形；T 行 shrink 只辖成功/静置语境的让路，
     两语境分账不互斥). Empty legs (pre-submit failure = gate reject /
     submit reject / build blow-up) = zero action. A reclaim leg must never
@@ -4479,7 +4481,7 @@ async def h_queue(request):
 
 async def h_view(request):
     async with request.app["sess"].get(
-            B_URL + "/view?" + request.query_string) as r:
+            T_URL + "/view?" + request.query_string) as r:
         body = await r.read()
         # rev-VIEWSTAT（TK-OPS-VIEWSTAT-20261220-1＝#3 Q5 认领兑现腿）＝上游
         # status 全谱 verbatim 透传（200/404/其他）＝现腿缺 status＝上游
@@ -4491,8 +4493,8 @@ async def h_view(request):
 
 
 # rev-UPLOADROUTE（TK-UNIGW-UPLOADR-20261216-1＝A 侧 UPLOADROUTE 工单消费＝
-# 路由册缺位遗漏补腿）＝A 段宿主同源律：LoadImage 属采样器祖先＝上传落点必与
-# A 段执行宿主同源＝宿主取 A_URL 对表值现腿（禁硬编码端口字面）。转发姿势＝
+# 路由册缺位遗漏补腿）＝D 段宿主同源律：LoadImage 属采样器祖先＝上传落点必与
+# D 段执行宿主同源＝宿主取 D_URL 对表值现腿（禁硬编码端口字面）。转发姿势＝
 # 原样字节透传：body＋原 Content-Type（含 boundary）直转上游 /upload/image＝
 # 回包 status/body verbatim 零改写（A 消费 name/subfolder/type 回填 /comfy/prompt
 # ＝形制不得改写、不得重打包 multipart）。网关层不解析 multipart＝不可解析面
@@ -4508,7 +4510,7 @@ async def h_upload(request):
                        "code": "missing_multipart_body"}}, status=400)
     try:
         async with request.app["sess"].post(
-                A_URL + "/upload/image", data=body,
+                D_URL + "/upload/image", data=body,
                 headers={"Content-Type": ct}) as r:
             out = await r.read()
             return web.Response(body=out, status=r.status,
@@ -4522,20 +4524,20 @@ async def h_upload(request):
 
 
 async def h_object_info(request):
-    async with request.app["sess"].get(A_URL + "/object_info") as r:
+    async with request.app["sess"].get(D_URL + "/object_info") as r:
         return web.json_response(await r.json())
 
 
 async def h_system_stats(request):
     try:
-        return web.json_response(_get(A_URL, "/system_stats"))
+        return web.json_response(_get(D_URL, "/system_stats"))
     except Exception as exc:
         return web.json_response({"error": str(exc)}, status=502)
 
 
 async def h_free(request):
     payload = await request.json()
-    for base in (A_URL, B_URL):
+    for base in (D_URL, T_URL):
         try:
             _post(base, "/free", payload)
         except Exception:
@@ -4556,7 +4558,7 @@ async def h_interrupt(request):
             payload = await request.json()
     except Exception:
         pass
-    for base in (A_URL, B_URL):
+    for base in (D_URL, T_URL):
         try:
             _post(base, "/interrupt", payload)
         except Exception:
@@ -5722,7 +5724,7 @@ _YIELD_STAMPS = {}  # ctx -> last dispatch time (跨语境独立＝互不转嫁�
 def _yield_reclaim(seg, host_url, ctx):
     """Gate-reject yield leg (TK-RAM-20261202-38): one /free to the
     submit-point segment host, routed off the existing 乙域 vocabulary —
-    _LEG_RECOVERY judges the action type only (D/A/full -> free); any
+    _LEG_RECOVERY judges the action type only (D/full/V -> free); any
     other face value (table-out seg, or the T->shrink type which stays
     out of this leg — TE 峰属候选②判退随注) = zero action + 落账 line,
     缺位不猜沿册. 恰一发 per cooldown window per ctx; the POST reuses
@@ -6957,7 +6959,7 @@ def start_runtime(cfg=None):
                 "thread": th, "stopped": False, "bridge": bridge_task}
     print("[gateway] runtime in-process: no TCPSite, zero listener "
           "(virtual door face = kernel gate registry table; bind face %s "
-          "-> A=%s (D) B=%s (T,V))" % (host, A_URL, B_URL), flush=True)
+          "-> D=%s T=%s V=%s)" % (host, D_URL, T_URL, V_URL), flush=True)
     return _RUNTIME
 
 
@@ -7156,9 +7158,9 @@ def main():
     # §六-1 缓解措施）＝服务面不保留但代码缓拆另刀（G-5 登记级）。
     print("[gateway] standalone form is legacy, key gate retired with consolidation"
           "  (独立启动形制＝legacy 残壳缓拆另刀)", flush=True)
-    print("[gateway] standalone serve socket %d bind %s -> A=%s (D) B=%s (T,V)"
+    print("[gateway] standalone serve socket %d bind %s -> D=%s T=%s V=%s"
           "  (独立启动形制＝申报不启用＝现场终态走内核 runtime＝零监听)"
-          % (_SERVE_PORT, _SERVE_HOST, A_URL, B_URL), flush=True)
+          % (_SERVE_PORT, _SERVE_HOST, D_URL, T_URL, V_URL), flush=True)
 
     # blade 4-A b): web.run_app -> AppRunner + explicit TCPSite set. The main
     # door keeps --host/--port semantics exactly; profile doors are extra

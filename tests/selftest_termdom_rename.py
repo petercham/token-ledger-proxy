@@ -610,9 +610,9 @@ def t1_t5_runtime_face():
         upstub = ThreadingHTTPServer(("127.0.0.1", 0), _UpStub)
         threading.Thread(target=upstub.serve_forever, daemon=True).start()
         stub_url = "http://127.0.0.1:%d" % upstub.server_address[1]
-        _a_prev = cg.A_URL            # A_URL 临时对表＝夹具面非断言面
+        _a_prev = cg.D_URL            # D_URL 临时对表＝夹具面非断言面
         try:
-            cg.A_URL = stub_url
+            cg.D_URL = stub_url
             for tag, hdrs, body_u in (
                     ("no-ctype-empty", {"x-api-key": key_raw}, b""),
                     ("json-ctype", {"x-api-key": key_raw,
@@ -648,7 +648,7 @@ def t1_t5_runtime_face():
                      for k, v in stub_seen.items()},
                     (rb.get("body") or b"")[:160]))
         finally:
-            cg.A_URL = _a_prev
+            cg.D_URL = _a_prev
             upstub.shutdown()
             upstub.server_close()
 
@@ -1686,7 +1686,7 @@ def t16_condcache_static():
             # 白纸点名写面＝T/D/V 三提交点 cid 实参换 _submit_cid 构造＝
             # 911208213e7e→f34ba638fb5b 滚值随登＝与 G-L6/G-V4 同笔收敛＝
             # 一次改判一钉零二次滚）
-            "f34ba638fb5b9e9aa4f80671d3827cd95be05f38cb080ec8e6653b41c0601158",
+            "685d0ec489935c5ea83d794a78d5454be900a2a4d0bf179b60fb4864651635ca",
     }
     for name, want in pins.items():
         got = _hl.sha256(_body(name).encode("utf-8")).hexdigest()
@@ -2496,7 +2496,7 @@ def t20_reflatent_static():
             # 本票白纸点名写面＝T/D/V 三提交点 cid 实参换 _submit_cid 构造
             # ＝911208213e7e→f34ba638fb5b（与 G-K6/G-D6/G-V4 同笔收敛＝
             # 一次改判一钉零二次滚）
-            "f34ba638fb5b9e9aa4f80671d3827cd95be05f38cb080ec8e6653b41c0601158",
+            "685d0ec489935c5ea83d794a78d5454be900a2a4d0bf179b60fb4864651635ca",
         ("gw", "run_generic_tsplit"):
             # rev-DITOUT 随修滚值（TK-FEAT-DITOUT-20261219-1＝tsplit 本体＝
             # 本票写面＝哈希滚值登记沿票面 G-D6 白纸＝795897de→a300e05f＋
@@ -2519,7 +2519,7 @@ def t20_reflatent_static():
             # REMOVAL-20261223-1 §②-1 刀 B＝tsplit ditout 命中旁路摘除（判定
             # 块＋早返块删、dfp 保留供扣押腿写入）＝本票写面＝a9941ed9→352f6a45
             # ＝与 G-D6 同笔收敛＝随修口径同上）
-            "352f6a45483383e4ad6192ac7cca664f0f163d3ce5969f10672473cce86f2c85",
+            "ded635c657db3e354fd43726a77633675a667e55b8254543ef313ef3eefbd159",
         ("sr", "cond_fingerprint"):
             # rev-REFPARSE 随修滚值（TK-OPS-REFPARSE-CONDCACHE-1 §②-1＋②-4＝
             # 素材摘要腿具名键族点名＋出口②落点臂＝函数体改判＝预期内哈希滚值
@@ -3263,7 +3263,7 @@ def t26_ditout_static():
             # 本票白纸点名写面（票 §随修7）＝T/D/V 三提交点 cid 实参换
             # _submit_cid＝911208213e7e→f34ba638fb5b（与 t16 G-K6／t24
             # G-L6／t28 G-V4 同笔收敛＝一次改判一钉零二次滚））
-            "f34ba638fb5b9e9aa4f80671d3827cd95be05f38cb080ec8e6653b41c0601158",
+            "685d0ec489935c5ea83d794a78d5454be900a2a4d0bf179b60fb4864651635ca",
         # 禁动白纸随件（搬运/收口现腿＋载体二九腿＝体恒等调用复用）
         ("gw", "_ab_save_face"):
             "c62ce39ebe86bf5ea85f78efc1bab7c1b22e34f5c54e2368bc89966151025f27",
@@ -3395,7 +3395,7 @@ def t26_ditout_static():
     # dfp 保留供扣押腿写入）＝本票写面＝a9941ed9→352f6a45＝与 G-L6 同笔收敛
     # ＝随修口径同上）
     rec("G-D6 tsplit body pin rolled (本票写面随滚登记＝795897de→a300e05f→d08c73e5→9f5d8f46→a9941ed9→352f6a45＝禁动面另证)",
-        got == "352f6a45483383e4ad6192ac7cca664f0f163d3ce5969f10672473cce86f2c85",
+        got == "ded635c657db3e354fd43726a77633675a667e55b8254543ef313ef3eefbd159",
         "got=%s" % got[:12])
 
     # 「tsplit 内 cond 分叉区段哈希恒等」子钉（票面白纸＝cond 面零扰动直证）
@@ -3818,7 +3818,7 @@ def t28_visquery_static():
             # 换 _submit_cid＝911208213e7e→f34ba638fb5b（与 t16 G-K6／
             # t24 G-L6／t26 G-D6 同笔收敛＝一次改判一钉零二次滚）；
             # 其余七枚零触恒等＝随修口径同上）
-            "f34ba638fb5b9e9aa4f80671d3827cd95be05f38cb080ec8e6653b41c0601158",
+            "685d0ec489935c5ea83d794a78d5454be900a2a4d0bf179b60fb4864651635ca",
         "_ab_bridge_paths":
             "1099936ccf33494716a372ce92c8e509a47ad67e7d60005b3bed16a54b81953d",
         "h_queue":
@@ -3877,7 +3877,7 @@ def t28_visquery_static():
         "_registry_h_generate":
             "0c3f59feda74c81c22a7acebab4f17eb0dd41e5d7a1bd4fbb06934a41b3ba2f3",
         "h_interrupt":
-            "137689104ca306366213116dfd39105094d6b7ce6096a18da6a73d0ec638a91d",
+            "1968875bfecc5051d49363ebbbe9aad15d18f5973a3afb7d5b98986f1e27cd2f",
         "_deliver":
             # rev-WSEQUIV 随修（TK-OPS-WSEQUIV-20261220-1 载荷⑤ E5＝ADR
             # §一-2 白纸点名注释面＝k_table 零消费者注记滚正＝本选段形制

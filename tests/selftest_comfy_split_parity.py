@@ -678,7 +678,13 @@ PINNED = {
     # 改「直投安全缺省」真值零动＋admin/h_admin_page 注释滚更＝闸体与装载腿
     # 函数体零动＝本票合法改码＝载荷后现值现算滚更＝随修口径同上
     # ＝343793390364b0a37a8470038bb1e01ec6d4966f→75be156a35455fe2e0808ecac4f362f0c8a5e89d）
-    "comfy_gateway.py":           ("75be156a35455fe2e0808ecac4f362f0c8a5e89d", "M-E"),
+    # rev-HOST-NAME-TERMINOLOGY 随修（TK-MAINT-HOST-NAME-TERMINOLOGY-
+    # 20261224-1＝宿主命名归一到段别：A_URL/B_URL→D_URL/T_URL＋V_URL
+    # 单列＋_HOSTS 兜底三行＋_LEG_RECOVERY 死键 A/B 退场＋phase
+    # full@A→full@D/D@A→D@D＋启动横幅 D/T/V 形制＝本票合法改码＝载荷后
+    # 现值现算滚更＝随修口径同上
+    # ＝75be156a35455fe2e0808ecac4f362f0c8a5e89d→32fa59998ed67546c5c9f6d53a466396a1b0875e）
+    "comfy_gateway.py":           ("32fa59998ed67546c5c9f6d53a466396a1b0875e", "M-E"),
     # rev-REGCONSUME 新目入册（TK-UNIGW-REGCONSUME-20261217-1 §②-1＝注册表
     # 直读腿新件＝P0 目录闭集扩一枚（主理裁 HU-REGCONSUME-2 甲案租约扩目＝
     # P0 应到集扩 registry_face 一枚白纸在册＝判定结构零变＝非加格非弱化）＝
