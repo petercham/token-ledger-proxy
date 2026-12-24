@@ -691,7 +691,12 @@ PINNED = {
     # 载荷后现值现算滚更＝随修口径同上；PINNED 钉键改名＝改名暂存事实随动，
     # 判定结构零变）
     # ＝32fa59998ed67546c5c9f6d53a466396a1b0875e→a4d1a598bfd72f93511170993e23216190ab985f）
-    "split_gateway.py":           ("a4d1a598bfd72f93511170993e23216190ab985f", "M-E"),
+    # rev-HFREE-VURL 随修（TK-MAINT-HFREE-VURL-20261224-1 §②-1/2-2＝
+    # h_free/h_interrupt 两广播循环末尾追加 V_URL 两行·其余字节恒等＝
+    # 本票合法改码＝载荷后现值现算滚更＝随修口径同上；CRLF 工作面下
+    # P1 双态并收＝钉值取 CRLF→LF 归一态现算值，判定结构零变）
+    # ＝a4d1a598bfd72f93511170993e23216190ab985f→5c572590e1ffeef242894ffa3c75046467ee66c2）
+    "split_gateway.py":           ("5c572590e1ffeef242894ffa3c75046467ee66c2", "M-E"),
     # rev-REGCONSUME 新目入册（TK-UNIGW-REGCONSUME-20261217-1 §②-1＝注册表
     # 直读腿新件＝P0 目录闭集扩一枚（主理裁 HU-REGCONSUME-2 甲案租约扩目＝
     # P0 应到集扩 registry_face 一枚白纸在册＝判定结构零变＝非加格非弱化）＝

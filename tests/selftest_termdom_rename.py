@@ -3902,7 +3902,12 @@ def t28_visquery_static():
         "_registry_h_generate":
             "0c3f59feda74c81c22a7acebab4f17eb0dd41e5d7a1bd4fbb06934a41b3ba2f3",
         "h_interrupt":
-            "1968875bfecc5051d49363ebbbe9aad15d18f5973a3afb7d5b98986f1e27cd2f",
+            # rev-HFREE-VURL 随修（TK-MAINT-HFREE-VURL-20261224-1 §②-1/2-2
+            # ＝h_interrupt 广播循环 `(D_URL, T_URL)`→`(D_URL, T_URL, V_URL)`
+            # V_URL 末尾追加·其余字节恒等＝本选段唯一 diff 行＝合法改码
+            # 随登；h_free 同改但 VA-1 四枚不含 h_free 钉＝本钉只滚
+            # h_interrupt 一枚；1968875b→856b3a10 滚值施工轮现算）
+            "856b3a10d5c1edb4bebab83596d5e77a91816b492110a27ca5e649e2e4714acb",
         "_deliver":
             # rev-WSEQUIV 随修（TK-OPS-WSEQUIV-20261220-1 载荷⑤ E5＝ADR
             # §一-2 白纸点名注释面＝k_table 零消费者注记滚正＝本选段形制

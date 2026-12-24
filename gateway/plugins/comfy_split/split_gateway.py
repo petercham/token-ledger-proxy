@@ -4650,7 +4650,7 @@ async def h_system_stats(request):
 
 async def h_free(request):
     payload = await request.json()
-    for base in (D_URL, T_URL):
+    for base in (D_URL, T_URL, V_URL):
         try:
             _post(base, "/free", payload)
         except Exception:
@@ -4671,7 +4671,7 @@ async def h_interrupt(request):
             payload = await request.json()
     except Exception:
         pass
-    for base in (D_URL, T_URL):
+    for base in (D_URL, T_URL, V_URL):
         try:
             _post(base, "/interrupt", payload)
         except Exception:
