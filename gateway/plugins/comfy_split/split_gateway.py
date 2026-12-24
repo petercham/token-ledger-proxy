@@ -2181,6 +2181,56 @@ def _ab_face(job):
     job.outputs = (getattr(job, "ab_entry", None) or {}).get("outputs") or {}
 
 
+# AB pre-B reclaim consume graph (TK-MAINT-ABLEG-ADMISSION-20261225-1
+# §②-1): two-node zero-model graph, verbatim along the HFREE-VURL
+# evidence 533v3-requests.json (only filename_prefix swapped to the
+# gateway-owned prefix). One prompt after /free consumes the host
+# unload flag (server.py flag -> main.py unload_all_models on next
+# prompt completion).
+_AB_PRE_B_RECLAIM_GRAPH = {
+    "1": {"class_type": "EmptyLatentImage",
+          "inputs": {"width": 64, "height": 64, "batch_size": 1}},
+    "2": {"class_type": "SaveLatent",
+          "inputs": {"samples": ["1", 0],
+                     "filename_prefix": "latents/ab-pre-b-reclaim/"}},
+}
+
+
+def _ab_pre_b_reclaim(dit_url, lane):
+    """Pre-B reclaim for run_generic_ab (TK-MAINT-ABLEG-ADMISSION-20261225-1
+    §②-1): after the A leg closes, /free the DiT host and immediately
+    consume the unload flag with one empty prompt, so B admission reads a
+    recovered free level. Invariants: never registers job.legs, never
+    enters _seg_register, never enters the gauge pair (_gauge_pre /
+    _weight_gauge_register), never changes job.phase. Consume failure
+    (_submit / _wait / _submit_cid double-miss raise) is swallowed with
+    a named attribution line and never raises — B admission judges on
+    its own merits and honest waterline-rejects if memory is still
+    short; the reclaim leg is never a second failure source. Cleanup
+    deletes only the presumed _00001_.latent name (best-effort, no disk
+    sweep); counter drift after a failed cleanup leaves a later
+    _00002_.latent behind — accepted transient noise, no sweep
+    compensation."""
+    _free(dit_url)      # _free swallows POST exceptions itself
+    try:
+        reclaim_pid = _submit(
+            dit_url, _AB_PRE_B_RECLAIM_GRAPH,
+            _submit_cid((lane or {}).get("host"), dit_url))
+        _wait(dit_url, reclaim_pid, timeout=120)
+    except Exception as exc:
+        # _submit_cid double-miss raise lands here too: consume leg
+        # skipped entirely, attribution line present, B admission
+        # proceeds on its own merits.
+        print("[gateway] ab pre-B reclaim consume failed @%s: %s"
+              % (dit_url, exc), flush=True)
+        return
+    try:
+        os.remove(os.path.join(COMFY_OUT, "latents",
+                               "ab-pre-b-reclaim_00001_.latent"))
+    except OSError:
+        pass
+
+
 def _ab_leg_b(job, recipe, b_path):
     """B leg: Load-bridge + decode side onto a declared V/AUX aux host
     (front=True along FR-07). Missing bridge file = native red on the
@@ -2365,6 +2415,7 @@ def run_generic_ab(job, recipe, lane=None):
         _weight_gauge_register("A", dit_url, ag, apre)
     finally:
         _seg_release(apid)
+    _ab_pre_b_reclaim(dit_url, lane)  # TK-MAINT-ABLEG-ADMISSION-20261225-1: A closed -> /free + empty-prompt consume before B admission
     if bridge == "img":
         # D-2.2 deterministic naming source #2: read the landed-file face
         # straight off the A-leg history entry (zero inference, zero

@@ -1223,7 +1223,11 @@ def _cc_install_stubs(cg_mod, seen):
     T 段桩＝按图内 SaveConditioning filename_prefix 面值写推定名落盘件
     （沿原生落盘律＝推定名律的夹具镜像）；D 段桩＝写 Latent 桥面＋回 ui face。"""
     prev = {}
-    for name in ("_aux_pick", "_submit", "_wait",
+    # TK-MAINT-ABLEG-ADMISSION-20261225-1: _pre_submit_calibrate reads
+    # real nvidia-smi free memory; fixture stays host-independent via a
+    # silent-admit stub. _free is stubbed too (reclaim leg /free no-op).
+    for name in ("_aux_pick", "_submit", "_wait", "_free",
+                 "_pre_submit_calibrate",
                  "_weight_admission_or_reject", "_ram_admission_or_reject",
                  "_weight_gauge_register", "_gauge_pre"):
         prev[name] = getattr(cg_mod, name)
@@ -1234,6 +1238,17 @@ def _cc_install_stubs(cg_mod, seen):
     def _submit(base, graph, cid, front=False):
         seen["submits"].append(cid + "#sub-" + _seg_of(graph))
         seg = _seg_of(graph)
+        # TK-MAINT-ABLEG-ADMISSION-20261225-1: pre-B reclaim consume
+        # graph (EmptyLatentImage -> SaveLatent, prefix
+        # latents/ab-pre-b-reclaim/) classifies as A via _seg_of
+        # (SaveLatent present) — keep it out of seen["graphs"] so the
+        # recorded A graph stays the real A-leg graph, and mark the
+        # submit explicitly so count assertions keep their meaning.
+        if any(n.get("class_type") == "SaveLatent"
+               and (n.get("inputs") or {}).get("filename_prefix")
+               == "latents/ab-pre-b-reclaim/" for n in graph.values()):
+            seen["submits"][-1] = cid + "#sub-RECLAIM"
+            return "pid-RECLAIM-" + cid
         seen["graphs"][seg] = graph
         if seg == "T":
             for node in graph.values():
@@ -1263,6 +1278,8 @@ def _cc_install_stubs(cg_mod, seen):
     cg_mod._aux_pick = _aux_pick
     cg_mod._submit = _submit
     cg_mod._wait = _wait
+    cg_mod._free = lambda *a, **k: None
+    cg_mod._pre_submit_calibrate = lambda *a, **k: None
     cg_mod._weight_admission_or_reject = lambda *a, **k: None
     cg_mod._ram_admission_or_reject = lambda *a, **k: None
     cg_mod._weight_gauge_register = lambda *a, **k: None
@@ -1845,7 +1862,11 @@ def _rl_install_stubs(cg_mod, seen):
     filename_prefix 面值写推定名落盘件＋回 history ui face（9001/9011 逐枚
     FileLocator 形制＝原生落盘律夹具镜像）；B 段桩＝回 png face。"""
     prev = {}
-    for name in ("_aux_pick", "_submit", "_wait",
+    # TK-MAINT-ABLEG-ADMISSION-20261225-1: _pre_submit_calibrate reads
+    # real nvidia-smi free memory; fixture stays host-independent via a
+    # silent-admit stub. _free is stubbed too (reclaim leg /free no-op).
+    for name in ("_aux_pick", "_submit", "_wait", "_free",
+                 "_pre_submit_calibrate",
                  "_weight_admission_or_reject", "_ram_admission_or_reject",
                  "_weight_gauge_register", "_gauge_pre"):
         prev[name] = getattr(cg_mod, name)
@@ -1868,6 +1889,18 @@ def _rl_install_stubs(cg_mod, seen):
     def _submit(base, graph, cid, front=False):
         seen["submits"].append(cid + "#sub-" + _seg_of(graph))
         seg = _seg_of(graph)
+        # TK-MAINT-ABLEG-ADMISSION-20261225-1: pre-B reclaim consume
+        # graph (EmptyLatentImage -> SaveLatent, prefix
+        # latents/ab-pre-b-reclaim/) would classify as A via the local
+        # _seg_of (SaveLatent present) — keep it out of seen["graphs"]
+        # so the recorded A graph stays the real A-leg graph; _wait
+        # below then falls into the generic success branch for
+        # pid-RECLAIM-* (pid.split("-")[1] == "RECLAIM", not "A").
+        if any(n.get("class_type") == "SaveLatent"
+               and (n.get("inputs") or {}).get("filename_prefix")
+               == "latents/ab-pre-b-reclaim/" for n in graph.values()):
+            seen["submits"][-1] = cid + "#sub-RECLAIM"
+            return "pid-RECLAIM-" + cid
         seen["graphs"][seg] = graph
         if seg == "A":
             outs = {}
@@ -1908,6 +1941,8 @@ def _rl_install_stubs(cg_mod, seen):
     cg_mod._aux_pick = _aux_pick
     cg_mod._submit = _submit
     cg_mod._wait = _wait
+    cg_mod._free = lambda *a, **k: None
+    cg_mod._pre_submit_calibrate = lambda *a, **k: None
     cg_mod._weight_admission_or_reject = lambda *a, **k: None
     cg_mod._ram_admission_or_reject = lambda *a, **k: None
     cg_mod._weight_gauge_register = lambda *a, **k: None

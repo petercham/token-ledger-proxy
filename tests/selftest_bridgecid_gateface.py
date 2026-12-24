@@ -127,7 +127,14 @@ def _src_body(name):
 # ---------------------------------------------------------------------------
 def _install_stubs(captured):
     prev = {}
+    # TK-MAINT-ABLEG-ADMISSION-20261225-1: _pre_submit_calibrate reads
+    # real nvidia-smi free memory; fixture stays host-independent via a
+    # silent-admit stub (assertion surface is cid capture, not admission).
+    # _free/_submit/_wait stubs already cover the new AB pre-B reclaim
+    # leg: its consume _submit lands in `captured` between the A and B
+    # submits (G-B1 arm 1 asserts the A->consume->B order explicitly).
     names = ("_aux_pick", "_submit", "_wait", "_free",
+             "_pre_submit_calibrate",
              "_weight_admission_or_reject", "_ram_admission_or_reject",
              "_weight_gauge_register", "_gauge_pre", "_seg_register",
              "_seg_release", "_aux_gate_mark", "_aux_gate_release",
@@ -195,6 +202,7 @@ def _install_stubs(captured):
 
     cg._aux_pick, cg._submit, cg._wait = _aux_pick, _submit, _wait
     cg._free = _noop
+    cg._pre_submit_calibrate = _noop
     for name in ("_weight_admission_or_reject", "_ram_admission_or_reject",
                  "_weight_gauge_register", "_gauge_pre", "_seg_register",
                  "_seg_release", "_aux_gate_mark", "_aux_gate_release",
@@ -273,8 +281,18 @@ def gb1_submit_subscribe_identity():
             cg.run_generic_ab(job, recipe, dict(LANE))
         finally:
             _restore(prev)
-        rows += [("ab-D", cap[0][1], "D"), ("ab-T", cap[1][1], "T")] \
-            if len(cap) == 2 else [("ab", None, None)]
+        # TK-MAINT-ABLEG-ADMISSION-20261225-1: AB pre-B reclaim inserts
+        # one consume _submit between A and B -> cap order A -> consume
+        # -> B (len 3), consume cid = _submit_cid(host) on dit_url and
+        # front default False (same face as A leg).
+        rec("G-B1-arm1 AB cap order A->consume->B (len 3, consume front default, dit_url target)",
+            len(cap) == 3 and cap[0][0] == DIT_URL and cap[1][0] == DIT_URL
+            and cap[1][2] is False and cap[2][0] == AUX_URL
+            and cap[1][1] == cap[0][1],
+            "cap=%s" % cap)
+        rows += [("ab-D", cap[0][1], "D"), ("ab-reclaim", cap[1][1], "D"),
+                 ("ab-T", cap[2][1], "T")] \
+            if len(cap) == 3 else [("ab", None, None)]
 
         # ---- 提交臂②＝run_generic_tsplit（T 腿宿主 T＋D 腿宿主 D）----
         cap = []

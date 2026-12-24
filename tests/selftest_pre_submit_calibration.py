@@ -282,8 +282,164 @@ def g5():
         and inj.rows[-1].get("unlock_ref") == "waterline"
         and "free reading missing" in inj.rows[-1].get("reason", ""),
         repr(inj.rows)[:300])
-    rec("G5 vram reject: no /free action", not inj.free_calls,
-        repr(inj.free_calls))
+    rec("G5 (i) vram reject: no /free action in calibrate entry",
+        not inj.free_calls, repr(inj.free_calls))
+
+
+# ---- G5 (ii) AB 衔接臂：run_generic_ab A 段收口 → _ab_leg_b 前，dit_url
+# 上 /free 恰一发＋消费腿 _submit 恰一发（TK-MAINT-ABLEG-ADMISSION-20261225-1
+# §②-2 臂 (ii)）。入口直调臂 (i) 零 /free 与本臂分属两口径，禁合并。
+# 夹具：复用 _Inject 注入面（_free/_submit 计数）＋桩 _wait/_gauge_pre/
+# _seg_register/_seg_release/_hot_register/_weight_gauge_register/
+# _pre_submit_calibrate/_ab_leg_b/_ab_save_face＋_aux_pick 桩；搬运早退臂
+# （face 缺位 → run_passthrough 桩）直证回收腿已发。消费图对拍 §②-1
+# 二节点逐字面；消费失败臂（_wait raise）不 raise 且 _ab_leg_b 照常。
+# ---------------------------------------------------------------------------
+def g5_ab_reclaim():
+    import copy
+    import split_rules as sr
+    sw_prev = {n: getattr(cg, n) for n in
+               ("cond_cache_switch_face", "reflatent_switch_face",
+                "ditout_switch_face")}
+    cg.cond_cache_switch_face = lambda: False
+    cg.reflatent_switch_face = lambda: False
+    cg.ditout_switch_face = lambda: False
+    indir = os.path.join(TMP, "input")
+    os.makedirs(indir, exist_ok=True)
+    with open(os.path.join(indir, "ab_ref.png"), "wb") as f:
+        f.write(b"\x89PNG\r\n\x1a\nab-fixture-v1")
+
+    def _n(ct, **ins):
+        return {"class_type": ct, "inputs": ins}
+    g = {"1": _n("UNETLoader", unet_name="model.safetensors"),
+         "2": _n("CLIPLoader", clip_name="clip_vit.safetensors"),
+         "3": _n("EmptyLatentImage"),
+         "11": _n("LoadImage", image="ab_ref.png"),
+         "4": _n("CLIPTextEncode", clip=["2", 0], text="hello world",
+                 image=["11", 0]),
+         "5": _n("ConditioningZeroOut", conditioning=["4", 0]),
+         "7": _n("KSampler", model=["1", 0], positive=["4", 0],
+                 negative=["5", 0], latent_image=["3", 0], seed=42),
+         "8": _n("VAELoader", vae_name="vae.safetensors"),
+         "9": _n("VAEDecode", samples=["7", 0], vae=["8", 0]),
+         "10": _n("SaveImage", images=["9", 0])}
+    recipe, why = sr.derive(g)
+    rec("G5(ii) fixture recipe ok", why == "ok" and recipe is not None,
+        "why=%s" % why)
+    if why != "ok" or not recipe:
+        for n, v in sw_prev.items():
+            setattr(cg, n, v)
+        return
+    LANE = {"host": "D", "url": URL, "up": True, "busy": None,
+            "thread": None, "retired": False}
+    orig = {n: getattr(cg, n) for n in
+            ("_wait", "_gauge_pre", "_seg_register", "_seg_release",
+             "_hot_register", "_weight_gauge_register",
+             "_pre_submit_calibrate", "_ab_leg_b", "_ab_save_face",
+             "_aux_pick", "_free", "_submit", "run_passthrough")}
+    orig_avail = cg.safety_lines.avail_phys_gb
+    cg.safety_lines.avail_phys_gb = lambda: PAD + 1.0
+    try:
+        # ①② 正常臂：_free 恰一发目标 dit_url、消费 _submit 恰一发图体
+        # 逐字对拍、front 默认 False、legs 仅 A、_ab_leg_b 照常。
+        order = []
+        state = {"wait_fail": False, "face": "ok", "passthru": 0,
+                 "b_calls": 0, "seg_reg": []}
+
+        def _submit(base, graph, cid, front=False):
+            order.append(("submit", base, copy.deepcopy(graph), cid, front))
+            return "pid-%d" % len(order)
+
+        def _wait(base, pid, timeout=3600):
+            # wait_fail only trips the consume leg (timeout=120); the A
+            # leg waits with the default timeout and must stay green.
+            if state["wait_fail"] and timeout == 120:
+                raise RuntimeError("fixture consume wait fail")
+            order.append(("wait", base, pid, timeout))
+            return {"status": {"status_str": "success"}, "outputs": {}}
+
+        def _ab_save_face(ah, save_id):
+            if state["face"] == "ok":
+                return {"filename": "ab_latent_00001_.latent",
+                        "subfolder": "", "type": "output"}
+            return None
+
+        cg._free = lambda url: order.append(("free", url))
+        cg._submit = _submit
+        cg._wait = _wait
+        cg._gauge_pre = lambda *a, **k: (None, None)
+        cg._seg_register = lambda pid, job, seg: state["seg_reg"].append(
+            (pid, seg))
+        cg._seg_release = lambda *a, **k: None
+        cg._hot_register = lambda *a, **k: None
+        cg._weight_gauge_register = lambda *a, **k: None
+        cg._pre_submit_calibrate = lambda *a, **k: None
+        cg._ab_leg_b = lambda *a, **k: state.__setitem__(
+            "b_calls", state["b_calls"] + 1)
+        cg._ab_save_face = _ab_save_face
+        cg._aux_pick = lambda seg, preferred=None: {
+            "url": "http://127.0.0.1:2001", "name": "T"}
+        cg.run_passthrough = lambda job: state.__setitem__(
+            "passthru", state["passthru"] + 1)
+
+        # 预置搬运源文件（_ab_save_face 桩回 filename；isfile 点验夹具镜像）
+        os.makedirs(cg.COMFY_OUT, exist_ok=True)
+        with open(os.path.join(cg.COMFY_OUT, "ab_latent_00001_.latent"),
+                  "wb") as f:
+            f.write(b"latent-bytes")
+        job = cg.Job("ab000000000000001", "split", g)
+        cg.run_generic_ab(job, recipe, dict(LANE))
+        free_idx = [i for i, e in enumerate(order) if e[0] == "free"]
+        cons_idx = [i for i, e in enumerate(order)
+                    if e[0] == "submit" and e[2] == cg._AB_PRE_B_RECLAIM_GRAPH]
+        a_idx = [i for i, e in enumerate(order)
+                 if e[0] == "submit" and e[2] != cg._AB_PRE_B_RECLAIM_GRAPH]
+        rec("G5(ii)-1 A close -> /free exactly once to dit_url",
+            len(free_idx) == 1 and order[free_idx[0]] == ("free", URL),
+            repr(order))
+        rec("G5(ii)-2 consume _submit exactly once, graph verbatim, front default",
+            len(cons_idx) == 1 and order[cons_idx[0]][1] == URL
+            and order[cons_idx[0]][4] is False
+            and order[cons_idx[0]][2] == cg._AB_PRE_B_RECLAIM_GRAPH,
+            repr(order))
+        rec("G5(ii)-3 consume waits timeout=120 after submit, before B leg",
+            any(e[0] == "wait" and e[3] == 120 for e in order)
+            and len(a_idx) == 1 and free_idx and cons_idx
+            and a_idx[0] < free_idx[0] < cons_idx[0]
+            and state["b_calls"] == 1,
+            repr(order))
+        rec("G5(ii)-4 consume leg not in job.legs (only A before B)",
+            job.legs == [("A", URL)] and not any(
+                seg == "reclaim" for _p, seg in state["seg_reg"]),
+            repr((job.legs, state["seg_reg"])))
+
+        # ③ 消费 _wait 失败 → 不 raise，搬运 / _ab_leg_b 照常进入。
+        order.clear()
+        state.update(wait_fail=True, b_calls=0, passthru=0)
+        job2 = cg.Job("ab000000000000002", "split", g)
+        cg.run_generic_ab(job2, recipe, dict(LANE))   # must not raise
+        rec("G5(ii)-5 consume _wait failure swallowed, B leg still entered",
+            state["b_calls"] == 1 and state["passthru"] == 0,
+            repr(state))
+
+        # ⑤ 搬运早退（face 缺位）→ 回收腿仍已发（定案行为）。
+        order.clear()
+        state.update(wait_fail=False, face="missing", b_calls=0,
+                     passthru=0)
+        job3 = cg.Job("ab000000000000003", "split", g)
+        cg.run_generic_ab(job3, recipe, dict(LANE))
+        rec("G5(ii)-6 move early-exit still has reclaim leg fired",
+            state["passthru"] == 1 and any(
+                e[0] == "free" and e[1] == URL for e in order)
+            and any(e[0] == "submit" and e[2]
+                    == cg._AB_PRE_B_RECLAIM_GRAPH for e in order),
+            repr((state, order)))
+    finally:
+        for n, v in orig.items():
+            setattr(cg, n, v)
+        cg.safety_lines.avail_phys_gb = orig_avail
+        for n, v in sw_prev.items():
+            setattr(cg, n, v)
 
 
 # ---- ⑥ _gap_shrink_reclaim 行为零变化 ---------------------------------------
@@ -331,6 +487,7 @@ def main():
     g3()
     g4()
     g5()
+    g5_ab_reclaim()
     g6()
     g_gate_bodies()
     print("\nRESULT: %d passed, %d failed" % (
