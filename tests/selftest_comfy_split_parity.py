@@ -99,7 +99,13 @@ PINNED = {
     "env.py":                     ("86f35020e234d3e1bd7ed143244236f293dcd2ce", "M-B"),
     "profile.py":                 ("ee1cc9e87f0f69ca8b80ef5c1f6aa8502fcad1c9", "M-B"),
     "stage_timing.py":            ("82121a0158af494e1a1d1a88b5431851d1393afa", "M-B"),
-    "cond_split.py":              ("7ad97257a3484bae9024ac7d7b57855d50735b68", "M-C"),
+    # rev-DANGLING 随修（TK-DEFECT-H3-BUILD-DV-BASELINE-DANGLING-20261224-1
+    # ＝build_dv 供给节点双图留存：VAE_REQUIRED_PRODUCERS 例外下钻吸入的
+    # 供给节点（VAELoader）在 D 侧另有非 T 成员消费者时 DV 图补回一份；
+    # T 图例外下钻与 build_t pop 语义逐字零动（producer vae 必填边保全）；
+    # 两表面值零动＝本票合法改码＝载荷后现值现算滚更＝随修口径同上）
+    # ＝7ad97257a3484bae9024ac7d7b57855d50735b68→c2b52b9de6506b02aa99c520ca89fd218e7d2e52）
+    "cond_split.py":              ("c2b52b9de6506b02aa99c520ca89fd218e7d2e52", "M-C"),
     "split_graphs.py":            ("884ff9230d45497764430039f2cc2bcf2724d749", "M-C"),
     # rev-TSPLIT 随修（TK-UNIGW-TSPLIT-20261216-1＝三段腿通用化：RECIPE_VERSION
     # 1→2（旧配方查版本作废重推零迁移）＋COND_BRIDGE/cond_split_info 侧桥推导
@@ -889,6 +895,7 @@ def main():
     p3_behaviour_baseline()
     p4_injector_removal_pins()
     p5_history_original_pins()
+    p6_dangling_supply_dual_pins()
 
 
 def p4_injector_removal_pins():
@@ -1040,6 +1047,56 @@ def p5_history_original_pins():
         r2.returncode == 0 and "P5_DOOR_OK" in r2.stdout,
         ((r2.stderr or "").strip()[:220] + " ... " + (r2.stderr or "").strip()[-220:])
         if r2.returncode else (r2.stdout or "").strip()[-80:])
+
+
+def p6_dangling_supply_dual_pins():
+    """TK-DEFECT-H3-BUILD-DV-BASELINE-DANGLING-20261224-1 机械钉（行为夹具，
+    子进程宿主解释器加载现码 cond_split/split_rules）：
+      合成 ImageToVideo 形制图（VAELoader 供给节点被例外下钻入 T 成员、
+      VAEDecode 消费同源且居 DV 侧）——build_dv 纯产物零悬空且供给节点
+      双图留存（T 图与 DV 图各一份）；build_t 产出器 vae 边保全；
+      消费者全在 T 侧（VAEDecode 改由采样节点消费）时不补回＝T 单图现势；
+      其余 17 枚生产模板恒等已由宿主解释器全表复算在案（回执 §1）。"""
+    py = parity_py()
+    if not os.path.isfile(py):
+        rec("P6 behaviour fixture interpreter present", False, py)
+        return
+    code = (
+        "import sys, json\n"
+        "sys.path.insert(0, PKG)\n"
+        "import cond_split as cs, split_rules\n"
+        "g = {\n"
+        " '1': {'class_type': 'CLIPLoader', 'inputs': {'clip_name': 'x'}},\n"
+        " '2': {'class_type': 'MiniMaxH3ImageToVideo', 'inputs': "
+        "{'clip': ['1', 0], 'vae': ['3', 0], 'prompt': 'p', 'width': 64, 'height': 64, 'length': 124}},\n"
+        " '3': {'class_type': 'VAELoader', 'inputs': {'vae_name': 'v'}},\n"
+        " '4': {'class_type': 'SamplerCustomAdvanced', 'inputs': {'latent_image': ['2', 1]}},\n"
+        " '5': {'class_type': 'VAEDecode', 'inputs': {'vae': ['3', 0], 'samples': ['4', 0]}},\n"
+        " '6': {'class_type': 'SaveVideo', 'inputs': {'images': ['5', 0]}},\n"
+        " '7': {'class_type': 'KSampler', 'inputs': {'positive': ['2', 0]}},\n"
+        "}\n"
+        "a = cs.resolve_split_anchors(g)\n"
+        "t = cs.build_t(g, 'probe', 'probe.cache', a)\n"
+        "d = cs.build_dv(g, 'probe.safetensors', 'probe.cache', a)\n"
+        "assert split_rules.validate_quiet(t) == [], 'T dangling'\n"
+        "assert split_rules.validate_quiet(d) == [], 'DV dangling'\n"
+        "assert '3' in t and '3' in d, 'supply node must be dual-retained'\n"
+        "assert 'vae' in t['2']['inputs'], 'producer required vae edge lost'\n"
+        # consumer-all-T-side arm: VAEDecode removed -> no restore
+        "g2 = {k: v for k, v in json.loads(json.dumps(g)).items() if k != '5'}\n"
+        "g2['6']['inputs'] = {'images': ['2', 1]}\n"
+        "a2 = cs.resolve_split_anchors(g2)\n"
+        "d2 = cs.build_dv(g2, 'probe.safetensors', 'probe.cache', a2)\n"
+        "assert '3' not in d2, 'no DV-side consumer: supply must stay T-only'\n"
+        "print('P6_DUAL_OK')\n"
+    ) % ()
+    code = code.replace("PKG", repr(PKG))
+    tmp = tempfile.mkdtemp(prefix="parity_dangling_p6_")
+    r = subprocess.run([py, "-B", "-c", code], cwd=PKG, env=guarded_env(tmp),
+                       capture_output=True, text=True, timeout=60)
+    rec("P6 supply dual-retention: DV no dangling + T vae edge kept (behaviour fixture)",
+        r.returncode == 0 and "P6_DUAL_OK" in r.stdout,
+        (r.stderr or "").strip()[-200:] or (r.stdout or "").strip()[-80:])
     print("\nRESULT: %d passed, %d failed" % (len(PASS), len(FAIL)))
     if FAIL:
         for name in FAIL:

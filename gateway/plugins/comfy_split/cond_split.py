@@ -250,8 +250,23 @@ def build_t(graph, emb_prefix, empty_cache, anchors=None):
 
 def build_dv(graph, conditioning_name, empty_cache, anchors=None):
     a = anchors or resolve_split_anchors(graph)
-    g = {k: v for k, v in _clone(graph).items()
-         if k not in _t_member_ids(graph, a["producer"])}
+    t_members = _t_member_ids(graph, a["producer"])
+    g = {k: v for k, v in _clone(graph).items() if k not in t_members}
+    # TK-DEFECT-H3-BUILD-DV-BASELINE-DANGLING-20261224-1：供给节点双图留存——
+    # 必填产出器 VAE 供给链例外下钻吸入的供给节点（VAELoader），当 D 侧
+    # 另有非 T 成员消费者（边数据驱动·消费 src:0 的节点 ∉ t_members）时，
+    # DV 图补回一份；T 图例外下钻逐字保留（producer vae 必填边保全＝
+    # 提交校验必连·宿主 schema required_input_missing·禁出 T 成员）。
+    # 消费者全在 T 侧时不补回＝T 单图现势零变。
+    if str((graph.get(a["producer"]) or {}).get("class_type") or "") \
+            in VAE_REQUIRED_PRODUCERS:
+        for k, v in ((graph[a["producer"]].get("inputs") or {}).items()):
+            if k in ("vae", "audio_vae") and isinstance(v, list) and len(v) >= 2:
+                src = str(v[0])
+                if src in t_members and _edge_consumers(graph, src, 0) and \
+                        any(nid not in t_members for nid, _ in
+                            _edge_consumers(graph, src, 0)):
+                    g[src] = _clone(graph)[src]
     g[LOAD_COND] = {"class_type": "ConditioningLoader",
                     "inputs": {"conditioning_name": conditioning_name},
                     "_meta": {"title": "DV: load conditioning"}}
