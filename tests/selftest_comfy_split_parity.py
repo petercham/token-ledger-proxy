@@ -258,7 +258,13 @@ PINNED = {
     # value/box/sub_port_key/value_kind 至多携一＝两卡对称三段声明形制
     # ＝本票合法改码＝载荷后现值现算滚更＝随修口径同上
     # ＝cf692226b7119ae4d5567d1c39e33c108c50165d→ea5f3adf775b8573917fe4c64430f11ce7713cd2）
-    "plugin_declaration.py":      ("fe458701cb375547a414e67bb79d42fb49e78703", "M-D"),
+    # rev-REGISTRY-SYNC 再随修（TK-FEAT-REGISTRY-SYNC-20261225-1 §②-3＝
+    # DECLARATION_ATTACHMENTS 扩 sync_caller_ips 一枚＋check_shape 精确 IPv4
+    # 形状臂＝本票合法改码＝载荷后现值现算滚更＝随修口径同上；钉值取
+    # CRLF→LF 归一态现算值·raw 态 0981c62d203408dd3a79605953dab41164bd195c
+    # 随注沿双态并收先例）
+    # ＝fe458701cb375547a414e67bb79d42fb49e78703→ff80bb006b1b4cfb31777e53301156cf5f5d4a41）
+    "plugin_declaration.py":      ("ff80bb006b1b4cfb31777e53301156cf5f5d4a41", "M-D"),
     # rev-OBSFACE 随修（S-4 申报面滚＝contract v3＋七节 hint→fetch-frame＋
     # source_face 指针＋route_prefixes 扩两枚 GET 只读前缀＝本票合法改码＝
     # 载荷后现值现算滚更＝同上口径＝P1 parity 随钉重编译随笔沿 b0e2879 先例）
@@ -386,7 +392,14 @@ PINNED = {
     # 保在岗分段行为，其余节字节零动＝本票合法改码＝载荷后现值现算滚更
     # ＝随修口径同上
     # ＝c4107996d402e467c896a6cb67fdc95848f7fa85→0aca0561bf9dc2b292d585f1acf3e5ccaa6985ad）
-    "plugin_declaration.json":    ("182450a815e6c17fb7c85f3932aa9456d1cd63d0", "M-D"),
+    # rev-REGISTRY-SYNC 再随修（TK-FEAT-REGISTRY-SYNC-20261225-1 §②-2＝
+    # 顶层新增 sync_caller_ips 段（NAS 算力池网关源 IPv4 名单·纯 IP 名单零
+    # 注册数据·其余节零动＝本票合法改码；入链只 stage 本票增量面＝HEAD
+    # 字节＋尾段 sync_caller_ips 一段，他人在途纯空白格式化重排留工作树
+    # 未暂存分笔另走·钉值取增量版现读现算）＝载荷后现值现算滚更
+    # ＝随修口径同上·raw/norm 双态一致）
+    # ＝182450a815e6c17fb7c85f3932aa9456d1cd63d0→13d6202c3eacb2126e23f54a4363a73de2b475a2）
+    "plugin_declaration.json":    ("13d6202c3eacb2126e23f54a4363a73de2b475a2", "M-D"),
     # rev-TERMDOM 刀二再随修（key 台账族更名＝keys_path() 单点滚
     # facade_keys.json→gateway_keys.json＋print 前缀族清算＋docstring 术语随滚
     # ＝本票合法改码＝载荷后现值现算滚更＝随修口径同上）
@@ -747,7 +760,14 @@ PINNED = {
     # 零动＝载荷后现值现算滚更；CRLF 工作面下钉值取 CRLF→LF 归一态现算值
     # （raw 态 d788321ccf58bfdf98a8837c20860190769dc511 随注沿双态并收先例）
     # ＝f3ff2401b9be4cb068e66bcffd31525f9cdf2efa→5b851cbc6beb216e5104b8579c01bd6247f8a2ee）
-    "split_gateway.py":           ("5b851cbc6beb216e5104b8579c01bd6247f8a2ee", "M-E"),
+    # rev-REGISTRY-SYNC 再随修（TK-FEAT-REGISTRY-SYNC-20261225-1 §②-1＝
+    # h_admin_registry_sync 同步受理面＋_sync_caller_ips_face 守卫缓存装载腿
+    # ＋_sync_key_fp fp 现算兜底＋_runtime_fixed_async client_ip 注入行一行
+    # ＋_build_app 路由注册一行＝本票合法改码＝载荷后现值现算滚更；CRLF
+    # 工作面下钉值取 CRLF→LF 归一态现算值（raw 态 e35b5d270ee92c09e51b98d8aeba58c1120ddb2f
+    # 随注沿双态并收先例））
+    # ＝5b851cbc6beb216e5104b8579c01bd6247f8a2ee→cac0419103ab8d22283248c6ed8a66089b4eec7e）
+    "split_gateway.py":           ("cac0419103ab8d22283248c6ed8a66089b4eec7e", "M-E"),
     # rev-MEDIAPROFILE 新目入册（TK-FEAT-MEDIAPROFILE-20261224-1 §②-R1＝
     # 介质剖面静态登记表新模块 media_profile.py＝P0 目录闭集扩一枚（票面
     # 租约 path_globs 在案·运行时判定腿·split_rules import 消费）＝

@@ -901,6 +901,56 @@ def r11_probe_iso_readonly():
         cg.run_passthrough = orig_pp
 
 
+# ---- R12 随滚钉（TK-FEAT-REGISTRY-SYNC-20261225-1 §②-6）：同步受理后读腿
+# 守卫换代直证一格。同步臂守卫换代重读（不调 invalidate()，保 last-good
+# 保旧入口；夹具外手动作废禁止·本格只观测 guard 换代读数·不手动作废
+# 缓存）；既有 R1~R10 臂零回改。
+def r12_sync_guard_roll():
+    key_raw = "registry-sync-roll-fixture-key"
+    orig_sp, orig_pp = cg.run_split, cg.run_passthrough
+    cg.run_split = lambda job, lane=None: None
+    cg.run_passthrough = lambda job: None
+    _reset_sync_roll()
+    handle = cg.start_runtime(cfg={})
+    try:
+        g0, st0, w0 = rf.registry_load()
+        _write_models(local="models:\n  fxt-sync-roll:\n    workflow: fxt_img.json\n")
+        # 夹具纪律：只改文件，零手动 invalidate —— 守卫热读未触发时旧 guard
+        # 仍在场；同步受理臂守卫换代重读（不调 invalidate()）后 guard 换代
+        r = cg.handle_request({
+            "method": "POST", "path": "/comfy/admin/registry-sync",
+            "headers": {"x-api-key": key_raw, "User-Agent": "NASGateway/1.0"},
+            "body": json.dumps({"registry_version": "v-r12-1",
+                                "instances": ["fxt-A"]}).encode("utf-8"),
+            "client_ip": "192.168.31.230"})
+        jb = _error_of(r) or {}
+        g1, st1, w1 = rf.registry_load()
+        rec("R12 sync accept -> registry_load guard rolls to new face "
+            "(sync arm guard-swap reload, no invalidate, zero restart)",
+            r.get("status") == 200 and jb.get("applied") is True
+            and g1 != g0 and st1 is not None and w1 is None
+            and "fxt-sync-roll" in (st1["instances"]["fxt-A"]["entries"] or {}),
+            "status=%s body=%r guard_rolled=%s" % (r.get("status"), jb, g1 != g0))
+    finally:
+        cg.stop_runtime(handle)
+        cg.run_split = orig_sp
+        cg.run_passthrough = orig_pp
+
+
+def _reset_sync_roll():
+    cg._SYNC_HIGHEST_VERSION = None
+    cg._SYNC_CALLER_IPS_CACHE = None
+    cg._SYNC_CALLER_IPS_STAMP = None
+    rf.invalidate()
+    _write_decl_registry(True)
+    d = json.load(open(FIX_DECL, encoding="utf-8"))
+    d["sync_caller_ips"] = ["192.168.31.230"]
+    with open(FIX_DECL, "w", encoding="utf-8") as f:
+        json.dump(d, f, ensure_ascii=False)
+    time.sleep(0.01)
+    _write_models()
+
+
 # ------------------------------------------------- 静态钉（码面零路径字面/零翻译词汇）
 def r7_static_pins():
     src = open(os.path.join(PKG, "registry_face.py"), encoding="utf-8").read()
@@ -932,6 +982,7 @@ def main():
     r9_refs_reject_face()
     r10_guard_legs()
     r11_probe_iso_readonly()
+    r12_sync_guard_roll()
     r7_static_pins()
     fails = [r for r in RESULTS if not r[1]]
     print("\nRESULT: %d passed, %d failed" % (len(RESULTS) - len(fails),

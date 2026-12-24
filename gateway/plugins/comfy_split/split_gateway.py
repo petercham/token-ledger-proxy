@@ -6942,6 +6942,109 @@ def _split_switch_face():
     return good if good is not None else False
 
 
+_SYNC_CALLER_IPS_CACHE = None   # (path, (mtime_ns,size)|None, tuple|None, why|None)
+_SYNC_CALLER_IPS_STAMP = None   # print-once 归因族（path, guard, why）沿 *_REJECT_STAMP 先例
+_SYNC_HIGHEST_VERSION = None    # 进程内单调守卫 best-effort（重启复位＝文件为唯一真源）
+_SYNC_CONTENT_KEYS = ("models", "workflow", "bindings", "params", "entries")
+_SYNC_UA_PREFIX = "NASGateway/"
+
+
+def _sync_caller_ips_face():
+    """申报段 sync_caller_ips 装载腿（TK-FEAT-REGISTRY-SYNC-20261225-1 §②-2）：
+    (mtime_ns,size) 守卫缓存（_split_switch_face 同形制＝命中一次 os.stat 零开零
+    解析·热改 ≤5s 生效·独立模块级槽零共锁）。缺节/缺键/非数组/含非精确 IPv4
+    元素＝last-good 优先、无 good＝None（消费腿 fail-closed 恒拒 403＋一行归因
+    print-once·禁静默猜值）。只收精确 IPv4 字符串（与 check_shape 同律·
+    isinstance 守卫先行·禁 CIDR/通配）。"""
+    global _SYNC_CALLER_IPS_CACHE, _SYNC_CALLER_IPS_STAMP
+    path = _plugin_decl.DECLARATION_PATH
+    try:
+        st = os.stat(path)
+        guard = (st.st_mtime_ns, st.st_size)
+    except Exception:
+        guard = None                    # absent: its own state, not a hit
+    cache = _SYNC_CALLER_IPS_CACHE
+    if cache is not None and cache[0] == path and cache[1] == guard:
+        return cache[2]                 # hit: zero open/parse
+    value, why = None, None
+    if guard is None:
+        why = "declaration face absent"
+    else:
+        try:
+            with open(path, encoding="utf-8") as f:
+                doc = json.load(f)
+        except Exception as exc:
+            doc, why = None, "declaration read/parse failed: %s" % str(exc)[:200]
+        if doc is not None:
+            raw = doc.get("sync_caller_ips") if isinstance(doc, dict) else None
+            if raw is None:
+                why = "sync_caller_ips section absent"
+            elif not isinstance(raw, list) or not raw:
+                why = "sync_caller_ips section absent or not a non-empty array"
+            else:
+                import ipaddress
+                ips = []
+                for x in raw:
+                    if not (isinstance(x, str) and "/" not in x
+                            and "*" not in x):
+                        why = "sync_caller_ips element not exact IPv4: %r" % (x,)
+                        break
+                    try:
+                        if not isinstance(ipaddress.ip_address(x),
+                                          ipaddress.IPv4Address):
+                            why = "sync_caller_ips element not IPv4: %r" % (x,)
+                            break
+                    except Exception:
+                        why = "sync_caller_ips element not IPv4: %r" % (x,)
+                        break
+                    ips.append(x)
+                if why is None:
+                    value = tuple(ips)
+    good = value
+    if good is None and cache is not None and cache[2] is not None:
+        good = cache[2]                 # last-good 保旧（坏面不撤已装值）
+    if why is not None:
+        stamp = (path, guard, why)
+        if _SYNC_CALLER_IPS_STAMP != stamp:
+            print("[gateway] sync-caller-ips face degraded %s: %s -- %s"
+                  % (path, why,
+                     ("last-good kept %d ip(s)" % len(good)) if good
+                     else "no good face = fail-closed 403"), flush=True)
+            _SYNC_CALLER_IPS_STAMP = stamp
+    else:
+        _SYNC_CALLER_IPS_STAMP = None
+    _SYNC_CALLER_IPS_CACHE = (path, guard, good, why)
+    return good
+
+
+def _sync_key_fp(request):
+    """审计行 key_fp 现算（TK-FEAT-REGISTRY-SYNC-20261225-1 §②-1）：
+    请求头 x-api-key／Authorization 经 _keyauth.fp_of 现算（_KEY_ATTR 挂值在
+    runtime 形制缺位为 None·禁依赖）。头缺位／非字符串／fp_of 抛错一律 None
+    （fail-open 审计壳·不拦控制动作）。Authorization Bearer 前缀剥离沿
+    key_fp_from_headers 同款口径。"""
+    try:
+        hdrs = request.headers or {}
+    except Exception:
+        return None
+    try:
+        raw = hdrs.get("x-api-key") or hdrs.get("X-Api-Key")
+        if not raw:
+            auth = hdrs.get("Authorization") or hdrs.get("authorization")
+            if isinstance(auth, str) and auth.lower().startswith("bearer "):
+                raw = auth[7:].strip()
+            elif isinstance(auth, str) and auth.strip():
+                raw = auth.strip()
+    except Exception:
+        return None
+    if not isinstance(raw, str) or not raw:
+        return None
+    try:
+        return _keyauth.fp_of(raw)
+    except Exception:
+        return None
+
+
 def _admin_audit_row(object_name, key_fp, old_v, new_v):
     """审计行 append＝out_dir/comfy-admin-audit.jsonl（ADMFACE 条目38 统一形制
     四键 {ts,key_fp,object,old,new}＝各控制对象共用一条链一本账＝禁对象各立账）；
@@ -7018,6 +7121,164 @@ async def h_admin_switch(request):
           % (new_v, kfp), flush=True)
     return web.json_response({"ok": True, "value": new_v,
                               "effective_by_s": 5})
+
+
+async def h_admin_registry_sync(request):
+    """POST /comfy/admin/registry-sync（TK-FEAT-REGISTRY-SYNC-20261225-1 §②-1）
+    ＝同步指令受理腿（非注册表管理腿）：只带版本＋实例范围，受理后作废读腿
+    守卫缓存＋同步强制重读＋回执重读结果；零写注册表文件、零转存、零内容校验。
+
+    鉴权两层：内核 key 闸顶闸（唯一真源·401 先于路由·零新代码）＋handler 内
+    NASGateway UA ∧ 申报段 sync_caller_ips 精确 IPv4 合取硬门（任一不合 403
+    caller_not_pool_gateway·与内核 config 名单两本账分立·禁直调归因面判定）。
+    校验序：体形制 → 实例名册 → UA∧IP 合取 → 版本单调 → 守卫换代重读。
+    版本词典序比较：低于最高版 409 stale_version；等于最高版 200 幂等臂
+    （applied:false·不作废不重读·不落审计行）；    高于/未受理过＝同步臂：registry_load 同步重读（零后台任务零超时处置·沿
+    h_admin_switch 同步 open 先例）→ 审计行先落后回包 → 更新最高版。
+    强制重读＝(mtime_ns,size) 守卫换代：文件已落位则必重读（指令到达时文件
+    已改·守卫换代即重装载），文件未变则守卫命中零开零解析（热读兜底已感知·
+    同内容终态等价）；不调 invalidate()：作废清 _CACHE 会使读腿 last-good
+    保旧臂（registry_load :272-274·依赖入口 cache）不触发，坏形重读得
+    unavailable 而非 last_good_kept——与票 S5 last_good_kept 语义互斥，
+    故同步臂以守卫换代重读实现强制重读（文件改必重读·坏形保旧·计数恰 1 次）。"""
+    global _SYNC_HIGHEST_VERSION
+    try:
+        body = await request.json()
+    except Exception:
+        return web.json_response(
+            {"error": {"message": 'body must be JSON {"registry_version": str,'
+                                   ' "instances": [str, ...]}',
+                       "type": "shape_error",
+                       "code": "bad_sync_body"}}, status=400)
+    if not isinstance(body, dict):
+        return web.json_response(
+            {"error": {"message": 'body must be JSON {"registry_version": str,'
+                                   ' "instances": [str, ...]}',
+                       "type": "shape_error",
+                       "code": "bad_sync_body"}}, status=400)
+    # 内容键优先拒收（AC-3 不转存机械防线）：带注册表数据键的体不论其余
+    # 形制一律具名 content_not_accepted，接口无接收内容通道
+    if any(k in body for k in _SYNC_CONTENT_KEYS):
+        return web.json_response(
+            {"error": {"message": "registry content not accepted: sync carries"
+                                   " version + instance scope only",
+                       "type": "shape_error",
+                       "code": "content_not_accepted"}}, status=400)
+    if set(body) != {"registry_version", "instances"}:
+        return web.json_response(
+            {"error": {"message": 'body closed set = {"registry_version": str,'
+                                   ' "instances": [str, ...]}',
+                       "type": "shape_error",
+                       "code": "bad_sync_body"}}, status=400)
+    version = body.get("registry_version")
+    insts = body.get("instances")
+    if not (isinstance(version, str) and version
+            and len(version) <= 256) \
+            or not (isinstance(insts, list) and insts
+                    and all(isinstance(x, str) and x for x in insts)):
+        return web.json_response(
+            {"error": {"message": 'registry_version: non-empty string (<=256);'
+                                   ' instances: non-empty string array',
+                       "type": "shape_error",
+                       "code": "bad_sync_body"}}, status=400)
+    # 实例名册校验：申报 registry_paths 名册（declared_paths 消费面·缺位拒）。
+    # 名册在场但含未知名 → 400 unknown_instance；名册整体缺位（申报缺节）
+    # → 名册为空不做未知名拒放，落同步臂如实回执 unavailable（registry_path_unset）
+    paths, pwhy = _registry_face.declared_paths()
+    if paths:
+        roster = {e["name"] for e in paths}
+        unknown = [x for x in insts if x not in roster]
+        if unknown:
+            return web.json_response(
+                {"error": {"message": "unknown instance(s): %s"
+                           % ", ".join(unknown),
+                           "type": "shape_error",
+                           "code": "unknown_instance"}}, status=400)
+    # UA∧IP 合取硬门（client_ip 经 _runtime_fixed_async 的 mr["client_ip"]
+    # 注入·缺位/非字符串 fail-closed 恒拒·禁转发头兜底）
+    ua = ""
+    try:
+        ua = request.headers.get("User-Agent") or ""
+    except Exception:
+        ua = ""
+    try:
+        cip = request.get("client_ip")
+    except Exception:
+        cip = None
+    ips = _sync_caller_ips_face()
+    if not (isinstance(ua, str) and ua.startswith(_SYNC_UA_PREFIX)
+            and isinstance(cip, str) and cip and ips and cip in ips):
+        _admin_audit_row("registry_sync", _sync_key_fp(request),
+                         _SYNC_HIGHEST_VERSION, version)
+        print("[gateway] registry-sync refused 403 caller_not_pool_gateway "
+              "version=%s ua_ok=%s ip_ok=%s by fp=%s"
+              % (version,
+                 isinstance(ua, str) and ua.startswith(_SYNC_UA_PREFIX),
+                 isinstance(cip, str) and bool(cip) and bool(ips)
+                 and cip in ips, _sync_key_fp(request)), flush=True)
+        return web.json_response(
+            {"error": {"message": "caller not pool gateway (NASGateway UA +"
+                                   " source IP conjunction required)",
+                       "type": "forbidden",
+                       "code": "caller_not_pool_gateway"}}, status=403)
+    # 版本单调守卫（词典序·Unicode 码点序）
+    if _SYNC_HIGHEST_VERSION is not None and version < _SYNC_HIGHEST_VERSION:
+        _admin_audit_row("registry_sync", _sync_key_fp(request),
+                         _SYNC_HIGHEST_VERSION, version)
+        print("[gateway] registry-sync refused 409 stale_version version=%s "
+              "highest=%s by fp=%s" % (version, _SYNC_HIGHEST_VERSION,
+                                       _sync_key_fp(request)), flush=True)
+        return web.json_response(
+            {"error": {"message": "stale registry_version %s: below highest "
+                                   "accepted %s" % (version,
+                                                    _SYNC_HIGHEST_VERSION),
+                       "type": "conflict",
+                       "code": "stale_version"}}, status=409)
+    if version == _SYNC_HIGHEST_VERSION:
+        # 幂等臂：只命中缓存读数回执·不作废不重读·不落审计行
+        _guard, state, why = _registry_face.registry_load()
+        reload_state, detail = _sync_reload_state(state, why)
+        names = _sync_effective_names(state) if state is not None else []
+        return web.json_response(
+            {"ok": True, "registry_version": version, "applied": False,
+             "reload": reload_state, "detail": detail,
+             "instances": list(insts), "names": names, "effective_by_s": 0})
+    # 同步臂：同步强制重读（零后台任务·零超时处置）——守卫换代重读而非
+    # 作废（见 docstring：作废清 _CACHE 摧毁 last-good 保旧入口）
+    _guard, state, why = _registry_face.registry_load()
+    reload_state, detail = _sync_reload_state(state, why)
+    names = _sync_effective_names(state) if state is not None else []
+    old_v = _SYNC_HIGHEST_VERSION
+    _admin_audit_row("registry_sync", _sync_key_fp(request), old_v, version)
+    print("[gateway] registry-sync applied version=%s reload=%s by fp=%s "
+          "(audit row appended)" % (version, reload_state,
+                                    _sync_key_fp(request)), flush=True)
+    _SYNC_HIGHEST_VERSION = version
+    return web.json_response(
+        {"ok": True, "registry_version": version, "applied": True,
+         "reload": reload_state, "detail": detail,
+         "instances": list(insts), "names": names, "effective_by_s": 0})
+
+
+def _sync_reload_state(state, why):
+    """重读态判定（票 §②-1）：state 非空且 why 空 → ok；state 非空且 why 含
+    last-good → last_good_kept；state 为空 → unavailable。detail 载 why 截 240 字。"""
+    if state is not None and not why:
+        return "ok", ""
+    if state is not None and "last-good" in (why or ""):
+        return "last_good_kept", (why or "")[:240]
+    return "unavailable", (why or "")[:240]
+
+
+def _sync_effective_names(state):
+    """生效面注册名并集排序（仅字符串清单·零条目内容回显）。"""
+    try:
+        out = set()
+        for _inst_name, inst in (state.get("instances") or {}).items():
+            out.update(str(k) for k in (inst.get("entries") or {}))
+        return sorted(out)
+    except Exception:
+        return []
 
 
 async def h_admin_page(request):
@@ -7110,6 +7371,10 @@ def _build_app():
     # 同一真源）；写面鉴权 rev-KEYGATE 后归内核闸统一承载（插件侧零闸）；
     # 剥前缀后门辨腿零命中（/admin ∉ _DOOR_NATIVE＝门转发零扰）。
     app.router.add_post("/comfy/admin/split-switch", h_admin_switch)
+    # rev-REGISTRY-SYNC（TK-FEAT-REGISTRY-SYNC-20261225-1）＝POST
+    # /comfy/admin/registry-sync 注册表同步受理面（紧邻 split-switch 同域同形·
+    # /comfy 门前缀零扩·内核顶闸 401 先于路由·handler 内 UA∧IP 合取硬门）
+    app.router.add_post("/comfy/admin/registry-sync", h_admin_registry_sync)
     app.router.add_get("/comfy/admin", h_admin_page)
     # rev-KEYGATE（TK-MAINT-KEYGATE-20261222-1）＝插件侧 key 闸退役登记：
     # 用户裁定「插件为什么关心 key？key 鉴权本来就是网关本体的职责」「后端
@@ -7415,6 +7680,13 @@ async def _runtime_fixed_async(req):
         req["method"], req["path"], headers=headers,
         app=_RUNTIME["app"], payload=_runtime_payload(req.get("body")),
         loop=loop)
+    # rev-REGISTRY-SYNC（TK-FEAT-REGISTRY-SYNC-20261225-1 订正 v2 必补①）＝
+    # client_ip 注入通道：内核 req 字典键 client_ip（collector_proxy 单点
+    # ::ffff: 归一·handler 可信）挂入 mocked request 供 handler 取
+    # request.get("client_ip")（make_mocked_request 无 remote 关键字·实证
+    # TypeError·禁 remote 关键字形制）；req 缺键挂 None＝handler 缺位
+    # fail-closed。
+    mr["client_ip"] = req.get("client_ip")
     resp = await _RUNTIME["app"]._handle(mr)
     if isinstance(resp, web.WebSocketResponse):
         # /ws 已在 handle_request 顶部拦＝此臂＝路由册漂移防御＝折 502 具名

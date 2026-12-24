@@ -68,13 +68,19 @@ REQUIRED_FIELDS = ("plugin_id", "domain", "engine", "business_gate",
 # 沿 ditout_cache/split_switch 同形制插件自持装载面消费＝内核 plugin_registry.
 # validate 零顶层野键闸零触＝零契约滚更义务；value 出厂 false＝装载零行为差
 # ＝开闸＝value→true 另笔沿 CACHEON/DITOUTON 开闸案型）
+# rev-REGISTRY-SYNC（TK-FEAT-REGISTRY-SYNC-20261225-1 §②-3·订正 v2 必补②）＝
+# 再扩一枚 sync_caller_ips＝注册表同步受理面 POST /comfy/admin/registry-sync
+# 的 handler 内 UA∧IP 合取硬门源 IP 名单（申报面自持消费＝内核零消费·
+# plugin_registry.validate 零顶层野键闸零触＝零契约滚更义务·沿 registry_paths
+# 扩目先例同形制；与内核 config key_snapshot_source_ips 两本账分立·禁互相引用；
+# 节缺位＝缺省态合法·消费腿 _sync_caller_ips_face fail-closed 恒拒 403·缺位不猜）
 DECLARATION_ATTACHMENTS = ("contract", "strategy_refs", "face_values",
                            "launch_flags_mirror", "status_exposure",
                            "split_switch", "registry_paths",
                            "cond_cache", "cond_cache_cap",
                            "reflatent_cache", "reflatent_cache_cap",
                            "ditout_cache", "ditout_cache_cap",
-                           "samecard_gate")
+                           "samecard_gate", "sync_caller_ips")
 TOP_CLOSED_SET = frozenset(REQUIRED_FIELDS + DECLARATION_ATTACHMENTS)
 
 # guard_entries[i] 16 键闭集＝watch-guard/v0 §2 引用制照登（不缩列不重列）
@@ -552,6 +558,28 @@ def check_shape(decl):
                             errors.append("registry_paths.instances name"
                                           " 重复 %r" % nm)
                         seen_names.add(nm)
+    # rev-REGISTRY-SYNC（TK-FEAT-REGISTRY-SYNC-20261225-1 §②-3）＝
+    # sync_caller_ips 附挂节形状闸：节在场应非空字符串数组、逐元素应精确
+    # IPv4 形制（字符串、非空、点分四段数值 0-255、禁 CIDR `/`、禁通配）；
+    # 节缺位＝缺省态合法（消费腿 fail-closed 恒拒·缺位不猜）。isinstance
+    # 守卫先行（ipaddress.ip_address 对非字符串抛 ValueError 家族）。
+    if "sync_caller_ips" in decl:
+        sci = decl["sync_caller_ips"]
+        if not isinstance(sci, list) or not sci:
+            errors.append("sync_caller_ips 节在场应非空字符串数组")
+        else:
+            for i, x in enumerate(sci):
+                ok = False
+                if isinstance(x, str) and "/" not in x and "*" not in x:
+                    try:
+                        import ipaddress
+                        ok = isinstance(ipaddress.ip_address(x),
+                                        ipaddress.IPv4Address)
+                    except Exception:
+                        ok = False
+                if not ok:
+                    errors.append("sync_caller_ips[%d] 应精确 IPv4 形制，"
+                                  "得 %r" % (i, x))
     if not _nonempty_str(decl.get("plugin_id")):
         errors.append("plugin_id 应非空具名小写连字符")
     return errors

@@ -184,6 +184,10 @@ ADMIN_FACES = {"/comfy/admin/split-switch", "/comfy/admin"}
 # 语义提交渲染路补册＝路由册 16→17 枚（开工窗现读在册＝票面「14→15」系起笔
 # 时点差＝沿 HU-SWITCHCTRL-1 现读数随滚如实登记口径）＝落 /comfy 门前缀零扩）
 GENERATE_LEG = {"/comfy/generate"}
+# rev-REGISTRY-SYNC 随滚（TK-FEAT-REGISTRY-SYNC-20261225-1＝POST
+# /comfy/admin/registry-sync 注册表同步受理面补册＝路由册 17→18 枚（开工窗
+# 现读在册＝票面「在册枚数 +1」相对式成立·面值差注记沿 REGCONSUME 先例））
+REGISTRY_SYNC_LEG = {"/comfy/admin/registry-sync"}
 
 
 def t0_router_closure():
@@ -201,8 +205,8 @@ def t0_router_closure():
         if prev is not None:
             os.environ["GATEWAY_METER_EXIT"] = prev
     expect_off = (RENAMED_11 | TRANSITION_LEG | STATUS_FACE | UPLOAD_LEG
-                  | ADMIN_FACES | GENERATE_LEG)
-    rec("T0a route closure env-off == renamed11 + alias + status + upload + admin2 + generate (17)",
+                  | ADMIN_FACES | GENERATE_LEG | REGISTRY_SYNC_LEG)
+    rec("T0a route closure env-off == renamed11 + alias + status + upload + admin2 + generate + registry-sync (18)",
         paths_off == expect_off,
         "missing=%s extra=%s" % (sorted(expect_off - paths_off) or "-",
                                  sorted(paths_off - expect_off) or "-"))
