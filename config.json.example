@@ -14,6 +14,9 @@
   "auth_key_files": [
     "data/auth-keys.json"
   ],
+  "direct_key_files": [
+    "data/direct-keys.json"
+  ],
   "probe_allow_ips": [],
   "key_snapshot_url": "",
   "key_snapshot_file": "data/key-snapshot.json",

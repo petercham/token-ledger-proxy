@@ -2716,7 +2716,12 @@ def main():
         # OPS-1211-KEYSYM ④-3: keyauth module static lock (律 verbatim 针
         # ＋策略面不在场反锁＋别名腿在场＋fp 册形制面). The compare_digest
         # retirement pair (② 枝甲 final state) is registered below: (keyauth=0,
-        # collector_proxy=0).
+        # collector_proxy=0). TK-MAINT-AUTH-DUALPATH-20261225-1: the direct
+        # leg reintroduces hmac.compare_digest in keyauth.py ONLY (cp.py
+        # stays 0), so cd_pair is split into two per-face needles and the
+        # membership needle moves from `return fp in ring` to the dual-leg
+        # `if ring and fp in ring:` line — both are NAMED semantic changes,
+        # not weakenings (see the receipts below).
         # ================================================================
         with open(os.path.join(HERE, "gateway", "keyauth.py"), encoding="utf-8") as _f:
             _ksrc = _f.read()
@@ -2737,7 +2742,10 @@ def main():
             # 律 verbatim 针（② 枝甲终态形制，逐针计数）
             "fplaw_surrogate": _ksrc.count('sha256(raw.encode("utf-8", "surrogateescape")).hexdigest()[:8]'),   # key_identity + auth_ok_decide = 2
             "decide_fp_ring": _ksrc.count("fp = hashlib.sha256(raw.encode(\"utf-8\", \"surrogateescape\")).hexdigest()[:8]"),
-            "decide_membership": _ksrc.count("return fp in ring"),
+            # TK-MAINT-AUTH-DUALPATH-20261225-1: `return fp in ring` is
+            # deleted with the `if not ring` early exit; the fingerprint leg
+            # now reads `if ring and fp in ring:` (exactly one occurrence).
+            "decide_membership": _ksrc.count("if ring and fp in ring:"),
             "usage_carrier": _ksrc.count('if fp == "_usage":'),
             "no_keysarray_form": _ksrc.count('doc.get("keys")'),   # retired raw-key book face = GONE
             # 总 catch 两枚（函数级缩进段判据）
@@ -2752,7 +2760,13 @@ def main():
             # compare_digest 退场成对（② 枝甲终态＝两件零调用；keyauth 侧仅存
             # P0 历史 docstring 提及（verbatim 随迁），调用计数两件成对归零＝
             # 回执具名登记值 (keyauth calls=0, proxy calls=0, keyauth doc mentions=2)
-            "cd_pair": _ksrc.count("compare_digest(") + _asrc.count("compare_digest("),
+            # TK-MAINT-AUTH-DUALPATH-20261225-1: cd_pair SPLIT into per-face
+            # needles (read-surface split, ticket ③-3): the direct leg's
+            # single hmac.compare_digest call lives in keyauth.py (count 1),
+            # collector_proxy.py stays 0 — the split is only-add, never a
+            # weakening of the cp.py zero-call pin.
+            "cd_keyauth": _ksrc.count("compare_digest("),
+            "cd_proxy": _asrc.count("compare_digest("),
             # 版本锁（④-8 主理已裁 bump）——OPS-1211-KEYPULL attribution
             # (同 INTK-0080/0081 family-needle 先例＝KEYSYM 自票字面版本针随
             # bump 改钉): rev17t -> rev17u（KEYPULL 主理已裁 bump＝PD-2）；
@@ -2775,7 +2789,8 @@ def main():
             and _kneed["ok_totalcatch"] == 1 and _kneed["ok_rejectleg"] == 1
             and _kneed["id_totalcatch"] == 1 and _kneed["id_degradeleg"] == 1
             and _kneed["aliasleg"] >= 6 and _kneed["policy_absent"] == 0
-            and _kneed["cd_pair"] == 0            and all(_kabsent[n] == 0 for n in _kabsent)
+            and _kneed["cd_keyauth"] == 1 and _kneed["cd_proxy"] == 0
+            and all(_kabsent[n] == 0 for n in _kabsent)
             and _kneed["rev17y"] == 0 and _kneed["rev17z"] == 1,
             "needles=%s policy_absent_detail=%s" % (_kneed, _kabsent))
 
@@ -3055,13 +3070,23 @@ def main():
             _blob.count(KD_TOKEN.encode()) == 0 and _disk_hits == 0,
             "captured_outputs=%d corpus_bytes=%d corpus_sentinel=0 disk_sentinel=%d" % (len(_cap_all), len(_blob), _disk_hits))
 
-        # ---- ③-4: auth chain AST zero-diff vs ANCHOR (git READ only, zero
-        # writes): default-deny / fail-closed / ring compare semantics pinned
-        # mechanically, not by intent ----
+        # ---- ③-4 (RETIRED by TK-MAINT-AUTH-DUALPATH-20261225-1, named
+        # retirement, never a silent delete): the ANCHOR-1cc01e2 AST
+        # zero-diff pinned the KEYPULL-era semantics ("KEYPULL did not touch
+        # the auth chain" — auth_ok / auth_ok_decide / key_ring byte-frozen
+        # vs the fingerprint-only decision). The direct leg legitimately
+        # rewrites auth_ok_decide (dual-leg disjunction, the `if not ring`
+        # early exit deleted), so the zero-diff can no longer hold and the
+        # re-anchor would need a commit that does not exist yet at
+        # construction time. Retirement reason + new semantics are named
+        # here and in the construction receipt: the replacement pin is
+        # tests/selftest_auth_dualpath.py (11 cells) plus the split
+        # cd_keyauth/cd_proxy and decide_membership needles in the ④-3 lock
+        # above; the new zero-diff semantics ("direct leg shipped, then
+        # nothing else moved the auth chain") lands only when the
+        # commit-seat anchors a new baseline. Until then, NO zero-diff is
+        # claimed against any anchor.
         _cur_ksrc = open(os.path.join(HERE, "gateway", "keyauth.py"), encoding="utf-8").read()
-        _anc = subprocess.run(["git", "-C", HERE, "show", "1cc01e2:gateway/keyauth.py"],
-                              capture_output=True, timeout=30)
-        _anc_ksrc = _anc.stdout.decode("utf-8", "replace") if _anc.returncode == 0 else ""
 
         def _ast_fn(txt, name):
             try:
@@ -3072,14 +3097,6 @@ def main():
                 if isinstance(node, _ast_mod.FunctionDef) and node.name == name:
                     return _ast_mod.dump(node)
             return None
-
-        _ast_cmp = {}
-        for _fn in ("auth_ok", "auth_ok_decide", "key_ring"):
-            _a, _b = _ast_fn(_cur_ksrc, _fn), _ast_fn(_anc_ksrc, _fn)
-            _ast_cmp[_fn] = (_a is not None and _a == _b)
-        rec("keydist snapshot pull: face-isolated attribution + ring isolation — ③-4 auth chain AST zero-diff vs ANCHOR 1cc01e2 (auth_ok / auth_ok_decide / key_ring)",
-            _anc.returncode == 0 and all(_ast_cmp.values()),
-            "anchor_fetch_rc=%s per-function ast.dump-equal=%s" % (_anc.returncode, _ast_cmp))
 
         # ---- ③-3b' call face (keyauth direct): face_of conjunction + the
         # direct chain NEVER sees the snapshot layer ----
@@ -3277,6 +3294,11 @@ def main():
         _anc_proxy = subprocess.run(["git", "-C", HERE, "show", "1cc01e2:gateway/collector_proxy.py"],
                                     capture_output=True, timeout=30)
         _anc_psrc = _anc_proxy.stdout.decode("utf-8", "replace") if _anc_proxy.returncode == 0 else ""
+        # TK-MAINT-AUTH-DUALPATH-20261225-1: the keyauth-side IPv4 anchor
+        # delta below retires together with the ③-4 AST zero-diff above —
+        # its baseline (_anc_ksrc) belonged to the same KEYPULL-era anchor
+        # comparison and no new baseline exists until the commit seat
+        # anchors one. The collector_proxy-side delta stays pinned.
         _ip_re = r"\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b"
         # OPS-1213-WLRETIRE S-2 attribution (family-needle precedent): the three
         # key_identity call sites now receive the _basic_key_view VIEW (authv)
@@ -3299,17 +3321,16 @@ def main():
             "read_face_absent": _wsrc.count("snapshot_labels"),           # the READ face lives in keyauth only
             "face_of_proxy": _wsrc.count("face_of("),                     # the proxy body never calls/re-implements it
             "ip_delta": len(re.findall(_ip_re, _wsrc)) - len(re.findall(_ip_re, _anc_psrc)),
-            "ip_delta_keyauth": len(re.findall(_ip_re, _cur_ksrc)) - len(re.findall(_ip_re, _anc_ksrc)),
         }
-        rec("keydist snapshot pull: face-isolated attribution + ring isolation — static: three call sites carry client_ip (zero old sites left), leg pinned (thread name / status lines / atomic write / token header), snapshot read face + face_of live in keyauth only, zero new hardcoded IPv4 vs ANCHOR",
+        rec("keydist snapshot pull: face-isolated attribution + ring isolation — static: three call sites carry client_ip (zero old sites left), leg pinned (thread name / status lines / atomic write / token header), snapshot read face + face_of live in keyauth only, zero new hardcoded IPv4 vs ANCHOR (collector_proxy side; keyauth-side delta retired with the ③-4 anchor lock)",
             _kneedl["callsites"] == 4 and _kneedl["view_sites"] == 4 and _kneedl["old_sites"] == 0
             and _kneedl["thread"] == 1 and _kneedl["statuslines"] >= 3
             and _kneedl["atomic"] == 1 and _kneedl["hdr"] == 1
             and _kneedl["read_face_absent"] == 0 and _kneedl["face_of_proxy"] == 0
-            and _kneedl["ip_delta"] == 0 and _kneedl["ip_delta_keyauth"] == 0
+            and _kneedl["ip_delta"] == 0
             and _anc_proxy.returncode == 0,
-            "counts=%s (new IPv4 literals: proxy=%d keyauth=%d; anchor rc=%d/%d)"
-            % (_kneedl, _kneedl["ip_delta"], _kneedl["ip_delta_keyauth"], _anc.returncode, _anc_proxy.returncode))
+            "counts=%s (new IPv4 literals: proxy=%d; anchor rc=%d)"
+            % (_kneedl, _kneedl["ip_delta"], _anc_proxy.returncode))
 
         _enc2 = {}
         for _p, _wb in (("gateway/keyauth.py", False), ("gateway/collector_proxy.py", False),

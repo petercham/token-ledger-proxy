@@ -21,6 +21,17 @@ auth_ok_decide 改「一次 sha256(raw 字节)[:8] ＋ 查集」判同＝恒时�
 key 明文面，无「比对提前退出泄漏公共前缀」通道；登录尝试本身被 401 拒行面全量审计；
 本面环规模 <10（OPS-1208-GWKEYAUTH ④③ 现册）＝时序面不劣于现态。
 
+直通腿（TK-MAINT-AUTH-DUALPATH-20261225-1·与 KEYSYM 枝甲段并列，历史段零改写）：
+明文 key 直通腿与指纹闸并存＝`auth_ok_decide` 双腿析取（指纹腿先、直通腿后）；
+直通册 `data/direct-keys.json`（`{"<raw key>": "<label>", ..., "_usage": "..."}` 平铺，
+经 config `direct_key_files` 挂载）由独立 loader `load_direct_keys` 读（不扩
+`load_keybook`＝指纹册零明文律不动）；`direct_key_ring` mtime＋size 守卫热读，
+形制同 `key_ring`；缺位/不可读/顶层非 dict/非 list 型/JSON 语法损坏 → `None`
+→ 直通腿恒拒（fail-closed，不影响指纹腿）；直通命中仍只发 `sha256(raw)[:8]`
+指纹，归因零改（`key_identity` 零动）。时序面登记：直通腿逐枚
+`hmac.compare_digest` 全比不短路（循环内零 `return`、零 `break`），判定耗时与
+册规模成正比、与命中位置无关；指纹腿 O(1) 查集零变；401 拒行面全量审计在册。
+
 策略面不入本件（对位闭集＝门面 keyauth 件头口径）：401 报文字节常量、免 key 白名单、
 探活 IP 助手、拒行读面助手与台账分页、do_GET/do_POST 两处闸口接线——具名点名闭集
 见 OPS-1211-KEYSYM 票 ①，全部留 collector_proxy.py 本体。
@@ -31,6 +42,7 @@ key 明文面，无「比对提前退出泄漏公共前缀」通道；登录尝�
 `auth_key_files`（key_ring(cfg) 参数化），与门面 keys_path() 自定位不同形制。
 """
 import hashlib
+import hmac
 import json
 import os
 import sys
@@ -255,6 +267,107 @@ def key_ring(cfg):
     return ring
 
 
+DIRECT_KEYS_CACHE = None     # (files_tuple, mtimes_tuple, {raw: label}|None) — per-request mtime-guarded, no threads (key_ring precedent)
+DIRECT_KEYS_STATE = None     # last stdout-reported direct-ring state (status-change lines only, no key material)
+
+
+def load_direct_keys(path):
+    """One plaintext direct-key book (TK-MAINT-AUTH-DUALPATH-20261225-1,
+    independent loader — never load_keybook: the fingerprint book's zero-
+    plaintext law must stay structurally intact). JSON of the shape
+    {"<raw key>": "<label>", ..., "_usage": "usage note"} — a flat mapping of
+    the FULL raw key to its label (the direct leg, restored as a compatible
+    arm beside the fingerprint gate). No length/prefix law: the key shape is
+    decided by the issuer, never guessed here. Shape face: top level must be
+    a mapping; unreadable or not a mapping returns None = contributes nothing
+    (per-book fail-closed). Row face (same dirty-row discipline as
+    load_keybook): a key that is not a non-empty string (after strip), or a
+    label that is not a non-empty string (after strip), is a data error —
+    skipped, never raised. The "_usage" carrier row never enters the gate
+    face. Duplicate JSON keys are silently last-write-wins by json.load
+    (first write dropped) — assigned per row, no reject branch. The except
+    face is named (OSError, ValueError): OSError covers unreadable/missing,
+    ValueError covers JSON syntax damage (json.JSONDecodeError subclass)."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            doc = json.load(f)
+    except (OSError, ValueError):
+        return None
+    if not isinstance(doc, dict):
+        return None
+    face = {}
+    for raw, label in doc.items():
+        if raw == "_usage":
+            continue                      # carrier note: never enters the gate face
+        if not isinstance(raw, str) or not raw.strip():
+            continue                      # dirty row: key not a non-empty string
+        if not isinstance(label, str) or not label.strip():
+            continue                      # dirty row: a key without a non-empty label is not a credential record
+        face[raw] = label.strip()
+    return face
+
+
+def direct_key_ring(cfg):
+    """Union of the configured direct-key books, hot-read on mtime change (no
+    restart), same shape as key_ring. Each entry of direct_key_files is a
+    plaintext direct-key book (see load_direct_keys). No readable book ->
+    None; books present but holding no usable key stay empty — the direct leg
+    treats both as reject (fail-closed, same as the fingerprint leg). Returns
+    {raw: label} or None. Non-list guard (B3): a direct_key_files that is not
+    a list (string / number / dict) is treated as absent -> None, never
+    char-split (the key_ring tuple(... or ()) shape is NOT reused here)."""
+    global DIRECT_KEYS_CACHE, DIRECT_KEYS_STATE
+    raw_files = cfg.get("direct_key_files")
+    if not isinstance(raw_files, list):
+        files = ()
+    else:
+        files = tuple(raw_files)
+    mtimes = []
+    for p in files:
+        try:
+            mtimes.append((os.path.getmtime(p), os.path.getsize(p)))
+        except OSError:
+            mtimes.append(None)
+    mt = tuple(mtimes)
+    if DIRECT_KEYS_CACHE is not None and DIRECT_KEYS_CACHE[0] == files and DIRECT_KEYS_CACHE[1] == mt:
+        ring = DIRECT_KEYS_CACHE[2]
+    else:
+        ring, alive = {}, False
+        for p in files:
+            book = load_direct_keys(p)
+            if book is None:
+                continue                  # unreadable / not a direct-key book: contributes nothing
+            alive = True
+            ring.update(book)             # a later book wins on the same key (labels are free text)
+        ring = ring if alive else None
+        DIRECT_KEYS_CACHE = (files, mt, ring)
+    state = "none" if ring is None else ("empty" if not ring else "ok")
+    if state != DIRECT_KEYS_STATE:       # ops visibility: transitions only, no key material
+        if state == "none":
+            print("[gateway] auth: no direct-key file readable -> direct leg rejects", flush=True)
+        elif state == "empty":
+            print("[gateway] auth: direct-key files present but hold no key -> direct leg rejects", flush=True)
+        DIRECT_KEYS_STATE = state
+    return ring
+
+
+def _direct_key_hit(raw, cfg):
+    """Direct leg: constant-time comparison of `raw` against every candidate
+    in the direct ring. None / empty ring -> False. The loop compares EVERY
+    candidate (no short-circuit): the match is OR-accumulated after each
+    compare, never returned or broken early, so the loop timing depends on
+    ring size only, never on the hit position. Exceptions propagate to the
+    caller's try/except (direct leg = reject)."""
+    ring = direct_key_ring(cfg)
+    if not ring:
+        return False
+    hit = False
+    for cand in ring:
+        m = hmac.compare_digest(raw.encode("utf-8", "surrogateescape"), cand.encode("utf-8", "surrogateescape"))
+        hit = hit or m
+    return hit
+
+
 def auth_ok(headers, cfg):
     """P0 (rev17p): fail-closed wrapper. An exception anywhere in the auth
     decision must NEVER escape to the connection layer — an unhandled raise in
@@ -270,8 +383,6 @@ def auth_ok(headers, cfg):
 
 def auth_ok_decide(headers, cfg):
     ring = key_ring(cfg)
-    if not ring:
-        return False                    # fail-closed (A-3)
     raw = raw_key(headers)
     if not raw:
         return False
@@ -284,8 +395,22 @@ def auth_ok_decide(headers, cfg):
     # FIXED-LENGTH digest = no variable-length key plaintext on the comparison
     # face and no early-exit common-prefix channel; the timing no longer grows
     # with the ring size; every rejection is fully audited on the 401 row face.
+    # TK-MAINT-AUTH-DUALPATH-20261225-1: dual-leg disjunction. The former
+    # `if not ring: return False` early exit is DELETED — it ran before raw
+    # extraction and made the direct leg unreachable whenever the fingerprint
+    # ring was absent. Each leg now guards itself: `ring and fp in ring`
+    # keeps the fingerprint leg verbatim (None / empty ring judges False and
+    # the direct leg still runs); the direct leg runs after, on the same
+    # raw_key view (Authorization / x-api-key / already-rewritten views —
+    # zero new header branches here), and a direct-leg exception is a
+    # direct-leg reject only.
     fp = hashlib.sha256(raw.encode("utf-8", "surrogateescape")).hexdigest()[:8]
-    return fp in ring
+    if ring and fp in ring:
+        return True
+    try:
+        return _direct_key_hit(raw, cfg)
+    except Exception:
+        return False          # direct-leg error = direct-leg reject; fingerprint leg already judged
 
 
 def fp_of(raw_key_str):
