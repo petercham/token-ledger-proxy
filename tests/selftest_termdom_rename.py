@@ -1711,7 +1711,10 @@ def t16_condcache_static():
             # 20261224-1＝六腿统一校准入口＝T/D/V 三挂点逐字换
             # _pre_submit_calibrate＝685d0ec4→26767ee0 滚值随登＝与 G-L6/
             # G-D6/G-V4 同笔收敛＝闸体判定式零改＝随修口径同上）
-            "26767ee0ab15fb2643635925a10f237f516089b5e6e2e8e458ce62c2e64e3929",
+            # rev-RESIDENT-ADMISSION 随修（TK-MAINT-RESIDENT-ADMISSION-
+            # 20261225-1＝T/V 补挂 _hot_register 一行＝26767ee0→115caac6
+            # 滚值随登＝与 G-L6/G-D6/G-V4 同笔收敛）
+            "115caac6c07c0f21d1f2411bdc65d35d45950971a6ca2669fbdc4773b92f69c1",
     }
     for name, want in pins.items():
         got = _hl.sha256(_body(name).encode("utf-8")).hexdigest()
@@ -2551,7 +2554,10 @@ def t20_reflatent_static():
             # rev-RAMADMISSION 随修（TK-MAINT-RAMADMISSION-CALIBRATION-
             # 20261224-1＝T/D/V 挂点换 _pre_submit_calibrate＝
             # 685d0ec4→26767ee0 滚值随登＝与 t16 G-K6 同笔收敛）
-            "26767ee0ab15fb2643635925a10f237f516089b5e6e2e8e458ce62c2e64e3929",
+            # rev-RESIDENT-ADMISSION 随修（TK-MAINT-RESIDENT-ADMISSION-
+            # 20261225-1＝T/V 补挂 _hot_register 一行＝26767ee0→115caac6
+            # 滚值随登＝与 G-L6/G-D6/G-V4 同笔收敛）
+            "115caac6c07c0f21d1f2411bdc65d35d45950971a6ca2669fbdc4773b92f69c1",
         ("gw", "run_generic_tsplit"):
             # rev-DITOUT 随修滚值（TK-FEAT-DITOUT-20261219-1＝tsplit 本体＝
             # 本票写面＝哈希滚值登记沿票面 G-D6 白纸＝795897de→a300e05f＋
@@ -2590,7 +2596,10 @@ def t20_reflatent_static():
             # RETURN-20261224-1 删闸收口＝入口硬拒发闸块＋注释段删除、_shape
             # 定义下移至两阶段标记处＝本票白纸点名写面＝fca530e6→
             # d146ec62 滚值随登＝与 G-D6 同笔收敛·执行腿其余字节零动）
-            "d146ec62d7ed44dc5b10bd730a304bb9120cfa03b216886aa4c3684907b08619",
+            # rev-RESIDENT-ADMISSION 随修（TK-MAINT-RESIDENT-ADMISSION-
+            # 20261225-1＝T/D 补挂 _hot_register 两行＝d146ec62→6ea8c730
+            # 滚值随登）
+            "6ea8c730f114a98afb86707d140e4df9c6fa6412f00db2442d41285851ec8964",
         ("sr", "cond_fingerprint"):
             # rev-REFPARSE 随修滚值（TK-OPS-REFPARSE-CONDCACHE-1 §②-1＋②-4＝
             # 素材摘要腿具名键族点名＋出口②落点臂＝函数体改判＝预期内哈希滚值
@@ -3351,7 +3360,10 @@ def t26_ditout_static():
             # rev-RAMADMISSION 随修（TK-MAINT-RAMADMISSION-CALIBRATION-
             # 20261224-1＝T/D/V 挂点换 _pre_submit_calibrate＝
             # 685d0ec4→26767ee0 滚值随登）
-            "26767ee0ab15fb2643635925a10f237f516089b5e6e2e8e458ce62c2e64e3929",
+            # rev-RESIDENT-ADMISSION 随修（TK-MAINT-RESIDENT-ADMISSION-
+            # 20261225-1＝T/V 补挂 _hot_register 一行＝26767ee0→115caac6
+            # 滚值随登＝与 G-L6/G-D6/G-V4 同笔收敛）
+            "115caac6c07c0f21d1f2411bdc65d35d45950971a6ca2669fbdc4773b92f69c1",
         # 禁动白纸随件（搬运/收口现腿＋载体二九腿＝体恒等调用复用）
         ("gw", "_ab_save_face"):
             "c62ce39ebe86bf5ea85f78efc1bab7c1b22e34f5c54e2368bc89966151025f27",
@@ -3367,7 +3379,10 @@ def t26_ditout_static():
             # rev-RAMADMISSION 随修（TK-MAINT-RAMADMISSION-CALIBRATION-
             # 20261224-1＝B 腿补挂点 _pre_submit_calibrate（_gauge_pre 先行）
             # ＝9981a681→6fc31900 滚值随登）
-            "6fc319007dbe8aa1cf819786b1f9f2bf4f600a163e9b3958bfc3c200d5558521",
+            # rev-RESIDENT-ADMISSION 随修（TK-MAINT-RESIDENT-ADMISSION-
+            # 20261225-1＝B 腿补挂 _hot_register(aux_url, bg, ()) 一行＝
+            # 6fc31900→c33820e0 滚值随登）
+            "c33820e00115b66cbac1c1691c56ddcf3053470a5cab2df9b3b180de70f6122a",
         ("gw", "reflatent_switch_face"):
             "af3181ba1cbebc5bdcfb57e345a69aecb7d6e646424782f7c0fd1ed58cf69f06",
         ("gw", "reflatent_cap_face"):
@@ -3506,8 +3521,11 @@ def t26_ditout_static():
     # 20261224-1 删闸收口＝入口硬拒发闸块＋注释段删除、_shape 定义下移至
     # 两阶段标记处＝本票白纸点名写面＝fca530e6→d146ec62 滚值随登＝与
     # G-L6 同笔收敛·执行腿其余字节零动）
-    rec("G-D6 tsplit body pin rolled (本票写面随滚登记＝795897de→a300e05f→d08c73e5→9f5d8f46→a9941ed9→352f6a45→6876c998→25d3c95c→fca530e6→d146ec62＝禁动面另证)",
-        got == "d146ec62d7ed44dc5b10bd730a304bb9120cfa03b216886aa4c3684907b08619",
+    # rev-RESIDENT-ADMISSION 再随修滚值（TK-MAINT-RESIDENT-ADMISSION-
+    # 20261225-1＝T/D 补挂 _hot_register 两行＝d146ec62→6ea8c730 滚值随登
+    # ＝与 G-L6 同笔收敛·判定/归因面字节零动）
+    rec("G-D6 tsplit body pin rolled (本票写面随滚登记＝795897de→a300e05f→d08c73e5→9f5d8f46→a9941ed9→352f6a45→6876c998→25d3c95c→fca530e6→d146ec62→6ea8c730＝禁动面另证)",
+        got == "6ea8c730f114a98afb86707d140e4df9c6fa6412f00db2442d41285851ec8964",
         "got=%s" % got[:12])
 
     # 「tsplit 内 cond 分叉区段哈希恒等」子钉（票面白纸＝cond 面零扰动直证）
@@ -3535,8 +3553,11 @@ def t26_ditout_static():
     # 命中侧 scalars 归一＋锚点① 注入＋锚点② 读标量＋分叉② store scalars
     # 传入四处＝983aa08f→7cb5f18a 随滚＝cond 判定/搬运面字节零动·锚点落点
     # B6 源文本钉直证＝与 G-L6/G-D6 同笔收敛）
-    rec("G-D6 cond-fork region inside tsplit sha256 identity (b1cb358d→5013f794→2769a179→79a5c734→6b6a7752→983aa08f→7cb5f18a＝P5GATE 挂记两点入区随滚＋BRIDGECID T 提交行 cid 实参随滚＋EMPTYTEXT 归因 print 一行入区随滚＋RAMADMISSION T 挂点换名＋SCALAR-RETURN 锚点①②与命中侧 scalars 归一入区＝cond 判定面零扰动＝diff 面直证)",
-        got == "7cb5f18ab35197f962de64706831773462ea7425eb5b5858f361da581fe79f56",
+    # rev-RESIDENT-ADMISSION 再随修滚值（TK-MAINT-RESIDENT-ADMISSION-
+    # 20261225-1＝区内 T 补挂 _hot_register 一行＝7cb5f18a→6dd4863b
+    # 随滚＝cond 判定/搬运面字节零动·区内只增一行登记）
+    rec("G-D6 cond-fork region inside tsplit sha256 identity (b1cb358d→5013f794→2769a179→79a5c734→6b6a7752→983aa08f→7cb5f18a→6dd4863b＝P5GATE 挂记两点入区随滚＋BRIDGECID T 提交行 cid 实参随滚＋EMPTYTEXT 归因 print 一行入区随滚＋RAMADMISSION T 挂点换名＋SCALAR-RETURN 锚点①②与命中侧 scalars 归一入区＋RESIDENT-ADMISSION T 补挂一行入区＝cond 判定面零扰动＝diff 面直证)",
+        got == "6dd4863ba4a12933d3d090d08252db45b860a3423d3708e5bdb05b118b0ef0c3",
         "got=%s" % got[:12])
 
     # ---- G-D8 注入号零碰撞反验 ----
@@ -3922,7 +3943,7 @@ def t28_visquery_static():
     # 其余七枚零触恒等＝随修口径同上）
     pins = {
         "_lane_worker":
-            "f2293d57772b44196500ab9f99b350680d6dacb48eb6ad4a78732431b542d882",  # rev-TASKERR 随修＝臂A 落点票面白纸点名＝7476f929→e9e54acd 滚值随登；rev-WSEQUIV 再随修（TK-OPS-WSEQUIV-20261220-1 载荷④＝本票白纸点名写面＝合成 error 帧补 exception_type 一键＝其余码面零动）＝e9e54acd→f2293d57 滚值随登＝一次改判一钉零二次滚
+            "ff79ad8926b0f891ef214ca320d853d7fd3dcf9cc13866ac890b97616592cc77",  # rev-TASKERR 随修＝臂A 落点票面白纸点名＝7476f929→e9e54acd 滚值随登；rev-WSEQUIV 再随修（TK-OPS-WSEQUIV-20261220-1 载荷④＝本票白纸点名写面＝合成 error 帧补 exception_type 一键＝其余码面零动）＝e9e54acd→f2293d57 滚值随登；rev-RESIDENT-ADMISSION 随修（TK-MAINT-RESIDENT-ADMISSION-20261225-1＝死 lane 清键改按 lane url＝f2293d57→ff79ad89 滚值随登）＝一次改判一钉零二次滚
         "_submit":
             "1745c1478a84b503833d42cc7d401cb3448d5460ae79fcec538345c5b352d8ed",
         "_wait":
@@ -3940,7 +3961,10 @@ def t28_visquery_static():
             # rev-RAMADMISSION 随修（TK-MAINT-RAMADMISSION-CALIBRATION-
             # 20261224-1＝T/D/V 挂点换 _pre_submit_calibrate＝
             # 685d0ec4→26767ee0 滚值随登＝与 t16/t24/t26 同笔收敛）
-            "26767ee0ab15fb2643635925a10f237f516089b5e6e2e8e458ce62c2e64e3929",
+            # rev-RESIDENT-ADMISSION 随修（TK-MAINT-RESIDENT-ADMISSION-
+            # 20261225-1＝T/V 补挂 _hot_register 一行＝26767ee0→115caac6
+            # 滚值随登＝与 G-L6/G-D6/G-V4 同笔收敛）
+            "115caac6c07c0f21d1f2411bdc65d35d45950971a6ca2669fbdc4773b92f69c1",
         "_ab_bridge_paths":
             "1099936ccf33494716a372ce92c8e509a47ad67e7d60005b3bed16a54b81953d",
         "h_queue":

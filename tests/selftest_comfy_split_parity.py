@@ -767,7 +767,13 @@ PINNED = {
     # 工作面下钉值取 CRLF→LF 归一态现算值（raw 态 e35b5d270ee92c09e51b98d8aeba58c1120ddb2f
     # 随注沿双态并收先例））
     # ＝5b851cbc6beb216e5104b8579c01bd6247f8a2ee→cac0419103ab8d22283248c6ed8a66089b4eec7e）
-    "split_gateway.py":           ("cac0419103ab8d22283248c6ed8a66089b4eec7e", "M-E"),
+    # rev-RESIDENT-ADMISSION 随修（TK-MAINT-RESIDENT-ADMISSION-20261225-1
+    # ＝驻留账本扩腿＋决策矩阵前段＋八挂点补挂＝本票合法改码＝载荷后现值
+    # 现算滚更；CRLF 工作面下钉值取 CRLF→LF 归一态现算值（raw 态
+    # b39e03e2058254d6fc2ca660731b834387593148 随注沿双态并收先例，
+    # 判定结构零变）＝cac04191→f81ea85c→0a5a9f9d（total 缺位最小修
+    # 分流 hunk 滚更·复验报告 §四独立现算真源））
+    "split_gateway.py":           ("0a5a9f9d0e4143c0364f1e4bc1cc1e99f5cd10b3", "M-E"),
     # rev-MEDIAPROFILE 新目入册（TK-FEAT-MEDIAPROFILE-20261224-1 §②-R1＝
     # 介质剖面静态登记表新模块 media_profile.py＝P0 目录闭集扩一枚（票面
     # 租约 path_globs 在案·运行时判定腿·split_rules import 消费）＝

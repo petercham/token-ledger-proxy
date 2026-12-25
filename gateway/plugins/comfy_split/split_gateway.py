@@ -422,14 +422,18 @@ LOOP = None  # asyncio loop, set in main
 # by lane threads at submit, read by the per-host WS bridge on the loop;
 # plain GIL-safe dict (last-write-wins discipline of the _PROF_CACHE family).
 SEG_JOBS = {}
-# hot-set self-ledger (TK-F-20261125-6 S1 a, 13:1x 热态自账律): lane name
-# -> the model list of that lane's LAST SUCCESSFUL D-segment submit. The
-# gateway is itself the party that submits every D segment, so this is a
-# certain fact on the gateway's own task ledger — no observation, no
-# inference, no VRAM diff. Process memory only: a gateway restart zeroes
-# it naturally (V14 guarded-face precedent). Same key family as _LANES
-# (lane name = profile host name); gateway-internal, no consumer face
-# reads it (两制落档·登记对内).
+# resident self-ledger (TK-F-20261125-6 S1 a hot-set self-ledger law,
+# expanded by TK-MAINT-RESIDENT-ADMISSION-20261225-1 §三): host_url
+# (_port_of-normalized port) -> {names, ts, pid} of that host's LAST
+# SUCCESSFUL submit (all legs: A/B/T/D/V/full, written at the _wait
+# success-return point only). The gateway is itself the party that
+# submits every segment, so this is a certain fact on the gateway's own
+# task ledger — no observation, no inference, no VRAM diff. Process
+# memory only: a gateway restart zeroes it naturally (V14 guarded-face
+# precedent); host restart voids the entry by PID fingerprint
+# (_hot_lookup). Consumer: _calibrate_vram_or_reject resident-admission
+# front leg only (same/different-weight hit bypasses the free-waterline
+# leg; no entry / stale fingerprint falls back to the waterline gate).
 _HOT = {}
 
 # model-file suffix closed set (§三 a: hard-coded, zero regex guessing;
@@ -444,41 +448,45 @@ _MODEL_KIND = {"UNETLoader": "unet", "CLIPLoader": "clip",
                "CheckpointLoader": "checkpoint", "VAELoader": "vae"}
 
 
-def _hot_register(lane_name, dg, internal):
-    """Ledger write at the D-segment execution-success point. Whole-list
-    replace for this lane (one success one write = only the last segment
-    kept = §一 边界③ lower-bound mechanical shape). `internal` = this
-    gateway's own per-job cache names, removed by identity comparison
-    (QA 签 D-1 甲案: they hit the suffix set but are per-job artifacts,
-    not resident weights — registering them would inflate). Registration
-    order = node iteration order, zero sorting (禁引入新语义)."""
-    names = []
-    for node in dg.values():
-        for v in (node.get("inputs") or {}).values():
-            if (isinstance(v, str) and v not in internal
-                    and v.endswith(_MODEL_SUFFIXES)
-                    and v not in names):
-                names.append(v)
-    kinds = {}
-    for node in dg.values():
-        k = _MODEL_KIND.get(node.get("class_type"))
-        if k is None:
-            continue
-        for v in (node.get("inputs") or {}).values():
-            if isinstance(v, str) and v in names:
-                kinds.setdefault(v, k)
-    now = int(time.time())
-    _HOT[lane_name] = [{"name": n, "kind": kinds.get(n), "loaded_at": now}
-                       for n in names]
+def _hot_register(host_url, dg, internal):
+    """Resident-ledger write at a segment's execution-success point
+    (_wait success return only — a failed segment may already have
+    loaded weights = over-report = lower-bound break, so only the
+    success return writes). Whole-entry replace for this host_url
+    (one success one write = only the last submit kept).
+    `internal` = this gateway's own per-job cache names, removed by
+    identity comparison (QA 签 D-1 甲案: they hit the suffix set but
+    are per-job artifacts, not resident weights — registering them
+    would inflate). Identity face = `_weights_extract` (single
+    extraction source shared with the registry/gauge legs; kind narrow
+    face stays attribution-only, absent kind is never guessed).
+    Host fingerprint = the PID listening on the host port at write
+    time; a missing fingerprint means no entry is created (缺指纹不建账).
+    Registration leg must never become a second failure source: the
+    whole write is swallowed with a named attribution line.
+    """
+    try:
+        port = _port_of(host_url)
+        if not port:
+            return
+        pid = safety_lines._pid_listening_on(port)
+        if pid is None:
+            return
+        names = [n for n in _weights_extract(dg) if n not in internal]
+        _HOT[host_url] = {"names": names, "ts": int(time.time()),
+                          "pid": pid}
+    except Exception as exc:
+        print("[gateway] resident ledger write failed (%s): %s"
+              % (host_url, exc), flush=True)
 
 
 def _hot_clear_by_url(upstream):
     """Unload observation leg (§三 c, 边界② 下界性质守恒): an unload that
-    reaches an instance through a live door zeroes that lane's entry.
+    reaches an instance through a live door zeroes that host_url's
+    resident-ledger entry (键换位后按 upstream 直清·_port_of 归一对键).
     Path-face match only — zero body parsing, zero rewriting (纯透传律)."""
-    for name, l in list(_LANES.items()):
-        if l.get("url") == upstream:
-            _HOT.pop(name, None)
+    if _port_of(upstream):
+        _HOT.pop(upstream, None)
 
 
 # ---------------------------------------------------------------------------
@@ -1762,24 +1770,152 @@ def _calibrate_reject(seg, host_url, reason):
         "facade_admission.jsonl, unlock_ref=ram_pad)" % seg)
 
 
-def _calibrate_vram_or_reject(seg):
+def _hot_lookup(host_url):
+    """Resident-ledger read with PID-fingerprint invalidation
+    (TK-MAINT-RESIDENT-ADMISSION-20261225-1 §三.4). Returns
+    (entry, stale) where entry is the `_HOT[host_url]` dict
+    {names, ts, pid} or None (no entry / voided), and stale is None
+    (no entry) or a `resident_stale` attribution value (fingerprint
+    mismatch / unreadable PID). A mismatch or missing read voids the
+    entry — the host may have restarted, so the resident identity can
+    no longer be trusted; the caller falls back to the free-waterline
+    gate. The ledger is never trusted on freshness alone: no TTL, no
+    'was good before' inference.
+    """
+    entry = _HOT.get(host_url)
+    if not isinstance(entry, dict):
+        return None, None
+    port = _port_of(host_url)
+    if not port:
+        _HOT.pop(host_url, None)
+        return None, "pid_unreadable"
+    try:
+        pid = safety_lines._pid_listening_on(port)
+    except Exception:
+        pid = None
+    if pid is None or pid != entry.get("pid"):
+        _HOT.pop(host_url, None)
+        if pid is None:
+            return None, "pid_unreadable"
+        return None, {"old_pid": entry.get("pid"), "new_pid": pid}
+    return entry, None
+
+
+def _calibrate_vram_or_reject(seg, host_url, graph):
     """显存腿（GPU 级现成形制）：全卡 `_gpu_free_mib_by_uuid()` 最小 free
     对照 `_d_floor_mib()`——段宿主 GPU 归因面缺位（host_url 不携 uuid）＝
     全机最小值保守向（任一卡低于下限即拒）；读数缺位（`{}`）→ fail closed
-    落 `free reading missing` 拒行。无按段显存 footprint（缺口登记不发明）。"""
+    落 `free reading missing` 拒行。无按段显存 footprint（缺口登记不发明）。
+
+    驻留感知前段（TK-MAINT-RESIDENT-ADMISSION-20261225-1 §四）＝判定式
+    本体之上的外围前置分支：指纹可信命中同权重 → 放行（零 free 判定）；
+    指纹可信命中异权重 → 容量预判塞得下放行 / 塞不下诚实拒发（无标定
+    放行标未做容量断言）；无账本／作废 → 判定式本体逐字执行。驻留分支
+    显存语境禁发 `_free`；RAM 段 `_free`＋复检在 `_pre_submit_calibrate`
+    原样保留（§四.0.1）。
+    """
+    entry, stale = _hot_lookup(host_url)
+    want = _weights_extract(graph)
+    if entry is not None and want:
+        if set(want) == set(entry.get("names") or []):
+            rec = {"ts": int(time.time()), "role": seg, "leg": "resident",
+                   "hit": "same", "host_url": host_url, "names": want,
+                   "verdict": "admitted"}
+            _admission_ledger_write(rec)
+            print("[gateway] resident admission admitted seg=%s hit=same "
+                  "host=%s names=%s" % (seg, host_url, want), flush=True)
+            return
+        footprint = _gauges_footprint_for(graph)
+        if footprint is not None:
+            total = _gpu_total_mib_by_uuid()
+            total_mib = min(total.values()) if total else None
+            if total_mib is None:
+                # total 读数缺位（`{}`）：footprint 有标定但卡总量无读数，
+                # 判定式 `footprint <= total` 无从执行——与无标定同格归
+                # unmeasured（未做容量断言，§四.2 total 缺位定谳）；禁落
+                # capacity:"measured" 与 total_mib: None 并存。
+                rec = {"ts": int(time.time()), "role": seg, "leg": "resident",
+                       "hit": "different", "host_url": host_url,
+                       "names": want,
+                       "resident_names": entry.get("names"),
+                       "footprint_mib": footprint * 1024,
+                       "total_mib": None, "capacity": "unmeasured",
+                       "unlock_ref": "resident_capacity_uncalibrated",
+                       "verdict": "admitted"}
+                _admission_ledger_write(rec)
+                print("[gateway] resident admission admitted seg=%s "
+                      "hit=different host=%s names=%s capacity=unmeasured "
+                      "(no capacity assertion: total reading missing)"
+                      % (seg, host_url, want), flush=True)
+                return
+            if footprint * 1024 > total_mib:
+                rec = {"ts": int(time.time()), "role": seg,
+                       "leg": "resident", "hit": "different",
+                       "host_url": host_url, "names": want,
+                       "resident_names": entry.get("names"),
+                       "footprint_mib": footprint * 1024,
+                       "total_mib": total_mib, "verdict": "rejected",
+                       "unlock_ref": "resident_capacity",
+                       "reason": "new weight footprint %s MiB > card "
+                                 "total %s MiB"
+                                 % (footprint * 1024, total_mib)}
+                _admission_ledger_write(rec)
+                print("[gateway] resident admission rejected seg=%s "
+                      "hit=different host=%s footprint_mib=%s "
+                      "total_mib=%s"
+                      % (seg, host_url, footprint * 1024, total_mib),
+                      flush=True)
+                raise RuntimeError(
+                    "VRAM admission rejected before %s submit (ledger: "
+                    "facade_admission.jsonl, "
+                    "unlock_ref=resident_capacity)" % seg)
+            rec = {"ts": int(time.time()), "role": seg, "leg": "resident",
+                   "hit": "different", "host_url": host_url, "names": want,
+                   "resident_names": entry.get("names"),
+                   "footprint_mib": footprint * 1024,
+                   "total_mib": total_mib, "capacity": "measured",
+                   "verdict": "admitted"}
+            _admission_ledger_write(rec)
+            print("[gateway] resident admission admitted seg=%s "
+                  "hit=different host=%s names=%s capacity=measured"
+                  % (seg, host_url, want), flush=True)
+            return
+        rec = {"ts": int(time.time()), "role": seg, "leg": "resident",
+               "hit": "different", "host_url": host_url, "names": want,
+               "resident_names": entry.get("names"),
+               "capacity": "unmeasured",
+               "unlock_ref": "resident_capacity_uncalibrated",
+               "verdict": "admitted"}
+        _admission_ledger_write(rec)
+        print("[gateway] resident admission admitted seg=%s hit=different "
+              "host=%s names=%s capacity=unmeasured (no capacity assertion)"
+              % (seg, host_url, want), flush=True)
+        return
+    if stale is not None:
+        print("[gateway] resident admission stale seg=%s host=%s "
+              "resident_stale=%s" % (seg, host_url, stale), flush=True)
     free = _gpu_free_mib_by_uuid()
     if not free:
         _admission_reject(seg, None, None, "",
-                          "free reading missing for this uuid")
+                          "free reading missing for this uuid",
+                          {"resident_stale": stale} if stale is not None
+                          else None)
         raise RuntimeError(
             "VRAM admission rejected before %s submit (ledger: "
             "facade_admission.jsonl, unlock_ref=waterline)" % seg)
     gpu, fmib = min(free.items(), key=lambda kv: kv[1])
     if fmib < _d_floor_mib():
-        _admission_reject(seg, gpu, fmib, _resident_note(gpu), None)
+        _admission_reject(seg, gpu, fmib, _resident_note(gpu), None,
+                          {"resident_stale": stale} if stale is not None
+                          else None)
         raise RuntimeError(
             "VRAM admission rejected before %s submit (ledger: "
             "facade_admission.jsonl, unlock_ref=waterline)" % seg)
+    if stale is not None:
+        _admission_ledger_write(
+            {"ts": int(time.time()), "role": seg, "leg": "resident",
+             "host_url": host_url, "resident_stale": stale,
+             "verdict": "admitted"})
 
 
 def _pre_submit_calibrate(seg, host_url, graph):
@@ -1803,7 +1939,7 @@ def _pre_submit_calibrate(seg, host_url, graph):
                               "avail reading unavailable (fail closed)")
         _calibrate_reject(seg, host_url,
                           "avail reading unavailable (fail closed)")
-    _calibrate_vram_or_reject(seg)   # RAM 拒时不复检：显存拒零 /free 动作（缺口不叠）
+    _calibrate_vram_or_reject(seg, host_url, graph)   # RAM 拒时不复检：显存拒零 /free 动作（缺口不叠）
     if _calibrate_ram_ok(avail, pad, footprint):
         _calibrate_ram_ledger(seg, avail, pad, "admitted")
         return
@@ -2249,6 +2385,7 @@ def _ab_leg_b(job, recipe, b_path):
     try:
         bh = _wait(aux_url, bpid)
         job.ab_entry = bh
+        _hot_register(aux_url, bg, ())
         _weight_gauge_register("B", aux_url, bg, bpre)
     finally:
         _seg_release(bpid)
@@ -2409,7 +2546,7 @@ def run_generic_ab(job, recipe, lane=None):
         # A = the sampling side = resident-weights face (existing
         # _hot_register reused, internal bridge name excluded same shape;
         # None bridge value filtered — img b_path only exists post-move).
-        _hot_register((lane or {}).get("host") or "?", ag,
+        _hot_register(dit_url, ag,
                       tuple(x for x in (b_path,) if x))
         # TK-RAM-20261203-42 B3 登记腿（提交成功回收时点·成功路装载完成面）
         _weight_gauge_register("A", dit_url, ag, apre)
@@ -3636,6 +3773,7 @@ def run_generic_tsplit(job, recipe, lane=None):
                     # 冒泡至 worker 既有 except Exception → job.state="error"
                     # 硬失败出口。零 D 腿提交、零 passthrough、零两腿重跑。
                     scalar_rewrites = _read_probe_scalars(th, _shape_edges)
+                _hot_register(aux_url, tg, ())
                 _weight_gauge_register("T", aux_url, tg, tpre)
             finally:
                 _seg_release(tpid)
@@ -3753,7 +3891,7 @@ def run_generic_tsplit(job, recipe, lane=None):
     _seg_register(dpid, job, "D")
     try:
         dh = _wait(dit_url, dpid)
-        _hot_register((lane or {}).get("host") or "?", dg,
+        _hot_register(dit_url, dg,
                       tuple(x for x in (b_path,) if x))
         _weight_gauge_register("D", dit_url, dg, dpre)
     finally:
@@ -3847,6 +3985,7 @@ def _run_h3_three_leg(job, lane=None):
         th = _wait(aux_url, tpid)
         # TK-RAM-20261203-42 B3 登记腿＝提交成功回收时点（成功路＝装载完成
         # 最近可观测面；失败段禁登记＝多报破下界沿 _hot_register 同律）
+        _hot_register(aux_url, tg, ())
         _weight_gauge_register("T", aux_url, tg, tpre)
     finally:
         _seg_release(tpid)
@@ -3927,7 +4066,7 @@ def _run_h3_three_leg(job, lane=None):
         # success-return registration point (§三 a / §五 预裁申明一):
         # a failed segment may already have loaded weights = 多报 =
         # 破下界, so only the execution-success return writes the ledger.
-        _hot_register((lane or {}).get("host") or "?", dg,
+        _hot_register(dit_url, dg,
                       (empty_cache, av_cache, emb_name))
         # TK-RAM-20261203-42 B3 登记腿（提交成功回收时点·成功路装载完成面）
         _weight_gauge_register("D", dit_url, dg, dpre)
@@ -3958,6 +4097,7 @@ def _run_h3_three_leg(job, lane=None):
     try:
         vh = _wait(aux_url, vpid)
         # TK-RAM-20261203-42 B3 登记腿＝V 段回收时点（VAE 台阶现读面）
+        _hot_register(aux_url, vg, ())
         _weight_gauge_register("V", aux_url, vg, vpre)
     finally:
         _seg_release(vpid)
@@ -4003,6 +4143,7 @@ def run_passthrough(job):
         # （L338 return h[pid]），values() 循环多余一层——首值＝prompt 五元列表，
         # 逐值 .get 必崩（真机 'list' object has no attribute 'get'）。直取。
         job.outputs = h.get("outputs", {})
+        _hot_register(D_URL, job.graph, ())
         _weight_gauge_register("full", D_URL, job.graph, fpre)
     finally:
         _seg_release(fpid)
@@ -4433,7 +4574,7 @@ def _lane_worker(lane):
             lane["up"] = False
             # 边界①: a dead lane = its instance restarted (or is
             # gone) = the ledger entry is void. Idempotent pop.
-            _HOT.pop(lane["host"], None)
+            _HOT.pop(lane["url"], None)
             time.sleep(_LANE_PROBE_S)
             continue
         lane["up"] = True
@@ -4525,8 +4666,8 @@ def worker():
             for name in [n for n, l in _LANES.items()
                          if l["url"] not in urls]:
                 _LANES[name]["retired"] = True
+                _HOT.pop(_LANES[name]["url"], None)
                 _LANES.pop(name, None)   # lane removed by the hot read
-                _HOT.pop(name, None)
             for h in _HOSTS:
                 if "D" not in (h.get("services") or []):
                     continue
@@ -4535,8 +4676,8 @@ def worker():
                 lane = _LANES.get(name)
                 if lane is not None and lane["url"] != url:
                     lane["retired"] = True     # re-specified line: re-lane
+                    _HOT.pop(lane["url"], None)
                     _LANES.pop(name, None)
-                    _HOT.pop(name, None)
                     lane = None
                 if lane is None:
                     lane = {"host": name, "url": url, "up": False,
@@ -5989,6 +6130,33 @@ def _gpu_free_mib_by_uuid():
     return free
 
 
+def _gpu_total_mib_by_uuid():
+    """Card-total probe for the resident-admission capacity leg
+    (TK-MAINT-RESIDENT-ADMISSION-20261225-1 §四.2): same
+    `_gpu_free_mib_by_uuid` shape, `memory.total` column only.
+    Reading failure = {} (缺位不猜; the caller treats a missing
+    total as unmeasured capacity rather than a waterline judgement)."""
+    import subprocess
+    try:
+        out = subprocess.run(
+            ["nvidia-smi", "--query-gpu=uuid,memory.total",
+             "--format=csv,noheader,nounits"],
+            capture_output=True, text=True, timeout=15).stdout
+    except Exception as exc:
+        print("[gateway] admission: gpu total read failed: %s" % exc,
+              flush=True)
+        return {}
+    total = {}
+    for line in out.strip().splitlines():
+        parts = [x.strip() for x in line.split(",")]
+        if len(parts) >= 2:
+            try:
+                total[parts[0]] = int(parts[1])
+            except ValueError:
+                continue
+    return total
+
+
 def _resident_note(gpu_uuid):
     """Profile-registered resident tenants for one card (0 deduction + note)."""
     for e in (_PROF.get("measured_lane_bias") or {}).get("entries", []):
@@ -6000,14 +6168,18 @@ def _resident_note(gpu_uuid):
     return ""
 
 
-def _admission_reject(role, gpu_uuid, free_mib, note, why):
-    """A6 ledger line: one row, no third state, unlock_ref = waterline."""
+def _admission_reject(role, gpu_uuid, free_mib, note, why, extra=None):
+    """A6 ledger line: one row, no third state, unlock_ref = waterline.
+    `extra` = caller-supplied attribution fields merged verbatim
+    (resident-admission stale marker only; judgement form untouched)."""
     rec = {"ts": int(time.time()), "role": role, "gpu_uuid": gpu_uuid,
            "free_mib": free_mib, "d_floor_mib": _d_floor_mib(),
            "resident_note": note, "verdict": "rejected",
            "unlock_ref": "waterline"}
     if why:
         rec["reason"] = why
+    if isinstance(extra, dict):
+        rec.update(extra)
     _admission_ledger_write(rec)
     return rec
 

@@ -106,13 +106,18 @@ class _Inject(object):
             "admission_ledger_write": cg._admission_ledger_write,
             "free": cg._free,
             "gpu_free": cg._gpu_free_mib_by_uuid,
+            "gpu_total": cg._gpu_total_mib_by_uuid,
             "gauges": cg._gauges_footprint_for,
             "yield": cg._yield_reclaim,
             "submit": cg._submit,
             "recheck": cg._PRE_SUBMIT_RECHECK_S,
             "avail": cg.safety_lines.avail_phys_gb,
+            "pid_listening": cg.safety_lines._pid_listening_on,
+            "hot": cg._HOT,
             "sleep": cg.time.sleep,
         }
+        self._pid = 4242                 # 固定 PID 桩：指纹比对可控
+        self._gpu_total = {"GPU-1": 24564, "GPU-2": 24564}
 
     def __enter__(self):
         o = self._orig
@@ -120,6 +125,9 @@ class _Inject(object):
                                                    rec_)[1]
         cg._PRE_SUBMIT_RECHECK_S = 0.0
         cg.time.sleep = lambda *_a, **_k: None
+        cg._HOT = {}                    # _HOT 空态隔离：无账本臂逐字现状
+        cg.safety_lines._pid_listening_on = lambda _port: self._pid
+        cg._gpu_total_mib_by_uuid = lambda: dict(self._gpu_total)
 
         def _free(url):
             self.free_calls.append(url)
@@ -147,11 +155,14 @@ class _Inject(object):
         cg._admission_ledger_write = o["admission_ledger_write"]
         cg._free = o["free"]
         cg._gpu_free_mib_by_uuid = o["gpu_free"]
+        cg._gpu_total_mib_by_uuid = o["gpu_total"]
         cg._gauges_footprint_for = o["gauges"]
         cg._yield_reclaim = o["yield"]
         cg._submit = o["submit"]
         cg._PRE_SUBMIT_RECHECK_S = o["recheck"]
         cg.safety_lines.avail_phys_gb = o["avail"]
+        cg.safety_lines._pid_listening_on = o["pid_listening"]
+        cg._HOT = o["hot"]
         cg.time.sleep = o["sleep"]
         return False
 
