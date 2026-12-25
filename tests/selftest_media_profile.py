@@ -331,6 +331,76 @@ def a3_dispositions(sr):
         "why=%s shape=%s" % (why6b, (r6b or {}).get("shape")))
 
 
+def _cond_exempt_graph():
+    """夹具 1 命门形态（票 §三-1 三步钉死）：ref 源 13 直连采样器
+    positive（输出 0）+ 空 latent seconds 连线喂 TE 标量输出 1；del g["14"]
+    摘除 combine 中转（否则 13 → 14.conditioning_1 输出 0 不豁免先截断）。"""
+    g = _synthetic_audio_graph(120.0, link_seconds=["13", 1])
+    del g["14"]
+    g["9"]["inputs"]["positive"] = ["13", 0]
+    g["15"]["inputs"]["seconds"] = ["13", 1]
+    return g
+
+
+def a3_cond_exempt(sr):
+    """TK-MAINT-MUSIC3-COND-SCALAR-EXEMPT-20261225-1 验收线 §3.1 夹具
+    1–6：cond 共享扫描标量边豁免（第一 + 第二扫描同函数）。"""
+    # 夹具 1（命门）：ref 源直连连线态正向 → cond 在位 + scalar_return。
+    g1 = _cond_exempt_graph()
+    cond1 = sr.cond_split_info(g1, "9")
+    r1, why1 = sr.derive(g1)
+    shp1 = (r1 or {}).get("shape") or {}
+    rec("A3i 夹具1 ref 源直连标量边 → cond 非 None + scalar_return 边齐备",
+        cond1 is not None and "13" in (cond1 or {}).get("closure", [])
+        and why1 == "ok" and shp1.get("disposition") == "scalar_return"
+        and any(e.get("node") == "15" and e.get("input") == "seconds"
+                and e.get("src") == "13" and e.get("src_index") == 1
+                for e in shp1.get("edges") or []),
+        "cond=%s why=%s shape=%s" % (cond1, why1, shp1))
+    # 夹具 4（第二扫描豁免）：同形态 carve 含 13 且 cond 非 None——
+    # 仅第一扫描豁免时第二扫描 :1046 截断（施工实证 cond=None）。
+    rec("A3j 夹具4 第二扫描豁免 → cond 非 None 且 carve 含 13",
+        cond1 is not None and "13" in (cond1 or {}).get("carve", []),
+        "cond=%s" % cond1)
+    # 夹具 6：wiring_defect 零漂移（豁免后仍 ["C4"]）。
+    codes1 = (r1 or {}).get("_diag", {}).get("wiring_defects") or []
+    rec("A3k 夹具6 夹具1 图 wiring_defects 零漂移 == ['C4']",
+        codes1 == ["C4"], "codes=%s" % codes1)
+    # 夹具 2：字面量形态回归 → cond 非 None + same_leg + edges == []。
+    g2 = _synthetic_audio_graph(120.0)
+    r2, why2 = sr.derive(g2)
+    shp2 = (r2 or {}).get("shape") or {}
+    rec("A3l 夹具2 字面量 seconds → cond 非 None + same_leg + edges:[]",
+        sr.cond_split_info(g2, "9") is not None and why2 == "ok"
+        and shp2.get("disposition") == "same_leg" and shp2.get("edges") == [],
+        "why=%s shape=%s" % (why2, shp2))
+    # 夹具 3：CONDITIONING 负向——非标量输出（0）喂 shape 键 → cond=None；
+    # 标量输出喂 ∉ 采样器祖先闭包节点 → cond=None（d_side 条件 3）。
+    g3 = _cond_exempt_graph()
+    g3["15"]["inputs"]["seconds"] = ["13", 0]
+    g3b = _cond_exempt_graph()
+    g3b["21"]["inputs"]["images"] = ["13", 1]   # 21 ∈ B 段 ∉ d_side
+    rec("A3m 夹具3 负向：输出 0 喂 seconds / 标量边喂 B 段节点 → cond=None",
+        sr.cond_split_info(g3, "9") is None
+        and sr.cond_split_info(g3b, "9") is None,
+        "oi0=%s bseg=%s" % (sr.cond_split_info(g3, "9"),
+                            sr.cond_split_info(g3b, "9")))
+    # 夹具 5：cond_stale 自愈——形制同在册 276c925f3487d03e.json 的旧配方
+    # dict（cond:null、_diag.sampler="9"）对夹具 1 图 → True；resolve_recipe
+    # 在 main() 的 GATEWAY_WORK setdefault 隔离（.scratch）下复跑 → store
+    # 返回 True 且新配方 cond 非 None + scalar_return；读数取 store 返回值，
+    # 禁读 data/ 在册件。
+    old_rec = {"cond": None, "_diag": {"sampler": "9"}}
+    stale_ok = sr.cond_stale(g1, old_rec) is True
+    r5 = sr.resolve_recipe(g1)
+    shp5 = (r5 or {}).get("shape") or {}
+    rec("A3n 夹具5 cond_stale 旧配方 True + resolve_recipe 覆写 cond 在位 "
+        "scalar_return",
+        stale_ok and r5 is not None and r5.get("cond") is not None
+        and shp5.get("disposition") == "scalar_return",
+        "stale=%s cond=%s shape=%s" % (stale_ok, r5 and r5.get("cond"), shp5))
+
+
 def a4_wiring_defects(sr):
     # --- music3 现读模板 → C1（TE seconds 输出零消费者 + 空 latent 字面量）
     g = load_template("audio_minimax_music_3.json")
@@ -605,6 +675,7 @@ def main():
     a2_keys(mp)
     if os.path.isfile(os.path.join(WF_LOCAL, "image_boogu_image_edit_base.json")):
         a3_dispositions(sr)
+        a3_cond_exempt(sr)
         a4_wiring_defects(sr)
     else:
         rec("A3/A4 模板现读", False,

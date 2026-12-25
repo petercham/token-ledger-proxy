@@ -978,6 +978,32 @@ def cond_unsavable_options(g, refs):
     return False
 
 
+def _is_scalar_shape_edge(g, src, dst, key, oi, d_side):
+    """cond 共享扫描标量边豁免纯判定（TK-MAINT-MUSIC3-COND-SCALAR-EXEMPT-
+    20261225-1·设计件 §2.2 三要素全命中才豁免，全部以剖面表 / 键集为真源，
+    零类名后缀特判）：
+    ①源侧：源节点 class_type 在 media_profile.TE_SCALAR_OUTPUTS 登记且登记
+      标量输出索引恰 == 消费输出索引 oi（非标量输出喂 shape 键不豁免）；
+    ②消费侧：消费节点 class_type 经 media_profile.profile_entry 登记且
+      medium 非 None、self_contained 为 False，且 key ∈ shape_params ∪
+      {batch_size}（非 shape 键 / 表外类 / 自产自洽类不豁免）；
+    ③D 侧保留面：dst ∈ d_side（cond_split_info :1020 已算采样器祖先闭包
+      直传形参，两扫描共用同一 d_side、禁重算）。
+    三要素齐备 → 该边由标量回传链承接（T 腿探针读回 → D 腿改写字面量），
+    不构成 TE 子树与 D 侧纠缠。纯判定：零 mutation、零读参数值、零 IO。"""
+    if media_profile.TE_SCALAR_OUTPUTS.get(
+            (g.get(str(src)) or {}).get("class_type")) != oi:
+        return False
+    entry = media_profile.profile_entry(
+        (g.get(str(dst)) or {}).get("class_type"))
+    if entry is None or entry.get("medium") is None \
+            or entry.get("self_contained"):
+        return False
+    if key not in list(entry.get("shape_params") or []) + [media_profile.BATCH_KEY]:
+        return False
+    return str(dst) in d_side
+
+
 def cond_split_info(g, sampler):
     """三段腿侧桥面推导（TK-UNIGW-TSPLIT-20261216-1·具名纯函数）：
     采样器 conditioning 入边（COND_INPUT_KEYS 面值）存在性＝拆的立项条件；
@@ -1027,6 +1053,8 @@ def cond_split_info(g, sampler):
                 continue
             if (d, k) in bridge_edges:
                 continue               # 桥接边＝采样器 cond 入边＝非共享
+            if _is_scalar_shape_edge(g, nid, d, k, _oi, d_side):
+                continue               # 标量边＝标量回传链承接＝非共享
             if nid in src_set:
                 return None            # ref 源被共享＝不可表达
             shared.add(nid)
@@ -1043,6 +1071,8 @@ def cond_split_info(g, sampler):
         for d, _k, _oi in consumers_of(g, nid):
             if d == s or d in carve_set or d in a_strip_look:
                 continue               # 桥接／随 carve／随 B 侧摘除＝无残留
+            if _is_scalar_shape_edge(g, nid, d, _k, _oi, d_side):
+                continue               # 标量边＝标量回传链承接＝无断供
             return None                # D 保留节点断供＝不可表达
     # 第四族（TK-DEF-CONDENSEG-20261218-1·裁定一）＝ref 链带不可存盘选项＝
     # cond 面不落＝两腿现状路（TE 子树随主生成段执行＝用户 L0 裁语义承接）。

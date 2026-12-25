@@ -3425,7 +3425,11 @@ def t26_ditout_static():
         ("sr", "_reflatent_fv_line"):
             "588f04123d0923ff47f3d30a6f2e72f8c979fab75f8863bb0d229e8a10df69f6",
         ("sr", "cond_split_info"):
-            "750a33f0c7f41385f964c90741922e92b345a7ef1e5b81e3f44126dc65cb7ef5",
+            # rev-COND-SCALAR-EXEMPT 随修滚值（TK-MAINT-MUSIC3-COND-SCALAR-
+            # EXEMPT-20261225-1＝第一/第二扫描标量边豁免臂两行入体＝本票写面
+            # 随滚登记 750a33f0→75ab6ad0·_is_scalar_shape_edge 新纯函数
+            # 88ce8e47 独立成体不入本钉）
+            "75ab6ad0b05d1e8d72090ba74ce3ec21191a2da22e2423db6012589263988914",
         ("sr", "cond_stale"):
             "409d4cccbbb2389e01ef51e0a1d23b030d3ecc2bd5f48414ebe9eb35d93abe32",
         ("sr", "apply_cond_t"):

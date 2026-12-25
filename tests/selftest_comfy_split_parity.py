@@ -173,7 +173,12 @@ PINNED = {
     # detect_cut_payload/NESTED_AV_*/find_bridge/apply_cond_t/apply_cond_d 本体
     # 逐字零动＝本票合法改码＝载荷后现值现算滚更＝随修口径同上
     # ＝3ac7395a3c11108d83957e8b24893779471c4170→ba45ce6ed9c004656432b57b5cc2f1933db87806）
-    "split_rules.py":             ("ba45ce6ed9c004656432b57b5cc2f1933db87806", "M-C"),
+    # rev-COND-SCALAR-EXEMPT 随修（TK-MAINT-MUSIC3-COND-SCALAR-EXEMPT-20261225-1
+    # ＝cond 共享扫描标量边豁免：新增纯函数 _is_scalar_shape_edge（剖面表三要素）
+    # ＋第一/第二扫描两豁免臂（d_side 直传）＝cond_split_info/derive 顺序零动＝
+    # 本票合法改码＝载荷后现值现算滚更＝随修口径同上
+    # ＝ba45ce6ed9c004656432b57b5cc2f1933db87806→adb5c2dac44d50a82b191b9d2c8c702d32293bd1）
+    "split_rules.py":             ("adb5c2dac44d50a82b191b9d2c8c702d32293bd1", "M-C"),
     # rev-TERMDOM 随修（TK-UNIGW-TERMDOM-20261215-1 刀二＝print 前缀族清算
     # [facade]→[gateway] 一枚＝本票合法改码＝载荷后现值现算滚更＝随修口径同上）
     "safety_lines.py":            ("4baacc6aa9547c32849d76f9c2f919039928ed02", "M-C"),
