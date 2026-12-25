@@ -178,7 +178,13 @@ PINNED = {
     # ＋第一/第二扫描两豁免臂（d_side 直传）＝cond_split_info/derive 顺序零动＝
     # 本票合法改码＝载荷后现值现算滚更＝随修口径同上
     # ＝ba45ce6ed9c004656432b57b5cc2f1933db87806→adb5c2dac44d50a82b191b9d2c8c702d32293bd1）
-    "split_rules.py":             ("adb5c2dac44d50a82b191b9d2c8c702d32293bd1", "M-C"),
+    # rev-TE-SM-ADAPT 再随修（TK-FEAT-TE-SM-ADAPT-20261225-1 v3 §二-1/§二-2
+    # ＝AR_TE_CLASSES 闭集常量＋cond_split_info 增 ar_te 字段＋cond_stale
+    # 对拍含 ar_te（缺位按 False 自愈）＝derive/cond_fingerprint/
+    # rewrite_arch_suffix/shape_cross_leg 本体逐字零动＝本票合法改码＝
+    # 载荷后现值现算滚更＝随修口径同上
+    # ＝adb5c2dac44d50a82b191b9d2c8c702d32293bd1→2faab870e467fb7640ce69fb918af23250a43f66）
+    "split_rules.py":             ("2faab870e467fb7640ce69fb918af23250a43f66", "M-C"),
     # rev-TERMDOM 随修（TK-UNIGW-TERMDOM-20261215-1 刀二＝print 前缀族清算
     # [facade]→[gateway] 一枚＝本票合法改码＝载荷后现值现算滚更＝随修口径同上）
     "safety_lines.py":            ("4baacc6aa9547c32849d76f9c2f919039928ed02", "M-C"),
@@ -778,7 +784,21 @@ PINNED = {
     # b39e03e2058254d6fc2ca660731b834387593148 随注沿双态并收先例，
     # 判定结构零变）＝cac04191→f81ea85c→0a5a9f9d（total 缺位最小修
     # 分流 hunk 滚更·复验报告 §四独立现算真源））
-    "split_gateway.py":           ("0a5a9f9d0e4143c0364f1e4bc1cc1e99f5cd10b3", "M-E"),
+    # rev-TE-SM-ADAPT 再随修（TK-FEAT-TE-SM-ADAPT-20261225-1 v3 §二-3~§二-6
+    # ＝_aux_candidates/_aux_pick sm 预防层＋T 段 ar_te 钉定与炸穿分支＋
+    # _stamp_te_sm/_read_te_sm 盖章读声明＋搬运循环盖章＋_te_sm_compare_gate
+    # 比对关（递归适配重跑 1 次）＋cond_cache_store sm 索引行观测面＝
+    # run_split 分叉/run_generic_ab 兜底/_host_sm/_pre_submit_calibrate/
+    # scalar_return 锚点①②③ 逐字零动＝本票合法改码＝载荷后现值现算滚更；
+    # CRLF 工作面下钉值取 CRLF→LF 归一态现算值（raw 态
+    # 946173b353ec2e2c86fba2be0a359ad7839c9723 随注沿双态并收先例））
+    # ＝0a5a9f9d0e4143c0364f1e4bc1cc1e99f5cd10b3→7048b6f5a6d7ce04540c35ebbcf82d2acbdd83b8）
+    # rev-TE-SM-ADAPT-R2 再随修滚值（TK-FEAT-TE-SM-ADAPT-20261225-1 返工
+    # P2 守卫 (a)＝cond_cache_store sm=None 保留既有条目 sm 键（不丢旧观测
+    # 值）＝7048b6f5→adf7c8ff 滚值随登；CRLF 工作面下钉值取 CRLF→LF 归一态
+    # 现算值（raw 态 5eb57a798ad4a44cd80bf3273cfe93a520f38bba 随注沿双态并收））
+    # ＝7048b6f5a6d7ce04540c35ebbcf82d2acbdd83b8→adf7c8ff631756c2945e6d44df28a37697a363b2）
+    "split_gateway.py":           ("adf7c8ff631756c2945e6d44df28a37697a363b2", "M-E"),
     # rev-MEDIAPROFILE 新目入册（TK-FEAT-MEDIAPROFILE-20261224-1 §②-R1＝
     # 介质剖面静态登记表新模块 media_profile.py＝P0 目录闭集扩一枚（票面
     # 租约 path_globs 在案·运行时判定腿·split_rules import 消费）＝

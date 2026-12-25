@@ -2521,7 +2521,12 @@ def t20_reflatent_static():
             # （仅 scalar_return 且 rewrites 非空·缺省无键零漂移）＝
             # 1ae6ca4c→763bd2d4 滚值随登＝与 G-D6 同笔收敛＝一次改判一钉
             # 零二次滚）
-            "763bd2d4811351be82e5e636694c1814ee5748199647fc328300987cd04db773",
+            # rev-TE-SM-ADAPT 再随修滚值（TK-FEAT-TE-SM-ADAPT-20261225-1
+            # v3 §二-6＝签名扩 sm 形参＋索引行写 sm 观测面（全部配方一律写
+            # ·缺位不写键零漂移）＝763bd2d4→4a769adf 滚值随登·只写不读于比对关）
+            # rev-TE-SM-ADAPT-R2 返工 P2 守卫 (a)（sm=None 保留既有条目 sm
+            # 键·不丢旧观测值）＝4a769adf→9b2eaf93 滚值随登）
+            "9b2eaf930285d8b558921bad93db52b8a2189eb4841ce95dd9ab270bb2ac634d",
         ("gw", "_condcache_index_load"):
             "c30224d8fa38594c971edf5bad87c9493d92cc47b57ca7ed374b4bd773bf9e76",
         ("gw", "_condcache_index_save"):
@@ -2599,7 +2604,10 @@ def t20_reflatent_static():
             # rev-RESIDENT-ADMISSION 随修（TK-MAINT-RESIDENT-ADMISSION-
             # 20261225-1＝T/D 补挂 _hot_register 两行＝d146ec62→6ea8c730
             # 滚值随登）
-            "6ea8c730f114a98afb86707d140e4df9c6fa6412f00db2442d41285851ec8964",
+            # rev-TE-SM-ADAPT 再随修滚值（TK-FEAT-TE-SM-ADAPT-20261225-1
+            # v3 §二-3~§二-6＝T 段 ar_te/sm 钉定＋炸穿分支＋搬运盖章＋
+            # 分叉② store sm 传入＋比对关调用＝6ea8c730→3a79f85e 滚值随登）
+            "3a79f85e665f94d6bf4c92f3e397377afd1fe9699b13af595d18ce1b1f2f5495",
         ("sr", "cond_fingerprint"):
             # rev-REFPARSE 随修滚值（TK-OPS-REFPARSE-CONDCACHE-1 §②-1＋②-4＝
             # 素材摘要腿具名键族点名＋出口②落点臂＝函数体改判＝预期内哈希滚值
@@ -3325,7 +3333,12 @@ def t26_ditout_static():
             # （仅 scalar_return 且 rewrites 非空·缺省无键零漂移）＝
             # 1ae6ca4c→763bd2d4 滚值随登＝与 G-D6 同笔收敛＝一次改判一钉
             # 零二次滚）
-            "763bd2d4811351be82e5e636694c1814ee5748199647fc328300987cd04db773",
+            # rev-TE-SM-ADAPT 再随修滚值（TK-FEAT-TE-SM-ADAPT-20261225-1
+            # v3 §二-6＝签名扩 sm 形参＋索引行写 sm 观测面（全部配方一律写
+            # ·缺位不写键零漂移）＝763bd2d4→4a769adf 滚值随登·只写不读于比对关）
+            # rev-TE-SM-ADAPT-R2 返工 P2 守卫 (a)（sm=None 保留既有条目 sm
+            # 键·不丢旧观测值）＝4a769adf→9b2eaf93 滚值随登）
+            "9b2eaf930285d8b558921bad93db52b8a2189eb4841ce95dd9ab270bb2ac634d",
         ("gw", "_condcache_index_load"):
             "c30224d8fa38594c971edf5bad87c9493d92cc47b57ca7ed374b4bd773bf9e76",
         ("gw", "_condcache_index_save"):
@@ -3429,9 +3442,15 @@ def t26_ditout_static():
             # EXEMPT-20261225-1＝第一/第二扫描标量边豁免臂两行入体＝本票写面
             # 随滚登记 750a33f0→75ab6ad0·_is_scalar_shape_edge 新纯函数
             # 88ce8e47 独立成体不入本钉）
-            "75ab6ad0b05d1e8d72090ba74ce3ec21191a2da22e2423db6012589263988914",
+            # rev-TE-SM-ADAPT 再随修滚值（TK-FEAT-TE-SM-ADAPT-20261225-1
+            # v3 §二-2＝return 增 ar_te 字段（closure 任一节点 ∈ AR_TE_CLASSES）
+            # ＝75ab6ad0→1b10520b 滚值随登·derive 本体零动）
+            "1b10520bf460d79ed6aed5eba77ec575eb9409244ddc67a5b99522a9bc06ecee",
         ("sr", "cond_stale"):
-            "409d4cccbbb2389e01ef51e0a1d23b030d3ecc2bd5f48414ebe9eb35d93abe32",
+            # rev-TE-SM-ADAPT 再随修滚值（TK-FEAT-TE-SM-ADAPT-20261225-1
+            # v3 §二-2＝对拍含 ar_te（缺位按 False 自愈）＝409d4ccc→005a3c0d
+            # 滚值随登）
+            "005a3c0d5e7e060e76d44dcba22bbc90c8262ff6a0c9f356cfa91de07205b821",
         ("sr", "apply_cond_t"):
             "15d91c47f84d4096b930fb57497de3ba96d6530a9d7484b3473bbb71245bc056",
         ("sr", "apply_cond_d"):
@@ -3528,8 +3547,8 @@ def t26_ditout_static():
     # rev-RESIDENT-ADMISSION 再随修滚值（TK-MAINT-RESIDENT-ADMISSION-
     # 20261225-1＝T/D 补挂 _hot_register 两行＝d146ec62→6ea8c730 滚值随登
     # ＝与 G-L6 同笔收敛·判定/归因面字节零动）
-    rec("G-D6 tsplit body pin rolled (本票写面随滚登记＝795897de→a300e05f→d08c73e5→9f5d8f46→a9941ed9→352f6a45→6876c998→25d3c95c→fca530e6→d146ec62→6ea8c730＝禁动面另证)",
-        got == "6ea8c730f114a98afb86707d140e4df9c6fa6412f00db2442d41285851ec8964",
+    rec("G-D6 tsplit body pin rolled (本票写面随滚登记＝795897de→a300e05f→d08c73e5→9f5d8f46→a9941ed9→352f6a45→6876c998→25d3c95c→fca530e6→d146ec62→6ea8c730→3a79f85e＝禁动面另证)",
+        got == "3a79f85e665f94d6bf4c92f3e397377afd1fe9699b13af595d18ce1b1f2f5495",
         "got=%s" % got[:12])
 
     # 「tsplit 内 cond 分叉区段哈希恒等」子钉（票面白纸＝cond 面零扰动直证）
@@ -3560,8 +3579,8 @@ def t26_ditout_static():
     # rev-RESIDENT-ADMISSION 再随修滚值（TK-MAINT-RESIDENT-ADMISSION-
     # 20261225-1＝区内 T 补挂 _hot_register 一行＝7cb5f18a→6dd4863b
     # 随滚＝cond 判定/搬运面字节零动·区内只增一行登记）
-    rec("G-D6 cond-fork region inside tsplit sha256 identity (b1cb358d→5013f794→2769a179→79a5c734→6b6a7752→983aa08f→7cb5f18a→6dd4863b＝P5GATE 挂记两点入区随滚＋BRIDGECID T 提交行 cid 实参随滚＋EMPTYTEXT 归因 print 一行入区随滚＋RAMADMISSION T 挂点换名＋SCALAR-RETURN 锚点①②与命中侧 scalars 归一入区＋RESIDENT-ADMISSION T 补挂一行入区＝cond 判定面零扰动＝diff 面直证)",
-        got == "6dd4863ba4a12933d3d090d08252db45b860a3423d3708e5bdb05b118b0ef0c3",
+    rec("G-D6 cond-fork region inside tsplit sha256 identity (b1cb358d→5013f794→2769a179→79a5c734→6b6a7752→983aa08f→7cb5f18a→6dd4863b→609c3641＝P5GATE 挂记两点入区随滚＋BRIDGECID T 提交行 cid 实参随滚＋EMPTYTEXT 归因 print 一行入区随滚＋RAMADMISSION T 挂点换名＋SCALAR-RETURN 锚点①②与命中侧 scalars 归一入区＋RESIDENT-ADMISSION T 补挂一行入区＋TE-SM-ADAPT T 段 sm 钉定/炸穿/盖章/命中侧跳过入区＝cond 判定面零扰动＝diff 面直证)",
+        got == "609c36418492e184a70c58da3da4142f03240d6919fdeb05e9ca7b9bd285af2a",
         "got=%s" % got[:12])
 
     # ---- G-D8 注入号零碰撞反验 ----

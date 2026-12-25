@@ -127,6 +127,18 @@ UNSAVABLE_OPTION_PRODUCERS = {
 # 另一型＝producer 闸门 widget False＝T12c/T12b 各钉）。
 COND_WASH_BARRIER_CLASSES = frozenset({"ConditioningZeroOut"})
 
+# AR_TE_CLASSES（TK-FEAT-TE-SM-ADAPT-20261225-1 v3 §二-1）：AR 自回归采样型
+# TE 类闭集——closure 内任一节点 class_type ∈ 本集 ⇒ 配方 ar_te=True ⇒ T 段
+# 产物跨宿主轨迹分叉（离散抽样·非确定性前向），DiT 消费入口须按 te_sm 声明
+# 与 D 宿主 sm 全等比对、不等适配重跑（设计 v3 §〇/§二）。白名单语义
+# （表外类推定干净＝上游新增采样节点同型再现时另票扩集）＝与
+# UNSAVABLE_OPTION_PRODUCERS / COND_WASH_BARRIER_CLASSES 同族闭集形制。
+AR_TE_CLASSES = frozenset({
+    "MiniMaxMusic3TextEncode", "TextEncodeAceStepAudio1.5",
+    "YuE2GenerateABC", "YuE2GenerateMusic",
+    "TextGenerateV2", "TextGenerate",
+})
+
 # ===========================================================================
 # 跨会话输入 hash 缓存命中机制 · 载体一（ComfyUI cond 桥）指纹腿
 # （TK-FEAT-CONDCACHE-20261218-1 裁定一＋rev-1 裁定二两层结构＋S-4 钉态乙）
@@ -1078,9 +1090,15 @@ def cond_split_info(g, sampler):
     # cond 面不落＝两腿现状路（TE 子树随主生成段执行＝用户 L0 裁语义承接）。
     if cond_unsavable_options(g, refs):
         return None
+    # TE-SM-ADAPT v3 §二-2：ar_te 判定＝closure 内任一节点 class_type ∈
+    # AR_TE_CLASSES（白名单·表外推定干净）。判定居本函数唯一口径——derive
+    # 腿与 cond_stale 对拍腿同源（cond_stale 对拍含 ar_te·缺位按 False）。
+    ar_te = any((g.get(nid) or {}).get("class_type") in AR_TE_CLASSES
+                for nid in closure)
     return {"sampler": s, "refs": refs,
             "closure": sorted(closure, key=lambda x: (len(x), x)),
-            "carve": sorted(carve, key=lambda x: (len(x), x))}
+            "carve": sorted(carve, key=lambda x: (len(x), x)),
+            "ar_te": bool(ar_te)}
 
 
 def cond_stale(g, rec):
@@ -1097,8 +1115,12 @@ def cond_stale(g, rec):
     if bool(cur) != bool(rc):
         return True
     if cur and rc:
+        # TE-SM-ADAPT v3 §二-2：对拍含 ar_te（缺位按 False＝存量配方
+        # 无 ar_te 键时与现形 False 恒等防抖动；现形 True × 存量缺位 → True
+        # 自愈覆写，AR 配方零误直通）。
         if (sorted(cur["closure"]) != sorted(rc.get("closure") or [])
-                or sorted(cur["carve"]) != sorted(rc.get("carve") or [])):
+                or sorted(cur["carve"]) != sorted(rc.get("carve") or [])
+                or bool(cur.get("ar_te")) != bool(rc.get("ar_te"))):
             return True
     return False
 
