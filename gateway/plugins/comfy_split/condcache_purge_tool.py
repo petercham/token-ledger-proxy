@@ -16,7 +16,16 @@ r"""condcache_purge_tool.py — cond 缓存存量毒条目点名清理工具
 - 锁纪律＝实删经 _CONDCACHE_LOCK 同锁语义（threading.Lock 独占临界区＝
   工具独立进程＝锁仅约束本工具进程内并发；**运维约束＝运行窗须在缓存
   开关关态或网关停态**＝票面白纸＝工具启动时提示）；
-- index 形制零改＝{"__v__": 1, "entries": {...}}（CONDCACHE_VERSION=1 沿册）。
+- index 形制零改＝{"__v__": 1, "entries": {...}}（CONDCACHE_VERSION=1 沿册）；
+- **--fp 按指纹点删模式（并列模式）**：显式 --fp <fingerprint> 时待删面
+  ＝index 中该指纹条目（恰 1 条）＋其 keys 保温件文件，**与毒清单模式
+  不合并删面**（给 --fp 时只删该指纹，禁连带删毒清单条目；未给 --fp 时
+  行为与毒清单模式逐字一致）；--fp 形制须为 24 位小写 hex（与
+  split_rules.cond_fingerprint 的 sha256 hexdigest()[:24] 形制一致），非法
+  形制报错退出 2、零删；--fp 指纹不在 index → dry-run 与 --apply 均零删
+  退出 2（零命中具名败，禁误删）；保温件缺位但 index 行在 → --apply 仍
+  摘行并打印具名告警（不崩）；实删后经 load_index 复核读数打印（条目
+  消失、entries 数减 1）。
 
 落位＝gateway/plugins/comfy_split/ 插件目录内独立工具件非网关运行时腿
 （沿 gateway/keybook_tool.py 工具先例）；split_gateway.py 本体零触。
@@ -81,33 +90,16 @@ def select_poison(entries):
     return sorted(fp for fp in entries if fp in named)
 
 
-def purge(apply=False):
-    """主腿＝dry-run 默认／--apply 实删。返回 (rc, report)：
-    rc∈{0,2}；report＝dict{state, targets, removed, kept, reason}。"""
-    report = {"state": "ok", "targets": [], "removed": [],
-              "kept": [], "reason": ""}
-    print("[condcache-purge] %s" % LOCK_ADVISORY, flush=True)
-    print("[condcache-purge] 点名清单 fp=%s" % (POISON_FP_LIST,), flush=True)
-    entries = load_index()
-    if entries is False or entries is None:
-        report["state"] = "fail"
-        report["reason"] = ("index-unreadable" if entries is False
-                            else "index-absent")
-        print("[condcache-purge] index 不可读/缺位（%s）＝零删面"
-              % report["reason"], flush=True)
-        return 2, report
-    targets = select_poison(entries)
-    report["targets"] = targets
-    if not targets:
-        print("[condcache-purge] 零毒条目现势＝目标清单为空（清理目标零态即达成）",
-              flush=True)
-        return 0, report
-    if not apply:
-        for fp in targets:
-            print("[condcache-purge] DRY-RUN 待删 fp=%s" % fp, flush=True)
-        print("[condcache-purge] dry-run 零删＝实删须显式旗标 --apply",
-              flush=True)
-        return 0, report
+def is_valid_fp(fp):
+    """--fp 形制校验＝24 位小写 hex（cond_fingerprint 形制 sha256[:24]）。"""
+    return (isinstance(fp, str) and len(fp) == 24
+            and all(c in "0123456789abcdef" for c in fp))
+
+
+def _purge_apply(entries, targets, report):
+    """实删腿＝锁内具名点删保温件＋摘 index 行＋atomic_write_index 写回。
+    保温件缺位但行在 → 仍摘行、打印具名告警、不崩；删后复核读数打印
+    （条目消失、其余 entries 数减 1）。返回 rc∈{0,2}（os-error 时 2）。"""
     with _PURGE_LOCK:
         for fp in targets:
             ent = entries.get(fp) or {}
@@ -122,12 +114,85 @@ def purge(apply=False):
                         report["reason"] = "os-error:%s" % e
                 else:
                     report["kept"].append(p)     # 缺位如实登＝不猜
+                    print("[condcache-purge] 具名告警：保温件缺位 fp=%s "
+                          "path=%s＝仍摘 index 行" % (fp, p), flush=True)
             entries.pop(fp, None)                # index 摘行
             print("[condcache-purge] purged fp=%s（条目件具名点删＋index 摘行）"
                   % fp, flush=True)
         atomic_write_index(entries)
+    before = len(targets)
+    after_entries = load_index()
+    after_n = len(after_entries) if isinstance(after_entries, dict) else None
+    print("[condcache-purge] 实删复核：删除 %d 条、复核 entries=%s（减 %s）"
+          % (before, after_n, (before if after_n is not None
+                               else "复核不可读")), flush=True)
+    for fp in targets:
+        if isinstance(after_entries, dict) and fp in after_entries:
+            print("[condcache-purge] 具名告警：复核仍见 fp=%s 未消失"
+                  % fp, flush=True)
     print("[condcache-purge] 实删完成：fp=%s" % (targets,), flush=True)
-    return 0, report
+    return 2 if report["reason"] else 0
+
+
+def purge(apply=False, fp=None):
+    """主腿＝dry-run 默认／--apply 实删。返回 (rc, report)：
+    rc∈{0,2}；report＝dict{state, targets, removed, kept, reason}。
+    fp=None → 毒清单模式（行为与改前逐字一致）；fp 给定 → 按指纹点删
+    并列模式（待删面只含该指纹，禁连带毒清单条目；非法形制/不在册
+    → 零删退出 2）。"""
+    report = {"state": "ok", "targets": [], "removed": [],
+              "kept": [], "reason": ""}
+    print("[condcache-purge] %s" % LOCK_ADVISORY, flush=True)
+    if fp is not None:
+        if not is_valid_fp(fp):
+            report["state"] = "fail"
+            report["reason"] = "invalid-fp-format"
+            print("[condcache-purge] --fp 形制非法（须 24 位小写 hex）fp=%r"
+                  "＝零删面" % (fp,), flush=True)
+            return 2, report
+        print("[condcache-purge] --fp 按指纹点删模式 fp=%s（不连带毒清单）"
+              % fp, flush=True)
+    else:
+        print("[condcache-purge] 点名清单 fp=%s" % (POISON_FP_LIST,), flush=True)
+    entries = load_index()
+    if entries is False or entries is None:
+        report["state"] = "fail"
+        report["reason"] = ("index-unreadable" if entries is False
+                            else "index-absent")
+        print("[condcache-purge] index 不可读/缺位（%s）＝零删面"
+              % report["reason"], flush=True)
+        return 2, report
+    if fp is not None:
+        if fp not in entries:
+            report["state"] = "fail"
+            report["reason"] = "fp-not-in-index"
+            print("[condcache-purge] --fp 指纹不在 index＝零命中，零删面"
+                  " fp=%s" % fp, flush=True)
+            return 2, report
+        targets = [fp]
+        report["targets"] = targets
+        ent = entries.get(fp) or {}
+        keys = ent.get("keys") or {}
+        if not apply:
+            print("[condcache-purge] DRY-RUN 待删 fp=%s keys=%s ts=%s"
+                  % (fp, sorted(keys.items()), ent.get("ts")), flush=True)
+            print("[condcache-purge] dry-run 零删＝实删须显式旗标 --apply",
+                  flush=True)
+            return 0, report
+        return _purge_apply(entries, targets, report), report
+    targets = select_poison(entries)
+    report["targets"] = targets
+    if not targets:
+        print("[condcache-purge] 零毒条目现势＝目标清单为空（清理目标零态即达成）",
+              flush=True)
+        return 0, report
+    if not apply:
+        for fp in targets:
+            print("[condcache-purge] DRY-RUN 待删 fp=%s" % fp, flush=True)
+        print("[condcache-purge] dry-run 零删＝实删须显式旗标 --apply",
+              flush=True)
+        return 0, report
+    return _purge_apply(entries, targets, report), report
 
 
 def main(argv=None):
@@ -135,8 +200,11 @@ def main(argv=None):
         description="cond 缓存存量毒条目点名清理（默认 dry-run；实删须 --apply）")
     ap.add_argument("--apply", action="store_true",
                     help="实删点名条目（缺省＝dry-run 只列清单零删）")
+    ap.add_argument("--fp", default=None, metavar="FINGERPRINT",
+                    help="按指纹点删：待删面＝该指纹条目＋其保温件文件"
+                         "（24 位小写 hex；与毒清单模式并列，不连带）")
     args = ap.parse_args(argv)
-    rc, _report = purge(apply=args.apply)
+    rc, _report = purge(apply=args.apply, fp=args.fp)
     return rc
 
 

@@ -813,7 +813,7 @@ PINNED = {
     # argparse/json/os/sys/threading＋env 兄弟叶＝闭集内）
     # ＝03d386230b537cd2e6933676311928abed758ea4（git hash-object 口径＝raw/
     # CRLF 双态并收现算一致））
-    "condcache_purge_tool.py":    ("9ddc1f812d932327a9ae93e36473bbcf32b38c71", "M-E"),
+    "condcache_purge_tool.py":    ("091227e76a73f70c6ee6c06b0f4b0497c2283721", "M-E"),
 }
 BLADE_ORDER = ["M-B", "M-C", "M-D", "M-E"]
 STAGE = 4  # 终态＝本 commit 覆盖至 M-E＝P0 恰 18 枚（转递清单 15＋rev-REGCONSUME
