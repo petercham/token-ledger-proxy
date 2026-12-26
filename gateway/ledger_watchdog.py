@@ -796,7 +796,7 @@ _SPLIT_PROFILE_WARNED = set()
 def split_profile_face(config_path=None):
     """port -> (services, gpu_uuid) join table over the split-leg profile.
 
-    Reads data/comfy-split-leg/gateway_profile.json sitting next to
+    Reads data/gateway_profile.json sitting next to
     config.json (same repo-root-relative resolution shape as paths.py use:
     production config lives at the project root, selftests point --config at
     a temp dir and get a temp profile face = fixture shape). hosts+layouts
@@ -810,9 +810,10 @@ def split_profile_face(config_path=None):
     attribution line into the existing watchdog log per failure spell.
     """
     cfg = config_path or CONFIG_PATH
-    prof_path = os.path.join(os.path.dirname(os.path.abspath(cfg)),
-                             "data", "comfy-split-leg",
-                             "gateway_profile.json")
+    # TK-MAINT-DATA-SEMANTIC-SPLIT-20261225-1: env 优先，缺失/空串回落
+    # config 锚定的 data/gateway_profile.json（零 gateway import 律不变）。
+    prof_path = os.environ.get("GATEWAY_PROFILE") or os.path.join(
+        os.path.dirname(os.path.abspath(cfg)), "data", "gateway_profile.json")
     if _SPLIT_PROFILE_CACHE["key"] == prof_path:
         try:
             mtime = os.path.getmtime(prof_path)

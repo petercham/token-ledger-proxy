@@ -16,8 +16,13 @@ import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))          # 仓根 gateway/
 ROOT = os.path.dirname(HERE)                                # 仓根
+REPO_ROOT = os.path.dirname(os.path.dirname(ROOT))  # TK-MAINT-DATA-SEMANTIC-SPLIT-20261225-1：
+# 缺省落点自 HERE 两级上溯至仓根（HERE 实义 gateway/plugins/comfy_split/，
+# ROOT＝gateway/plugins/，dirname 两级＝仓根）——缺省读回核 A-3 现读核对
+# （dirname(ROOT) 单级＝gateway/，少一层判红）；PROFILE_PATH/work_dir()
+# 缺省改指 REPO_ROOT，注入面 setdefault 恒注入不受影响。
 PROFILE_PATH = os.environ.get(
-    "GATEWAY_PROFILE", os.path.join(ROOT, "gateway_profile.json"))
+    "GATEWAY_PROFILE", os.path.join(REPO_ROOT, "data", "gateway_profile.json"))
 # blade 4-C（TK-A-20261124-6 S3）：机器角色档位表（契约 §5.3 yaml 层）取档
 # 语义照 PROFILE_PATH 先例逐字——GATEWAY_TIERS 环境变量优先→缺省
 # gateway/gateway_tiers.yaml（HERE 现成件，禁仓根字面）。
@@ -100,7 +105,7 @@ def embeds():
 
 def work_dir():
     """运行工件目录（bench_out 基准输出、facade_cache 桥缓存、split_recipes 配方库）。"""
-    d = os.environ.get("GATEWAY_WORK") or os.path.join(ROOT, ".work")
+    d = os.environ.get("GATEWAY_WORK") or os.path.join(REPO_ROOT, ".work")
     os.makedirs(d, exist_ok=True)
     return d
 

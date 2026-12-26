@@ -3,6 +3,9 @@
 # its own listen / upstream / lock ports)
 config.json
 data/
+# runtime work area — runtime-generated artifacts, never commit
+# (TK-MAINT-DATA-SEMANTIC-SPLIT-20261225-1)
+.work/
 # MMD weights central store — runtime data plane, never commit (TK-MAINT-MMDMODELS-CENTRAL-20261222-1)
 gateway/models/
 *.log
