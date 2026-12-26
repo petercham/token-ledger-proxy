@@ -3913,7 +3913,7 @@ def t27_visquery_face():
         rec("G-V5 在册三组实证账簿面重放 (两枚 legs 非空→execution_error＋一枚 legs[] 空态具名 submit_rejected 在场)",
             all(r5ok), "per_row=%s" % r5ok)
         # 账簿面值在位直证（metering 册只读在册三枚 prompt_id 点名）
-        meter = os.path.join(ROOT, "data", "comfy-split-leg",
+        meter = os.path.join(ROOT, ".work", "comfy-split-leg",
                              "facade_task_metering.jsonl")
         three = ("24c60a566f03425bafcd895731ebc481",
                  "8314fd8918c8494fb405c03a3d07dff4",
@@ -3974,7 +3974,10 @@ def t28_visquery_static():
         "_metering_submit_row":
             "4144bf139e7aba910e686b2a2ca23090b6788e5177e6a6957131d75fe8e6cdcd",
         "_metering_close_row":
-            "b840c89bbff9992fbdd7b333c3e2b4d972a329ed50136b70e701f705c629b0e7",
+            # rev-DATA-SEMANTIC-SPLIT 随修（TK-MAINT-DATA-SEMANTIC-SPLIT-
+            # 20261225-1＝:1509 gauges 落点注释订正入尾随 `#` 注释段＝函数
+            # 体零改＝b840c89b→6e474336 滚值随登；随修口径同上）
+            "6e474336727239f60e8fa9af727c69139dcddd2401d76eb2cf8a37d36539011d",
         "_run_h3_three_leg":
             # rev-BRIDGECID 再随修（TK-DEF-BRIDGECID-20261220-1 载荷①＝本票
             # 白纸点名写面（票 §随修7＝G-V4 钉）＝T/D/V 三提交点 cid 实参

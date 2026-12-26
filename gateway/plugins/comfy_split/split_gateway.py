@@ -1506,8 +1506,9 @@ def _metering_close_row(job):
 # ---------------------------------------------------------------------------
 # TK-RAM-20261203-42 gauges 标定登记面（B3 首入栈自动登记＋B1 逐权重闸面值源）
 # 缺口本体＝无任何逐权重水位面值在册（设计 §〇-1）＝网关自写观测账
-# `facade_weight_gauges.json`（env.work_dir() 面＝.work/ gitignore 域＝不入
-# git 真源·QA 点名在册）。落位律＝不入两 yaml（人编辑声明册零写回零自演化
+# `facade_weight_gauges.json`（data/ 本机专属支持数据＝data/ 整体 gitignore
+# 域＝不入 git 真源·QA 点名在册·TK-MAINT-DATA-SEMANTIC-SPLIT-20261225-1）。
+# 落位律＝不入两 yaml（人编辑声明册零写回零自演化
 # 沿 safety_lines 头注；观测值非声明值＝禁人抄面值入册＝设计 §1.2 三理由）。
 # 装载器＝(path, mtime_ns, size) guard＋GIL 原子换绑（_TIER_CACHE/_WEIGHTS_
 # CACHE 先例逐字）＝热改即生效；缺位＝空册缺省（零减项放行＝B3 语义自洽）；
@@ -1530,7 +1531,7 @@ _GAUGES_LOCK = threading.Lock()   # 读-改-写换绑＝lane 线程并发面唯�
 
 
 def _gauges_path():
-    return os.path.join(env.work_dir(), "facade_weight_gauges.json")
+    return os.path.join(env.REPO_ROOT, "data", "facade_weight_gauges.json")
 
 
 def _gauges_shape_ok(doc):

@@ -101,7 +101,13 @@ PINNED = {
     # ＝WEIGHTS_PATH 缺省字面＋:31-33 注块随改＝本票合法改码＝载荷后现值现算
     # 滚更＝沿 KEYGATE/CONDCACHE 先例口径＝函数体零触
     # ＝b01a7843156dcedf1cc8f0b3489c08529aee44ce→86f35020e234d3e1bd7ed143244236f293dcd2ce）
-    "env.py":                     ("86f35020e234d3e1bd7ed143244236f293dcd2ce", "M-B"),
+    # rev-DATA-SEMANTIC-SPLIT 随修（TK-MAINT-DATA-SEMANTIC-SPLIT-20261225-1
+    # §② env.py 缺省面＝立 REPO_ROOT 两级上溯＋PROFILE_PATH/work_dir()
+    # 缺省改指仓根 data/ 与 .work/＝本票合法改码＝载荷后现值现算滚更
+    # ＝随修口径同上；钉值取 CRLF→LF 归一态现算值·raw 态
+    # 1265cc04fde6d7f0b0269f3eeef0966b7fd2d316 随注沿双态并收先例）
+    # ＝86f35020e234d3e1bd7ed143244236f293dcd2ce→3080beac2da903d34cc752f4e0219235fd1ac8cc）
+    "env.py":                     ("3080beac2da903d34cc752f4e0219235fd1ac8cc", "M-B"),
     "profile.py":                 ("ee1cc9e87f0f69ca8b80ef5c1f6aa8502fcad1c9", "M-B"),
     "stage_timing.py":            ("82121a0158af494e1a1d1a88b5431851d1393afa", "M-B"),
     # rev-DANGLING 随修（TK-DEFECT-H3-BUILD-DV-BASELINE-DANGLING-20261224-1
@@ -275,7 +281,14 @@ PINNED = {
     # CRLF→LF 归一态现算值·raw 态 0981c62d203408dd3a79605953dab41164bd195c
     # 随注沿双态并收先例）
     # ＝fe458701cb375547a414e67bb79d42fb49e78703→ff80bb006b1b4cfb31777e53301156cf5f5d4a41）
-    "plugin_declaration.py":      ("ff80bb006b1b4cfb31777e53301156cf5f5d4a41", "M-D"),
+    # rev-DATA-SEMANTIC-SPLIT 再随修（TK-MAINT-DATA-SEMANTIC-SPLIT-20261225-1
+    # §② RUNTIME_ENV 迁址＝GATEWAY_WORK → .work/comfy-split-leg、
+    # GATEWAY_PROFILE → data/gateway_profile.json＋段头迁址登记一行＝本票
+    # 合法改码＝载荷后现值现算滚更＝随修口径同上；钉值取 CRLF→LF 归一态
+    # 现算值·raw 态 ba5280f488816e089710545149085e8bbc43296a 随注沿双态
+    # 并收先例）
+    # ＝ff80bb006b1b4cfb31777e53301156cf5f5d4a41→dbc5eedd8a719fc26cc3ee4f39839cd818c483a5）
+    "plugin_declaration.py":      ("dbc5eedd8a719fc26cc3ee4f39839cd818c483a5", "M-D"),
     # rev-OBSFACE 随修（S-4 申报面滚＝contract v3＋七节 hint→fetch-frame＋
     # source_face 指针＋route_prefixes 扩两枚 GET 只读前缀＝本票合法改码＝
     # 载荷后现值现算滚更＝同上口径＝P1 parity 随钉重编译随笔沿 b0e2879 先例）
@@ -798,7 +811,13 @@ PINNED = {
     # 值）＝7048b6f5→adf7c8ff 滚值随登；CRLF 工作面下钉值取 CRLF→LF 归一态
     # 现算值（raw 态 5eb57a798ad4a44cd80bf3273cfe93a520f38bba 随注沿双态并收））
     # ＝7048b6f5a6d7ce04540c35ebbcf82d2acbdd83b8→adf7c8ff631756c2945e6d44df28a37697a363b2）
-    "split_gateway.py":           ("adf7c8ff631756c2945e6d44df28a37697a363b2", "M-E"),
+    # rev-DATA-SEMANTIC-SPLIT 随修（TK-MAINT-DATA-SEMANTIC-SPLIT-20261225-1
+    # ＝_gauges_path() 落点改指 env.REPO_ROOT/data/＋:1509 落点注释订正＝
+    # 其余函数体零改＝本票合法改码＝载荷后现值现算滚更；CRLF 工作面下钉值
+    # 取 CRLF→LF 归一态现算值（raw 态 a18ef6f38e8f993e8991d80477361c38db1c6c36
+    # 随注沿双态并收先例））
+    # ＝adf7c8ff631756c2945e6d44df28a37697a363b2→1ad61b39384b045bc618055803e11dd8db5c44b0）
+    "split_gateway.py":           ("1ad61b39384b045bc618055803e11dd8db5c44b0", "M-E"),
     # rev-MEDIAPROFILE 新目入册（TK-FEAT-MEDIAPROFILE-20261224-1 §②-R1＝
     # 介质剖面静态登记表新模块 media_profile.py＝P0 目录闭集扩一枚（票面
     # 租约 path_globs 在案·运行时判定腿·split_rules import 消费）＝
