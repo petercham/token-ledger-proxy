@@ -3631,6 +3631,23 @@ def cond_cache_store(fp, keys, nbytes, scalars=None, sm=None):
         return True
 
 
+def _writeback_attribution(line):
+    """写回归因行落盘镜像（TK-DEF-CONDCACHE-WRITEBACK-DECPLUE-20261226-1
+    §②-4·修订 1 B2）：stdout print 逐字保留之外 append 一行至
+    CONDCACHE_ROOT 同父级派生的 writeback-attribution.log——CONDCACHE_ROOT
+    本身即由 env.work_dir() 经 GATEWAY_WORK 派生，helper 只读模块级
+    CONDCACHE_ROOT 一处（禁另读 env.work_dir()·防加载时序下两读数分叉）。
+    只取证不改任务面：写失败静默不 raise。"""
+    try:
+        with open(os.path.join(CONDCACHE_ROOT,
+                               "writeback-attribution.log"), "a",
+                  encoding="utf-8") as f:
+            f.write(line + "\n")
+            f.flush()
+    except Exception:
+        pass
+
+
 def _condcache_presweep_presubmit(paths):
     """预清理腿（票 §②-2＝推定落盘名恰一点删 os.remove(isfile)＝消「指纹名
     复用 × 原生 counter 自增」推定名失准＝指纹命名下 `_00001` 推定由构造成立）。
@@ -3932,15 +3949,44 @@ def run_generic_tsplit(job, recipe, lane=None):
         # cond 桥搬运＝推定名律（h3 旧账 §三 d 逐字镜像：网关自定名恰一处＋
         # 原生落盘律 _00001_.safetensors；isfile 恰一次点验·禁扫盘；判缺＝
         # 桥不可表达＝两腿兜底，非任务级错——TE 重做在兜底图内，语义安全）
+        # TK-DEF-CONDCACHE-WRITEBACK-DECPLUE-20261226-1 §②-1：逐枚独立——
+        # _00001_ 缺位且 cfp 在位时同 base 前缀 _00002_ 恰一点验回填（禁
+        # 扫盘、禁探测 _00003_ 及更高序号）；两枚均缺或复制失败只记缺位集
+        # + 归因行 + continue，不整发 return；写回判据与 D 腿前置门解耦
+        # （§②-2/§②-3）。cfp 为空（tag 路）只点 _00001_，缺位即记缺位集。
+        transport_missing = []
         for key in sorted(refs):
             pfx = prefix_neg if key == "negative" else prefix_pos
             base = os.path.basename(pfx)
             src = os.path.join(COMFY_OUT, "conditioning",
                                base + "_00001_.safetensors")
             if not os.path.isfile(src):
-                # 去拦（TK-FEAT-TE-SM-ADAPT-UNBLOCK-20261226-1）：搬运缺位
-                # 统一两腿兜底（fa7227b 前形制），ar_te 与否同形。
-                return run_generic_ab(job, recipe, lane)
+                if cfp:
+                    alt = os.path.join(COMFY_OUT, "conditioning",
+                                       base + "_00002_.safetensors")
+                    if os.path.isfile(alt):
+                        src = alt
+                        _attr = ("[gateway] condcache writeback transport "
+                                 "backfilled @%s %s_00002_"
+                                 % (key, base))
+                        print(_attr, flush=True)
+                        _writeback_attribution(_attr)
+                    else:
+                        transport_missing.append(key)
+                        _attr = ("[gateway] condcache writeback transport "
+                                 "missing @%s %s (presumed _00001_/_00002_ "
+                                 "both absent)" % (key, base))
+                        print(_attr, flush=True)
+                        _writeback_attribution(_attr)
+                        continue
+                else:
+                    transport_missing.append(key)
+                    _attr = ("[gateway] condcache writeback transport "
+                             "missing @%s %s (presumed _00001_/_00002_ "
+                             "both absent)" % (key, base))
+                    print(_attr, flush=True)
+                    _writeback_attribution(_attr)
+                    continue
             if cfp:
                 emb = _COND_EMBED_PREFIX + cfp + (
                     "_neg.safetensors" if key == "negative"
@@ -3951,9 +3997,14 @@ def run_generic_tsplit(job, recipe, lane=None):
             try:
                 shutil.copyfile(src, os.path.join(EMBEDS, emb))
             except OSError:
-                # 去拦（TK-FEAT-TE-SM-ADAPT-UNBLOCK-20261226-1）：搬运复制
-                # 失败统一两腿兜底，ar_te 与否同形。
-                return run_generic_ab(job, recipe, lane)
+                # TK-DEF-CONDCACHE-WRITEBACK-DECPLUE-20261226-1 §②-1：
+                # 复制失败同形记缺位集 + 归因行 + continue，不整发 return。
+                transport_missing.append(key)
+                _attr = ("[gateway] condcache writeback transport copy "
+                         "failed @%s %s" % (key, os.path.basename(src)))
+                print(_attr, flush=True)
+                _writeback_attribution(_attr)
+                continue
             cond_src.append(src)
             cond_dst.append(os.path.join(EMBEDS, emb))
             emb_names[key] = emb
@@ -3966,7 +4017,9 @@ def run_generic_tsplit(job, recipe, lane=None):
         # 保温件落缓存根（单一真相源＝索引 keys 指缓存根路径）→store（含
         # store 前置水位检查＝不足先回收→复读→仍不足→拒存降级＝缓存根零
         # 残留＋一行具名归因＋该发现 tag 路照常执行＝任务面零扰动）。
-        if cfp:
+        # TK-DEF-CONDCACHE-WRITEBACK-DECPLUE-20261226-1 §②-2：写回判据解耦
+        # 为 cfp 非空且 emb_names 非空即尝试（含部分回填）；两枚均缺才兜底。
+        if cfp and emb_names:
             keep_map, total_b = {}, 0
             for key in sorted(emb_names):
                 keep = os.path.join(CONDCACHE_ROOT, emb_names[key])
@@ -3974,8 +4027,29 @@ def run_generic_tsplit(job, recipe, lane=None):
                     shutil.copyfile(os.path.join(EMBEDS, emb_names[key]), keep)
                     total_b += os.path.getsize(keep)
                     keep_map[key] = keep
-                except OSError:
-                    pass
+                except OSError as exc:
+                    # TK-DEF-CONDCACHE-WRITEBACK-20261226-1 §②-1：复制失败
+                    # 落归因行（异常类型未证·只取证不猜）·仍续行不入
+                    # keep_map、任务面零扰动＝不 raise / 不兜底 / 不影响 D 腿。
+                    # TK-DEF-CONDCACHE-WRITEBACK-DECPLUE-20261226-1 §②-4：
+                    # 落盘镜像（stdout 逐字保留）。
+                    _attr = ("[gateway] condcache writeback copy failed @%s %s "
+                             "(%s)" % (key, keep, str(exc)[:200]))
+                    print(_attr, flush=True)
+                    _writeback_attribution(_attr)
+            # TK-DEF-CONDCACHE-WRITEBACK-20261226-1 §②-2：keep_map 空 / 部分
+            # 缺失落汇总归因行（store 调用条件保持 if keep_map 不变·只加
+            # 可观测性·与逐枚失败行可同发不互斥）。
+            if not keep_map:
+                _attr = ("[gateway] condcache writeback skipped: keep_map "
+                         "empty (cfp=%s)" % cfp)
+                print(_attr, flush=True)
+                _writeback_attribution(_attr)
+            elif len(keep_map) < len(emb_names):
+                _attr = ("[gateway] condcache writeback partial: keep_map=%d/%d "
+                         "(cfp=%s)" % (len(keep_map), len(emb_names), cfp))
+                print(_attr, flush=True)
+                _writeback_attribution(_attr)
             # TK-FEAT-SCALAR-RETURN-20261224-1：scalar_return 且 rewrites
             # 非空 → 随 store 写 scalars 子面（edge_key "<node>.<input>"）；
             # 非 scalar_return 发 scalars 缺省不写（旧索引条目形制零漂移）。
@@ -3992,6 +4066,15 @@ def run_generic_tsplit(job, recipe, lane=None):
                         os.remove(p)   # 拒存＝缓存面零增长坐实
                     except OSError:
                         pass
+        elif cfp and not emb_names:
+            # TK-DEF-CONDCACHE-WRITEBACK-DECPLUE-20261226-1 §②-2：两枚均
+            # 缺位（emb_names 空）才整发兜底；部分回填已在上分支写回。
+            return run_generic_ab(job, recipe, lane)
+        # TK-DEF-CONDCACHE-WRITEBACK-DECPLUE-20261226-1 §②-3：D 腿前置门
+        # ——到 D 腿必 emb_names 键集与 refs 全等（解耦后显式恢复不变量；
+        # 部分写回已先行演出，随后兜底，写回与兜底不互斥）。
+        if set(emb_names) != set(refs):
+            return run_generic_ab(job, recipe, lane)
 
     job.phase = "D@D"
     ag0 = split_rules.apply_a(g, recipe, a_path)

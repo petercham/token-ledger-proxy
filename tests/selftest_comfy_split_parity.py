@@ -843,7 +843,19 @@ PINNED = {
     # 值（raw 态 9787eb9969142de725206f92e90d5593e69ae758 随注沿双态
     # 并收先例））
     # ＝7296f3129c630f8ecbced93728e062879bbb02cd→9a316627a614dfa6a7d3764dab5ac70d3c3560af）
-    "split_gateway.py":           ("9a316627a614dfa6a7d3764dab5ac70d3c3560af", "M-E"),
+    # rev-CONDCACHE-WRITEBACK 随修（TK-DEF-CONDCACHE-WRITEBACK-20261226-1＝
+    # 写回段复制失败归因行＋keep_map 空/部分缺失汇总归因行两处 print 纯
+    # 可观测化·零执行行为改动＝本票合法改码＝载荷后现值现算滚更；CRLF
+    # 工作面下钉值取 CRLF→LF 归一态现算值（raw 态
+    # 079ad1f3a52f166587d7d300964a1b0e708f8d06 随注沿双态并收先例））
+    # ＝9a316627a614dfa6a7d3764dab5ac70d3c3560af→e35d4b81af0d027c8fd7dc9bfc2e6ce01d94455b）
+    # rev-CONDCACHE-WRITEBACK-DECPLUE 随修（TK-DEF-CONDCACHE-WRITEBACK-
+    # DECPLUE-20261226-1 修订 1＝搬运段逐枚独立＋_00002_ 回填点验＋写回
+    # 解耦判据＋D 腿前置门＋归因落盘镜像 helper＝本票合法改码＝载荷后
+    # 现值现算滚更；CRLF 工作面下钉值取 CRLF→LF 归一态现算值（raw 态
+    # 9746b8afbc146004cb066efa0521ff67a14831f1 随注沿双态并收先例））
+    # ＝e35d4b81af0d027c8fd7dc9bfc2e6ce01d94455b→bf91843c165c78b0a6ebcc8d50d06789e573ee64）
+    "split_gateway.py":           ("bf91843c165c78b0a6ebcc8d50d06789e573ee64", "M-E"),
     # rev-MEDIAPROFILE 新目入册（TK-FEAT-MEDIAPROFILE-20261224-1 §②-R1＝
     # 介质剖面静态登记表新模块 media_profile.py＝P0 目录闭集扩一枚（票面
     # 租约 path_globs 在案·运行时判定腿·split_rules import 消费）＝
