@@ -861,11 +861,11 @@ def main():
         except OSError:
             return []
 
-    # fake profile face: tmp/config.json sibling data/comfy-split-leg/
+    # fake profile face: tmp/config.json sibling data/
     # gateway_profile.json (paths-shape resolution under the patched
     # CONFIG_PATH). hosts + layouts expansion: string items reference the
     # hosts table, dict items override/add (surge C shape).
-    prof_dir = os.path.join(tmp, "data", "comfy-split-leg")
+    prof_dir = os.path.join(tmp, "data")
     os.makedirs(prof_dir, exist_ok=True)
     prof_path = os.path.join(prof_dir, "gateway_profile.json")
     wd_cfg_path_orig = wd.CONFIG_PATH

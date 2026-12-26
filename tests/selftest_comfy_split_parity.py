@@ -193,7 +193,11 @@ PINNED = {
     "split_rules.py":             ("2faab870e467fb7640ce69fb918af23250a43f66", "M-C"),
     # rev-TERMDOM 随修（TK-UNIGW-TERMDOM-20261215-1 刀二＝print 前缀族清算
     # [facade]→[gateway] 一枚＝本票合法改码＝载荷后现值现算滚更＝随修口径同上）
-    "safety_lines.py":            ("4baacc6aa9547c32849d76f9c2f919039928ed02", "M-C"),
+    # rev-VRAM-ADMISSION-RETIRE 随修（TK-MAINT-VRAM-ADMISSION-RETIRE-20261226-1
+    # ＝显存准入腿退役摘除 d_floor_mib() 读点＋头注退役口径勘正＝本票合法改码
+    # ＝载荷后现值现算滚更＝随修口径同上）
+    # ＝4baacc6aa9547c32849d76f9c2f919039928ed02→30e2008be561a58dabce05da17d796c6c0685ebf）
+    "safety_lines.py":            ("30e2008be561a58dabce05da17d796c6c0685ebf", "M-C"),
     "gateway_tiers.yaml":         ("4fb235333ca13db7535ebc8356874aa59faa9211", "M-C"),
     # rev-MMDWEIGHTS-RENAME 随修（TK-MAINT-MMDWEIGHTS-RENAME-20261222-1 §②-1/§②-5
     # ＝族册改名 gateway→mmd 前缀制（旧名＝gateway 前缀制权重族册，票面 §① 在册）
@@ -203,7 +207,11 @@ PINNED = {
     # 追加裁定八（2026-12-23 用户裁 w4a8 不登记）＋裁定九（所有 LoRA 本期不入册）
     # 头注追加触字节＝钉值再滚更 1dd1d9ef…→9bb863cf…＝weights: 段 81 枚条目逐字零触
     "mmd_weights.yaml":           ("9bb863cf433ef02240864253fef661f1a1793ea4", "M-C"),
-    "gateway_safety_lines.yaml":  ("a5ea4a3441f140d3ce38d939a187bf49c9dd5b5e", "M-C"),
+    # rev-VRAM-ADMISSION-RETIRE 随修（TK-MAINT-VRAM-ADMISSION-RETIRE-20261226-1
+    # ＝摘除 vram_lines.d_floor_mib 条目（非降格）＋头注豁免枚句删改＝本票
+    # 合法改码＝载荷后现值现算滚更＝随修口径同上）
+    # ＝a5ea4a3441f140d3ce38d939a187bf49c9dd5b5e→30caecaeaf0b03562990ec27aecbb906bf5f9ece）
+    "gateway_safety_lines.yaml":  ("30caecaeaf0b03562990ec27aecbb906bf5f9ece", "M-C"),
     # B-UNIGW-8188-HANDLER-20261215 S-2 随修钉＝契约 v2 三处一体之插件自校验处滚
     # （CONTRACT_ID→v2＋BG_KEYS_CLOSED 五键＋gate_kind 两值闸＋handler 携 serve 拒绝
     # ＋RUNTIME_ENV/RUNTIME_ARGS 插件自持装载面＝主理批复选型一）＝本票合法改码＝
@@ -817,7 +825,17 @@ PINNED = {
     # 取 CRLF→LF 归一态现算值（raw 态 a18ef6f38e8f993e8991d80477361c38db1c6c36
     # 随注沿双态并收先例））
     # ＝adf7c8ff631756c2945e6d44df28a37697a363b2→1ad61b39384b045bc618055803e11dd8db5c44b0）
-    "split_gateway.py":           ("1ad61b39384b045bc618055803e11dd8db5c44b0", "M-E"),
+    # rev-VRAM-ADMISSION-RETIRE 随修（TK-MAINT-VRAM-ADMISSION-RETIRE-20261226-1
+    # ＝_calibrate_vram_or_reject 改形 _resident_observe 观测腿（永不拒）＋
+    # _pre_submit_calibrate RAM 同/异权重分流＋新增 _ram_reclaim_consume
+    # 消费腿＋_tier_door_lines 水位半摘除＋_WANT_CACHE 改 6 元组摘
+    # _want_admission_ledger＋摘除 _gpu_free_mib_by_uuid/
+    # _gpu_total_mib_by_uuid/_d_floor_mib/_admission_reject/_resident_note
+    # 五函数＝本票合法改码＝载荷后现值现算滚更；CRLF 工作面下钉值取
+    # CRLF→LF 归一态现算值（raw 态
+    # 6b1b22a8d07b7835979add715a2b9ffc098a1248 随注沿双态并收先例））
+    # ＝1ad61b39384b045bc618055803e11dd8db5c44b0→7296f3129c630f8ecbced93728e062879bbb02cd）
+    "split_gateway.py":           ("7296f3129c630f8ecbced93728e062879bbb02cd", "M-E"),
     # rev-MEDIAPROFILE 新目入册（TK-FEAT-MEDIAPROFILE-20261224-1 §②-R1＝
     # 介质剖面静态登记表新模块 media_profile.py＝P0 目录闭集扩一枚（票面
     # 租约 path_globs 在案·运行时判定腿·split_rules import 消费）＝

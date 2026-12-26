@@ -27,7 +27,9 @@ RAM 起跑垫腿（TK-RAM-20261209-45 教义收口＝起跑 PAD 薄判定；术�
 ④落账＝facade_admission.jsonl 同行制 {verdict, ts, avail_gb, pad_gb,
   leg, seg, [拒时 unlock_ref:"ram_pad" ＋ reason]}；ctx/band/
   admission_line/footprint_gb 四键不再产出（历史行零回改零迁移＝历史账）；
-  显存腿/门行既有语义零触（waterline 行制＝两侧垫制之显存侧在册合法面）。
+  显存腿/门行水位拒发退役（TK-MAINT-VRAM-ADMISSION-RETIRE-20261226-1）：
+  VRAM 调度归宿主，网关只管 RAM 缺口；d_floor_mib 面值与读点整条摘除，
+  RAM 腿（本件）为唯一准入拒发面。
 """
 import ctypes
 import json
@@ -155,12 +157,6 @@ def safety_lines():
     _SAFETY_REJECT_STAMP = None
     _SAFETY_CACHE = (path, guard, doc)
     return doc
-
-
-def d_floor_mib(doc=None):
-    """Single read point for the vram D floor (no recompute, no second
-    source — the want-face comment law made literal)."""
-    return (doc or safety_lines())["vram_lines"]["d_floor_mib"]["value"]
 
 
 def legacy_ram_free_th(doc=None):

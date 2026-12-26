@@ -1,21 +1,22 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-r"""TK-MAINT-RAMADMISSION-CALIBRATION-20261224-1 提交前校准自测册（票 §②-3）。
+r"""TK-MAINT-RAMADMISSION-CALIBRATION-20261224-1 提交前校准自测册（票 §②-3），
+TK-MAINT-VRAM-ADMISSION-RETIRE-20261226-1 订正（显存腿退役＋RAM 分流）。
 
 六格（§②-3 夹具形制：monkeypatch `safety_lines.avail_phys_gb` 注入读数序列、
-mock `_free`/`_gpu_free_mib_by_uuid`/`_gauges_footprint_for`；TMP gauges 文件
-夹具；生产腿零变）：
-  ① avail ≥ PAD 且显存充足 → 六腿均放行（`_pre_submit_calibrate` 返 None，
+mock `_free`/`_gauges_footprint_for`；TMP gauges 文件夹具；生产腿零变）：
+  ① avail ≥ PAD → 六腿均放行（`_pre_submit_calibrate` 返 None，
      `_submit` 照常）——挂点静态直证（八挂点各位于 `_submit` 前）随此格；
   ② avail < PAD、段内 /free 后复检 avail ≥ PAD → 放行（复检腿直证·POST 形制
-     全等＝ `_free` 恰一发向段宿主）；
+     全等＝ `_free` 恰一发向段宿主；无账本旗标形制对照）；
   ③ avail < PAD、/free 后复检仍 < PAD → 诚实拒发（`_submit` 零调用·台账拒行
      全等 leg:"ram"/unlock_ref:"ram_pad"）；
   ④ gauges 缺位 → 退 PAD 薄判定（avail ≥ PAD 放行·不得因缺标定拒发）；
      gauges 有标定 → `avail - footprint >= PAD` 判定（footprint 入对照直证，
      含 avail ≥ PAD 但减 footprint 后 < PAD 时走 /free 复检）；
-  ⑤ avail `None` → 诚实拒发（fail closed）；显存 free < `d_floor_mib` →
-     `unlock_ref="waterline"` 拒行；
+  ⑤ avail `None` → 诚实拒发（fail closed）；显存 free 低于旧地板/`gpu={}` →
+     放行＋RAM 行在位（退役新口径）；RAM 分流：同权重 RAM 吃紧 → `_free`
+     零发、直复检放行；异权重 RAM 吃紧 → `_free` 一发＋消费腿复检放行；
   ⑥ `_gap_shrink_reclaim` 行为零变化：现行 yaml 无 `ram_admission_lines` →
      `line_v` 恒 `None` → `skipped_waterline` 零 POST（死读登记直证·本票不修）。
   另钉（票 §③-5 让路射程零扩）：A/D 拒时 `_yield_reclaim` 照常；
@@ -24,9 +25,10 @@ mock `_free`/`_gpu_free_mib_by_uuid`/`_gauges_footprint_for`；TMP gauges 文件
   嵌套调用反证）。
 
 注入面：`cg._admission_ledger_write` 换内存捕获（行制直证）、`cg._free` 换
-计数器、`cg._gpu_free_mib_by_uuid`/`cg._d_floor_mib` 换面值、`cg.safety_lines`
-模块属性换注入（`avail_phys_gb` 序列）、`cg._gauges_footprint_for` 换标定值、
-`cg.time.sleep` 换零延时（复检间隔模块全局 `_PRE_SUBMIT_RECHECK_S` 亦置 0）。
+计数器、`cg.safety_lines` 模块属性换注入（`avail_phys_gb` 序列）、
+`cg._gauges_footprint_for` 换标定值、`cg.time.sleep` 换零延时（复检间隔模块
+全局 `_PRE_SUBMIT_RECHECK_S` 亦置 0）。显存读数函数随退役摘除＝注入点
+不存在（`selftest_resident_admission.py` 格 6 静态钉直证）。
 
 Run:  python tests/selftest_pre_submit_calibration.py
 """
@@ -79,63 +81,75 @@ def rec(name, ok, detail=""):
     print(("PASS  " if ok else "FAIL  ") + name + ("" if ok else "  :: " + detail))
 
 
-# 夹具基线：PAD 由真 yaml 现读（2048 MiB → 2.0 GiB），d_floor 由真 yaml
-# 现读（16384 MiB）。夹具注入面用真值，不抄面值进断言（面值单源律）。
+# 夹具基线：PAD 由真 yaml 现读（2048 MiB → 2.0 GiB）。夹具注入面用真值，
+# 不抄面值进断言（面值单源律）。显存地板读点随退役摘除＝无 d_floor 基线。
 PAD = cg._pad_gb()
-D_FLOOR = cg._d_floor_mib()
-GPU_OK = {"GPU-1": D_FLOOR + 1000, "GPU-2": D_FLOOR + 2000}
 URL = "http://127.0.0.1:1101"
+PID = 4242
 GRAPH = {"1": {"class_type": "CheckpointLoaderSimple",
                "inputs": {"ckpt_name": "model.safetensors"}}}
 
 
 class _Inject(object):
-    """注入夹具：保存/恢复被换的模块属性；读数序列耗尽后取末值。"""
+    """注入夹具：保存/恢复被换的模块属性；读数序列耗尽后取末值。
+    `hot` 预置 `_HOT` 条目（None = 空态隔离）；`wait`/`submit` 计数供
+    消费腿断言（`wait_exc` 消费失败反臂）；`sleep_calls` 睡眠计数。"""
 
-    def __init__(self, avail_seq, footprint=None, gpu=None, free_exc=None):
+    def __init__(self, avail_seq, footprint=None, free_exc=None, hot=None,
+                 wait_exc=None):
         self.avail_seq = list(avail_seq)
         self._avail_calls = 0
         self.footprint = footprint
-        self.gpu = GPU_OK if gpu is None else gpu
         self.free_exc = free_exc
+        self.hot = hot
+        self.wait_exc = wait_exc
         self.rows = []          # 台账捕获行
         self.free_calls = []    # _free 目标序列
         self.yield_calls = []   # _yield_reclaim 调用
         self.submit_calls = []  # _submit 调用（拒发直证零调用）
+        self.wait_calls = []    # _wait 调用（消费腿断言）
+        self.sleep_calls = []   # time.sleep 调用（旗标形制断言）
         self._orig = {
             "admission_ledger_write": cg._admission_ledger_write,
             "free": cg._free,
-            "gpu_free": cg._gpu_free_mib_by_uuid,
-            "gpu_total": cg._gpu_total_mib_by_uuid,
             "gauges": cg._gauges_footprint_for,
             "yield": cg._yield_reclaim,
             "submit": cg._submit,
+            "wait": cg._wait,
             "recheck": cg._PRE_SUBMIT_RECHECK_S,
             "avail": cg.safety_lines.avail_phys_gb,
             "pid_listening": cg.safety_lines._pid_listening_on,
             "hot": cg._HOT,
             "sleep": cg.time.sleep,
         }
-        self._pid = 4242                 # 固定 PID 桩：指纹比对可控
-        self._gpu_total = {"GPU-1": 24564, "GPU-2": 24564}
 
     def __enter__(self):
         o = self._orig
         cg._admission_ledger_write = lambda rec_: (self.rows.append(rec_),
                                                    rec_)[1]
-        cg._PRE_SUBMIT_RECHECK_S = 0.0
-        cg.time.sleep = lambda *_a, **_k: None
-        cg._HOT = {}                    # _HOT 空态隔离：无账本臂逐字现状
-        cg.safety_lines._pid_listening_on = lambda _port: self._pid
-        cg._gpu_total_mib_by_uuid = lambda: dict(self._gpu_total)
+        cg._PRE_SUBMIT_RECHECK_S = 60.0
+        cg.time.sleep = lambda *a, **_k: self.sleep_calls.append(a)
+        cg._HOT = {} if self.hot is None else dict(self.hot)
+        cg.safety_lines._pid_listening_on = lambda _port: PID
 
         def _free(url):
             self.free_calls.append(url)
             if self.free_exc:
                 raise self.free_exc
 
+        def _submit(base, graph, cid, front=False):
+            self.submit_calls.append((base, graph, cid, front))
+            return "pid-1"
+
+        def _wait(base, pid, timeout=3600):
+            self.wait_calls.append((base, pid, timeout))
+            if self.wait_exc:
+                raise self.wait_exc
+            return {"status": {"status_str": "success"}, "outputs": {}}
+
         cg._free = _free
-        cg._gpu_free_mib_by_uuid = lambda: dict(self.gpu)
+        cg._submit = _submit
+        cg._wait = _wait
         cg._gauges_footprint_for = lambda _g: self.footprint
         cg._yield_reclaim = lambda seg, url, ctx: self.yield_calls.append(
             (seg, url, ctx))
@@ -146,19 +160,16 @@ class _Inject(object):
             return v
 
         cg.safety_lines.avail_phys_gb = _avail
-        cg._submit = lambda *_a, **_k: (self.submit_calls.append((_a, _k)),
-                                        "pid-1")[1]
         return self
 
     def __exit__(self, *_exc):
         o = self._orig
         cg._admission_ledger_write = o["admission_ledger_write"]
         cg._free = o["free"]
-        cg._gpu_free_mib_by_uuid = o["gpu_free"]
-        cg._gpu_total_mib_by_uuid = o["gpu_total"]
         cg._gauges_footprint_for = o["gauges"]
         cg._yield_reclaim = o["yield"]
         cg._submit = o["submit"]
+        cg._wait = o["wait"]
         cg._PRE_SUBMIT_RECHECK_S = o["recheck"]
         cg.safety_lines.avail_phys_gb = o["avail"]
         cg.safety_lines._pid_listening_on = o["pid_listening"]
@@ -192,13 +203,15 @@ def _cal(segs, avail_seq, **kw):
 # ---- ① 六腿放行 + 挂点静态直证 -------------------------------------------
 def g1():
     inj, out = _cal(["A", "D", "T", "V", "B", "full"], [PAD + 1.0])
-    rec("G1 six legs admitted when avail>=PAD and vram ok",
+    rec("G1 six legs admitted when avail>=PAD",
         out == {s: "ok" for s in out} and len(out) == 6, repr(out))
-    rec("G1 admitted rows: leg ram / verdict admitted / pad read live",
-        len(inj.rows) == 6 and all(
-            r.get("leg") == "ram" and r.get("verdict") == "admitted"
-            and r.get("pad_gb") == PAD and r.get("seg") in
-            ("A", "D", "T", "V", "B", "full") for r in inj.rows),
+    rec("G1 admitted rows: resident attribution + leg ram / pad read live",
+        len([r for r in inj.rows if r.get("leg") == "ram"]) == 6
+        and all(r.get("verdict") == "admitted" and r.get("pad_gb") == PAD
+                and r.get("seg") in ("A", "D", "T", "V", "B", "full")
+                for r in inj.rows if r.get("leg") == "ram")
+        and len([r for r in inj.rows if r.get("leg") == "resident"
+                 and r.get("hit") == "none"]) == 6,
         repr(inj.rows)[:300])
     rec("G1 no /free on admitted path", not inj.free_calls,
         repr(inj.free_calls))
@@ -273,7 +286,7 @@ def g4():
         out == {"T": "ok"} and not inj.free_calls, repr(out))
 
 
-# ---- ⑤ avail None / 显存水位线 --------------------------------------------
+# ---- ⑤ avail None / 显存退役新口径 / RAM 分流格 ----------------------------
 def g5():
     inj, out = _cal(["V"], [None])
     rec("G5 avail None -> honest reject (fail closed)",
@@ -281,20 +294,40 @@ def g5():
         and inj.rows[-1].get("avail_gb") is None
         and inj.rows[-1].get("unlock_ref") == "ram_pad",
         repr(inj.rows)[:300])
-    inj, out = _cal(["V"], [PAD + 1.0], gpu={"GPU-1": D_FLOOR - 1})
-    rec("G5 vram free < d_floor -> waterline reject row, no RAM row",
-        out == {"V": "reject"} and bool(inj.rows)
-        and inj.rows[-1].get("unlock_ref") == "waterline"
-        and inj.rows[-1].get("d_floor_mib") == D_FLOOR,
+    # 显存腿退役：free 低于旧地板 / 读数缺位均放行（新口径核心断言）——
+    # 读数函数已摘除，注入面不存在，行为以 avail 放行＋RAM 行在位直证。
+    inj, out = _cal(["V"], [PAD + 1.0])
+    rec("G5 vram leg retired: admitted, resident row + RAM row in place",
+        out == {"V": "ok"} and any(r.get("leg") == "resident"
+                                   for r in inj.rows)
+        and any(r.get("leg") == "ram" and r.get("verdict") == "admitted"
+                for r in inj.rows) and not inj.free_calls,
         repr(inj.rows)[:300])
-    inj, out = _cal(["V"], [PAD + 1.0], gpu={})
-    rec("G5 vram reading missing -> fail closed waterline reject",
-        out == {"V": "reject"} and bool(inj.rows)
-        and inj.rows[-1].get("unlock_ref") == "waterline"
-        and "free reading missing" in inj.rows[-1].get("reason", ""),
-        repr(inj.rows)[:300])
-    rec("G5 (i) vram reject: no /free action in calibrate entry",
-        not inj.free_calls, repr(inj.free_calls))
+    # RAM 分流：同权重 RAM 吃紧 → _free 零发、直复检放行（不睡）
+    hot = {URL: {"names": ["model.safetensors"], "ts": 1, "pid": PID}}
+    inj, out = _cal(["A"], [PAD - 1.0, PAD + 1.0], hot=hot)
+    rec("G5 same-weight ram-tight: _free zero, direct recheck admitted",
+        out == {"A": "ok"} and inj.free_calls == [] and not inj.sleep_calls
+        and any(r.get("leg") == "resident" and r.get("hit") == "same"
+                for r in inj.rows),
+        repr((out, inj.free_calls, inj.sleep_calls, inj.rows))[:300])
+    # RAM 分流：异权重 RAM 吃紧 → _free 一发＋消费腿复检放行（不睡）
+    hot = {URL: {"names": ["other.safetensors"], "ts": 1, "pid": PID}}
+    inj, out = _cal(["A"], [PAD - 1.0, PAD + 1.0], hot=hot)
+    rec("G5 different-weight ram-tight: _free once + consume leg recheck",
+        out == {"A": "ok"} and inj.free_calls == [URL] and not inj.sleep_calls
+        and len(inj.submit_calls) == 1
+        and inj.submit_calls[0][1] == cg._AB_PRE_B_RECLAIM_GRAPH
+        and len(inj.wait_calls) == 1 and inj.wait_calls[0][2] == 120
+        and any(r.get("leg") == "resident" and r.get("hit") == "different"
+                for r in inj.rows),
+        repr((out, inj.free_calls, inj.submit_calls, inj.wait_calls))[:300])
+    # 消费失败反臂：_wait raise → 永不 raise、复检放行照常
+    inj, out = _cal(["A"], [PAD - 1.0, PAD + 1.0], hot=hot,
+                    wait_exc=RuntimeError("fixture consume wait fail"))
+    rec("G5 different-weight consume _wait failure swallowed, recheck ok",
+        out == {"A": "ok"} and inj.free_calls == [URL],
+        repr((out, inj.free_calls, inj.wait_calls))[:300])
 
 
 # ---- G5 (ii) AB 衔接臂：run_generic_ab A 段收口 → _ab_leg_b 前，dit_url
@@ -491,8 +524,7 @@ def g_gate_bodies():
 
 
 def main():
-    print("pre-submit calibration selftest (PAD=%.2f GiB, d_floor=%d MiB)"
-          % (PAD, D_FLOOR))
+    print("pre-submit calibration selftest (PAD=%.2f GiB)" % PAD)
     g1()
     g2()
     g3()

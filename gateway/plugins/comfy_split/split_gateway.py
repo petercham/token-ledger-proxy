@@ -431,9 +431,13 @@ SEG_JOBS = {}
 # task ledger — no observation, no inference, no VRAM diff. Process
 # memory only: a gateway restart zeroes it naturally (V14 guarded-face
 # precedent); host restart voids the entry by PID fingerprint
-# (_hot_lookup). Consumer: _calibrate_vram_or_reject resident-admission
-# front leg only (same/different-weight hit bypasses the free-waterline
-# leg; no entry / stale fingerprint falls back to the waterline gate).
+# (_hot_lookup). Consumers: _resident_observe (attribution only — VRAM
+# admission leg retired, TK-MAINT-VRAM-ADMISSION-RETIRE-20261226-1:
+# ledger no longer gates admission, any hit shape admits) and the RAM
+# admission /free decision in _pre_submit_calibrate (same-weight hit
+# skips /free; different-weight hit consumes the flag with one empty
+# prompt). No entry / stale fingerprint: the RAM leg keeps its
+# flag-only /free + sleep recheck form.
 _HOT = {}
 
 # model-file suffix closed set (§三 a: hard-coded, zero regex guessing;
@@ -1779,8 +1783,11 @@ def _hot_lookup(host_url):
     (no entry) or a `resident_stale` attribution value (fingerprint
     mismatch / unreadable PID). A mismatch or missing read voids the
     entry — the host may have restarted, so the resident identity can
-    no longer be trusted; the caller falls back to the free-waterline
-    gate. The ledger is never trusted on freshness alone: no TTL, no
+    no longer be trusted; the caller treats it as no entry — the
+    resident observer lands a `hit:"none"` row and the RAM /free
+    decision falls back to its flag-only form (VRAM waterline gate
+    retired, TK-MAINT-VRAM-ADMISSION-RETIRE-20261226-1). The ledger
+    is never trusted on freshness alone: no TTL, no
     'was good before' inference.
     """
     entry = _HOT.get(host_url)
@@ -1802,22 +1809,21 @@ def _hot_lookup(host_url):
     return entry, None
 
 
-def _calibrate_vram_or_reject(seg, host_url, graph):
-    """显存腿（GPU 级现成形制）：全卡 `_gpu_free_mib_by_uuid()` 最小 free
-    对照 `_d_floor_mib()`——段宿主 GPU 归因面缺位（host_url 不携 uuid）＝
-    全机最小值保守向（任一卡低于下限即拒）；读数缺位（`{}`）→ fail closed
-    落 `free reading missing` 拒行。无按段显存 footprint（缺口登记不发明）。
-
-    驻留感知前段（TK-MAINT-RESIDENT-ADMISSION-20261225-1 §四）＝判定式
-    本体之上的外围前置分支：指纹可信命中同权重 → 放行（零 free 判定）；
-    指纹可信命中异权重 → 容量预判塞得下放行 / 塞不下诚实拒发（无标定
-    放行标未做容量断言）；无账本／作废 → 判定式本体逐字执行。驻留分支
-    显存语境禁发 `_free`；RAM 段 `_free`＋复检在 `_pre_submit_calibrate`
-    原样保留（§四.0.1）。
-    """
+def _resident_observe(seg, host_url, graph):
+    """Resident attribution only (TK-MAINT-VRAM-ADMISSION-RETIRE-
+    20261226-1 §1.4): the VRAM admission leg is retired — VRAM
+    scheduling belongs to the host (same-weight reuse, different-
+    weight auto-offload in load_models_gpu); this leg reads the
+    resident ledger, lands exactly one `leg:"resident"` attribution
+    row, and NEVER rejects (no exception path, no free/total
+    reading, no capacity assertion). VRAM shortage surfaces
+    natively as host load/sample failure downstream.
+    Same/different-weight knowledge decides /free only in the RAM
+    leg (_pre_submit_calibrate §2.1b); this leg never touches
+    /free."""
     entry, stale = _hot_lookup(host_url)
     want = _weights_extract(graph)
-    if entry is not None and want:
+    if entry is not None and want and entry.get("names"):
         if set(want) == set(entry.get("names") or []):
             rec = {"ts": int(time.time()), "role": seg, "leg": "resident",
                    "hit": "same", "host_url": host_url, "names": want,
@@ -1826,107 +1832,62 @@ def _calibrate_vram_or_reject(seg, host_url, graph):
             print("[gateway] resident admission admitted seg=%s hit=same "
                   "host=%s names=%s" % (seg, host_url, want), flush=True)
             return
-        footprint = _gauges_footprint_for(graph)
-        if footprint is not None:
-            total = _gpu_total_mib_by_uuid()
-            total_mib = min(total.values()) if total else None
-            if total_mib is None:
-                # total 读数缺位（`{}`）：footprint 有标定但卡总量无读数，
-                # 判定式 `footprint <= total` 无从执行——与无标定同格归
-                # unmeasured（未做容量断言，§四.2 total 缺位定谳）；禁落
-                # capacity:"measured" 与 total_mib: None 并存。
-                rec = {"ts": int(time.time()), "role": seg, "leg": "resident",
-                       "hit": "different", "host_url": host_url,
-                       "names": want,
-                       "resident_names": entry.get("names"),
-                       "footprint_mib": footprint * 1024,
-                       "total_mib": None, "capacity": "unmeasured",
-                       "unlock_ref": "resident_capacity_uncalibrated",
-                       "verdict": "admitted"}
-                _admission_ledger_write(rec)
-                print("[gateway] resident admission admitted seg=%s "
-                      "hit=different host=%s names=%s capacity=unmeasured "
-                      "(no capacity assertion: total reading missing)"
-                      % (seg, host_url, want), flush=True)
-                return
-            if footprint * 1024 > total_mib:
-                rec = {"ts": int(time.time()), "role": seg,
-                       "leg": "resident", "hit": "different",
-                       "host_url": host_url, "names": want,
-                       "resident_names": entry.get("names"),
-                       "footprint_mib": footprint * 1024,
-                       "total_mib": total_mib, "verdict": "rejected",
-                       "unlock_ref": "resident_capacity",
-                       "reason": "new weight footprint %s MiB > card "
-                                 "total %s MiB"
-                                 % (footprint * 1024, total_mib)}
-                _admission_ledger_write(rec)
-                print("[gateway] resident admission rejected seg=%s "
-                      "hit=different host=%s footprint_mib=%s "
-                      "total_mib=%s"
-                      % (seg, host_url, footprint * 1024, total_mib),
-                      flush=True)
-                raise RuntimeError(
-                    "VRAM admission rejected before %s submit (ledger: "
-                    "facade_admission.jsonl, "
-                    "unlock_ref=resident_capacity)" % seg)
-            rec = {"ts": int(time.time()), "role": seg, "leg": "resident",
-                   "hit": "different", "host_url": host_url, "names": want,
-                   "resident_names": entry.get("names"),
-                   "footprint_mib": footprint * 1024,
-                   "total_mib": total_mib, "capacity": "measured",
-                   "verdict": "admitted"}
-            _admission_ledger_write(rec)
-            print("[gateway] resident admission admitted seg=%s "
-                  "hit=different host=%s names=%s capacity=measured"
-                  % (seg, host_url, want), flush=True)
-            return
         rec = {"ts": int(time.time()), "role": seg, "leg": "resident",
                "hit": "different", "host_url": host_url, "names": want,
                "resident_names": entry.get("names"),
-               "capacity": "unmeasured",
-               "unlock_ref": "resident_capacity_uncalibrated",
                "verdict": "admitted"}
         _admission_ledger_write(rec)
         print("[gateway] resident admission admitted seg=%s hit=different "
-              "host=%s names=%s capacity=unmeasured (no capacity assertion)"
-              % (seg, host_url, want), flush=True)
+              "host=%s names=%s" % (seg, host_url, want), flush=True)
         return
+    rec = {"ts": int(time.time()), "role": seg, "leg": "resident",
+           "hit": "none", "host_url": host_url, "verdict": "admitted"}
     if stale is not None:
-        print("[gateway] resident admission stale seg=%s host=%s "
-              "resident_stale=%s" % (seg, host_url, stale), flush=True)
-    free = _gpu_free_mib_by_uuid()
-    if not free:
-        _admission_reject(seg, None, None, "",
-                          "free reading missing for this uuid",
-                          {"resident_stale": stale} if stale is not None
-                          else None)
-        raise RuntimeError(
-            "VRAM admission rejected before %s submit (ledger: "
-            "facade_admission.jsonl, unlock_ref=waterline)" % seg)
-    gpu, fmib = min(free.items(), key=lambda kv: kv[1])
-    if fmib < _d_floor_mib():
-        _admission_reject(seg, gpu, fmib, _resident_note(gpu), None,
-                          {"resident_stale": stale} if stale is not None
-                          else None)
-        raise RuntimeError(
-            "VRAM admission rejected before %s submit (ledger: "
-            "facade_admission.jsonl, unlock_ref=waterline)" % seg)
-    if stale is not None:
-        _admission_ledger_write(
-            {"ts": int(time.time()), "role": seg, "leg": "resident",
-             "host_url": host_url, "resident_stale": stale,
-             "verdict": "admitted"})
+        rec["resident_stale"] = stale
+    _admission_ledger_write(rec)
+    print("[gateway] resident admission admitted seg=%s hit=none host=%s "
+          "names=%s" % (seg, host_url, want), flush=True)
+
+
+def _ram_reclaim_consume(host_url):
+    """RAM-leg reclaim consume for a different-weight resident hit
+    (TK-MAINT-VRAM-ADMISSION-RETIRE-20261226-1 §2.1b): /free the
+    segment host, then consume the unload flag with one empty prompt
+    so the recheck reads a recovered free level. Shape follows the
+    _ab_pre_b_reclaim precedent (:2358, unchanged): _free +
+    _submit(host_url, _AB_PRE_B_RECLAIM_GRAPH, _submit_cid(None,
+    host_url)) + _wait(timeout=120). Consume failure (an exception
+    from _submit / _wait / _submit_cid) is swallowed with a named
+    attribution line and never propagates — the recheck judges on
+    its own merits. Success deletes only the presumed
+    ab-pre-b-reclaim_00001_.latent (best-effort, no disk sweep)."""
+    _free(host_url)      # _free swallows POST exceptions itself
+    try:
+        reclaim_pid = _submit(
+            host_url, _AB_PRE_B_RECLAIM_GRAPH,
+            _submit_cid(None, host_url))
+        _wait(host_url, reclaim_pid, timeout=120)
+    except Exception as exc:
+        print("[gateway] ram reclaim consume failed @%s: %s"
+              % (host_url, exc), flush=True)
+        return
+    try:
+        os.remove(os.path.join(COMFY_OUT, "latents",
+                               "ab-pre-b-reclaim_00001_.latent"))
+    except OSError:
+        pass
 
 
 def _pre_submit_calibrate(seg, host_url, graph):
     """六腿统一提交前校准入口（TK-MAINT-RAMADMISSION-CALIBRATION-20261224-1
     §②-1 四步机械序·零裁量）：①实读 avail（`None` → 落账拒行＋诚实拒发，
     fail closed 沿册）；②段预估对照：`footprint = _gauges_footprint_for(graph)`
-    （有标定入减项式、无标定退 PAD 薄判定，C-1 定值）；显存腿 GPU 级 free
-    对照 `d_floor_mib`（fail closed）；③判定不足先段内回收：向段宿主 POST
-    `/free`（复用 `_free` 形制·异常吞并归因后仍进复检）→ 复检间隔
-    `_PRE_SUBMIT_RECHECK_S` → 复检 avail 重判；④复检放行（落放行行）/
+    （有标定入减项式、无标定退 PAD 薄判定，C-1 定值）；驻留观测腿
+    `_resident_observe` 只落归因行永不拒（显存腿退役·
+    TK-MAINT-VRAM-ADMISSION-RETIRE-20261226-1）；③判定不足先按驻留集分流
+    （设计 §2.1b）：同权重不发 `/free` 直复检（不睡）、异权重
+    `_ram_reclaim_consume`（`/free`＋空 prompt 消费腿·不睡）、无账本／作废
+    现行 `_free`＋睡 `_PRE_SUBMIT_RECHECK_S`；④复检放行（落放行行）/
     诚实拒发（C-2 定值·A/D 先让路）。放行返回 None。校准腿是两闸体的上层
     调度编排，闸体判定式零改。"""
     pad = _pad_gb()
@@ -1940,19 +1901,36 @@ def _pre_submit_calibrate(seg, host_url, graph):
                               "avail reading unavailable (fail closed)")
         _calibrate_reject(seg, host_url,
                           "avail reading unavailable (fail closed)")
-    _calibrate_vram_or_reject(seg, host_url, graph)   # RAM 拒时不复检：显存拒零 /free 动作（缺口不叠）
+    _resident_observe(seg, host_url, graph)
     if _calibrate_ram_ok(avail, pad, footprint):
         _calibrate_ram_ledger(seg, avail, pad, "admitted")
         return
-    _free(host_url)          # 段内回收（_free 吞 POST 异常·不因异常直接拒发）
-    time.sleep(_PRE_SUBMIT_RECHECK_S)
+    # RAM 不足分流（设计 §2.1b）：先查驻留集再决定发不发 /free——同权重
+    # 不发（直复检）、异权重消费腿、无账本／作废现行旗标形制。分流归因只
+    # 落控制台行；复检判定式与 footprint 减项对三支逐字零改（同权重不
+    # 豁免减项）。
+    entry, _stale = _hot_lookup(host_url)
+    want = _weights_extract(graph)
+    if entry is not None and want and entry.get("names"):
+        if set(want) == set(entry.get("names") or []):
+            print("[gateway] ram admission recheck seg=%s hit=same "
+                  "host=%s free=skipped" % (seg, host_url), flush=True)
+        else:
+            _ram_reclaim_consume(host_url)
+            print("[gateway] ram admission recheck seg=%s hit=different "
+                  "host=%s free=consumed" % (seg, host_url), flush=True)
+    else:
+        _free(host_url)          # 段内回收（_free 吞 POST 异常·不因异常直接拒发）
+        time.sleep(_PRE_SUBMIT_RECHECK_S)
+        print("[gateway] ram admission recheck seg=%s hit=none host=%s "
+              "free=flag-only" % (seg, host_url), flush=True)
     avail2 = safety_lines.avail_phys_gb()
     if avail2 is None:
         _calibrate_ram_ledger(seg, None, pad, "rejected",
                               "avail reading unavailable (fail closed)")
         _calibrate_reject(seg, host_url,
                           "avail reading unavailable (fail closed)")
-    # 复检只重判 RAM 判定式（票 §②-1 步骤 4）；显存腿首检在岗，复检不重判
+    # 复检只重判 RAM 判定式（票 §②-1 步骤 4）；观测腿已在首检落行，复检不重读
     if _calibrate_ram_ok(avail2, pad, footprint):
         _calibrate_ram_ledger(seg, avail2, pad, "admitted")
         return
@@ -4648,8 +4626,8 @@ def _lane_alive(url):
 # 提交/取工路径落记·收口/释放臂对称卸记沿 job.legs/_seg_release 先例形制；
 # 跨线程无锁读容忍＝benign race 按拍自净）。
 # 动作面闭集（§②-3/J-5 甲）＝取工顺延（不 pop＝队头零扰动）＋归因一行
-# （transition 一行制＝状态变更才打＝差分先例沿 _want_admission_ledger
-# flip-only 族 G-6）＝永不启停任何引擎/实例（决策者专属律 :688/:160-164
+# （transition 一行制＝状态变更才打＝差分先例沿 flip-only 族 G-6）
+# ＝永不启停任何引擎/实例（决策者专属律 :688/:160-164
 # 封堵＝G-4 机械核验臂＝新码段对启停四族字面零命中＝本注只载语义不载字面）。
 # 缺位不猜律族沿 _host_sm docstring＝uuid 缺位/宿主行缺位＝判定零动作＝现路
 # 逐字节（G-5）。开关＝申报附挂节 samecard_gate.value 出厂 false（J-4 甲＝
@@ -4768,7 +4746,7 @@ def _samecard_gate_conflict(lane):
 
 def _samecard_gate_note(lane, conflict):
     """归因一行（transition 一行制＝状态变更才打＝G-6＝差分先例沿
-    _want_admission_ledger flip-only 族：首判只记基线零行；相对基线翻转到
+    flip-only 族：首判只记基线零行；相对基线翻转到
     冲突＝一行 print＋一行的现成账 facade_profile_events.jsonl（QA-GA-1
     禁第二本账＝_profile_events_write 复用腿）；翻回非冲突＝一行 print
     恢复（gate 开闭差分先例）；持续冲突/持续非冲突＝零行＝不刷屏（M-3 沿
@@ -6321,111 +6299,23 @@ def _tier_last_good(tbl):
 
 
 # ---------------------------------------------------------------------------
-# admission self-check (blade 4-C S1 e, contract §5.4 A6 verbatim scope):
-# a deployment-feasibility check BEFORE the tier chain starts anything —
-# not task admission (authority closure untouched). Collection reuses the
-# profile.surge_ok query shape (nvidia-smi --query-gpu, existing primitive
-# family, not a new invention): uuid + memory.free per line.
-# Rule: free − resident-tenant deduction < D floor (manifest read,
-# TK-RAM-20261201-32 收编) -> that host
-# line in the tier generates NO virtual door (its vport set = empty, A6)
-# plus one ledger line. The resident deduction is recorded as 0 with an
-# attribution note for every profile-registered entries[].resident_tenant —
-# the observation authority for resident vram is unresolved (registered in
-# §五 前置申明④, never a guessed value). No third state anywhere.
+# admission ledger writer (TK-MAINT-VRAM-ADMISSION-RETIRE-20261226-1):
+# the VRAM waterline leg (blade 4-C S1 e) is retired — the gateway no
+# longer reads GPU free/total, no D floor, no waterline reject line;
+# VRAM scheduling belongs to the host. What remains here is the single
+# ledger writer shared by the RAM admission leg, the resident
+# observation leg and the yield/gap_shrink/gauge legs.
 # ---------------------------------------------------------------------------
-def _d_floor_mib():
-    """D floor single read point (TK-RAM-20261201-32): value lives only in
-    gateway_safety_lines.yaml vram_lines.d_floor_mib — no recompute and no
-    second source (the want-face law made literal; 值不落码、只落单)."""
-    return safety_lines.d_floor_mib()
-
-
-def _gpu_free_mib_by_uuid():
-    import subprocess
-    try:
-        out = subprocess.run(
-            ["nvidia-smi", "--query-gpu=uuid,memory.free",
-             "--format=csv,noheader,nounits"],
-            capture_output=True, text=True, timeout=15).stdout
-    except Exception as exc:
-        print("[gateway] admission: gpu free read failed: %s" % exc, flush=True)
-        return {}
-    free = {}
-    for line in out.strip().splitlines():
-        parts = [x.strip() for x in line.split(",")]
-        if len(parts) >= 2:
-            try:
-                free[parts[0]] = int(parts[1])
-            except ValueError:
-                continue
-    return free
-
-
-def _gpu_total_mib_by_uuid():
-    """Card-total probe for the resident-admission capacity leg
-    (TK-MAINT-RESIDENT-ADMISSION-20261225-1 §四.2): same
-    `_gpu_free_mib_by_uuid` shape, `memory.total` column only.
-    Reading failure = {} (缺位不猜; the caller treats a missing
-    total as unmeasured capacity rather than a waterline judgement)."""
-    import subprocess
-    try:
-        out = subprocess.run(
-            ["nvidia-smi", "--query-gpu=uuid,memory.total",
-             "--format=csv,noheader,nounits"],
-            capture_output=True, text=True, timeout=15).stdout
-    except Exception as exc:
-        print("[gateway] admission: gpu total read failed: %s" % exc,
-              flush=True)
-        return {}
-    total = {}
-    for line in out.strip().splitlines():
-        parts = [x.strip() for x in line.split(",")]
-        if len(parts) >= 2:
-            try:
-                total[parts[0]] = int(parts[1])
-            except ValueError:
-                continue
-    return total
-
-
-def _resident_note(gpu_uuid):
-    """Profile-registered resident tenants for one card (0 deduction + note)."""
-    for e in (_PROF.get("measured_lane_bias") or {}).get("entries", []):
-        if (isinstance(e, dict) and e.get("gpu_uuid") == gpu_uuid
-                and e.get("resident_tenant")):
-            return ("resident tenant on record: %s (deduction recorded as 0 "
-                    "- observation authority unresolved)"
-                    % e["resident_tenant"])
-    return ""
-
-
-def _admission_reject(role, gpu_uuid, free_mib, note, why, extra=None):
-    """A6 ledger line: one row, no third state, unlock_ref = waterline.
-    `extra` = caller-supplied attribution fields merged verbatim
-    (resident-admission stale marker only; judgement form untouched)."""
-    rec = {"ts": int(time.time()), "role": role, "gpu_uuid": gpu_uuid,
-           "free_mib": free_mib, "d_floor_mib": _d_floor_mib(),
-           "resident_note": note, "verdict": "rejected",
-           "unlock_ref": "waterline"}
-    if why:
-        rec["reason"] = why
-    if isinstance(extra, dict):
-        rec.update(extra)
-    _admission_ledger_write(rec)
-    return rec
-
-
 # _TIER_EVENTS 锁＝准入账写手专属锁（TERMDOM 刀二随 tier switch chain 段
-# 退场只留锁本体＝_admission_ledger_write/水位账仍持用＝两账本各司其职先例
-# 沿册＝锁随活消费腿存续，tier event 写手本体随控制面退场）。
+# 退场只留锁本体＝_admission_ledger_write 仍持用＝锁随活消费腿存续，
+# tier event 写手本体随控制面退场）。
 _TIER_EVENTS = threading.Lock()
 
 
 def _admission_ledger_write(rec):
-    """One ledger file (facade_admission.jsonl) — never a second: the vram
-    waterline face and the RAM admission leg (TK-RAM-20261201-32 ⑤落账)
-    share this writer and the same _TIER_EVENTS lock.
+    """One ledger file (facade_admission.jsonl) — never a second: the RAM
+    admission leg (TK-RAM-20261201-32 ⑤落账) and the resident
+    observation leg share this writer and the same _TIER_EVENTS lock.
     （TERMDOM 刀二分面裁定＝三账名目 facade_admission/facade_profile_events/
     facade_task_metering 沿册零迁＝运行数据面值非内码名＝append-only 史面＋
     A 侧 metering 游标跨版连续律＝票面刀二载荷只点名 keys 台账族更名。）"""
@@ -6452,9 +6342,10 @@ def _ram_admission_or_reject(seg, host_url):
     ③one ledger row {avail_gb, pad_gb, verdict, leg, seg} on the same file
     （ctx/band/admission_line/footprint_gb 四键退场＝新行不再产出；历史行
     零回改零迁移）。Reject raises the honest task-level failure (GR-1 拒发
-    语义: 读数/阈值全落账, unlock_ref="ram_pad"). GR-2 double-entry: the
-    vram waterline leg stays byte-level untouched; the two legs never
-    substitute for each other.
+    语义: 读数/阈值全落账, unlock_ref="ram_pad"). GR-2 double-entry
+    retired (TK-MAINT-VRAM-ADMISSION-RETIRE-20261226-1): the VRAM
+    waterline leg is gone — VRAM scheduling belongs to the host; the
+    RAM leg is the gateway's only admission rejector.
 
     TK-RAM-20261202-38 梯级①（闸拒即让路·拒不变让路给后续）: the reject
     branch runs _yield_reclaim BEFORE the raise — the verdict and the raise
@@ -6551,29 +6442,21 @@ def _yield_reclaim(seg, host_url, ctx):
 
 
 def _tier_door_lines(role, profile, ledger=True, decisions=None):
-    """Virtual door lines for one tier profile after the admission check.
+    """Virtual door lines for one tier profile. The waterline half is
+    retired (TK-MAINT-VRAM-ADMISSION-RETIRE-20261226-1 §1.5): no GPU
+    free reading, no D-floor judgement, no admission reject line —
+    door declaration is unconditional on VRAM. vport null/absent in
+    the table = declared no-door (local-split shape: doors empty =
+    offline for the NAS face), which is a declaration, not a
+    rejection. Bind comes from the tier/profile data plane only —
+    never a NIC literal in code (§三 j).
 
-    A host line failing admission generates no door (empty vport set for
-    that end — A6) and writes exactly one ledger line. vport null/absent in
-    the table = declared no-door (local-split shape: doors empty = offline
-    for the NAS face), which is a declaration, not a rejection = no ledger
-    line. Bind comes from the tier/profile data plane only — never a NIC
-    literal in code (§三 j).
-
-    F1-C (TK-F-20261125-3 §三 a 边界约束② + rev2 D-1): optional
-    ledger=False skips the ledger landing (the want face lands its own
-    flip-only lines); optional decisions collects the per-line judgement
-    tuples (vport, gpu, rejected, free_mib, note, why) for that caller.
-    With both defaults this is the 4-C switch-chain face.
-
-    TK-F-20261126-3 S1 d（15:19 放行面语义律）：水位半不再摘行——free
-    读数/下限判定腿保留但只落台账旁报（翻转律九键零扰动），不再 continue
-    摘行；null-vport 零门声明律（08:0x）不受影响＝声明面语义本体。
-    """
+    `ledger`/`decisions`/`role` are kept for call-shape compatibility
+    (the want face passes ledger=False, decisions=[]) but produce no
+    side effects: no judgement tuples are collected and no ledger
+    line is landed (the flip-only landing is retired with the
+    waterline leg)."""
     lines = []
-    gpu_wanted = [it.get("gpu") for it in (profile.get("instances") or [])
-                  if it.get("vport") is not None and it.get("gpu")]
-    free = _gpu_free_mib_by_uuid() if gpu_wanted else {}
     for it in profile.get("instances") or []:
         vport = it.get("vport")
         if vport is None:
@@ -6585,27 +6468,6 @@ def _tier_door_lines(role, profile, ledger=True, decisions=None):
         comfy = it.get("comfy_port")
         if comfy is None:
             continue
-        gpu = it.get("gpu")
-        if gpu:
-            # TK-F-20261126-3 S1 d: the waterline half only reports to the
-            # ledger side-channel now; the door line itself is declared and
-            # stays listed regardless of the free reading.
-            fmib = free.get(gpu)
-            note = _resident_note(gpu)
-            if fmib is None:
-                if ledger:
-                    _admission_reject(role, gpu, None, note,
-                                      "free reading missing for this uuid")
-                if decisions is not None:
-                    decisions.append((vport, gpu, True, None, note,
-                                      "free reading missing for this uuid"))
-            elif fmib - 0 < _d_floor_mib():
-                if ledger:
-                    _admission_reject(role, gpu, fmib, note, None)
-                if decisions is not None:
-                    decisions.append((vport, gpu, True, fmib, note, None))
-            elif decisions is not None:
-                decisions.append((vport, gpu, False, fmib, note, None))
         lines.append({"vport": vport, "bind": "127.0.0.1",
                       "upstream": "http://127.0.0.1:%s" % comfy})
     return lines
@@ -6628,15 +6490,16 @@ def _tier_door_lines(role, profile, ledger=True, decisions=None):
 # 验收 1 projection: a candidate row appears when an instance lights up,
 # dies when judged dead, rehangs when it revives.
 #
-# The want set = declaration half (the current role tier's instances, i.e.
-# the explicit planning declaration, only ever changed by a human edit)
-# filtered by the admission waterline half (the existing _tier_door_lines
-# internals — _gpu_free_mib_by_uuid / _resident_note / _admission_reject /
-# _d_floor_mib(), no recompute and no second source). The TCP-alive half is
-# NOT folded in here: it stays exactly where 4-A put it, the patrol's
-# _probe_tcp health gate (a door opens only for a live upstream, a door
-# closes when the upstream drops). Everything opens/closes through
-# _ensure_doors/_door_open/_door_close — zero new invention.
+# The want set = declaration half only (the current role tier's
+# instances, i.e. the explicit planning declaration, only ever
+# changed by a human edit). The admission waterline half is retired
+# (TK-MAINT-VRAM-ADMISSION-RETIRE-20261226-1 §1.5): _tier_door_lines
+# declares doors unconditionally on VRAM and lands no ledger line.
+# The TCP-alive half is NOT folded in here: it stays exactly where
+# 4-A put it, the patrol's _probe_tcp health gate (a door opens only
+# for a live upstream, a door closes when the upstream drops).
+# Everything opens/closes through _ensure_doors/_door_open/_door_close
+# — zero new invention.
 #
 # Boundary law ① (declaration-namespace governance): the tier face governs
 # door lines ONLY inside the namespace its instances rows declare (the
@@ -6665,12 +6528,10 @@ def _tier_door_lines(role, profile, ledger=True, decisions=None):
 # table or the profile flips a guard and forces an immediate recompute, so
 # the planning channel stays both the only one and the instant one.
 #
-# Ledger de-dup (边界约束② + rev2 D-1定形): the want path calls
-# _tier_door_lines with ledger=False and lands a line ONLY when a
-# (role, gpu_uuid) judgement flips relative to the baseline kept in the
-# want cache. The FIRST judgement of a pair (no baseline) records the
-# baseline and lands nothing; landing happens only with a flip relative to
-# that baseline. One ledger file (facade_admission.jsonl) — never a second.
+# Ledger de-dup (边界约束② + rev2 D-1定形) retired with the waterline
+# leg (TK-MAINT-VRAM-ADMISSION-RETIRE-20261226-1 §1.5): _tier_door_lines
+# collects no judgements and lands no line, so the want cache keeps no
+# admission baseline (6-tuple); the flip-only landing is gone.
 #
 # Zero self-evolution hard clause: this face reads the tier table and the
 # profile only — no write, no swap, no write-back of either face (the one
@@ -6687,49 +6548,24 @@ def _want_ttl_s():
 
 _WANT_TTL_S = _want_ttl_s()
 _WANT_CACHE = None        # (tier path, tier guard, profile guard, role,
-                          #  computed_at, lines, admission baseline) — one
-                          #  tuple rebound atomically (GIL, lock-free like
-                          #  the _PROF_CACHE / _TIER_CACHE precedents).
-                          #  baseline: (role, row vport) -> rejected flag
+                          #  computed_at, lines) — 6-tuple rebound
+                          #  atomically (GIL, lock-free like the
+                          #  _PROF_CACHE / _TIER_CACHE precedents);
+                          #  the admission-baseline 7th slot is retired
+                          #  with the waterline leg
+                          #  (TK-MAINT-VRAM-ADMISSION-RETIRE-20261226-1).
 _WANT_REJECT_STAMP = None  # (path, guard, why) of the last fallback print
 
 
-def _want_admission_ledger(role, decisions, baseline):
-    """Flip-only admission landing for the want path (边界约束② + D-1).
-
-    decisions = this pass's per-line judgement tuples; baseline = the
-    previous judgement map kept in the want cache, keyed (role, row
-    vport) — "该行 (role, gpu_uuid) 判定结果相对上次缓存翻转" read with the
-    instance LINE as the subject and (role, gpu_uuid) as the landed
-    payload (the read that satisfies §三 a 边界约束② wording, the rev2
-    D-1 first-judgement-baseline rule, the §四 V-c exactly-one-line
-    expectation and the tier selftest V10b zero-extra-line premise at the
-    same time; declared for the receipt). The FIRST judgement of a line
-    records the baseline with zero line; a line lands only on a flip
-    relative to that baseline, and only into the one existing ledger
-    through _admission_reject (a pass flip has no reject line type, A6).
-    Returns the new baseline."""
-    base = dict(baseline)
-    for vport, gpu, rejected, fmib, note, why in decisions:
-        key = (role, vport)
-        if key not in base:
-            base[key] = rejected    # first judgement: baseline only
-            continue
-        if base[key] != rejected:
-            base[key] = rejected
-            if rejected:            # a pass has no ledger line type (A6)
-                _admission_reject(role, gpu, fmib, note, why)
-    return base
-
-
 def _want_door_lines():
-    """The patrol's wanted door set: declaration half only (TK-F-20261126-3
-    S1 d: the waterline half retired from filtering — it only reports to
-    the admission ledger side-channel now; alive half = the patrol health
-    gate). Returns the _doors_of shape
-    {vport: {"bind", "upstream"}}; bind carries over from the profile doors
-    section for the same vport (缺位 = the loopback default of _doors_of),
-    so NIC addresses live only on the data plane — never a code literal."""
+    """The patrol's wanted door set: declaration half only (the waterline
+    half is retired — TK-MAINT-VRAM-ADMISSION-RETIRE-20261226-1 §1.5:
+    _tier_door_lines declares doors unconditionally on VRAM and lands no
+    ledger line; alive half = the patrol health gate). Returns the
+    _doors_of shape {vport: {"bind", "upstream"}}; bind carries over
+    from the profile doors section for the same vport (缺位 = the
+    loopback default of _doors_of), so NIC addresses live only on the
+    data plane — never a code literal."""
     global _WANT_CACHE, _WANT_REJECT_STAMP
     tier = _tier_load()           # hit path = one os.stat (guard precedent)
     prof_guard = _PROF_CACHE[1] if _PROF_CACHE else None
@@ -6766,12 +6602,10 @@ def _want_door_lines():
                   "the profile doors face)" % (tier[0], why), flush=True)
             _WANT_REJECT_STAMP = stamp
         _WANT_CACHE = (tier[0], tier[1], prof_guard, role, now,
-                       _doors_of(_PROF), (c[6] if c else {}))
+                       _doors_of(_PROF))
         return _WANT_CACHE[5]
     _WANT_REJECT_STAMP = None
-    decisions = []
-    tl = _tier_door_lines(role, prof, ledger=False, decisions=decisions)
-    base = _want_admission_ledger(role, decisions, c[6] if c else {})
+    tl = _tier_door_lines(role, prof, ledger=False, decisions=[])
     prof_doors = _doors_of(_PROF)
     namespace = set()
     for it in prof.get("instances") or []:
@@ -6789,7 +6623,7 @@ def _want_door_lines():
     for vport, d in prof_doors.items():
         if vport not in namespace:     # boundary law ①: undeclared keeps face
             lines[vport] = dict(d)
-    _WANT_CACHE = (tier[0], tier[1], prof_guard, role, now, lines, base)
+    _WANT_CACHE = (tier[0], tier[1], prof_guard, role, now, lines)
     return lines
 
 
