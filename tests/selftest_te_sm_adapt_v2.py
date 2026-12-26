@@ -187,12 +187,13 @@ def _prep_bridge_files(gw, job, stamp=None):
 
 
 def _install_stubs(gw, d_sm="sm89", host_sm_map=None, aux_sm="sm120",
-                   rerun_aux_sm=None, fail_rerun=False, leak_first=False,
-                   cache_on=False, force_hit_none=False):
-    """桩化执行腿 I/O 面；_aux_pick 按 sm 参记调用：sm 在位且 != aux_sm
-    时炸 RuntimeError（无同 sm 候选）；_te_sm_rerun 调用（sm==d_sm）
-    时返 rerun_aux_sm 宿主（默认 d_sm）。_host_sm 按 host 名映射。
-    _host_row_sm 桩按宿主行 name 映射 sm（aux_sm / rerun_aux_sm）。
+                   fail_aux_pick=False, cache_on=False, force_hit_none=False,
+                   submit_exc=False, bridge_missing=False):
+    """桩化执行腿 I/O 面（去拦后形制）：_aux_pick 按 sm 参记调用，去拦
+    目标＝全部调用 sm is None；fail_aux_pick → 恒 raise（真实无宿主语义
+    模拟·J-23）；submit_exc → T 腿 _submit raise RuntimeError；bridge_missing
+    → 不预置搬运桥文件（搬运缺位模拟）。_host_sm 按 host 名映射。
+    _host_row_sm 桩按宿主行 name 映射 sm（aux_sm）。
     返回 (calls, restore)。"""
     calls = {"submit": [], "wait": 0, "ab": 0, "passthrough": 0,
              "aux_pick": [], "b_leg": 0}
@@ -207,6 +208,8 @@ def _install_stubs(gw, d_sm="sm89", host_sm_map=None, aux_sm="sm120",
         orig[n] = getattr(gw, n)
 
     def _fake_submit(base, graph, cid, front=False):
+        if submit_exc and base == "http://aux:8188":
+            raise RuntimeError("aux submit refused")
         calls["submit"].append((base, graph))
         return "pid-%d" % len(calls["submit"])
 
@@ -214,25 +217,12 @@ def _install_stubs(gw, d_sm="sm89", host_sm_map=None, aux_sm="sm120",
         calls["wait"] += 1
         return {"outputs": {}}
 
-    leak_state = {"first": True}
-
     def _fake_aux_pick(seg, preferred=None, sm=None):
         calls["aux_pick"].append({"seg": seg, "preferred": preferred,
                                   "sm": sm})
-        if leak_first and leak_state["first"] and sm == d_sm:
-            # 预防层漏网模拟：初次安置按 D sm 钉定却返异架构宿主
-            leak_state["first"] = False
-            return {"url": "http://leak:8188", "name": "leak1",
-                    "gpu_uuid": "uuid-leak"}
-        if fail_rerun and sm == d_sm:
+        if fail_aux_pick:
             raise RuntimeError("no alive auxiliary host declaring %s "
                                "within 120s" % seg)
-        if sm is not None and sm != aux_sm and sm != rerun_aux_sm:
-            raise RuntimeError("no alive auxiliary host declaring %s "
-                               "within 120s" % seg)
-        if sm == d_sm and rerun_aux_sm is not None:
-            return {"url": "http://rerun:8188", "name": "rerun1",
-                    "gpu_uuid": "uuid-rerun"}
         return {"url": "http://aux:8188", "name": "aux1",
                 "gpu_uuid": "uuid-aux"}
 
@@ -267,10 +257,6 @@ def _install_stubs(gw, d_sm="sm89", host_sm_map=None, aux_sm="sm120",
     def _fake_host_row_sm(h):
         if not isinstance(h, dict):
             return None
-        if h.get("name") == "rerun1":
-            return rerun_aux_sm or d_sm
-        if h.get("name") == "leak1":
-            return "sm120" if aux_sm is None else aux_sm
         if h.get("name") == "aux1":
             return aux_sm
         return None
@@ -285,56 +271,25 @@ def _install_stubs(gw, d_sm="sm89", host_sm_map=None, aux_sm="sm120",
     return calls, restore
 
 
-def _drive8d(gw, sr, g, recipe, job, d_sm="sm89", aux_sm="sm120",
-             rerun_aux_sm="sm89", fail_rerun=False, made=None, cfp=None):
-    """8d 专用驱动：开缓存面（cond_cache_switch_face=True）+ 强制
-    hit=None（命中侧场景：保温件声明异于 D sm 触发比对关适配重跑）。
-    递归腿真走 cond_fingerprint → cfp 非空 → 搬运盖章 → 分叉② 真
-    cond_cache_store 写索引行（桩不替换 cond_cache_store / lookup
-    真值面：hit=None 由桩覆写 cond_cache_lookup 恒 None，store /
-    cond_cache_disk_free / 索引文件沿 f8 的真实垫点）。返
-    (calls, gate_exc)。_submit 桩内按 cfp 重写推定桥文件（模拟宿主
-    T 腿落盘，预清理腿已点删预置件）。"""
-    calls, restore = _install_stubs(
-        gw, d_sm=d_sm, aux_sm=aux_sm, rerun_aux_sm=rerun_aux_sm,
-        fail_rerun=fail_rerun, cache_on=True, force_hit_none=True)
-    if cfp:
-
-        def _submit_rewrite(base, graph, cid, front=False):
-            pid = "pid-%d" % (len(calls["submit"]) + 1)
-            calls["submit"].append((base, graph))
-            if base == "http://rerun:8188":
-                bridge_dir = os.path.join(gw.COMFY_OUT, "conditioning")
-                os.makedirs(bridge_dir, exist_ok=True)
-                for suffix in ("_ts", "_ts_neg"):
-                    _make_safetensors(os.path.join(
-                        bridge_dir, "facade_cfp_%s%s_00001_.safetensors"
-                        % (cfp, suffix)))
-            return pid
-
-        gw._submit = _submit_rewrite
-    gate_exc = None
-    try:
-        gw._te_sm_compare_gate(job, recipe,
-                               {"url": "http://dit:8188", "host": "dit1"},
-                               job.cond_dst, True)
-    except Exception as exc:  # noqa: BLE001 夹具捕一切断言 raise 形
-        gate_exc = exc
-    finally:
-        restore()
-    return calls, gate_exc
-
-
-def _drive(gw, sr, g, recipe, lane=None, **stub_kw):
-    """驱动真实 run_generic_tsplit（桩化 I/O），返 (job, calls, exc)。"""
+def _drive(gw, sr, g, recipe, lane=None, stdout_capture=False,
+           **stub_kw):
+    """驱动真实 run_generic_tsplit（桩化 I/O），返 (job, calls, exc,
+    out)。out＝stdout 捕获文本（stdout_capture=True 时）——观测归因行
+    断言消费面（N2/N5）；默认不捕获（全等/不等支由观测函数 print 落
+    stdout，捕获仅 N2/N5 显式启用，零干预断言口径）。"""
     job = _job(g)
     os.makedirs(gw.EMBEDS, exist_ok=True)
-    made = _prep_bridge_files(gw, job)
+    made = [] if stub_kw.get("bridge_missing") else _prep_bridge_files(gw, job)
     calls, restore = _install_stubs(gw, **stub_kw)
+    import contextlib
+    import io
+    buf = io.StringIO()
     exc = None
     try:
-        gw.run_generic_tsplit(job, recipe, lane or
-                              {"url": "http://dit:8188", "host": "dit1"})
+        with contextlib.redirect_stdout(buf) if stdout_capture \
+                else contextlib.nullcontext():
+            gw.run_generic_tsplit(job, recipe, lane or
+                                  {"url": "http://dit:8188", "host": "dit1"})
     except Exception as e:  # noqa: BLE001 夹具捕一切断言 raise 形
         exc = e
     finally:
@@ -344,11 +299,13 @@ def _drive(gw, sr, g, recipe, lane=None, **stub_kw):
                 os.remove(p)
             except OSError:
                 pass
-    return job, calls, exc
+    return job, calls, exc, buf.getvalue() if stdout_capture else ""
 
 
 # --------------------------------------------------------------------------
-# 夹具 3：比对关直通（§3.1-3）——声明全等 D sm → 零重跑、T 腿提交 1 次
+# 夹具 3：异 sm 亦直通（去拦，TK-FEAT-TE-SM-ADAPT-UNBLOCK-20261226-1）——
+# aux_sm="sm120"（T 宿主 sm120）× d_sm="sm89"：T 腿提交 1 次、D 腿提交、
+# _aux_pick 恰 1 次且 sm is None、零 run_generic_ab
 # --------------------------------------------------------------------------
 def f3_compare_passthrough(gw, sr):
     g = _synthetic_graph()
@@ -357,69 +314,23 @@ def f3_compare_passthrough(gw, sr):
         rec("3a 夹具预置：ar_te 配方派生", False,
             "why=%s cond=%s" % (why, (r or {}).get("cond")))
         return
-    # T 宿主 sm 与 D sm 全等（aux_sm == d_sm）→ 预防层钉定 + 盖章全等
-    job, calls, exc = _drive(gw, sr, g, r, d_sm="sm89", aux_sm="sm89")
-    t_submits = [s for s in calls["submit"] if s[0] == "http://aux:8188"]
-    rec("3a 比对关直通：声明全等 D sm → 零重跑、T 腿提交 1 次、D 腿提交",
-        exc is None and len(t_submits) == 1
-        and any(s[0] == "http://dit:8188" for s in calls["submit"])
-        and calls["ab"] == 0,
-        "exc=%r n_submit=%d ab=%d" % (exc, len(calls["submit"]), calls["ab"]))
-
-
-# --------------------------------------------------------------------------
-# 夹具 4：比对不等触发适配重跑（§3.1-4）
-# --------------------------------------------------------------------------
-def f4_mismatch_adapt_rerun(gw, sr):
-    g = _synthetic_graph()
-    r, why = sr.derive(g)
-    if why != "ok" or not (r or {}).get("cond", {}).get("ar_te"):
-        rec("4a 夹具预置：ar_te 配方派生", False, "why=%s" % why)
-        return
-    # 预防层漏网模拟：初次 _aux_pick 按 D sm 钉定却返异架构宿主
-    # （leak1，sm120），比对关触发适配重跑 → sm=D sm（sm89）调
-    # _aux_pick → rerun1（sm89）→ 盖章全等 → D 腿提交在重跑之后。
-    job, calls, exc = _drive(gw, sr, g, r, d_sm="sm89", aux_sm="sm120",
-                             rerun_aux_sm="sm89", leak_first=True)
+    job, calls, exc, _out = _drive(gw, sr, g, r, d_sm="sm89", aux_sm="sm120")
     aux_calls = [c for c in calls["aux_pick"] if c["seg"] == "T"]
-    rec("4a 比对不等触发适配重跑：sm=D sm 的 _aux_pick 调用在位",
-        exc is None
-        and any(c["sm"] == "sm89" for c in aux_calls)
-        and len(aux_calls) == 2,
-        "exc=%r aux_pick=%s" % (exc, aux_calls))
-    rec("4b D 腿提交在比对关/重跑之后（T 腿提交 2 次：漏网＋重跑；D 恰 1 次）",
+    rec("3a 异 sm 亦直通：T sm120 ≠ D sm89 → T 腿 1 次、D 腿提交、"
+        "_aux_pick 恰 1 次 sm is None、零 run_generic_ab",
         exc is None
         and len([s for s in calls["submit"]
-                 if s[0] in ("http://leak:8188", "http://rerun:8188")]) == 2
-        and len([s for s in calls["submit"]
-                 if s[0] == "http://dit:8188"]) == 1
+                 if s[0] == "http://aux:8188"]) == 1
+        and any(s[0] == "http://dit:8188" for s in calls["submit"])
+        and len(aux_calls) == 1 and aux_calls[0]["sm"] is None
         and calls["ab"] == 0,
-        "exc=%r submits=%s ab=%d" % (exc, [s[0] for s in calls["submit"]],
-                                     calls["ab"]))
+        "exc=%r submits=%s aux_pick=%s ab=%d"
+        % (exc, [s[0] for s in calls["submit"]], aux_calls, calls["ab"]))
 
 
 # --------------------------------------------------------------------------
-# 夹具 5：炸穿（§3.1-5）——重跑后声明仍不等/无同 sm 候选 → raise
-# --------------------------------------------------------------------------
-def f5_bang(gw, sr):
-    g = _synthetic_graph()
-    r, why = sr.derive(g)
-    if why != "ok":
-        rec("5a 夹具预置", False, "why=%s" % why)
-        return
-    # 重跑无同 sm 候选：fail_rerun → _aux_pick(sm=d_sm) raise 炸穿
-    job, calls, exc = _drive(gw, sr, g, r, d_sm="sm89", aux_sm="sm120",
-                             fail_rerun=True)
-    rec("5a 无同 sm 候选 → raise、零 D 腿提交、零 run_generic_ab",
-        exc is not None and isinstance(exc, RuntimeError)
-        and not any(s[0] == "http://dit:8188" for s in calls["submit"])
-        and calls["ab"] == 0,
-        "exc=%r submits=%s ab=%d" % (exc, [s[0] for s in calls["submit"]],
-                                     calls["ab"]))
-
-
-# --------------------------------------------------------------------------
-# 夹具 6：确定性 TE 处置（§3.1-6）——声明 ≠ D sm 直通零重跑＋归因
+# 夹具 6：确定性 TE 处置（§3.1-6，去拦补断言）——声明 ≠ D sm 直通
+# 零重跑＋归因，补 _aux_pick sm 参零传
 # --------------------------------------------------------------------------
 def f6_deterministic(gw, sr):
     # 确定性 TE：TE 节点换 CLIPTextEncode（非 AR 闭集），入边只 clip/text
@@ -431,7 +342,7 @@ def f6_deterministic(gw, sr):
             "why=%s cond=%s" % (why, (r or {}).get("cond")))
         return
     # T 宿主 sm120 ≠ D sm89，非 ar_te → 直通零重跑（T 腿恰 1 次）
-    job, calls, exc = _drive(gw, sr, g, r, d_sm="sm89", aux_sm="sm120")
+    job, calls, exc, _out = _drive(gw, sr, g, r, d_sm="sm89", aux_sm="sm120")
     rec("6a 确定性 TE 声明 ≠ D sm → 直通零重跑（T 腿恰 1 次）＋D 腿提交",
         exc is None
         and len([s for s in calls["submit"]
@@ -440,31 +351,10 @@ def f6_deterministic(gw, sr):
         and calls["ab"] == 0,
         "exc=%r submits=%s ab=%d" % (exc, [s[0] for s in calls["submit"]],
                                      calls["ab"]))
-
-
-# --------------------------------------------------------------------------
-# 夹具 7：AR_TE 声明缺失（§3.1-7）——先重跑 1 次；仍缺失 → 炸穿
-# --------------------------------------------------------------------------
-def f7_ar_missing(gw, sr):
-    g = _synthetic_graph()
-    r, why = sr.derive(g)
-    if why != "ok" or not (r or {}).get("cond", {}).get("ar_te"):
-        rec("7a 夹具预置：ar_te 配方派生", False, "why=%s" % why)
-        return
-    # 初次 T 宿主 sm 缺位（leak1，aux_sm=None → _host_row_sm None）→
-    # 搬运不盖章 → 声明缺失 → 比对关适配重跑 → rerun1（sm89）盖章全等
-    # → D 腿提交
-    job, calls, exc = _drive(gw, sr, g, r, d_sm="sm89", aux_sm=None,
-                             rerun_aux_sm="sm89", leak_first=True)
-    rec("7a AR_TE 声明缺失 → 先重跑 1 次，盖章全等后 D 腿提交",
-        exc is None
-        and len([s for s in calls["submit"]
-                 if s[0] in ("http://leak:8188", "http://rerun:8188")]) == 2
-        and len([s for s in calls["submit"]
-                 if s[0] == "http://dit:8188"]) == 1
-        and calls["ab"] == 0,
-        "exc=%r submits=%s ab=%d" % (exc, [s[0] for s in calls["submit"]],
-                                     calls["ab"]))
+    rec("6b 确定性 TE：_aux_pick 全部调用 sm 参零传",
+        all(c["sm"] is None for c in calls["aux_pick"])
+        and len(calls["aux_pick"]) == 1,
+        "aux_pick=%s" % calls["aux_pick"])
 
 
 # --------------------------------------------------------------------------
@@ -505,180 +395,20 @@ def f8_cache_hit(gw, sr):
             gw.cond_cache_store("fp8b", {"positive": p_pos}, 8)
             and "sm" not in (_index_doc(gw).get("entries") or {})
             .get("fp8b", {}), "")
-        # 命中侧：保温件声明 sm120 ≠ D sm89（ar_te）→ 适配重跑路径。
-        # 以 _te_sm_compare_gate 直驱：cond_dst 预置异 sm 盖章件，_host_sm
-        # 桩返 D sm89，递归 run_generic_tsplit 桩化（T 腿 _aux_pick
-        # sm=sm89 返 rerun1 sm89、搬运段预置桥文件、D 腿提交）。
-        d = os.path.join(root, "hit")
-        os.makedirs(d)
-        dst_pos = os.path.join(d, "facade_cfp_fp8_pos.safetensors")
-        dst_neg = os.path.join(d, "facade_cfp_fp8_neg.safetensors")
-        shutil.copyfile(p_pos, dst_pos)
-        shutil.copyfile(p_neg, dst_neg)
-        # 递归腿需 EMBEDS 搬运目标与推定桥文件：预置以 cfp None 现 tag
-        # 命名（cond_cache_switch_face 桩返 False → cfp None → tag 命名）。
-        g8 = _synthetic_graph()
-        r8, why8 = sr.derive(g8)
-        if why8 != "ok" or not (r8 or {}).get("cond", {}).get("ar_te"):
-            rec("8c 夹具预置：ar_te 配方派生", False, "why=%s" % why8)
-            return
-        job = _job(g8, pid="tesm-hit-1234567890")
-        os.makedirs(gw.EMBEDS, exist_ok=True)
-        made = _prep_bridge_files(gw, job)
-        calls, restore = _install_stubs(gw, d_sm="sm89", aux_sm="sm120",
-                                        rerun_aux_sm="sm89")
-        try:
-            gw._te_sm_compare_gate(job, r8,
-                                   {"url": "http://dit:8188", "host": "dit1"},
-                                   [dst_pos, dst_neg], True)
-        except Exception as exc:  # noqa: BLE001
-            gate_exc = exc
-        else:
-            gate_exc = None
-        finally:
-            restore()
-            for p in made:
-                try:
-                    os.remove(p)
-                except OSError:
-                    pass
-        rec("8c 命中侧保温件声明 ≠ D sm → 比对关适配重跑（T 腿重跑提交"
-            " 在位、D 腿提交）",
-            gate_exc is None
-            and any(c["sm"] == "sm89" for c in calls["aux_pick"])
-            and len([s for s in calls["submit"]
-                     if s[0] == "http://rerun:8188"]) >= 1
-            and any(s[0] == "http://dit:8188" for s in calls["submit"]),
-            "gate_exc=%r aux_pick=%s submits=%s"
-            % (gate_exc, calls["aux_pick"], [s[0] for s in calls["submit"]]))
-        # ---- 8d：命中侧适配重跑后索引行 sm 覆写（票 §3.1-8 / C-4）----
-        # 驱动方式（原文）：开缓存面（cond_cache_switch_face=True 桩）+
-        # 强制 hit=None（cond_cache_lookup 桩恒 None），直驱
-        # _te_sm_compare_gate 异 sm 盖章 cond_dst → 适配重跑递归腿真走
-        # cond_fingerprint → cfp 非空 → 搬运盖章 → 分叉② 真
-        # cond_cache_store 写索引行（store 未被桩化，_CONDCACHE_INDEX_FILE
-        # / cond_cache_disk_free 沿本格真实垫点）→ 重跑后读回索引核对
-        # sm 覆写为重跑实际宿主 sm（sm89）且保温件头部声明全等；
-        # 炸穿分支（fail_rerun）断言索引行保持旧值（零覆写）。
-        def _8d_index_sm(fp):
-            return (_index_doc(gw).get("entries") or {}).get(fp, {}).get("sm")
-
-        def _8d_warm(fp, sm):
-            """预置同 fp 保温件（声明 sm 盖章）+ 索引行 sm=sm 旧值。"""
-            w_pos = os.path.join(root, "warm_%s_pos.safetensors" % fp)
-            w_neg = os.path.join(root, "warm_%s_neg.safetensors" % fp)
-            _make_safetensors(w_pos)
-            _make_safetensors(w_neg)
-            gw._stamp_te_sm(w_pos, sm)
-            gw._stamp_te_sm(w_neg, sm)
-            gw.cond_cache_store(fp, {"positive": w_pos, "negative": w_neg},
-                                16, sm=sm)
-            return [w_pos, w_neg]
-
-        def _8d_drive(fp, fail_rerun=False):
-            # 异 sm 保温件声明（sm120）触发比对关适配重跑；重跑走真
-            # 分叉② 写索引行（cfp 非空）。桥文件以现 tag 命名预置。
-            g_d = _synthetic_graph()
-            r_d, why_d = sr.derive(g_d)
-            if why_d != "ok" or not (r_d or {}).get("cond", {}).get("ar_te"):
-                rec("8d 夹具预置：ar_te 配方派生", False, "why=%s" % why_d)
-                return None, None
-            cfp = sr.cond_fingerprint(g_d, r_d["cond"])
-            if not cfp:
-                rec("8d 夹具预置：cfp 非空（缓存面可达）", False, "cfp=None")
-                return None, None
-            job_d = _job(g_d, pid="tesm-8d-%s" % fp)
-            job_d.cond_dst = _8d_warm(fp, "sm120")
-            # 搬运段推定桥文件：cfp 非空 → 缓存命名 facade_cfp_<fp>_ts
-            os.makedirs(gw.EMBEDS, exist_ok=True)
-            bridge_dir = os.path.join(gw.COMFY_OUT, "conditioning")
-            os.makedirs(bridge_dir, exist_ok=True)
-            made_d = []
-            for suffix in ("_ts", "_ts_neg"):
-                p = os.path.join(
-                    bridge_dir, "facade_cfp_%s%s_00001_.safetensors"
-                    % (cfp, suffix))
-                _make_safetensors(p)
-                made_d.append(p)
-            calls_d, gate_exc_d = _drive8d(
-                gw, sr, g_d, r_d, job_d, fail_rerun=fail_rerun,
-                made=made_d, cfp=cfp)
-            for p in made_d:
-                try:
-                    os.remove(p)
-                except OSError:
-                    pass
-            return cfp, (calls_d, gate_exc_d)
-
-        # 成功分支：适配重跑后索引行 sm 覆写为重跑实际宿主 sm（sm89）
-        # 且保温件头部声明全等
-        cfp8d, res8d = _8d_drive("fp8d")
-        if res8d is not None:
-            calls_d, gate_exc_d = res8d
-            ent_d = (_index_doc(gw).get("entries") or {}).get(cfp8d) or {}
-            keep_d = ent_d.get("keys") or {}
-            decl_ok = (gw._read_te_sm(keep_d["positive"]) == "sm89"
-                       and gw._read_te_sm(keep_d["negative"]) == "sm89")
-            rec("8d 命中侧适配重跑成功：索引行 sm 覆写为重跑实际宿主 sm"
-                "（sm89）且保温件头部声明全等",
-                gate_exc_d is None
-                and _8d_index_sm(cfp8d) == "sm89"
-                and decl_ok
-                and len([s for s in calls_d["submit"]
-                         if s[0] == "http://rerun:8188"]) >= 1
-                and any(s[0] == "http://dit:8188" for s in calls_d["submit"]),
-                "gate_exc=%r ent=%s decl_ok=%s submits=%s"
-                % (gate_exc_d, ent_d, decl_ok,
-                   [s[0] for s in calls_d["submit"]]))
-        # 炸穿分支：重跑无同 sm 候选 → raise，索引行保持旧值（零覆写）
-        # 同图 cfp 与成功分支相同（已写 sm89）——改一字 caption 生成
-        # 独立 cfp（指纹含文本面），先以 sm120 预置该 cfp 旧索引行，
-        # fail_rerun 时递归腿 T 段 raise 不进 store，断言该 cfp 索引行
-        # sm 仍 sm120（零覆写）＋零 D 腿提交＋零 run_generic_ab。
-        g_d2 = _synthetic_graph()
-        g_d2["13"]["inputs"]["caption"] = "t-bang"
-        r_d2, why_d2 = sr.derive(g_d2)
-        cfp8d2 = sr.cond_fingerprint(g_d2, r_d2["cond"]) if r_d2 else None
-        if why_d2 != "ok" or not cfp8d2 or cfp8d2 == cfp8d:
-            rec("8d 炸穿分支夹具预置：独立 cfp", False,
-                "why=%s cfp=%s cfp8d=%s" % (why_d2, cfp8d2, cfp8d))
-        else:
-            _8d_warm(cfp8d2, "sm120")
-            job_d2 = _job(g_d2, pid="tesm-8dbang")
-            job_d2.cond_dst = _8d_warm(cfp8d2, "sm120")
-            os.makedirs(gw.EMBEDS, exist_ok=True)
-            bridge_dir = os.path.join(gw.COMFY_OUT, "conditioning")
-            os.makedirs(bridge_dir, exist_ok=True)
-            made_d2 = []
-            for suffix in ("_ts", "_ts_neg"):
-                p = os.path.join(
-                    bridge_dir, "facade_cfp_%s%s_00001_.safetensors"
-                    % (cfp8d2, suffix))
-                _make_safetensors(p)
-                made_d2.append(p)
-            calls_d2, gate_exc_d2 = _drive8d(
-                gw, sr, g_d2, r_d2, job_d2, fail_rerun=True,
-                made=made_d2, cfp=cfp8d2)
-            for p in made_d2:
-                try:
-                    os.remove(p)
-                except OSError:
-                    pass
-            rec("8d 炸穿分支：索引行 sm 保持旧值（零覆写）",
-                gate_exc_d2 is not None
-                and _8d_index_sm(cfp8d2) == "sm120"
-                and not any(s[0] == "http://dit:8188"
-                            for s in calls_d2["submit"])
-                and calls_d2["ab"] == 0,
-                "gate_exc=%r index_sm=%r submits=%s ab=%d"
-                % (gate_exc_d2, _8d_index_sm(cfp8d2),
-                   [s[0] for s in calls_d2["submit"]], calls_d2["ab"]))
         # P2 守卫：sm=None 覆写保留既有 sm 键（不丢旧观测值）
         # 以 fp8d 旧值 sm120 条目重写一次 sm=None → 保留 sm120。
-        _8d_warm("fp8d", "sm120")
+        # 预置 fp8d 条目 sm=sm120（sm=None 覆写前旧值）
+        _w_pos = os.path.join(root, "warm_fp8d_pos.safetensors")
+        _w_neg = os.path.join(root, "warm_fp8d_neg.safetensors")
+        _make_safetensors(_w_pos)
+        _make_safetensors(_w_neg)
+        gw._stamp_te_sm(_w_pos, "sm120")
+        gw._stamp_te_sm(_w_neg, "sm120")
+        gw.cond_cache_store("fp8d", {"positive": _w_pos,
+                            "negative": _w_neg}, 16, sm="sm120")
         rec("8e P2 守卫：sm=None 覆写保留既有条目 sm 键",
             gw.cond_cache_store("fp8d", {"positive": p_pos}, 8, sm=None)
-            and _8d_index_sm("fp8d") == "sm120", "")
+            and (_index_doc(gw).get("entries") or {}).get("fp8d", {}).get("sm") == "sm120", "")
     finally:
         (gw._CONDCACHE_INDEX_FILE, gw.cond_cache_disk_free,
          gw.CONDCACHE_SAFETY_PAD_B, gw.CONDCACHE_MAX_ENTRIES,
@@ -686,8 +416,8 @@ def f8_cache_hit(gw, sr):
 
 
 # --------------------------------------------------------------------------
-# 夹具 9：预防层回归（§3.1-9）——闭集命中、cond_stale 自愈、sm 过滤、
-# preferred 校验、缺位不钉死
+# 夹具 9：预防层回归（§3.1-9，去拦后）——闭集命中、cond_stale 自愈、
+# _aux_pick 无 sm 实参注册序取首（9f/9h/9i/9k 钉定/炸穿断言已退役）
 # --------------------------------------------------------------------------
 def f9_prevention(gw, sr):
     # 闭集命中：AR_TE_CLASSES 六枚齐全
@@ -735,30 +465,265 @@ def f9_prevention(gw, sr):
     gw._lane_alive = lambda url: True
     gw._AUX_WAIT_TIMEOUT_S = 0.01
     try:
-        rec("9f _aux_candidates sm 过滤：只留 sm 全等行、缺位行排除",
-            [h["name"] for h in gw._aux_candidates("T", sm="sm89")] == ["t89"]
-            and [h["name"] for h in gw._aux_candidates("T", sm="sm120")]
-            == ["t120"], "")
-        rec("9g _aux_candidates sm=None 零过滤（不钉死）",
+        # 去拦后唯一在用形制：T 安置统一 _aux_pick("T") 无 sm 参
+        # （_aux_candidates / _aux_pick 的 sm 参本体保留零改、执行面零
+        # 调用）。9f/9h/9i/9k（sm 过滤/炸穿行为断言）随钉定退役整格删。
+        rec("9g _aux_candidates sm=None 零过滤（不钉死）——去拦后唯一在用形制",
             [h["name"] for h in gw._aux_candidates("T")] == ["t120", "t89",
                                                              "tnosm"], "")
-        rec("9h _aux_pick preferred sm 不等 → 不复用、落候选扫描取同 sm 行",
-            gw._aux_pick("T", preferred=gw._HOSTS[0], sm="sm89")
-            ["name"] == "t89", "")
-        rec("9i _aux_pick preferred sm 全等 → 复用",
-            gw._aux_pick("T", preferred=gw._HOSTS[1], sm="sm89")
-            ["name"] == "t89", "")
-        rec("9j _aux_pick sm=None → preferred 复用现行语义",
+        rec("9j _aux_pick sm=None → preferred 复用现行语义——去拦后唯一在用形制",
             gw._aux_pick("T", preferred=gw._HOSTS[0])["name"] == "t120", "")
-        try:
-            gw._aux_pick("T", sm="sm999")
-            rec("9k _aux_pick 无同 sm 候选 → RuntimeError 炸穿", False,
-                "未 raise")
-        except RuntimeError:
-            rec("9k _aux_pick 无同 sm 候选 → RuntimeError 炸穿", True, "")
+        rec("9l _aux_pick 无 sm 实参 → 注册序取首个存活 T 宿主（t120）",
+            gw._aux_pick("T")["name"] == "t120", "")
     finally:
         gw._HOSTS, gw._PROF, gw._profile_refresh, gw._lane_alive, \
             gw._AUX_WAIT_TIMEOUT_S = prev
+
+
+# --------------------------------------------------------------------------
+# 新增去拦夹具 N1-N5（TK-FEAT-TE-SM-ADAPT-UNBLOCK-20261226-1 §三.1）
+# --------------------------------------------------------------------------
+def _cache_env(gw, root):
+    """缓存垫点（f8 同形）：索引文件/盘读数/上限全垫，返 prev 还原元组。"""
+    prev = (gw._CONDCACHE_INDEX_FILE, gw.cond_cache_disk_free,
+            gw.CONDCACHE_SAFETY_PAD_B, gw.CONDCACHE_MAX_ENTRIES,
+            gw.CONDCACHE_MAX_TOTAL_B)
+    gw._CONDCACHE_INDEX_FILE = os.path.join(root, "index.json")
+    gw.cond_cache_disk_free = lambda: 1 << 40
+    gw.CONDCACHE_SAFETY_PAD_B = 0
+    gw.CONDCACHE_MAX_ENTRIES = 100
+    gw.CONDCACHE_MAX_TOTAL_B = 1 << 40
+    return prev
+
+
+def _cache_restore(gw, prev):
+    (gw._CONDCACHE_INDEX_FILE, gw.cond_cache_disk_free,
+     gw.CONDCACHE_SAFETY_PAD_B, gw.CONDCACHE_MAX_ENTRIES,
+     gw.CONDCACHE_MAX_TOTAL_B) = prev
+
+
+def _seed_warm_unstamped(gw, sr, g, r, root, fp, caption="t"):
+    """预置无盖章保温件（2a89 等价）+ 索引行（sm 键留旧值 sm89）；
+    返 (fp, [w_pos, w_neg])。"""
+    w_pos = os.path.join(root, "warm_%s_pos.safetensors" % fp)
+    w_neg = os.path.join(root, "warm_%s_neg.safetensors" % fp)
+    _make_safetensors(w_pos)
+    _make_safetensors(w_neg)
+    gw.cond_cache_store(fp, {"positive": w_pos, "negative": w_neg}, 16,
+                        sm="sm89")
+    return fp, [w_pos, w_neg]
+
+
+def f_n1_unhit_hetero(gw, sr):
+    root = os.path.join(SCRATCH, "n1")
+    shutil.rmtree(root, ignore_errors=True)
+    os.makedirs(root)
+    prev = _cache_env(gw, root)
+    try:
+        g = _synthetic_graph()
+        r, why = sr.derive(g)
+        if why != "ok" or not (r or {}).get("cond", {}).get("ar_te"):
+            rec("N1a 夹具预置：ar_te 配方派生", False,
+                "why=%s cond=%s" % (why, (r or {}).get("cond")))
+            return
+        # 未命中路 T 腿实投（缓存面关＝cfp None tag 命名，与预置桥文件
+        # 同形；命中侧直投已由 N2 覆盖）。
+        # 预置 D 段 _ab_save_face 桩返回值 x.png 落盘件 → 走 _ab_leg_b。
+        os.makedirs(gw.COMFY_OUT, exist_ok=True)
+        os.makedirs(gw.COMFY_IN, exist_ok=True)
+        with open(os.path.join(gw.COMFY_OUT, "x.png"), "wb") as _f:
+            _f.write(b"png")
+        job, calls, exc, _out = _drive(
+            gw, sr, g, r, d_sm="sm89", aux_sm="sm120")
+        order = [s[0] for s in calls["submit"]]
+        aux_calls = [c for c in calls["aux_pick"] if c["seg"] == "T"]
+        rec("N1a 未命中异 sm 直投：T→2001/D→1101/B→3001 顺序、零 raise、"
+            "零 run_generic_ab",
+            exc is None and order == ["http://aux:8188",
+                                      "http://dit:8188"]
+            and calls["b_leg"] == 1 and calls["ab"] == 0,
+            "exc=%r order=%s b_leg=%d ab=%d"
+            % (exc, order, calls["b_leg"], calls["ab"]))
+        rec("N1b 未命中异 sm：_aux_pick 恰 1 次且 sm is None",
+            len(aux_calls) == 1 and aux_calls[0]["sm"] is None,
+            "aux_pick=%s" % aux_calls)
+    finally:
+        _cache_restore(gw, prev)
+
+
+def f_n2_hit_unstamped(gw, sr):
+    """N2 命中直投（无盖章条目，2a89 自测等价）：缓存命中、保温件无
+    te_sm、ar_te 配方、D sm89 → T 腿零提交、D 腿提交、observe missing
+    归因行。"""
+    root = os.path.join(SCRATCH, "n2")
+    shutil.rmtree(root, ignore_errors=True)
+    os.makedirs(root)
+    prev = _cache_env(gw, root)
+    try:
+        g = _synthetic_graph()
+        r, why = sr.derive(g)
+        if why != "ok" or not (r or {}).get("cond", {}).get("ar_te"):
+            rec("N2a 夹具预置：ar_te 配方派生", False,
+                "why=%s cond=%s" % (why, (r or {}).get("cond")))
+            return
+        fp = sr.cond_fingerprint(g, r["cond"])
+        if not fp:
+            rec("N2a 夹具预置：cfp 非空", False, "cfp=None")
+            return
+        _seed_warm_unstamped(gw, sr, g, r, root, fp)
+        # 预置 D 段 _ab_save_face 桩返回值 x.png 落盘件 → 走 _ab_leg_b。
+        os.makedirs(gw.COMFY_OUT, exist_ok=True)
+        os.makedirs(gw.COMFY_IN, exist_ok=True)
+        with open(os.path.join(gw.COMFY_OUT, "x.png"), "wb") as _f:
+            _f.write(b"png")
+        job, calls, exc, out = _drive(
+            gw, sr, g, r, d_sm="sm89", aux_sm="sm120", cache_on=True,
+            stdout_capture=True)
+        rec("N2a 命中直投无盖章条目：T 腿零提交、D 腿提交、零 raise、"
+            "零 run_generic_ab",
+            exc is None
+            and not any(s[0] == "http://aux:8188" for s in calls["submit"])
+            and any(s[0] == "http://dit:8188" for s in calls["submit"])
+            and calls["b_leg"] == 1 and calls["ab"] == 0,
+            "exc=%r submits=%s b_leg=%d ab=%d"
+            % (exc, [s[0] for s in calls["submit"]], calls["b_leg"],
+               calls["ab"]))
+        rec("N2b 命中直投：_aux_pick 零调用",
+            calls["aux_pick"] == [], "aux_pick=%s" % calls["aux_pick"])
+        rec("N2c 命中直投：观测行 observe missing 落盘（甲形）",
+            "te-sm-adapt observe missing" in out, "out=%r" % out[-300:])
+    finally:
+        _cache_restore(gw, prev)
+
+
+def f_n3_fallback(gw, sr):
+    """N3 搬运缺位 / T submit RuntimeError → run_generic_ab 恰 1 次，
+    ar_te 与否同形。"""
+    g = _synthetic_graph()
+    r, why = sr.derive(g)
+    if why != "ok" or not (r or {}).get("cond", {}).get("ar_te"):
+        rec("N3a 夹具预置：ar_te 配方派生", False,
+            "why=%s cond=%s" % (why, (r or {}).get("cond")))
+        return
+    job, calls, exc, _out = _drive(gw, sr, g, r, d_sm="sm89",
+                                   aux_sm="sm120", bridge_missing=True)
+    rec("N3a 搬运缺位 → run_generic_ab 恰 1 次（零 raise、零 D 腿提交）",
+        exc is None and calls["ab"] == 1
+        and not any(s[0] == "http://dit:8188" for s in calls["submit"]),
+        "exc=%r ab=%d submits=%s" % (exc, calls["ab"],
+                                     [s[0] for s in calls["submit"]]))
+    job, calls, exc, _out = _drive(gw, sr, g, r, d_sm="sm89",
+                                   aux_sm="sm120", submit_exc=True)
+    rec("N3b T submit RuntimeError → run_generic_ab 恰 1 次（零 raise）",
+        exc is None and calls["ab"] == 1
+        and not any(s[0] == "http://dit:8188" for s in calls["submit"]),
+        "exc=%r ab=%d submits=%s" % (exc, calls["ab"],
+                                     [s[0] for s in calls["submit"]]))
+    g2 = _synthetic_graph(te_class="CLIPTextEncode")
+    g2["13"]["inputs"] = {"clip": ["7", 0], "text": "t"}
+    r2, why2 = sr.derive(g2)
+    if why2 == "ok" and not (r2 or {}).get("cond", {}).get("ar_te"):
+        job, calls, exc, _out = _drive(gw, sr, g2, r2, d_sm="sm89",
+                                       aux_sm="sm120", bridge_missing=True)
+        rec("N3c 非 ar_te 搬运缺位 → run_generic_ab 恰 1 次（同形）",
+            exc is None and calls["ab"] == 1,
+            "exc=%r ab=%d" % (exc, calls["ab"]))
+
+
+def f_n4_sm_arg_zero(gw, sr):
+    """N4 sm= 实参归零：覆盖 N1/N2 形制（未命中 / 命中）两路，全部
+    _aux_pick 调用 sm is None（源级 grep 断言由 QA 复跑）。"""
+    g = _synthetic_graph()
+    r, why = sr.derive(g)
+    if why != "ok" or not (r or {}).get("cond", {}).get("ar_te"):
+        rec("N4a 夹具预置：ar_te 配方派生", False,
+            "why=%s cond=%s" % (why, (r or {}).get("cond")))
+        return
+    job, calls, exc, _out = _drive(gw, sr, g, r, d_sm="sm89", aux_sm="sm120")
+    rec("N4a 未命中路：_aux_pick 全部调用 sm is None",
+        exc is None and calls["aux_pick"]
+        and all(c["sm"] is None for c in calls["aux_pick"]),
+        "aux_pick=%s exc=%r" % (calls["aux_pick"], exc))
+    # 命中路复用 N2 垫点（独立 root，避免污染 N2 索引行）
+    root = os.path.join(SCRATCH, "n4")
+    shutil.rmtree(root, ignore_errors=True)
+    os.makedirs(root)
+    prev = _cache_env(gw, root)
+    try:
+        fp = sr.cond_fingerprint(g, r["cond"])
+        if not fp:
+            rec("N4b 夹具预置：cfp 非空", False, "cfp=None")
+            return
+        _seed_warm_unstamped(gw, sr, g, r, root, fp)
+        job, calls, exc, _out = _drive(
+            gw, sr, g, r, d_sm="sm89", aux_sm="sm120", cache_on=True)
+        rec("N4b 命中路：_aux_pick 零调用（sm= 实参归零）",
+            exc is None and calls["aux_pick"] == [],
+            "aux_pick=%s exc=%r" % (calls["aux_pick"], exc))
+    finally:
+        _cache_restore(gw, prev)
+
+
+def f_n5_observe_side_effect_free(gw, sr):
+    """N5 甲形观测零副作用：异 sm 直驱 _te_sm_observe → 返回 None、零
+    递归（run_generic_tsplit 桩计数 0）、零删件（cond_dst 文件在位）；
+    观测调用现位（rewrite_arch_suffix 与 _gauge_pre 之间）经源级 grep
+    由 QA 席复跑。"""
+    g = _synthetic_graph()
+    r, why = sr.derive(g)
+    if why != "ok" or not (r or {}).get("cond", {}).get("ar_te"):
+        rec("N5a 夹具预置：ar_te 配方派生", False,
+            "why=%s cond=%s" % (why, (r or {}).get("cond")))
+        return
+    d = os.path.join(SCRATCH, "n5")
+    shutil.rmtree(d, ignore_errors=True)
+    os.makedirs(d)
+    p_pos = os.path.join(d, "pos.safetensors")
+    p_neg = os.path.join(d, "neg.safetensors")
+    _make_safetensors(p_pos)
+    _make_safetensors(p_neg)
+    gw._stamp_te_sm(p_pos, "sm120")
+    gw._stamp_te_sm(p_neg, "sm120")
+    orig = (gw.run_generic_tsplit, gw._host_sm)
+    gw.run_generic_tsplit = lambda *a, **k: calls.__setitem__(
+        "recursive", calls["recursive"] + 1)
+    calls = {"recursive": 0}
+    gw._host_sm = lambda host: "sm89" if host == "dit1" else None
+    try:
+        import contextlib
+        import io
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            ret = gw._te_sm_observe(
+                _job(g), r, {"url": "http://dit:8188", "host": "dit1"},
+                [p_pos, p_neg], True)
+        out = buf.getvalue()
+    finally:
+        gw.run_generic_tsplit, gw._host_sm = orig
+    rec("N5a 异 sm 直驱观测：返回 None、零递归、零删件",
+        ret is None and calls["recursive"] == 0
+        and os.path.isfile(p_pos) and os.path.isfile(p_neg),
+        "ret=%r recursive=%d exists=%s/%s"
+        % (ret, calls["recursive"], os.path.isfile(p_pos),
+           os.path.isfile(p_neg)))
+    rec("N5b 异 sm 直驱观测：drift 归因行落盘",
+        "te-sm-adapt observe drift" in out, "out=%r" % out)
+    # 缺失声明直驱：未盖章件 → observe missing，仍返 None
+    _make_safetensors(p_pos)
+    _make_safetensors(p_neg)
+    gw._host_sm = lambda host: "sm89" if host == "dit1" else None
+    try:
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            ret = gw._te_sm_observe(
+                _job(g), r, {"url": "http://dit:8188", "host": "dit1"},
+                [p_pos, p_neg], True)
+        out = buf.getvalue()
+    finally:
+        gw._host_sm = orig[1]
+    rec("N5c 缺失声明直驱观测：返回 None、missing 归因行落盘",
+        ret is None and "te-sm-adapt observe missing" in out,
+        "ret=%r out=%r" % (ret, out))
 
 
 def main():
@@ -780,12 +745,14 @@ def main():
     f1_stamp_readable(gw)
     f2_read_missing(gw)
     f3_compare_passthrough(gw, sr)
-    f4_mismatch_adapt_rerun(gw, sr)
-    f5_bang(gw, sr)
     f6_deterministic(gw, sr)
-    f7_ar_missing(gw, sr)
     f8_cache_hit(gw, sr)
     f9_prevention(gw, sr)
+    f_n1_unhit_hetero(gw, sr)
+    f_n2_hit_unstamped(gw, sr)
+    f_n3_fallback(gw, sr)
+    f_n4_sm_arg_zero(gw, sr)
+    f_n5_observe_side_effect_free(gw, sr)
     # 尾段自清尽力而为：删除确认面拒绝（bulk-delete 守卫）不炸出口，
     # 计数与出口码只认断言面。
     try:

@@ -2607,7 +2607,12 @@ def t20_reflatent_static():
             # rev-TE-SM-ADAPT 再随修滚值（TK-FEAT-TE-SM-ADAPT-20261225-1
             # v3 §二-3~§二-6＝T 段 ar_te/sm 钉定＋炸穿分支＋搬运盖章＋
             # 分叉② store sm 传入＋比对关调用＝6ea8c730→3a79f85e 滚值随登）
-            "3a79f85e665f94d6bf4c92f3e397377afd1fe9699b13af595d18ce1b1f2f5495",
+            # rev-TE-SM-UNBLOCK 再随修滚值（TK-FEAT-TE-SM-ADAPT-UNBLOCK-
+            # 20261226-1＝去拦恢复正常分段：T 安置恢复 _aux_pick("T")
+            # 注册序＋异常臂统一 run_generic_ab 兜底＋命中侧直投＋
+            # _te_sm_rerun 参数删除＋docstring 去拦形制＝3a79f85e→
+            # bb3347fe 滚值随登·本票白纸点名写面）
+            "bb3347fe8048a0e2470564078b9a35e221d2a048addfbbde6088bbf94625788d",
         ("sr", "cond_fingerprint"):
             # rev-REFPARSE 随修滚值（TK-OPS-REFPARSE-CONDCACHE-1 §②-1＋②-4＝
             # 素材摘要腿具名键族点名＋出口②落点臂＝函数体改判＝预期内哈希滚值
@@ -3547,8 +3552,11 @@ def t26_ditout_static():
     # rev-RESIDENT-ADMISSION 再随修滚值（TK-MAINT-RESIDENT-ADMISSION-
     # 20261225-1＝T/D 补挂 _hot_register 两行＝d146ec62→6ea8c730 滚值随登
     # ＝与 G-L6 同笔收敛·判定/归因面字节零动）
-    rec("G-D6 tsplit body pin rolled (本票写面随滚登记＝795897de→a300e05f→d08c73e5→9f5d8f46→a9941ed9→352f6a45→6876c998→25d3c95c→fca530e6→d146ec62→6ea8c730→3a79f85e＝禁动面另证)",
-        got == "3a79f85e665f94d6bf4c92f3e397377afd1fe9699b13af595d18ce1b1f2f5495",
+    # rev-TE-SM-UNBLOCK 再随修滚值（TK-FEAT-TE-SM-ADAPT-UNBLOCK-20261226-1
+    # ＝去拦恢复正常分段：T 安置恢复注册序＋异常臂统一兜底＋命中侧直投＋
+    # _te_sm_rerun 参数删除＝3a79f85e→bb3347fe 滚值随登·本票白纸点名写面）
+    rec("G-D6 tsplit body pin rolled (本票写面随滚登记＝795897de→a300e05f→d08c73e5→9f5d8f46→a9941ed9→352f6a45→6876c998→25d3c95c→fca530e6→d146ec62→6ea8c730→3a79f85e→bb3347fe＝禁动面另证)",
+        got == "bb3347fe8048a0e2470564078b9a35e221d2a048addfbbde6088bbf94625788d",
         "got=%s" % got[:12])
 
     # 「tsplit 内 cond 分叉区段哈希恒等」子钉（票面白纸＝cond 面零扰动直证）
@@ -3579,8 +3587,12 @@ def t26_ditout_static():
     # rev-RESIDENT-ADMISSION 再随修滚值（TK-MAINT-RESIDENT-ADMISSION-
     # 20261225-1＝区内 T 补挂 _hot_register 一行＝7cb5f18a→6dd4863b
     # 随滚＝cond 判定/搬运面字节零动·区内只增一行登记）
-    rec("G-D6 cond-fork region inside tsplit sha256 identity (b1cb358d→5013f794→2769a179→79a5c734→6b6a7752→983aa08f→7cb5f18a→6dd4863b→609c3641＝P5GATE 挂记两点入区随滚＋BRIDGECID T 提交行 cid 实参随滚＋EMPTYTEXT 归因 print 一行入区随滚＋RAMADMISSION T 挂点换名＋SCALAR-RETURN 锚点①②与命中侧 scalars 归一入区＋RESIDENT-ADMISSION T 补挂一行入区＋TE-SM-ADAPT T 段 sm 钉定/炸穿/盖章/命中侧跳过入区＝cond 判定面零扰动＝diff 面直证)",
-        got == "609c36418492e184a70c58da3da4142f03240d6919fdeb05e9ca7b9bd285af2a",
+    # rev-TE-SM-UNBLOCK 再随修滚值（TK-FEAT-TE-SM-ADAPT-UNBLOCK-20261226-1
+    # ＝区内去拦：命中侧直投（跳命中支删除）＋T 安置注册序＋异常臂统一
+    # 兜底＋搬运缺位/复制失败统一兜底＝609c3641→de5f01db 随滚·cond 判定
+    # 面字节零动·本票白纸点名写面）
+    rec("G-D6 cond-fork region inside tsplit sha256 identity (b1cb358d→5013f794→2769a179→79a5c734→6b6a7752→983aa08f→7cb5f18a→6dd4863b→609c3641→de5f01db＝P5GATE 挂记两点入区随滚＋BRIDGECID T 提交行 cid 实参随滚＋EMPTYTEXT 归因 print 一行入区随滚＋RAMADMISSION T 挂点换名＋SCALAR-RETURN 锚点①②与命中侧 scalars 归一入区＋RESIDENT-ADMISSION T 补挂一行入区＋TE-SM-ADAPT T 段 sm 钉定/炸穿/盖章/命中侧跳过入区＋TE-SM-UNBLOCK 去拦（安置注册序/异常臂兜底/命中侧直投）入区＝cond 判定面零扰动＝diff 面直证)",
+        got == "de5f01dba90fcb10bbf1a3300c3c44c443763d09a36cd42bd5625bcf49da5d6b",
         "got=%s" % got[:12])
 
     # ---- G-D8 注入号零碰撞反验 ----

@@ -3714,9 +3714,10 @@ def _stamp_te_sm(dst, sm):
 
 
 def _te_sm_declared_ok(cond_dst, d_sm):
-    """比对关声明全等判据：cond_dst 逐枚读头部 te_sm，全部非 None 且与
-    d_sm 全等 → True；任一缺失/不等 → False（缺失与不等在 AR_TE 处置
-    同形：先重跑 1 次、仍缺失/不等炸穿·设计 §二.3）。"""
+    """观测面声明全等判据（TK-FEAT-TE-SM-ADAPT-UNBLOCK-20261226-1 Q1 甲）：
+    cond_dst 逐枚读头部 te_sm，全部非 None 且与 d_sm 全等 → True；任一
+    缺失/不等 → False。纯读 helper，零执行副作用——观测函数据此分支落
+    归因行（全等/不等/缺失），不再处置重跑/炸穿。"""
     for p in cond_dst:
         v = _read_te_sm(p)
         if v is None or v != d_sm:
@@ -3724,57 +3725,40 @@ def _te_sm_declared_ok(cond_dst, d_sm):
     return True
 
 
-_TE_SM_RERUN_DONE = object()   # 比对关适配重跑已在递归调用内走完
-                               # T→D→B 全程的哨兵：外层调用据此直接返回、
-                               # 禁止再提交 D 腿（零双提交）
-
-
-def _te_sm_compare_gate(job, recipe, lane, cond_dst, ar_te, allow_rerun=True):
-    """TE-SM-ADAPT v3 §二-5 DiT 消费入口比对关（rewrite_arch_suffix 与
-    _gauge_pre 之间、D 腿 _submit 之前调用）：读全部 cond_dst 当发件
-    头部声明 vs D 宿主 sm（_host_sm 同源）。D sm None → 归因行直通；
-    非 ar_te → 不等/缺失直通＋归因行（确定性 TE 零适配）；ar_te 不等/
-    缺失且 allow_rerun → 适配重跑 1 次：清理 cond_dst 当发件（具名点删·
-    cond_src 沿现码不删、重跑预清理腿按推定名覆盖）、_te_sm_rerun 递归
-    复用 run_generic_tsplit 未命中路段体（含盖章＋cond_cache sm 覆写）；
-    递归调用在 D 段前复经本比对关（allow_rerun=False）复读——复读仍
-    不等/缺失 → raise 炸穿（零 D 腿提交、不落 run_generic_ab /
-    run_passthrough）；递归走完全程 → 返 _TE_SM_RERUN_DONE 哨兵，外层
-    据此直接返回不重复提交 D 腿。重跑时无同 sm 候选 → _aux_pick
-    RuntimeError 由递归腿 ar_te/_te_sm_rerun 分支冒泡（raise）。"""
+def _te_sm_observe(job, recipe, lane, cond_dst, ar_te):
+    """TE-SM-ADAPT 去拦观测面（TK-FEAT-TE-SM-ADAPT-UNBLOCK-20261226-1 Q1 甲
+    ＋Q2 ①现位保留）：rewrite_arch_suffix 与 _gauge_pre 之间、D 腿 _submit
+    之前调用。读全部 cond_dst 当发件头部声明 vs D 宿主 sm（_host_sm 同
+    源）后只落一行归因——全等 / 不等漂移 / 缺失 / D sm 缺位 skip 四支，
+    前缀沿用现行 te-sm-adapt 形制（compare → observe）。适配是 best-effort
+    一致性观测、不是准入门：本函数永不 raise、永不递归、永不删件、零写
+    执行状态（job / dg / cond_dst / emb_names 只读）；声明缺失/比对不等/
+    盖章失败一律直通，D 腿提交时序不受扰动。"""
     d_sm = _host_sm((lane or {}).get("host"))
     if d_sm is None:
-        print("[gateway] te-sm-adapt compare skip: D host sm unknown",
+        print("[gateway] te-sm-adapt observe skip: D host sm unknown",
               flush=True)
         return None
     if _te_sm_declared_ok(cond_dst, d_sm):
-        return None
-    if not ar_te:
-        print("[gateway] te-sm-adapt compare drift: declared te_sm=%s != "
-              "D sm=%s (deterministic TE, passthrough)"
+        print("[gateway] te-sm-adapt observe: declared te_sm=%s == D "
+              "sm=%s (ar_te=%s)"
               % (",".join(str(_read_te_sm(p)) for p in cond_dst) or None,
-                 d_sm), flush=True)
+                 d_sm, bool(ar_te)), flush=True)
         return None
-    if not allow_rerun:
-        raise RuntimeError(
-            "te-sm-adapt compare still mismatch after adapt rerun: "
-            "declared te_sm != D sm=%s" % d_sm)
-    print("[gateway] te-sm-adapt compare mismatch: declared te_sm != "
-          "D sm=%s (ar_te) -> adapt rerun 1x" % d_sm, flush=True)
-    for p in cond_dst:
-        try:
-            os.remove(p)
-        except OSError:
-            pass
-    # 适配重跑 1 次：递归复用未命中路 T 腿段体（apply_cond_t、探针注入、
-    # 提交/等待/搬运/盖章＋缓存写入 sm 覆写）；递归调用内部重置
-    # cache_hit/scalar_rewrites/cond_dst/emb_names 并在 D 段前复经本比对
-    # 关复读；复读仍不等/缺失 → 递归腿 raise 炸穿冒泡（零 D 腿提交）。
-    run_generic_tsplit(job, recipe, lane, _te_sm_rerun=True)
-    return _TE_SM_RERUN_DONE
+    decls = [ _read_te_sm(p) for p in cond_dst]
+    if all(v is None for v in decls):
+        print("[gateway] te-sm-adapt observe missing: declared te_sm=None "
+              "vs D sm=%s (ar_te=%s, passthrough)"
+              % (d_sm, bool(ar_te)), flush=True)
+    else:
+        print("[gateway] te-sm-adapt observe drift: declared te_sm=%s != "
+              "D sm=%s (ar_te=%s, passthrough)"
+              % (",".join(str(v) for v in decls) or None, d_sm,
+                 bool(ar_te)), flush=True)
+    return None
 
 
-def run_generic_tsplit(job, recipe, lane=None, _te_sm_rerun=False):
+def run_generic_tsplit(job, recipe, lane=None):
     """Generic three-leg replay (TK-UNIGW-TSPLIT-20261216-1): TE closure
     off the sampler's conditioning inputs lands on a declared T aux host
     (SaveConditioning bridge → models/embeddings → ConditioningLoader by
@@ -3785,9 +3769,10 @@ def run_generic_tsplit(job, recipe, lane=None, _te_sm_rerun=False):
     missing at any pre-submit point = run_generic_ab two-leg replay (the
     current semantic, zero destruction). Post-submit points follow the
     existing failure family (task-level raise / face-missing passthrough).
-    TE-SM-ADAPT v3 §二-5：_te_sm_rerun=True 由比对关适配重跑递归复用本段体
-    ——跳过命中侧（命中侧缓存条目已作废重跑）、T 段安置 sm=D sm 钉定、无同
-    sm 候选 / 任何 T 段 RuntimeError 炸穿零兜底；初次调用恒 False。"""
+    TE-SM-ADAPT 去拦（TK-FEAT-TE-SM-ADAPT-UNBLOCK-20261226-1）：T 段安置
+    恢复注册序（_aux_pick("T") 无 sm 钉定）、T 段任何 RuntimeError / 搬运
+    缺位 / 复制失败统一 run_generic_ab 两腿兜底、命中侧直投；sm 适配降为
+    消费入口纯观测（_te_sm_observe 只落归因行、零执行动作）。"""
     g = job.graph
     tag = job.pid[:12]
     cond = recipe.get("cond") or {}
@@ -3816,9 +3801,8 @@ def run_generic_tsplit(job, recipe, lane=None, _te_sm_rerun=False):
     cfp = None
     cache_hit = False
     emb_names, cond_src, cond_dst = {}, [], []
-    # TE-SM-ADAPT v3 §二-5：适配重跑仍算 cfp（缓存命名＋store 覆写索引
-    # 行 sm 用），但跳过命中侧 lookup/复制（命中侧条目已被比对关判不合/
-    # 缺失作废＝重跑须走未命中路 T 腿段体含盖章）。
+    # 去拦（TK-FEAT-TE-SM-ADAPT-UNBLOCK-20261226-1）：命中侧直投——缓存
+    # 条目声明缺失/不等不再作废、零重跑；cfp 算定后 lookup 恒查。
     if cond_cache_switch_face():
         cfp = split_rules.cond_fingerprint(g, cond)
         if cfp is None:
@@ -3830,8 +3814,7 @@ def run_generic_tsplit(job, recipe, lane=None, _te_sm_rerun=False):
                   "not-cacheable this job", flush=True)
         if cfp and cond_cache_disk_free() is None:
             cfp = None        # 盘读数腿失败＝该发不可缓存（C-3 缺位不猜）＝现 tag 命名
-        hit = (cond_cache_lookup(cfp)
-               if cfp and not _te_sm_rerun else None)
+        hit = cond_cache_lookup(cfp) if cfp else None
         if hit and set(hit) == set(refs):       # 条目键集与配方 ref 键集不合＝判缺
             if _scalar_return:
                 # TK-FEAT-SCALAR-RETURN-20261224-1 命中侧改写：cond_cache
@@ -3862,32 +3845,14 @@ def run_generic_tsplit(job, recipe, lane=None, _te_sm_rerun=False):
                         pass
                 emb_names, cond_src, cond_dst = {}, [], []   # 判缺降级
 
-    # TE-SM-ADAPT v3 §二-3 预防层：ar_te 配方 T 段安置按 D 宿主 sm 钉定
-    # （D sm 缺位 → 不传 sm＝不钉死＋归因行）；非 ar_te 现行零过滤。标志
-    # _te_sm_rerun 在位时由比对关适配重跑传入 sm=D sm（见 _te_sm_compare_gate
-    # 适配分支传参），初次安置只认 ar_te。
-    _ar_te = bool((recipe.get("cond") or {}).get("ar_te"))
-    _rerun_sm = None if not _te_sm_rerun else _host_sm((lane or {}).get("host"))
+    # 去拦（TK-FEAT-TE-SM-ADAPT-UNBLOCK-20261226-1）：T 段安置恢复注册序
+    # ——统一 _aux_pick("T")（无 preferred、无 sm 钉定），首个存活 T 声明
+    # 行即取（现行拓扑＝2001）；sm 过滤不再制造候选恒空假死。无存活 T
+    # 宿主的 120 s 等待＋raise 属既有 aux-wait 语义（J-23），不属本票。
     if not cache_hit:
         try:
-            if _ar_te or _rerun_sm is not None:
-                _d_sm = _rerun_sm if _te_sm_rerun else _host_sm(
-                    (lane or {}).get("host"))
-                if _d_sm is None:
-                    print("[gateway] te-sm-adapt aux pick unpinned: D host "
-                          "sm unknown (ar_te=%s, rerun=%s)"
-                          % (_ar_te, _te_sm_rerun), flush=True)
-                    aux = _aux_pick("T")
-                else:
-                    aux = _aux_pick("T", sm=_d_sm)
-            else:
-                aux = _aux_pick("T")
+            aux = _aux_pick("T")
         except RuntimeError:
-            # TE-SM-ADAPT v3 §二-3：ar_te 无同 sm 候选（或适配重跑无同 sm
-            # 候选）⇒ 炸穿零提交（不落 run_generic_ab 兜底）；非 ar_te 初次
-            # 安置现行兜底。_te_sm_rerun 在位时一律炸穿（适配重跑语义）。
-            if _ar_te or _te_sm_rerun:
-                raise
             return run_generic_ab(job, recipe, lane)   # T 宿主缺位＝两腿兜底
         aux_url = aux.get("url", "")
         job.phase = "T@" + str(aux.get("name") or "?")
@@ -3961,11 +3926,8 @@ def run_generic_tsplit(job, recipe, lane=None, _te_sm_rerun=False):
             raise
         except RuntimeError:
             job.legs[:] = [l for l in job.legs if l[0] != "T"]
-            # TE-SM-ADAPT v3 §二-5：适配重跑 T 段失败 → 炸穿零兜底
-            # （ar_te 初次安置失败亦炸穿，见 _aux_pick 臂）；非 ar_te
-            # 初次安置现行两腿兜底。
-            if _te_sm_rerun or _ar_te:
-                raise
+            # 去拦（TK-FEAT-TE-SM-ADAPT-UNBLOCK-20261226-1）：T submit/wait
+            # 失败统一两腿兜底（fa7227b 前形制），ar_te 与否同形。
             return run_generic_ab(job, recipe, lane)
         # cond 桥搬运＝推定名律（h3 旧账 §三 d 逐字镜像：网关自定名恰一处＋
         # 原生落盘律 _00001_.safetensors；isfile 恰一次点验·禁扫盘；判缺＝
@@ -3976,12 +3938,8 @@ def run_generic_tsplit(job, recipe, lane=None, _te_sm_rerun=False):
             src = os.path.join(COMFY_OUT, "conditioning",
                                base + "_00001_.safetensors")
             if not os.path.isfile(src):
-                # TE-SM-ADAPT v3 §二-5：适配重跑搬运缺位 → 炸穿零兜底
-                # （ar_te 初次安置搬运缺位亦炸穿，见 _aux_pick 臂条件分支）。
-                if _te_sm_rerun or _ar_te:
-                    raise RuntimeError(
-                        "te-sm-adapt T leg bridge missing @%s (ar_te=%s, "
-                        "rerun=%s)" % (src, _ar_te, _te_sm_rerun))
+                # 去拦（TK-FEAT-TE-SM-ADAPT-UNBLOCK-20261226-1）：搬运缺位
+                # 统一两腿兜底（fa7227b 前形制），ar_te 与否同形。
                 return run_generic_ab(job, recipe, lane)
             if cfp:
                 emb = _COND_EMBED_PREFIX + cfp + (
@@ -3993,9 +3951,8 @@ def run_generic_tsplit(job, recipe, lane=None, _te_sm_rerun=False):
             try:
                 shutil.copyfile(src, os.path.join(EMBEDS, emb))
             except OSError:
-                if _te_sm_rerun or _ar_te:
-                    raise RuntimeError(
-                        "te-sm-adapt T leg bridge copy failed @%s" % emb)
+                # 去拦（TK-FEAT-TE-SM-ADAPT-UNBLOCK-20261226-1）：搬运复制
+                # 失败统一两腿兜底，ar_te 与否同形。
                 return run_generic_ab(job, recipe, lane)
             cond_src.append(src)
             cond_dst.append(os.path.join(EMBEDS, emb))
@@ -4057,15 +4014,12 @@ def run_generic_tsplit(job, recipe, lane=None, _te_sm_rerun=False):
     elif dg is None or split_rules.validate_quiet(dg):
         return run_generic_ab(job, recipe, lane)
     dg = split_rules.rewrite_arch_suffix(dg, _host_sm((lane or {}).get("host")))
-    # TE-SM-ADAPT v3 §二-5 比对关：rewrite_arch_suffix 与 _gauge_pre 之间、
-    # D 腿 _submit 之前。适配重跑（递归调用走完全程）→ 哨兵直接返回，
-    # 禁止外层重复提交 D 腿；直通/归因 → 续行 D 段。_te_sm_rerun 递归调用
-    # allow_rerun=False：复读仍不等/缺失 → raise 炸穿零 D 腿提交。
-    _gate = _te_sm_compare_gate(job, recipe, lane, cond_dst,
-                                bool((recipe.get("cond") or {}).get("ar_te")),
-                                allow_rerun=not _te_sm_rerun)
-    if _gate is _TE_SM_RERUN_DONE:
-        return
+    # TE-SM-ADAPT 去拦观测面（TK-FEAT-TE-SM-ADAPT-UNBLOCK-20261226-1 Q1 甲
+    # ＋Q2 ①现位保留）：rewrite_arch_suffix 与 _gauge_pre 之间、D 腿 _submit
+    # 之前，零移位。_te_sm_observe 只落归因行（全等/不等/缺失/skip）、永不
+    # raise/递归/删件/写执行状态；返回值不消费，恒续行 D 段。
+    _te_sm_observe(job, recipe, lane, cond_dst,
+                   bool((recipe.get("cond") or {}).get("ar_te")))
     # rev-DITOUT 写入扣押判定（tsplit·D 提交前算 dfp）＝载体三三段侧＝
     # 开关开＋桥族 img＋fp 在位→算 dfp 供 D 搬运段扣押腿写入（只写不读）。
     # TK-MAINT-LATENTCACHE-INJECTOR-REMOVAL-20261223-1 刀 B：命中旁路摘除

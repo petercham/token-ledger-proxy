@@ -835,7 +835,15 @@ PINNED = {
     # CRLF→LF 归一态现算值（raw 态
     # 6b1b22a8d07b7835979add715a2b9ffc098a1248 随注沿双态并收先例））
     # ＝1ad61b39384b045bc618055803e11dd8db5c44b0→7296f3129c630f8ecbced93728e062879bbb02cd）
-    "split_gateway.py":           ("7296f3129c630f8ecbced93728e062879bbb02cd", "M-E"),
+    # rev-TE-SM-UNBLOCK 随修（TK-FEAT-TE-SM-ADAPT-UNBLOCK-20261226-1＝
+    # 去拦恢复正常分段：_te_sm_compare_gate 改形 _te_sm_observe 纯观测
+    # 只落归因行＋T 安置恢复 _aux_pick("T") 注册序＋T submit/wait 与搬运
+    # 异常臂统一 run_generic_ab 兜底＋_te_sm_rerun 参数整段删除＝本票合法
+    # 改码＝载荷后现值现算滚更；CRLF 工作面下钉值取 CRLF→LF 归一态现算
+    # 值（raw 态 9787eb9969142de725206f92e90d5593e69ae758 随注沿双态
+    # 并收先例））
+    # ＝7296f3129c630f8ecbced93728e062879bbb02cd→9a316627a614dfa6a7d3764dab5ac70d3c3560af）
+    "split_gateway.py":           ("9a316627a614dfa6a7d3764dab5ac70d3c3560af", "M-E"),
     # rev-MEDIAPROFILE 新目入册（TK-FEAT-MEDIAPROFILE-20261224-1 §②-R1＝
     # 介质剖面静态登记表新模块 media_profile.py＝P0 目录闭集扩一枚（票面
     # 租约 path_globs 在案·运行时判定腿·split_rules import 消费）＝
