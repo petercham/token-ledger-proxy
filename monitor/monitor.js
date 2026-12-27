@@ -98,6 +98,7 @@
   let apiKey = "";
   try { const v = localStorage.getItem("strata.apikey"); apiKey = v === null ? "" : JSON.parse(v); } catch (e) { apiKey = ""; }
   let metricsNeedKey = false;
+  let ledgerNeedKey = false;   // 台账/拒绝 401 专属旗标：引擎节拍（fetchMetrics 成功）不得清它
   function keyUi(show, note) {
     const row = $("apikey-row");
     if (!row) return;
@@ -118,7 +119,13 @@
     keyInput.oninput = saveKey;
     keyInput.onchange = () => {
       saveKey();
+      // 保存后复位两旗标：有 key 时下次 401 会重新置位；无 key 时输入行仍留（下方重拉不改旗标）
+      metricsNeedKey = false;
+      ledgerNeedKey = false;
       keyUi(true, apiKey ? "已保存，只存在这台浏览器里" : "留空则读不到引擎指标（硬件卡不受影响）");
+      // 保存后按当前视图自动重拉（reqShowAll/rejView 在 :1035/:1041 声明，回调触发时已初始化）
+      if (reqShowAll) { if (rejView) fetchRejectsPage(null); else fetchLedgerPage(null); }
+      else fetchMetrics();
     };
   }
 
@@ -1184,7 +1191,7 @@
       const url = "/ledger-rejects?limit=" + LEDGER_PAGE + (before == null ? "" : "&before=" + before);
       const r = await fetch(url, { cache: "no-store", signal: controller.signal, headers });
       if (r.status === 401 || r.status === 403) {
-        ledgerErr = "网关需要 API key 才能读拒绝记录"; metricsNeedKey = true; keyUi(true, "网关需要 API key（与引擎同一把）");
+        ledgerErr = "网关需要 API key 才能读拒绝记录"; ledgerNeedKey = true; keyUi(true, "网关需要 API key（与引擎同一把）");
         ledgerLoading = false; renderRequests(metCache); return;
       }
       if (!r.ok) throw new Error("HTTP " + r.status);
@@ -1219,7 +1226,7 @@
       const url = "/ledger-recent?limit=" + LEDGER_PAGE + (before == null ? "" : "&before=" + before);
       const r = await fetch(url, { cache: "no-store", signal: controller.signal, headers });
       if (r.status === 401 || r.status === 403) {
-        ledgerErr = "网关需要 API key 才能读台账"; metricsNeedKey = true; keyUi(true, "网关需要 API key（与引擎同一把）");
+        ledgerErr = "网关需要 API key 才能读台账"; ledgerNeedKey = true; keyUi(true, "网关需要 API key（与引擎同一把）");
         ledgerLoading = false; renderRequests(metCache); return;
       }
       if (!r.ok) throw new Error("HTTP " + r.status);
@@ -1362,7 +1369,7 @@
       }
       if (!r.ok) throw new Error("HTTP " + r.status);
       metricsNeedKey = false;
-      keyUi(false, "");
+      keyUi(metricsNeedKey || ledgerNeedKey, ledgerNeedKey ? "网关需要 API key（与引擎同一把）" : "");
       return await r.json();
     } finally { clearTimeout(timer); }
   }
