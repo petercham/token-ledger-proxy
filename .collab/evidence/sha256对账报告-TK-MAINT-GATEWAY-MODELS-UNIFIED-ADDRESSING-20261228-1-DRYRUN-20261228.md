@@ -1,0 +1,406 @@
+# sha256 对账报告 — TK-MAINT-GATEWAY-MODELS-UNIFIED-ADDRESSING-20261228-1 阶段 1 dry-run
+
+- 性质：零搬迁、零停机、零进程操作、零 git 写；仅只读枚举 + sha256 现测。
+- 生成：2026-12-28，dry-run_hash.py（进程内 hashlib，只读 open）。
+- 配套清单：`搬迁清单-TK-MAINT-GATEWAY-MODELS-UNIFIED-ADDRESSING-20261228-1-DRYRUN-20261228.tsv`（452 行含表头 / 451 件，含 label/源/字节/sha256/目标/网关目标是否已存在）。
+
+## 一、范围与计数（现测）
+
+| 批次 | 文件数 | 总字节 |
+|---|---|---|
+| A（cu130 embeddings 289 + TTS 56） | 345 | 17206403567 |
+| B cu130 八单体（全量口径 13 文件：>0 字节 8 + 占位 5；其中 >0 字节文件 8 个） | 13 | 3693238832 |
+| B cu121 cosyvoice | 19 | 9747517123 |
+| B SD-ComfyUI（93 全量 − configs 11 排除 − 仅占位/空子目录 19 占位文件删除意图） | 74 | 28975715954 |
+| **合计** | **451** | **59622875476** |
+
+- 搬迁集中 0 字节文件 7 个：A 级 embeddings `put_embeddings_or_textual_inversion_concepts_here`、TTS `IndexTTS-2.5/qwen0.6bemo4-merge/.gitkeep`、cu130 八单体 5 个占位（`background_removal/put_background_removal_models_here`、`latent_upscale_models/put_latent_upscale_models_here`、`photomaker/put_photomaker_models_here`、`upscale_models/put_esrgan_and_other_upscale_models_here`、`vae_approx/put_taesd_encoder_pth_and_taesd_decoder_pth_here`）——含在 A 级 289/56 与八单体全量口径内，搬迁后随目录 junction/删除处置；登记在此以免误判缺失。八单体 >0 字节文件仅 8 个（见 B 行注释）。
+- SD-ComfyUI 仅占位/空子目录删除意图（不计搬迁）：
+  - `checkpoints\put_checkpoints_here`（0 字节占位）
+  - `clip\put_clip_or_text_encoder_models_here`（0 字节占位）
+  - `clip_vision\put_clip_vision_models_here`（0 字节占位）
+  - `clipseg\models--CIDAS--clipseg-rd64-refined\.no_exist\583b388deb98a04feb3e1f816dcdb8f3062ee205\added_tokens.json`（0 字节占位）
+  - `clipseg\models--CIDAS--clipseg-rd64-refined\.no_exist\583b388deb98a04feb3e1f816dcdb8f3062ee205\model.safetensors`（0 字节占位）
+  - `clipseg\models--CIDAS--clipseg-rd64-refined\.no_exist\583b388deb98a04feb3e1f816dcdb8f3062ee205\model.safetensors.index.json`（0 字节占位）
+  - `clipseg\models--CIDAS--clipseg-rd64-refined\.no_exist\583b388deb98a04feb3e1f816dcdb8f3062ee205\tokenizer.json`（0 字节占位）
+  - `controlnet\put_controlnets_and_t2i_here`（0 字节占位）
+  - `diffusers\put_diffusers_models_here`（0 字节占位）
+  - `embeddings\put_embeddings_or_textual_inversion_concepts_here`（0 字节占位）
+  - `gligen\put_gligen_models_here`（0 字节占位）
+  - `hypernetworks\put_hypernetworks_here`（0 字节占位）
+  - `loras\put_loras_here`（0 字节占位）
+  - `photomaker\put_photomaker_models_here`（0 字节占位）
+  - `style_models\put_t2i_style_model_here`（0 字节占位）
+  - `unet\put_unet_files_here`（0 字节占位）
+  - `upscale_models\put_esrgan_and_other_upscale_models_here`（0 字节占位）
+  - `vae\put_vae_here`（0 字节占位）
+  - `vae_approx\put_taesd_encoder_pth_and_taesd_decoder_pth_here`（0 字节占位）
+- 排除项（未入清单）：三宿主 `configs/`（各 11）、cu130 `models/.cache/`（7）、`C:/Work/LLM/`、SD-Share/AI-Service/LoRA-scripts。
+
+## 二、网关目标已存在同名比对（去重候选）
+
+网关 `gateway/models/` 现仅 7 子目录（checkpoints/clip/diffusion_models/loras/text_encoders/unet/vae），搬迁目标目录（embeddings/TTS/八单体/cosyvoice/SD 各子目录）均不存在——**网关侧同名文件 0 个，无去重候选**。
+
+## 三、清单内部 sha256 重复组（同 sha256 只留一份候选，阶段 3 去重依据）
+
+共 25 组重复 sha256：
+
+- sha256 `5fec73b96142d1724e245e59c7dc374c0087c1dfce6501c9c651dec2abbf0117`（119 件）：
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\cond3_s4242.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\cond3_s4242.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\cond3_s4243.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\cond3_s4243.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\cond3_s4244.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\cond3_s4244.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\cond3_s4245.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\cond3_s4245.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\cond3_s4300.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\cond3_s4300.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\cond3_s4301.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\cond3_s4301.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\cond3_s4302.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\cond3_s4302.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\cond3_s4303.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\cond3_s4303.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\cond3v_s42.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\cond3v_s42.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\cond768_s42.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\cond768_s42.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_023a2d21bf2a.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_023a2d21bf2a.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_033bbed1bc5f.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_033bbed1bc5f.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_0c0bd48fcc7b.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_0c0bd48fcc7b.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_0d832d13d6a2.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_0d832d13d6a2.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_0f3488419cea.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_0f3488419cea.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_135c1f1116ea.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_135c1f1116ea.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_2384a9b4b026.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_2384a9b4b026.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_2b8ffd520d6c.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_2b8ffd520d6c.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_2fcc9e59fa63.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_2fcc9e59fa63.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_33372593ab85.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_33372593ab85.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_353117957a94.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_353117957a94.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_444747b61996.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_444747b61996.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_45bb0dc2d8e3.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_45bb0dc2d8e3.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_45cf9b5ae0ce.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_45cf9b5ae0ce.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_53f464c8130b.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_53f464c8130b.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_56e4ca742b97.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_56e4ca742b97.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_57e6ab34f02f.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_57e6ab34f02f.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_57f13ca0353f.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_57f13ca0353f.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_5a71f539c350.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_5a71f539c350.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_5b017c5f36bc.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_5b017c5f36bc.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_5d18a2dadeb3.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_5d18a2dadeb3.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_6131025178e3.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_6131025178e3.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_64abce5e0613.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_64abce5e0613.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_69e0b8eb8aad.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_69e0b8eb8aad.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_7223fae022db.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_7223fae022db.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_752ac9a60e8b.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_752ac9a60e8b.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_79f1853b005b.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_79f1853b005b.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_7ab894b03df0.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_7ab894b03df0.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_7e1cc1354e0a.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_7e1cc1354e0a.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_84af39b0fb4e.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_84af39b0fb4e.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_8c5b5f271080.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_8c5b5f271080.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_8d424e6fa6c9.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_8d424e6fa6c9.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_8d4776ee352a.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_8d4776ee352a.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_96ff36c31d9c.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_96ff36c31d9c.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_977703182a9b.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_977703182a9b.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_9840e286d4d2.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_9840e286d4d2.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_9a90549cb9f0.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_9a90549cb9f0.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_9ac6810199a6.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_9ac6810199a6.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_9c166e896189.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_9c166e896189.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_9f1f62bc12e7.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_9f1f62bc12e7.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_a24007152b46.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_a24007152b46.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_a7d06519e02a.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_a7d06519e02a.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_a910cc78bcd3.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_a910cc78bcd3.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_ac5a5ae5da36.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_ac5a5ae5da36.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_acafbabb97d5.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_acafbabb97d5.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_acd5492c5513.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_acd5492c5513.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_adc192821dd2.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_adc192821dd2.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_af33f0fe057b.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_af33f0fe057b.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_b3d857328639.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_b3d857328639.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_b55df94206fd.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_b55df94206fd.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_b612257cdf30.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_b612257cdf30.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_bc6c0c9fd172.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_bc6c0c9fd172.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_bef9c2a5b0e0.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_bef9c2a5b0e0.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_bfdb480af133.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_bfdb480af133.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_c5802da640ce.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_c5802da640ce.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_c626420e7268.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_c626420e7268.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_c674464076e7.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_c674464076e7.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_c7691a34e6f2.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_c7691a34e6f2.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_c7716fbff63b.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_c7716fbff63b.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_ca8725671b14.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_ca8725671b14.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_cb23d53ff96e.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_cb23d53ff96e.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_cd91e7c36e9a.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_cd91e7c36e9a.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_cead23228e37.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_cead23228e37.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_d503b83a62e7.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_d503b83a62e7.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_dc837fbf5a9c.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_dc837fbf5a9c.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_dd333922c1c8.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_dd333922c1c8.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_e40fdc605cbb.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_e40fdc605cbb.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_e49749f36b80.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_e49749f36b80.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_e4f55ea6f4db.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_e4f55ea6f4db.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_e9877b7c53eb.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_e9877b7c53eb.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_ec0f338978ec.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_ec0f338978ec.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_eef47f2b4f46.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_eef47f2b4f46.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_f6798330748c.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_f6798330748c.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_f7df8d6f5cdd.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_f7df8d6f5cdd.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_fe5cb157ca9d.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_fe5cb157ca9d.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\l768_5scond.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\l768_5scond.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\live768cond.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\live768cond.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4242_B0_5.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4242_B0_5.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4242_R10_5.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4242_R10_5.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4242_R14_5.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4242_R14_5.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4242_R20_5.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4242_R20_5.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4242_R8_5.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4242_R8_5.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4242_S10_5.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4242_S10_5.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4242_S14_5.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4242_S14_5.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4242_S8_5.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4242_S8_5.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4242_T8_5.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4242_T8_5.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4242_T8R_5.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4242_T8R_5.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4243_B0_5.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4243_B0_5.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4243_R10_5.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4243_R10_5.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4243_R14_5.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4243_R14_5.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4243_R20_5.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4243_R20_5.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4243_R8_5.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4243_R8_5.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4243_S10_5.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4243_S10_5.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4243_S14_5.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4243_S14_5.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4243_S8_5.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4243_S8_5.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4243_T8_5.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4243_T8_5.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4243_T8R_5.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4243_T8R_5.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4244_B0_5.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4244_B0_5.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4244_R10_5.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4244_R10_5.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4244_R14_5.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4244_R14_5.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4244_R20_5.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4244_R20_5.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4244_R8_5.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4244_R8_5.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4244_S10_5.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4244_S10_5.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4244_S14_5.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4244_S14_5.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4244_S8_5.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4244_S8_5.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4244_T8_5.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4244_T8_5.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4244_T8R_5.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4244_T8R_5.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\r768_10scond.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\r768_10scond.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\warm_t.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\warm_t.safetensors`
+- sha256 `142b03c571d291d3b116800a1e3616ce214e863ec31302a2ef2813d4de2ffad8`（54 件）：
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_010e349849d6.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_010e349849d6.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_01e2c58b70b4.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_01e2c58b70b4.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_0979707fb095.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_0979707fb095.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_0b0514e6d868.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_0b0514e6d868.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_0b2e129bc0b5.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_0b2e129bc0b5.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_0bff44fec1ea.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_0bff44fec1ea.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_0d249f813de6.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_0d249f813de6.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_0da858db867c.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_0da858db867c.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_0ff8df8a5f13.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_0ff8df8a5f13.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_230fa2980198.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_230fa2980198.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_24364734698d.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_24364734698d.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_29dcc8008708.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_29dcc8008708.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_3cdff0e8aaae.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_3cdff0e8aaae.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_3e7455116f5f.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_3e7455116f5f.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_4b6286b75baa.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_4b6286b75baa.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_54715850750b.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_54715850750b.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_568dd31f6bd6.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_568dd31f6bd6.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_59f434774d72.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_59f434774d72.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_6055b62cd31d.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_6055b62cd31d.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_64dd159817e4.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_64dd159817e4.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_6a4714487129.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_6a4714487129.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_6b166083ed58.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_6b166083ed58.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_773554ba194a.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_773554ba194a.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_781cbd294f9c.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_781cbd294f9c.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_80812ee4929a.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_80812ee4929a.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_818b3481b1d4.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_818b3481b1d4.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_833db8e4db15.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_833db8e4db15.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_88f326b338c5.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_88f326b338c5.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_8c9f991907d4.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_8c9f991907d4.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_9c813ff82e79.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_9c813ff82e79.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_a704ef98217e.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_a704ef98217e.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_aa76c5bb7625.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_aa76c5bb7625.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_b978ee72ce0b.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_b978ee72ce0b.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_bc3e5184de26.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_bc3e5184de26.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_becf5c830204.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_becf5c830204.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_bf77ab7cbd77.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_bf77ab7cbd77.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_c45fadae2668.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_c45fadae2668.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_c77ed0ce25db.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_c77ed0ce25db.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_cd63c62f5d0c.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_cd63c62f5d0c.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_d78c3d1cac7e.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_d78c3d1cac7e.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_da3951da7e5a.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_da3951da7e5a.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_dc2a515c14eb.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_dc2a515c14eb.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_df1b565fc96f.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_df1b565fc96f.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_e245e7be8a7f.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_e245e7be8a7f.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_e269b5269685.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_e269b5269685.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_e6f6cc4a8e38.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_e6f6cc4a8e38.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_eac533cb6627.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_eac533cb6627.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_f29787048c18.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_f29787048c18.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_f3c5e939f452.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_f3c5e939f452.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_f48d4e889781.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_f48d4e889781.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_f4a12dcf1035.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_f4a12dcf1035.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_f680193612aa.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_f680193612aa.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_f7ce48286945.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_f7ce48286945.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_fda757a2c556.safetensors`（758264 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_fda757a2c556.safetensors`
+- sha256 `1a3847d0535cedbc92521a643ac810ed92937b41d34d95c7fd6a1e4897c05457`（33 件）：
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_073e73b5e7da.safetensors`（7949560 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_073e73b5e7da.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_0d28bd28381b.safetensors`（7949560 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_0d28bd28381b.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_14259f7f0945.safetensors`（7949560 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_14259f7f0945.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_16a868c11964.safetensors`（7949560 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_16a868c11964.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_17c84c508eb2.safetensors`（7949560 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_17c84c508eb2.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_1d609c1046f0.safetensors`（7949560 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_1d609c1046f0.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_1dcfc5e242c1.safetensors`（7949560 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_1dcfc5e242c1.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_1f078758a2cb.safetensors`（7949560 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_1f078758a2cb.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_3eae8598331d.safetensors`（7949560 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_3eae8598331d.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_58382d037b12.safetensors`（7949560 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_58382d037b12.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_5a3d52af3b36.safetensors`（7949560 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_5a3d52af3b36.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_73384667c715.safetensors`（7949560 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_73384667c715.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_7a179e00160d.safetensors`（7949560 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_7a179e00160d.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_886808ed2f56.safetensors`（7949560 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_886808ed2f56.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_8e0a80a48bba.safetensors`（7949560 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_8e0a80a48bba.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_94fb67431f2f.safetensors`（7949560 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_94fb67431f2f.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_95d026f338f3.safetensors`（7949560 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_95d026f338f3.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_9f2b2ccc915e.safetensors`（7949560 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_9f2b2ccc915e.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_a0f5523ac2ba.safetensors`（7949560 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_a0f5523ac2ba.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_aeeb4c7bd431.safetensors`（7949560 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_aeeb4c7bd431.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_b012920aff20.safetensors`（7949560 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_b012920aff20.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_b0cb45684aad.safetensors`（7949560 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_b0cb45684aad.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_c9836c442785.safetensors`（7949560 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_c9836c442785.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_c9fe165f3e0b.safetensors`（7949560 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_c9fe165f3e0b.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_d0bc41375439.safetensors`（7949560 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_d0bc41375439.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_d5168371824f.safetensors`（7949560 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_d5168371824f.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_dac4cf171326.safetensors`（7949560 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_dac4cf171326.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_db6fff70289c.safetensors`（7949560 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_db6fff70289c.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_dde4e06ecbbc.safetensors`（7949560 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_dde4e06ecbbc.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_e9ada473b759.safetensors`（7949560 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_e9ada473b759.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_f2c8b43ca8b6.safetensors`（7949560 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_f2c8b43ca8b6.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_fe3e88e0c2af.safetensors`（7949560 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_fe3e88e0c2af.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_m4_te_nvfp4_awq.safetensors`（7949560 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_m4_te_nvfp4_awq.safetensors`
+- sha256 `cdac95dfb2d7eaba40274c68646c2c587e5d4ccc20b9c33c9c8b3800fbe1a4d4`（20 件）：
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4242_B0_10.safetensors`（1004120 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4242_B0_10.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4242_R10_10.safetensors`（1004120 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4242_R10_10.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4242_R14_10.safetensors`（1004120 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4242_R14_10.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4242_R20_10.safetensors`（1004120 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4242_R20_10.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4242_R8_10.safetensors`（1004120 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4242_R8_10.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4242_S10_10.safetensors`（1004120 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4242_S10_10.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4242_S14_10.safetensors`（1004120 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4242_S14_10.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4242_S8_10.safetensors`（1004120 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4242_S8_10.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4242_T8_10.safetensors`（1004120 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4242_T8_10.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4242_T8R_10.safetensors`（1004120 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4242_T8R_10.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4243_B0_10.safetensors`（1004120 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4243_B0_10.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4243_R10_10.safetensors`（1004120 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4243_R10_10.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4243_R14_10.safetensors`（1004120 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4243_R14_10.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4243_R20_10.safetensors`（1004120 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4243_R20_10.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4243_R8_10.safetensors`（1004120 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4243_R8_10.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4243_S10_10.safetensors`（1004120 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4243_S10_10.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4243_S14_10.safetensors`（1004120 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4243_S14_10.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4243_S8_10.safetensors`（1004120 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4243_S8_10.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4243_T8_10.safetensors`（1004120 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4243_T8_10.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4243_T8R_10.safetensors`（1004120 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4243_T8R_10.safetensors`
+- sha256 `f65c755326d0a323efca62a5ae4ffb6830825ce8232922389d2b4fff482e3205`（20 件）：
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4242_B0_15.safetensors`（881192 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4242_B0_15.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4242_R10_15.safetensors`（881192 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4242_R10_15.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4242_R14_15.safetensors`（881192 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4242_R14_15.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4242_R20_15.safetensors`（881192 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4242_R20_15.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4242_R8_15.safetensors`（881192 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4242_R8_15.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4242_S10_15.safetensors`（881192 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4242_S10_15.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4242_S14_15.safetensors`（881192 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4242_S14_15.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4242_S8_15.safetensors`（881192 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4242_S8_15.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4242_T8_15.safetensors`（881192 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4242_T8_15.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4242_T8R_15.safetensors`（881192 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4242_T8R_15.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4243_B0_15.safetensors`（881192 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4243_B0_15.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4243_R10_15.safetensors`（881192 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4243_R10_15.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4243_R14_15.safetensors`（881192 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4243_R14_15.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4243_R20_15.safetensors`（881192 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4243_R20_15.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4243_R8_15.safetensors`（881192 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4243_R8_15.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4243_S10_15.safetensors`（881192 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4243_S10_15.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4243_S14_15.safetensors`（881192 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4243_S14_15.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4243_S8_15.safetensors`（881192 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4243_S8_15.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4243_T8_15.safetensors`（881192 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4243_T8_15.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\mx_s4243_T8R_15.safetensors`（881192 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\mx_s4243_T8R_15.safetensors`
+- sha256 `6916e7913302b89cb5591752ce67d2daf2bd00a14162227cc95ac2a173ef6a95`（13 件）：
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_4ceff9671396.safetensors`（31326368 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_4ceff9671396.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_5712197d4411.safetensors`（31326368 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_5712197d4411.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_644f49aeb2c5.safetensors`（31326368 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_644f49aeb2c5.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_7b5a0b14eb16.safetensors`（31326368 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_7b5a0b14eb16.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_7e7cd020b6ca.safetensors`（31326368 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_7e7cd020b6ca.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_8ad01604b81b.safetensors`（31326368 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_8ad01604b81b.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_a25e4ce6780a.safetensors`（31326368 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_a25e4ce6780a.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_ad1d8dbee4b6.safetensors`（31326368 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_ad1d8dbee4b6.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_b19085e61624.safetensors`（31326368 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_b19085e61624.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_b6748272c7e5.safetensors`（31326368 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_b6748272c7e5.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_ceee48239b23.safetensors`（31326368 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_ceee48239b23.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_f54a015a4229.safetensors`（31326368 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_f54a015a4229.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_f80d424af33d.safetensors`（31326368 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_f80d424af33d.safetensors`
+- sha256 `3a46304811af489a3437b5c4782c02235cadf9b4f2bc7b07f4b0dfad8a1d857d`（12 件）：
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_110f0bfc8794.safetensors`（6331008 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_110f0bfc8794.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_13d7abe7e7fb.safetensors`（6331008 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_13d7abe7e7fb.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_26046f1e51d7.safetensors`（6331008 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_26046f1e51d7.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_3d74ec6b6517.safetensors`（6331008 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_3d74ec6b6517.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_5759b4f58f7c.safetensors`（6331008 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_5759b4f58f7c.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_7fd21fc39f3e.safetensors`（6331008 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_7fd21fc39f3e.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_82fd80f8f9f1.safetensors`（6331008 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_82fd80f8f9f1.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_8bff9b49fb43.safetensors`（6331008 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_8bff9b49fb43.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_8c4b522eb08b.safetensors`（6331008 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_8c4b522eb08b.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_9b75e5f83e6c.safetensors`（6331008 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_9b75e5f83e6c.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_c2e7327ba620.safetensors`（6331008 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_c2e7327ba620.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_d840a1153e4e.safetensors`（6331008 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_d840a1153e4e.safetensors`
+- sha256 `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`（7 件）：
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\put_embeddings_or_textual_inversion_concepts_here`（0 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\put_embeddings_or_textual_inversion_concepts_here`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\TTS\IndexTTS-2.5\qwen0.6bemo4-merge\.gitkeep`（0 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\TTS\IndexTTS-2.5\qwen0.6bemo4-merge\.gitkeep`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\background_removal\put_background_removal_models_here`（0 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\background_removal\put_background_removal_models_here`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\latent_upscale_models\put_latent_upscale_models_here`（0 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\latent_upscale_models\put_latent_upscale_models_here`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\photomaker\put_photomaker_models_here`（0 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\photomaker\put_photomaker_models_here`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\upscale_models\put_esrgan_and_other_upscale_models_here`（0 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\upscale_models\put_esrgan_and_other_upscale_models_here`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\vae_approx\put_taesd_encoder_pth_and_taesd_decoder_pth_here`（0 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\vae_approx\put_taesd_encoder_pth_and_taesd_decoder_pth_here`
+- sha256 `5a0222f875c1e7ec13783c0bc59becb115051c148263553559d6212d70f1096a`（5 件）：
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_02d0707f6c33.safetensors`（573872 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_02d0707f6c33.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_7c5033dd607e.safetensors`（573872 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_7c5033dd607e.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_8157ba0e748c.safetensors`（573872 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_8157ba0e748c.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_a32f7aa9adef.safetensors`（573872 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_a32f7aa9adef.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_b931eddc54be.safetensors`（573872 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_b931eddc54be.safetensors`
+- sha256 `ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910`（3 件）：
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\TTS\IndexTTS-2.5\qwen0.6bemo4-merge\vocab.json`（2776833 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\TTS\IndexTTS-2.5\qwen0.6bemo4-merge\vocab.json`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\TTS\qwen3_tts\Qwen3-TTS-12Hz-1.7B-VoiceDesign\vocab.json`（2776833 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\TTS\qwen3_tts\Qwen3-TTS-12Hz-1.7B-VoiceDesign\vocab.json`
+  - `C:\Work\ComfyUI-cu121\ComfyUI\models\cosyvoice\Fun-CosyVoice3-0.5B\models\FunAudioLLM--Fun-CosyVoice3-0.5B-2512\snapshots\master\CosyVoice-BlankEN\vocab.json`（2776833 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\cosyvoice\Fun-CosyVoice3-0.5B\models\FunAudioLLM--Fun-CosyVoice3-0.5B-2512\snapshots\master\CosyVoice-BlankEN\vocab.json`
+- sha256 `90e1c433f0f9057f8bf8a485ad1cc8883ea0bc2ac47022e93af0f5ac1b52ab59`（2 件）：
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_1039fa0f4a11_neg.safetensors`（549088 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_1039fa0f4a11_neg.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_efaea5d87be4_neg.safetensors`（549088 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_efaea5d87be4_neg.safetensors`
+- sha256 `52db158cc2234b8ccb358764ddb868100c752a286ee6364b308795abdeeae6d3`（2 件）：
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_5fa353e39663.safetensors`（225576 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_5fa353e39663.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_f2c9269b2f2a.safetensors`（225576 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_f2c9269b2f2a.safetensors`
+- sha256 `4f3eb5f2a4175676915197aa64d425788e54217e65856677acb53234f850a855`（2 件）：
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_cfp_192bf9c5527741660299a2ff_neg.safetensors`（553184 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_cfp_192bf9c5527741660299a2ff_neg.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\embeddings\facade_cfp_c926d436e139017bc1dcf639_neg.safetensors`（553184 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\embeddings\facade_cfp_c926d436e139017bc1dcf639_neg.safetensors`
+- sha256 `ec947271175d8cad75ec37e83aa487e27c97a0f72a303393772da5ffa84bddf2`（2 件）：
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\TTS\IndexTTS-2.5\hf_cache\semantic_codec\model.safetensors`（177183712 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\TTS\IndexTTS-2.5\hf_cache\semantic_codec\model.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\TTS\IndexTTS-2.5\hf_cache\semantic_codec_model.safetensors`（177183712 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\TTS\IndexTTS-2.5\hf_cache\semantic_codec_model.safetensors`
+- sha256 `c502b6328c67638b401df8dd05de89e9e8d1cff9cd0ada10dfbdbe13556c20de`（2 件）：
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\TTS\qwen3_tts\Qwen3-TTS-12Hz-1.7B-VoiceDesign\configuration.json`（47 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\TTS\qwen3_tts\Qwen3-TTS-12Hz-1.7B-VoiceDesign\configuration.json`
+  - `C:\Work\ComfyUI-cu121\ComfyUI\models\cosyvoice\Fun-CosyVoice3-0.5B\models\FunAudioLLM--Fun-CosyVoice3-0.5B-2512\snapshots\master\configuration.json`（47 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\cosyvoice\Fun-CosyVoice3-0.5B\models\FunAudioLLM--Fun-CosyVoice3-0.5B-2512\snapshots\master\configuration.json`
+- sha256 `ee65bb901c876664ab8707c487157aa1a6ee57c65969b28fb5ec9dc211e68167`（2 件）：
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\TTS\qwen3_tts\Qwen3-TTS-12Hz-1.7B-VoiceDesign\speech_tokenizer\config.json`（2336 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\TTS\qwen3_tts\Qwen3-TTS-12Hz-1.7B-VoiceDesign\speech_tokenizer\config.json`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\TTS\qwen3_tts\Qwen3-TTS-Tokenizer-12Hz\config.json`（2336 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\TTS\qwen3_tts\Qwen3-TTS-Tokenizer-12Hz\config.json`
+- sha256 `6bc26d64eb5024b4d1dab5a52371958b429256d6c9d59787f1f5294a54e0cebd`（2 件）：
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\TTS\qwen3_tts\Qwen3-TTS-12Hz-1.7B-VoiceDesign\speech_tokenizer\configuration.json`（76 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\TTS\qwen3_tts\Qwen3-TTS-12Hz-1.7B-VoiceDesign\speech_tokenizer\configuration.json`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\TTS\qwen3_tts\Qwen3-TTS-Tokenizer-12Hz\configuration.json`（76 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\TTS\qwen3_tts\Qwen3-TTS-Tokenizer-12Hz\configuration.json`
+- sha256 `836b7b357f5ea43e889936a3709af68dfe3751881acefe4ecf0dbd30ba571258`（2 件）：
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\TTS\qwen3_tts\Qwen3-TTS-12Hz-1.7B-VoiceDesign\speech_tokenizer\model.safetensors`（682293092 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\TTS\qwen3_tts\Qwen3-TTS-12Hz-1.7B-VoiceDesign\speech_tokenizer\model.safetensors`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\TTS\qwen3_tts\Qwen3-TTS-Tokenizer-12Hz\model.safetensors`（682293092 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\TTS\qwen3_tts\Qwen3-TTS-Tokenizer-12Hz\model.safetensors`
+- sha256 `fcb3805e597e786d4067706e602f6688524640f8d3396790e2e09b5942fcbdfb`（2 件）：
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\TTS\qwen3_tts\Qwen3-TTS-12Hz-1.7B-VoiceDesign\speech_tokenizer\preprocessor_config.json`（234 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\TTS\qwen3_tts\Qwen3-TTS-12Hz-1.7B-VoiceDesign\speech_tokenizer\preprocessor_config.json`
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\TTS\qwen3_tts\Qwen3-TTS-Tokenizer-12Hz\preprocessor_config.json`（234 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\TTS\qwen3_tts\Qwen3-TTS-Tokenizer-12Hz\preprocessor_config.json`
+- sha256 `ec2df62732614e57411cdcf32a23ffdf28910380d03139ee0f4fcbe91eb8c912`（2 件）：
+  - `C:\Work\ComfyUI-cu130\ComfyUI\models\sams\sam_vit_b_01ec64.pth`（375042383 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\sams\sam_vit_b_01ec64.pth`
+  - `C:\Work\SD-ComfyUI\ComfyUI\models\sams\sam_vit_b_01ec64.pth`（375042383 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\sams\sam_vit_b_01ec64.pth`
+- sha256 `9ceb1178472945273cfe1750b145505b184caa619ce1622f4276af416b43c9bd`（2 件）：
+  - `C:\Work\SD-ComfyUI\ComfyUI\models\configs\anything_v3.yaml`（2006 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\configs\anything_v3.yaml`
+  - `C:\Work\SD-ComfyUI\ComfyUI\models\configs\v1-inference_clip_skip_2.yaml`（2006 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\configs\v1-inference_clip_skip_2.yaml`
+- sha256 `df5c06b8a0c12e422b2ed8947b8869faa4105387f199c477af038aa01f9a45cc`（2 件）：
+  - `C:\Work\SD-ComfyUI\ComfyUI\models\insightface\models\antelopev2\1k3d68.onnx`（143607619 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\insightface\models\antelopev2\1k3d68.onnx`
+  - `C:\Work\SD-ComfyUI\ComfyUI\models\insightface\models\buffalo_l\1k3d68.onnx`（143607619 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\insightface\models\buffalo_l\1k3d68.onnx`
+- sha256 `f001b856447c413801ef5c42091ed0cd516fcd21f2d6b79635b1e733a7109dbf`（2 件）：
+  - `C:\Work\SD-ComfyUI\ComfyUI\models\insightface\models\antelopev2\2d106det.onnx`（5030888 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\insightface\models\antelopev2\2d106det.onnx`
+  - `C:\Work\SD-ComfyUI\ComfyUI\models\insightface\models\buffalo_l\2d106det.onnx`（5030888 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\insightface\models\buffalo_l\2d106det.onnx`
+- sha256 `4fde69b1c810857b88c64a335084f1c3fe8f01246c9a191b48c7bb756d6652fb`（2 件）：
+  - `C:\Work\SD-ComfyUI\ComfyUI\models\insightface\models\antelopev2\genderage.onnx`（1322532 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\insightface\models\antelopev2\genderage.onnx`
+  - `C:\Work\SD-ComfyUI\ComfyUI\models\insightface\models\buffalo_l\genderage.onnx`（1322532 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\insightface\models\buffalo_l\genderage.onnx`
+- sha256 `5838f7fe053675b1c7a08b633df49e7af5495cee0493c7dcf6697200b85b5b91`（2 件）：
+  - `C:\Work\SD-ComfyUI\ComfyUI\models\insightface\models\antelopev2\scrfd_10g_bnkps.onnx`（16923827 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\insightface\models\antelopev2\scrfd_10g_bnkps.onnx`
+  - `C:\Work\SD-ComfyUI\ComfyUI\models\insightface\models\buffalo_l\det_10g.onnx`（16923827 字节）→ `C:\Work\Projects\token-ledger-proxy\gateway\models\insightface\models\buffalo_l\det_10g.onnx`
+
+## 四、基线计数复核（现测 vs 设计 §二复核表 / 普查基线）
+
+- cu130 `models/`：现测 390 文件 / 369 个 >0 字节（基线一致）；embeddings 289/288、TTS 56/55、八单体各 1 个 >0 字节（一致）。
+- cu121 `models/`：现测 47 文件 / 30 个 >0 字节（基线一致）；cosyvoice 19 文件（基线「9 文件」为 >100 KiB 口径，设计已订正为 19，一致）。
+- SD-ComfyUI `models/`：现测 93 文件 / 74 个 >0 字节（基线一致）；image2text 19、clipseg 12 总/8 非空、insightface 10、controlnet 8 总/7 非空、bert-base-uncased 4、grounding-dino 4、facexlib 1、rembg 7、sams 1、loras 2 总/1 非空、vae 2 总/1 非空（一致）。
+- VLM 两份 .bin：现测 9,983,919,738 + 7,350,094,452 = 17,333,741,190 字节（基线一致）。
+- facexlib `detection_Resnet50_Final.pth`：现测 109,497,761 字节（基线一致）。
+- cu130 `models/.cache/huggingface/`：现测 7 文件（基线一致，排除保留）。
+- 基线不符项：**无**（本阶段现测与设计修订 1 全枚举复核表逐数一致；普查基线 §②-B「TTS 14 文件 >100 KiB」为阈值口径，与全枚举 56 文件不冲突，设计已订正）。
+
+## 五、未证项核查结论（详见回流件 §三）
+
+- U-3（硬门）：**硬路径 `folder_paths.models_dir/cosyvoice`**（`ComfyUI_FL-CosyVoice3/utils/model_manager.py:39,46`；`nodes/save_speaker.py:32`、`speaker_clone.py:29`、`speaker_instruct2.py:30`），全仓零 `add_model_folder_path`/`get_folder_paths`/`get_filename_list` 命中——非 `TTS` 键。按票 §2.6 硬门：**停手上报**，cosyvoice 搬迁处置（junction vs 另案）待主理人裁定，禁改插件代码。
+- U-1：`ComfyUI_IPAdapter_plus/utils.py:152`（现行文件行号 152，非设计引用的 163）`path = os.path.join(folder_paths.models_dir, "insightface")` 硬路径已证实；调用链 `insightface_loader(provider)` ← `IPAdapterPlus.py:505,568`（`LoadIPAdapter`/`INSIGHTFACE` 节点）已定位。收归后宿主 `models/insightface` junction 可达，结论：硬路径已证。
+- U-2：IndexTTS-2.5 加载机制已定位——`model_loader.py:6,49,61-68`：默认模型根由文件相对路径向上 3 级拼 `models/TTS/IndexTTS-2.5`，`models_root` 参数可注入但全仓 grep 无注入调用（`get_shared_loader` 零参调用）；`indextts/utils/model_download.py:109-116` 的 `models--*` 为 `hf_cache` 辅助模型下载缓存，非主权重定位。结论：主权重走**相对路径硬锚 `models/TTS/IndexTTS-2.5`**（非 folder_paths 键、非 `TTS` 枚举），收归后宿主 `models/TTS` 搬空删除将使该路径失效——**须主理人/架构席裁定处置（junction vs 另案），本阶段不擅自处置**。
+- `facexlib` 消费方：SD-ComfyUI 与 cu130 custom_nodes grep 仅 ComfyUI-Manager `model-list.json:2095-2130` 下载登记命中，**无任何插件代码消费**——登记未证，按硬路径类 junction 处置不阻塞（设计 §2.4 定案）。
+- `image2text` 消费方：SD-ComfyUI custom_nodes grep **零命中**——登记未证，按 `gateway/models/image2text/` + junction 处置不阻塞（设计 §2.4/§四 定案）。

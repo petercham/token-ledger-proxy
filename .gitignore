@@ -7,7 +7,8 @@ data/
 # (TK-MAINT-DATA-SEMANTIC-SPLIT-20261225-1)
 .work/
 # MMD weights central store — runtime data plane, never commit (TK-MAINT-MMDMODELS-CENTRAL-20261222-1)
-gateway/models/
+gateway/models/*
+!gateway/models/extra_model_paths.yaml
 *.log
 relaunch-now.flag
 run-ledger-watchdog.bat

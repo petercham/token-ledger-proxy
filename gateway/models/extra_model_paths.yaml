@@ -1,0 +1,59 @@
+# 网关权威权重寻址表（单点生成源）。宿主 yaml 由本文件逐字誊写派生，禁止手改宿主 yaml 键表。
+# 段级 is_default: true 使全部网关条目置于各扫描键路径表首位（folder_paths.py:382-396）。
+gateway:
+    base_path: .
+    is_default: true
+    # —— 内置键：网关相对目录（= gateway/models/<子目录>）——
+    checkpoints: checkpoints
+    diffusion_models: |
+        diffusion_models
+        unet
+    text_encoders: |
+        text_encoders
+        clip
+    loras: loras
+    vae: vae
+    clip_vision: |
+        clip_vision
+        //NAS65A682/SD-Share/models/Clip_vision
+    controlnet: |
+        controlnet
+        //NAS65A682/SD-Share/models/ControlNet
+    embeddings: embeddings
+    upscale_models: |
+        upscale_models
+        //NAS65A682/SD-Share/models/ESRGAN
+        //NAS65A682/SD-Share/models/RealESRGAN
+        //NAS65A682/SD-Share/models/SwinIR
+    latent_upscale_models: latent_upscale_models
+    vae_approx: vae_approx
+    audio_encoders: audio_encoders
+    background_removal: background_removal
+    photomaker: photomaker
+    hypernetworks: hypernetworks
+    gligen: gligen
+    style_models: style_models
+    model_patches: model_patches
+    optical_flow: optical_flow
+    geometry_estimation: geometry_estimation
+    frame_interpolation: frame_interpolation
+    detection: detection
+    # —— 插件自定义键（folder_paths.py:382-398 新建空扩展集，枚举放行全部文件）——
+    TTS: TTS
+    voices: voices
+    veda: veda
+    rmbg: rmbg
+    ultralytics: ultralytics
+    yolo: yolo
+    ipadapter: ipadapter
+    sams: |
+        sams
+        //NAS65A682/SD-Share/models/Segment/SAM
+    image2text: image2text
+    # 硬路径键类（设计 §2.4）：bert-base-uncased/clipseg/rembg/facexlib/insightface/grounding-dino
+    # 插件以 models_dir/<键> 硬路径读，yaml 键无效——不设 yaml 键，宿主 models/<键> 改
+    # junction 指向 gateway/models/<同名>（设计 §2.6、§四 B 级全量映射表）。
+    # —— NAS 附加目录：仅本文件出现，宿主 yaml 零 NAS 形制 ——
+    # NAS 条目经同键多行追加（extra_config.py:24 逐行注册）；绝对路径原样保留（:27-31）。
+    # 下列 NAS 目录为 SD-Share 共享库（cu126/SD-ComfyUI 现行 yaml 实证），收归后宿主经网关段
+    # 间接可达；NAS 实体本轮不搬（见设计 §五）。
