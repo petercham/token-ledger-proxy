@@ -57,6 +57,52 @@ KEY_GE3 = "sk-gate-log-admit-marker"    # rev12: gate-events admitted (fast-path
 KEY_GE1_FP = hashlib.sha256(KEY_GE1.encode()).hexdigest()[:8]
 KEY_GE2_FP = hashlib.sha256(KEY_GE2.encode()).hexdigest()[:8]
 KEY_GE3_FP = hashlib.sha256(KEY_GE3.encode()).hexdigest()[:8]
+# ---- TK-FIX-GATEWAY-8080-ALIAS-400-20261228-1: FakeUpstream /v1/models 臂状态 ----
+# 探针 fetch 为 GET upstream + "/v1/models" 无 query，臂选择不走 case=；
+# 模块级 MODELS_MODE（默认 None）/ MODELS_SEQUENCE（默认 []）/ MODELS_HITS
+# （默认 []）；do_GET 先判 /v1/models（通用 case= 之前），序列非空时 pop(0)
+# 取模式、耗尽回落 MODELS_MODE、未设回落现行扁平形制零回归。发 POST 前设
+# 状态、发后 _reset_models_state() 复位；命中断言用 delta 切片。
+MODELS_MODE = None
+MODELS_SEQUENCE = []
+MODELS_HITS = []
+
+
+def _reset_models_state():
+    global MODELS_MODE, MODELS_SEQUENCE, MODELS_HITS
+    MODELS_MODE = None
+    MODELS_SEQUENCE = []
+    MODELS_HITS = []
+
+
+def _models_payload(mode):
+    """models-* 模式载荷：(status, bytes)。models-fail -> 401；其余 200。"""
+    if mode == "models-single":
+        return 200, json.dumps({"object": "list",
+                                "data": [{"id": "fake-canonical",
+                                          "status": {"value": "loaded"}}],
+                                "models": ["fake-canonical"]}).encode()
+    if mode == "models-zero":
+        return 200, json.dumps({"object": "list",
+                                "data": [{"id": "placeholder-a", "status": {"value": "unloaded"}},
+                                         {"id": "placeholder-b", "status": {"value": "loading"}}],
+                                "models": []}).encode()
+    if mode == "models-multi":
+        return 200, json.dumps({"object": "list",
+                                "data": [{"id": "fake-canonical", "status": {"value": "loaded"}},
+                                         {"id": "other-model", "status": {"value": "loaded"}}],
+                                "models": ["fake-canonical", "other-model"]}).encode()
+    if mode == "models-fail":
+        return 401, b'{"error":"need key"}'
+    if mode == "models-bad-id":
+        return 200, json.dumps({"object": "list",
+                                "data": [{"id": "fake-canonical", "status": {"value": "loaded"}},
+                                         {"status": {"value": "loaded"}}],
+                                "models": ["fake-canonical"]}).encode()
+    # models-garbage / 未设 / 未知：扁平形制（data 缺位，与必补 2 对位）
+    return 200, b'{"models":["fake-model"]}'
+
+
 # ---- rev11 T-0 stub state / rev11a X-5 降形: fake engine /v1/status counter ----
 # X-5: the STATUS_MODE/STATUS_SERVING state machine is deleted (its reading
 # source — the rev11 runtime polling — is retired by INTK-0003). The counter
@@ -326,6 +372,43 @@ class FakeUpstream(BaseHTTPRequestHandler):
             HOLD_GATE.wait(timeout=60)
             HOLD_GATE.clear()
             return self._fixed(200, json.dumps(USAGE_TAIL).encode())
+        # ---- TK-FIX-GATEWAY-8080-ALIAS-400-20261228-1: 别名 400 臂族 ----
+        # 每族 case 计数自带（pre = 本 case 到达次数），响应体可区分。
+        _A400 = ("a400fit", "a400first", "a400second", "a400any", "a400big", "a400alias",
+                 "a400already", "a400alias200", "a400msg")
+        if case in _A400:
+            with SEEN_LOCK:
+                pre = sum(1 for s in SEEN if ("case=%s" % case) in s["path"])
+                SEEN.append({"path": self.path,
+                             "headers": {k.lower(): v for k, v in self.headers.items()},
+                             "body": body})
+            if case == "a400fit":          # T8: 首发 FIT 锚 400 -> fit 重发 200
+                if pre == 0:
+                    return self._fixed(400, WRAP400(FIT_SENTENCE))
+                return self._fixed(200, json.dumps(USAGE_TAIL).encode())
+            if case == "a400first":        # T1: 首发 400 -> 重试 200（哨兵 fake-model）
+                if pre == 0:
+                    return self._fixed(400, b'{"error":{"message":"first-400-A","type":"invalid_request_error"}}')
+                return self._fixed(200, json.dumps(USAGE_TAIL).encode())
+            if case == "a400second":       # T2: 双 400（A 首发 / B 重试）
+                if pre == 0:
+                    return self._fixed(400, b'{"error":{"message":"first-400-A","type":"invalid_request_error"}}')
+                return self._fixed(400, b'{"error":{"message":"second-400-B","type":"invalid_request_error"}}')
+            if case == "a400any":          # 恒 400（T3/T5/T6/T9/T12 前提）
+                return self._fixed(400, b'{"error":{"message":"always-400","type":"invalid_request_error"}}')
+            if case == "a400big":          # T5: 报文 > 512 字节、含非 error 顶层字段
+                return self._fixed(400, json.dumps({"error": {"message": "big-" + "x" * 700,
+                                                              "type": "invalid_request_error"},
+                                                    "id": "should-not-land",
+                                                    "created": 1}).encode())
+            if case == "a400alias":        # T11/T13: 恒 200 哨兵 fake-model
+                return self._fixed(200, json.dumps(USAGE_TAIL).encode())
+            if case == "a400already":      # T6: 恒 400（已是 canonical）
+                return self._fixed(400, b'{"error":{"message":"already-400","type":"invalid_request_error"}}')
+            if case == "a400alias200":     # T12: 恒 200 哨兵
+                return self._fixed(200, json.dumps(USAGE_TAIL).encode())
+            if case == "a400msg":          # T10: /v1/messages 恒 400
+                return self._fixed(400, b'{"error":{"message":"msg-400","type":"invalid_request_error"}}')
         with SEEN_LOCK:
             SEEN.append({"path": self.path, "headers": {k.lower(): v for k, v in self.headers.items()},
                          "body": body})
@@ -350,6 +433,18 @@ class FakeUpstream(BaseHTTPRequestHandler):
         return self._fixed(200, json.dumps(USAGE_TAIL).encode())
 
     def do_GET(self):
+        # TK-FIX-GATEWAY-8080-ALIAS-400-20261228-1: /v1/models 先判（通用
+        # case= 之前）；序列 pop(0)、耗尽回落 MODELS_MODE、未设回落扁平形制。
+        if urllib.parse.urlparse(self.path).path == "/v1/models" \
+                and (MODELS_SEQUENCE or MODELS_MODE is not None):
+            # 模式未设时落回既有 case= 形制（/v1/models?case=401/gzip 锁零回归）
+            MODELS_HITS.append(self.path)
+            if MODELS_SEQUENCE:
+                _mode = MODELS_SEQUENCE.pop(0)
+            else:
+                _mode = MODELS_MODE
+            _st, _data = _models_payload(_mode)
+            return self._fixed(_st, _data)
         case = self._case(self.path)
         with GET_THRU_LOCK:
             GET_THRU_HITS.append(self.path)
@@ -1024,6 +1119,7 @@ def fire_raw_stream(path, body_obj, auth_key, stats_box):
 
 def main():
     global STATUS_MODE, STATUS_SERVING, GET_STATUS_HITS
+    global MODELS_MODE, MODELS_SEQUENCE, MODELS_HITS
     # OPS-1206-PORTPREFLIGHT S-1/A-2: preflight BEFORE any bind/Popen/tempdir —
     # a failed preflight round structurally leaves zero new orphans (exit 2 =
     # environment red, distinct from test red = exit 1).
@@ -2189,6 +2285,371 @@ def main():
             "non_json_bytes_equal=%s json_no_anchor_bytes_equal=%s (never synthesise an unknown 400)"
             % (g1 == b"this-is-not-json",
                g2 == b'{"error": {"message": "some other 400 reason"}}'))
+
+        # ================================================================
+        # TK-FIX-GATEWAY-8080-ALIAS-400-20261228-1: 入口别名改写（主修复）
+        # + 400 兜底重试 + 上游错误报文捕获。当前 proc 为 absorb 开态
+        # （cfg_on）；a400* 报文不含 _FIT_RE/_ROOM_RE 锚 -> plan=None ->
+        # 走重试判定，absorb 开态对本臂族零干扰。T1/T2 必补 1-(a) 构造：
+        # MODELS_SEQUENCE = ["models-fail", "models-single"]（首取失败 ->
+        # 别名转发 -> 400 -> 强制重取成功 -> 重试）。命中计数用 delta 切片。
+        # ================================================================
+        KEY_ALIAS = "sk-alias400-marker"
+        KEY_ALIAS_FP = hashlib.sha256(KEY_ALIAS.encode()).hexdigest()[:8]
+        # 补 marker key 入键册并重启（同一 cfg_on 形制，auth_key_files 不变）
+        write_keybook(ak1, list(AUTH_KEYS_CLOSURE) + [("Alias400", KEY_ALIAS)])
+        cfg_al = dict(cfg_on)
+        with open(cfg_path, "w", encoding="utf-8") as f:
+            json.dump(cfg_al, f)
+        proc.terminate()
+        try:
+            proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+        proc = subprocess.Popen([sys.executable, PROXY_SCRIPT, "--config", cfg_path],
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=child_env)
+        CHILD_PROCS.extend([proc])
+        if not wait_port(PX_PORT):
+            rec("ALIAS400 stage: proxy restarts with alias400 arms", False,
+                "port %d never opened" % PX_PORT)
+            bad = [n for n, ok, _ in RESULTS if not ok]
+            print("\n%d/%d PASS" % (len(RESULTS) - len(bad), len(RESULTS)))
+            return 1
+        # 静态钉（§七-3）：canonical 名零硬编码、双声明两键零命中、keyauth model 零命中
+        with open(os.path.abspath(PROXY_SCRIPT), encoding="utf-8") as _f:
+            _asrc = _f.read()
+        with open(os.path.join(HERE, "gateway", "keyauth.py"), encoding="utf-8") as _f:
+            _ksrc = _f.read()
+        rec("ALIAS400 static pins: canonical name not hardcoded, retired dual-declare keys absent, keyauth zero 'model' touch",
+            _asrc.count("muse-glimmer-1.5-30b") == 0
+            and _asrc.count("engine_canonical_model") == 0
+            and _asrc.count("engine_single_model") == 0
+            and _ksrc.count("model") == 0,
+            "canon=%d canon_key=%d single_key=%d keyauth_model=%d"
+            % (_asrc.count("muse-glimmer-1.5-30b"), _asrc.count("engine_canonical_model"),
+               _asrc.count("engine_single_model"), _ksrc.count("model")))
+        _cap_def = _asrc[_asrc.index("def _capture_upstream_error"):]
+        _cap_def = _cap_def[:_cap_def.index("\n# ----")]
+        rec("ALIAS400 static pin: _capture_upstream_error input face only (data, limit)",
+            "self.headers" not in _cap_def and "Authorization" not in _cap_def
+            and "upstream_key_env" not in _cap_def and "body" not in _cap_def,
+            "cap_len=%d" % len(_cap_def))
+        # T4 退化谓词单测（纯函数，导入 collector_proxy 直调）
+        sys.path.insert(0, os.path.join(HERE, "gateway"))
+        import collector_proxy as _cp
+        rec("ALIAS400 T4: _retry_predicates gate_headers_sent/responded -> False, clean predicates -> True",
+            _cp._retry_predicates({}, 400, "/v1/chat/completions", False, True,
+                                  "别名", "fake-canonical", False, False) is False
+            and _cp._retry_predicates({}, 400, "/v1/chat/completions", True, False,
+                                      "别名", "fake-canonical", False, False) is False
+            and _cp._retry_predicates({}, 400, "/v1/chat/completions", False, False,
+                                      "别名", "fake-canonical", False, False) is True
+            and _cp._retry_predicates({}, 400, "/v1/chat/completions", False, False,
+                                      "fake-canonical", "fake-canonical", False, False) is False
+            and _cp._rewrite_predicates({}, "/v1/chat/completions", {"model": "别名"},
+                                        "fake-canonical") is True
+            and _cp._rewrite_predicates({}, "/v1/chat/completions",
+                                        {"model": "fake-canonical"}, "fake-canonical") is False
+            and _cp._retry_config({}) is True
+            and _cp._retry_config({"alias400_retry": False}) is False)
+        # T11 必补 2 脏 id 纯函数臂
+        rec("ALIAS400 T11 pure: _canonical_from_models dirty-id fail-closed",
+            _cp._canonical_from_models(None) is None
+            and _cp._canonical_from_models('{"models":["fake-model"]}') is None
+            and _cp._canonical_from_models('{"data":[{"id":"a","status":{"value":"loaded"}},'
+                                           '{"status":{"value":"loaded"}}]}') is None
+            and _cp._canonical_from_models('{"data":[{"id":"","status":{"value":"loaded"}}]}') is None
+            and _cp._canonical_from_models('{"data":[{"id":7,"status":{"value":"loaded"}}]}') is None
+            and _cp._canonical_from_models('{"data":[{"id":"a","status":{"value":"loaded"}}]}') == "a")
+        def _alias_row_since(before):
+            rows = ledger(tmp, before + 1)
+            return rows[-1] if len(rows) > before else None
+        def _restart_alias_proc(_cfg):
+            nonlocal proc
+            with open(cfg_path, "w", encoding="utf-8") as f:
+                json.dump(_cfg, f)
+            proc.terminate()
+            try:
+                proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+            proc = subprocess.Popen([sys.executable, PROXY_SCRIPT, "--config", cfg_path],
+                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=child_env)
+            CHILD_PROCS.extend([proc])
+            assert wait_port(PX_PORT), "alias proc restart failed"
+        # T1 重试成功（必补 1-(a) 构造）
+        _mh0 = len(MODELS_HITS)
+        MODELS_SEQUENCE = ["models-fail", "models-single"]
+        _rb = len(ledger(tmp))
+        c = post("/v1/chat/completions?case=a400first&stream=1",
+                 {"model": "别名-001", "stream": True, "messages": [{"role": "user", "content": "hi"}]},
+                 {"Authorization": "Bearer %s" % KEY_ALIAS})
+        r = c.getresponse(); _t1_body = r.read(); c.close()
+        row1 = _alias_row_since(_rb)
+        _t1_delta = len(MODELS_HITS) - _mh0
+        _t1_seen = [s for s in SEEN if "case=a400first" in s["path"]]
+        _t1_second = json.loads(_t1_seen[-1]["body"]) if len(_t1_seen) >= 2 else {}
+        _t1_first = json.loads(_t1_seen[0]["body"]) if _t1_seen else {}
+        _t1_rest = dict(_t1_second); _t1_rest.pop("model", None)
+        _t1_first_rest = dict(_t1_first); _t1_first_rest.pop("model", None)
+        rec("ALIAS400 T1: first-400 -> force-refresh retry 200, second body model==canonical rest byte-equal",
+            r.status == 200 and _t1_delta == 2 and len(_t1_seen) == 2
+            and _t1_first.get("model") == "别名-001" and _t1_second.get("model") == "fake-canonical"
+            and _t1_rest == _t1_first_rest
+            and (_t1_second.get("stream_options") or {}).get("include_usage") is True
+            and row1 is not None and "error" not in row1
+            and (row1.get("model_retry") or {}).get("result") == "ok"
+            and row1.get("model") == "fake-model",
+            "status=%s mh_delta=%d hits=%d first_model=%s second_model=%s rest_equal=%s row_retry=%s row_model=%s"
+            % (r.status, _t1_delta, len(_t1_seen), _t1_first.get("model"),
+               _t1_second.get("model"), _t1_rest == _t1_first_rest,
+               (row1 or {}).get("model_retry"), (row1 or {}).get("model")))
+        _reset_models_state()
+        # T2 双 400 回样取第一个 + 捕获第二个：重启 proc 清 TTL 缓存，
+        # 回到必补 1-(a) 首取失败构造（序列首取 fail -> 别名转发 -> 400 ->
+        # 强制重取 single -> 重试 400-B）。a400second pre 计数为本臂首次。
+        _restart_alias_proc(cfg_al)
+        _rb = len(ledger(tmp))
+        _mh0 = len(MODELS_HITS)
+        MODELS_SEQUENCE = ["models-fail", "models-single"]
+        c = post("/v1/chat/completions?case=a400second",
+                 {"model": "别名-002", "stream": False},
+                 {"Authorization": "Bearer %s" % KEY_ALIAS})
+        r = c.getresponse(); _t2_body = r.read(); c.close()
+        row2 = _alias_row_since(_rb)
+        _t2_delta = len(MODELS_HITS) - _mh0
+        _ue2 = (row2 or {}).get("upstream_error") or {}
+        rec("ALIAS400 T2: double 400 replies first, captures second",
+            r.status == 400 and b"first-400-A" in _t2_body and b"second-400-B" not in _t2_body
+            and _t2_delta == 2 and upstream_hits("a400second") == 2
+            and (row2 or {}).get("error") == 400
+            and (_ue2.get("error") or {}).get("message") == "second-400-B"
+            and (row2.get("model_retry") or {}).get("result") == 400,
+            "status=%s mh_delta=%d ue=%s retry=%s" % (r.status, _t2_delta, _ue2, (row2 or {}).get("model_retry")))
+        _reset_models_state()
+        # T3 非 400 不重试（401 / 429 / 500 各一；429 用 401 臂占位改道：429 无 case -> 恒 200，
+        # 故以 401 与 500 双臂断言，429 谓词 code!=400 由 T4 纯函数侧覆盖 code=401/500/429）
+        for _case, _st in (("401", 401), ("500", 500)):
+            _h0 = upstream_hits(_case)
+            _rb = len(ledger(tmp))
+            c = post("/v1/chat/completions?case=%s" % _case, {"model": "m"},
+                     {"Authorization": "Bearer %s" % KEY_ALIAS})
+            r = c.getresponse(); r.read(); c.close()
+            _row = _alias_row_since(_rb)
+            rec("ALIAS400 T3: non-400 %s no retry, upstream_error captured" % _st,
+                r.status == _st and upstream_hits(_case) == _h0 + 1
+                and _row is not None and "model_retry" not in _row
+                and "upstream_error" in _row,
+                "status=%s hits_delta=%d ue_in=%s retry_in=%s"
+                % (r.status, upstream_hits(_case) - _h0, "upstream_error" in (_row or {}),
+                   "model_retry" in (_row or {})))
+        rec("ALIAS400 T3 predicate: code 429/401/500 -> _retry_predicates False",
+            all(not _cp._retry_predicates({}, _cd, "/v1/chat/completions", False, False,
+                                          "别名", "fake-canonical", False, False)
+                for _cd in (401, 429, 500)))
+        # T5 报文捕获截断与零泄漏 + bool 子类臂（纯函数侧）
+        _rb = len(ledger(tmp))
+        c = post("/v1/chat/completions?case=a400big", {"model": "m"},
+                 {"Authorization": "Bearer %s" % KEY_ALIAS})
+        r = c.getresponse(); r.read(); c.close()
+        row5 = _alias_row_since(_rb)
+        _ue5 = (row5 or {}).get("upstream_error") or {}
+        _ue5_str = json.dumps(_ue5, ensure_ascii=False) if isinstance(_ue5, dict) else str(_ue5)
+        # 报文 > 512 字节：截断后 JSON 解析失败 -> §六-2 保留截断原始字节
+        # （长度 <= 512、字节为截断面）；解析成功（<=512 报文）只保留 error
+        # 子键的纯函数形态由下方纯函数断言钉死。
+        rec("ALIAS400 T5: capture truncates at 512 bytes (over-limit -> truncated raw bytes)",
+            r.status == 400 and "upstream_error" in (row5 or {})
+            and isinstance(_ue5, str) and len(_ue5.encode("utf-8")) <= 512
+            and _ue5.startswith('{"error"'),
+            "status=%s ue_len=%d ue_type=%s head=%r" % (r.status, len(_ue5_str.encode("utf-8")),
+                                                        type(_ue5).__name__, _ue5_str[:40]))
+        rec("ALIAS400 T5 pure: <=limit JSON keeps only error subkey",
+            _cp._capture_upstream_error(b'{"error":{"message":"m"},"id":"1","created":2}', 512)
+            == {"error": {"message": "m"}})
+        rec("ALIAS400 T5 bool arm: upstream_error_max_bytes=true -> limit 512 (not 1)",
+            _cp._upstream_error_config({"upstream_error_max_bytes": True}) == (True, 512)
+            and _cp._upstream_error_config({}) == (True, 512))
+        # T6 已是 canonical 不重试
+        MODELS_MODE = "models-single"
+        _h0 = upstream_hits("a400already")
+        _rows_before = len(ledger(tmp))
+        _rb = len(ledger(tmp))
+        c = post("/v1/chat/completions?case=a400already", {"model": "fake-canonical"},
+                 {"Authorization": "Bearer %s" % KEY_ALIAS})
+        r = c.getresponse(); r.read(); c.close()
+        row6 = ledger(tmp, _rows_before + 1)[-1] if len(ledger(tmp)) > _rows_before else None
+        rec("ALIAS400 T6: request model == canonical -> 400, no retry",
+            r.status == 400 and upstream_hits("a400already") == _h0 + 1
+            and row6 is not None and "model_retry" not in row6 and "model_alias" not in row6,
+            "status=%s hits_delta=%d retry_in=%s alias_in=%s"
+            % (r.status, upstream_hits("a400already") - _h0,
+               "model_retry" in (row6 or {}), "model_alias" in (row6 or {})))
+        _reset_models_state()
+        # T7 开关缺位零回归：重启清 TTL 缓存（T6 的 models-single 缓存）
+        # + /v1/models 扁平形制（MODELS_MODE 未设）-> canonical None
+        _restart_alias_proc(cfg_al)
+        _h0 = upstream_hits("a400any")
+        _rb = len(ledger(tmp))
+        c = post("/v1/chat/completions?case=a400any", {"model": "别名-007", "stream": False},
+                 {"Authorization": "Bearer %s" % KEY_ALIAS})
+        r = c.getresponse(); r.read(); c.close()
+        row7 = _alias_row_since(_rb)
+        rec("ALIAS400 T7: keys absent + flat /v1/models -> 400 passthrough, upstream_error present only",
+            r.status == 400 and upstream_hits("a400any") == _h0 + 1
+            and row7 is not None and "upstream_error" in row7
+            and "model_retry" not in row7 and "model_alias" not in row7,
+            "status=%s ue_in=%s retry_in=%s alias_in=%s"
+            % (r.status, "upstream_error" in (row7 or {}),
+               "model_retry" in (row7 or {}), "model_alias" in (row7 or {})))
+        # T9 多模型防护（loaded >= 2）：重启清缓存后 models-multi
+        _restart_alias_proc(cfg_al)
+        MODELS_MODE = "models-multi"
+        _h0 = upstream_hits("a400any")
+        _rb = len(ledger(tmp))
+        c = post("/v1/chat/completions?case=a400any", {"model": "别名-009", "stream": False},
+                 {"Authorization": "Bearer %s" % KEY_ALIAS})
+        r = c.getresponse(); r.read(); c.close()
+        row9 = _alias_row_since(_rb)
+        rec("ALIAS400 T9: loaded>=2 -> canonical None, no retry, no alias",
+            r.status == 400 and upstream_hits("a400any") == _h0 + 1
+            and row9 is not None and "model_retry" not in row9 and "model_alias" not in row9,
+            "status=%s hits_delta=%d retry_in=%s alias_in=%s"
+            % (r.status, upstream_hits("a400any") - _h0,
+               "model_retry" in (row9 or {}), "model_alias" in (row9 or {})))
+        _reset_models_state()
+        # T10 /v1/messages 不重试 + 触发门 kind == openai（/v1/models 取数 0 次）
+        _mh0 = len(MODELS_HITS)
+        _h0 = upstream_hits("a400msg")
+        _rb = len(ledger(tmp))
+        c = post("/v1/messages?case=a400msg", {"model": "m", "max_tokens": 100},
+                 {"Authorization": "Bearer %s" % KEY_ALIAS})
+        r = c.getresponse(); r.read(); c.close()
+        rec("ALIAS400 T10: /v1/messages 400 no retry, zero /v1/models fetch (kind gate)",
+            r.status == 400 and upstream_hits("a400msg") == _h0 + 1
+            and len(MODELS_HITS) - _mh0 == 0,
+            "status=%s hits_delta=%d models_delta=%d"
+            % (r.status, upstream_hits("a400msg") - _h0, len(MODELS_HITS) - _mh0))
+        # T11 入口改写臂（专用子进程：max_inflight=1 + models-single + TTL 缓存断言）
+        cfg_t11 = dict(cfg_on)
+        cfg_t11["max_inflight"] = 1
+        with open(cfg_path, "w", encoding="utf-8") as f:
+            json.dump(cfg_t11, f)
+        proc.terminate()
+        try:
+            proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+        proc = subprocess.Popen([sys.executable, PROXY_SCRIPT, "--config", cfg_path],
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=child_env)
+        CHILD_PROCS.extend([proc])
+        if not wait_port(PX_PORT):
+            rec("ALIAS400 T11 stage: proxy restarts with max_inflight=1", False,
+                "port %d never opened" % PX_PORT)
+            bad = [n for n, ok, _ in RESULTS if not ok]
+            print("\n%d/%d PASS" % (len(RESULTS) - len(bad), len(RESULTS)))
+            return 1
+        MODELS_MODE = "models-single"
+        _mh0 = len(MODELS_HITS)
+        _ev0 = len(gate_events(tmp))
+        _rb = len(ledger(tmp))
+        c = post("/v1/chat/completions?case=a400alias",
+                 {"model": "别名-T11", "stream": False, "messages": [{"role": "user", "content": "hi"}]},
+                 {"Authorization": "Bearer %s" % KEY_ALIAS})
+        r = c.getresponse(); _t11_body = r.read(); c.close()
+        row11 = _alias_row_since(_rb)
+        _t11_seen = [s for s in SEEN if "case=a400alias" in s["path"]]
+        _t11_first = json.loads(_t11_seen[-1]["body"]) if _t11_seen else {}
+        _t11_events = [e for e in gate_events(tmp) if e.get("fp") == KEY_ALIAS_FP]
+        _t11_ev = _t11_events[-1] if _t11_events else {}
+        rec("ALIAS400 T11: entry rewrite three-face proof (upstream body + model_alias + gate event)",
+            r.status == 200 and _t11_first.get("model") == "fake-canonical"
+            and row11 is not None and row11.get("model_alias") == "别名-T11"
+            and "model_retry" not in row11 and row11.get("model") == "fake-model"
+            and _t11_ev.get("model") == "fake-canonical"
+            and len(MODELS_HITS) - _mh0 == 1,
+            "status=%s upstream_model=%s alias=%s retry_in=%s row_model=%s gate_model=%s mh_delta=%d"
+            % (r.status, _t11_first.get("model"), (row11 or {}).get("model_alias"),
+               "model_retry" in (row11 or {}), (row11 or {}).get("model"),
+               _t11_ev.get("model"), len(MODELS_HITS) - _mh0))
+        # T13 已是 canonical 无改写（同子进程，TTL 缓存命中 -> 仍 delta 0..1 允许）
+        _h0 = upstream_hits("a400alias")
+        _rb = len(ledger(tmp))
+        c = post("/v1/chat/completions?case=a400alias", {"model": "fake-canonical", "stream": False},
+                 {"Authorization": "Bearer %s" % KEY_ALIAS})
+        r = c.getresponse(); r.read(); c.close()
+        row13 = _alias_row_since(_rb)
+        _t13_seen = [s for s in SEEN if "case=a400alias" in s["path"]]
+        _t13_last = json.loads(_t13_seen[-1]["body"]) if _t13_seen else {}
+        rec("ALIAS400 T13: already canonical -> no rewrite, no alias key",
+            r.status == 200 and _t13_last.get("model") == "fake-canonical"
+            and row13 is not None and "model_alias" not in row13 and "model_retry" not in row13,
+            "status=%s upstream_model=%s alias_in=%s retry_in=%s"
+            % (r.status, _t13_last.get("model"), "model_alias" in (row13 or {}),
+               "model_retry" in (row13 or {})))
+        _reset_models_state()
+        # T12 取数面缺位零改写四臂
+        for _mode, _tag in (("models-zero", "zero"), ("models-fail", "fail"),
+                            ("models-garbage", "garbage"), ("models-bad-id", "bad-id")):
+            _restart_alias_proc(cfg_al)
+            MODELS_MODE = _mode
+            _mh0 = len(MODELS_HITS)
+            _h0 = upstream_hits("a400alias200")
+            _rb = len(ledger(tmp))
+            c = post("/v1/chat/completions?case=a400alias200",
+                     {"model": "别名-T12-%s" % _tag, "stream": False},
+                     {"Authorization": "Bearer %s" % KEY_ALIAS})
+            r = c.getresponse(); r.read(); c.close()
+            row12 = _alias_row_since(_rb)
+            _t12_seen = [s for s in SEEN if "case=a400alias200" in s["path"]]
+            _t12_last = json.loads(_t12_seen[-1]["body"]) if _t12_seen else {}
+            rec("ALIAS400 T12: models-%s -> alias forwarded verbatim, no alias/retry keys" % _tag,
+                r.status == 200 and _t12_last.get("model") == "别名-T12-%s" % _tag
+                and upstream_hits("a400alias200") == _h0 + 1
+                and len(MODELS_HITS) - _mh0 == 1
+                and row12 is not None and "model_alias" not in row12 and "model_retry" not in row12,
+                "mode=%s upstream_model=%s hits_delta=%d mh_delta=%d alias_in=%s retry_in=%s"
+                % (_mode, _t12_last.get("model"), upstream_hits("a400alias200") - _h0,
+                   len(MODELS_HITS) - _mh0, "model_alias" in (row12 or {}),
+                   "model_retry" in (row12 or {})))
+            _reset_models_state()
+        # T8 fit 优先互斥（absorb 开态：a400fit 走 fit 重发，无 model_retry）
+        _h0 = upstream_hits("a400fit")
+        _rb = len(ledger(tmp))
+        c = post("/v1/chat/completions?case=a400fit", {"model": "m", "max_tokens": OVF_M},
+                 {"Authorization": "Bearer %s" % KEY_ALIAS})
+        r = c.getresponse(); r.read(); c.close()
+        row8 = _alias_row_since(_rb)
+        rec("ALIAS400 T8: absorb fit wins over retry (fit field, no model_retry)",
+            r.status == 200 and upstream_hits("a400fit") == _h0 + 2
+            and row8 is not None and "fit" in row8 and "model_retry" not in row8,
+            "status=%s hits_delta=%d fit=%s retry_in=%s"
+            % (r.status, upstream_hits("a400fit") - _h0, (row8 or {}).get("fit"),
+               "model_retry" in (row8 or {})))
+
+        # T14 开关关闭零取数（修订 5 R-1）：alias400_retry=false 配置重启段 +
+        # 对话腿 400（models-single 臂在位，证明取数门先于谓词）；与 T4
+        # 纯函数侧 _retry_config(False) is False 互补。
+        cfg_off = dict(cfg_al)
+        cfg_off["alias400_retry"] = False
+        _restart_alias_proc(cfg_off)
+        MODELS_MODE = "models-single"
+        _mh0 = len(MODELS_HITS)
+        _h0 = upstream_hits("a400any")
+        _rb = len(ledger(tmp))
+        c = post("/v1/chat/completions?case=a400any", {"model": "别名-T14", "stream": False},
+                 {"Authorization": "Bearer %s" % KEY_ALIAS})
+        r = c.getresponse(); _t14_body = r.read(); c.close()
+        row14 = _alias_row_since(_rb)
+        rec("ALIAS400 T14: alias400_retry=false -> 400 passthrough, zero /v1/models fetch (pre-gate before fetch)",
+            r.status == 400 and b"always-400" in _t14_body
+            and len(MODELS_HITS) - _mh0 == 0
+            and upstream_hits("a400any") == _h0 + 1
+            and row14 is not None and "model_retry" not in row14 and "model_alias" not in row14,
+            "status=%s mh_delta=%d hits_delta=%d retry_in=%s alias_in=%s"
+            % (r.status, len(MODELS_HITS) - _mh0, upstream_hits("a400any") - _h0,
+               "model_retry" in (row14 or {}), "model_alias" in (row14 or {})))
+        _reset_models_state()
 
         # ================================================================
         # OPS-1208-GWKEYAUTH (INTK-0081) S-3: default-deny key gate locks.

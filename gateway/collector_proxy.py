@@ -877,6 +877,74 @@ def _engine_gpu_snapshot(c):
     _engine_gpu_cache = (now, gpu)
     return gpu
 
+# ---- TK-FIX-GATEWAY-8080-ALIAS-400-20261228-1 取数腿（§四-0-4）----
+# canonical 来源唯一 = 后端实时登记 GET upstream + "/v1/models"：loaded 行
+# 恰好 1 枚即 canonical，其余情形 fail-closed None（逐字节原样转发）。
+# TTL 30.0s（后端登记漂移以分钟计）；None 不入缓存纪律：取数结果为 None 时
+# 不更新缓存值与时间戳（下一次调用 TTL 内亦然重新取数）；force_refresh=True
+# 旁路 TTL 至多一次（仅兜底重试判定段调用）。全失败静默、永不 raise。
+_ENGINE_MODELS_TTL_S = 30.0
+_engine_models_cache = None      # (mono_ts, canonical str)；仅成功 canonical 入缓存
+
+
+def _canonical_from_models(body_text):
+    """纯函数（剥离 IO）：后端 /v1/models body 文本 -> canonical 名或 None。
+
+    单一 fail-closed 规则：body_text 为 None / 非 JSON / 顶层非 dict /
+    data 缺位或非 list -> None；行须为 dict 且 status 为 dict 且
+    status.get("value") == "loaded" 才计 loaded（非 loaded 行不计、不影响结果）；
+    任一 loaded 行 id 缺位 / 非字符串 / 空串 -> 整体 None（禁跳过脏行取其余）；
+    loaded 行恰好 1 枚且 id 为非空字符串 -> 返回该 id；0 或 >=2 -> None。"""
+    if body_text is None:
+        return None
+    try:
+        obj = json.loads(body_text)
+    except Exception:
+        return None
+    if not isinstance(obj, dict):
+        return None
+    data = obj.get("data")
+    if not isinstance(data, list):
+        return None
+    loaded_ids = []
+    for row in data:
+        if not isinstance(row, dict):
+            continue
+        st = row.get("status")
+        if not isinstance(st, dict) or st.get("value") != "loaded":
+            continue
+        rid = row.get("id")
+        if not isinstance(rid, str) or not rid:
+            return None
+        loaded_ids.append(rid)
+    if len(loaded_ids) == 1:
+        return loaded_ids[0]
+    return None
+
+
+def _engine_models_snapshot(c, force_refresh=False):
+    """后端实时登记 canonical 读数：TTL 缓存沿 _engine_gpu_snapshot 形制；
+    复用 _engine_key + _engine_fetch（timeout 2、失败 None）。force_refresh=True
+    旁路 TTL 强制重取一次。取数结果为 None 时不写缓存（None 不入缓存纪律）。
+    全失败静默、永不 raise。触发门（alias400_retry 真且 kind == "openai"）
+    由调用方把关，本函数只做取数与解析。"""
+    global _engine_models_cache
+    try:
+        now = time.monotonic()
+        if not force_refresh:
+            cache = _engine_models_cache
+            if cache is not None and now - cache[0] < _ENGINE_MODELS_TTL_S:
+                return cache[1]
+        opener = urlreq.build_opener(urlreq.ProxyHandler({}))
+        body = _engine_fetch(c, opener, "/v1/models")
+        canonical = _canonical_from_models(body)
+        if canonical is not None:
+            _engine_models_cache = (now, canonical)
+        return canonical
+    except Exception:
+        return None
+
+
 def _prom_gauge(text, name):
     """Sum one Prometheus gauge family across its label sets (engines tag the
     same gauge per model_name). Pure text parse, zero deps: the gateway must
@@ -2159,6 +2227,108 @@ def _fit_rewrite(req_obj, path, room):
     return (new_obj, from_val)
 
 
+# ---- TK-FIX-GATEWAY-8080-ALIAS-400-20261228-1 纯函数区 ----
+# 入口改写腿（主修复）+ 兜底重试腿 + 报文捕获腿共用。全部纯函数：不做 IO、
+# canonical 由调用方传入取数腿读数；谓词函数全部合取、任一假返回 False。
+
+def _retry_config(cfg):
+    """只读 alias400_retry（缺位取真、非 bool 按 bool(v) 收敛）。
+    改写与兜底重试共用同一总开关判定；不收谓词输入、谓词判定不在此内。"""
+    return bool(cfg.get("alias400_retry", True))
+
+
+def _upstream_error_config(cfg):
+    """报文捕获开关与上限：upstream_error_capture 缺位取真、非 bool 按
+    bool(v) 收敛；upstream_error_max_bytes 缺位 / 非 int / <=0 -> 512，
+    bool 值按非 int 收敛 -> 512（bool 是 int 子类，isinstance(True, int) 为真，
+    沿 _fit_rewrite 先例排除 bool）。"""
+    capture = bool(cfg.get("upstream_error_capture", True))
+    limit = cfg.get("upstream_error_max_bytes", 512)
+    if isinstance(limit, bool) or not isinstance(limit, int) or limit <= 0:
+        limit = 512
+    return (capture, limit)
+
+
+def _rewrite_predicates(cfg, path, req_obj, canonical):
+    """入口改写谓词（全部合取）：path 为 /v1/chat/completions、alias400_retry
+    为真、canonical 在位（非空字符串）、req_obj 为 dict 且其 model 与 canonical
+    不同。任一谓词假返回 False。"""
+    if path != "/v1/chat/completions":
+        return False
+    if not _retry_config(cfg):
+        return False
+    if not isinstance(canonical, str) or not canonical:
+        return False
+    if not isinstance(req_obj, dict):
+        return False
+    return req_obj.get("model") != canonical
+
+
+def _retry_predicates(cfg, code, path, responded, gate_headers_sent, req_model,
+                      canonical, retried, fit_hit):
+    """兜底重试谓词（全部合取，§四-1）：code == 400、path 为
+    /v1/chat/completions、尚未向客户端发任何字节（not responded 且 not
+    gate_headers_sent）、重试使能（alias400_retry 为真且 canonical 在位）、
+    请求体 model 与 canonical 不同、未重试过、absorb fit 未命中。
+    任一谓词假返回 False。canonical 由调用方传入强制重取读数，谓词不做 IO。"""
+    if code != 400:
+        return False
+    if path != "/v1/chat/completions":
+        return False
+    if responded or gate_headers_sent:
+        return False
+    if not _retry_config(cfg):
+        return False
+    if not isinstance(canonical, str) or not canonical:
+        return False
+    if req_model == canonical:
+        return False
+    if retried or fit_hit:
+        return False
+    return True
+
+
+def _rewrite_model(req_obj, canonical):
+    """入口改写：返回 dict(req_obj) 浅拷贝、model 置为 canonical；只动 model
+    一个键，其余键逐字保留。req_obj 非 dict 或 canonical 非非空字符串 -> None。"""
+    if not isinstance(req_obj, dict) or not isinstance(canonical, str) or not canonical:
+        return None
+    new_obj = dict(req_obj)
+    new_obj["model"] = canonical
+    return new_obj
+
+
+def _canonical_retry_obj(req_obj, canonical):
+    """兜底重试 body 派生：同形纯函数，返回 dict(req_obj) 浅拷贝、model 置为
+    canonical；只动 model 一个键，其余键逐字保留（stream_options 补键已在
+    req_obj 内，天然保留）。req_obj 非 dict 或 canonical 非非空字符串 -> None。"""
+    if not isinstance(req_obj, dict) or not isinstance(canonical, str) or not canonical:
+        return None
+    new_obj = dict(req_obj)
+    new_obj["model"] = canonical
+    return new_obj
+
+
+def _capture_upstream_error(data, limit):
+    """上游错误体字节捕获（输入面仅 data 字节）：前 limit 字节截断；解析成功
+    且顶层为 dict 时只保留 error 子键；解析失败或非 dict 时保留截断后的原始
+    字节（utf-8 errors=replace 解码）。禁触碰 data 之外的任何输入。"""
+    if data is None:
+        data = b""
+    if isinstance(data, str):
+        raw = data.encode("utf-8", "replace")
+    else:
+        raw = bytes(data)
+    raw = raw[:limit]
+    try:
+        obj = json.loads(raw)
+    except Exception:
+        return raw.decode("utf-8", "replace")
+    if isinstance(obj, dict) and "error" in obj:
+        return {"error": obj["error"]}
+    return raw.decode("utf-8", "replace")
+
+
 # ---- TK-OPS-QRYLEDGER-20261219-1 查询族路由名册（具名单列·可审计·改册走另票）----
 # 票 §裁定段②＝内核侧模块级具名冻结集（落记账腿近旁＝与现读消费面同源可见＝
 # 名册零落插件面＝comfy_split/** 零触＝门面路由册零改）。匹配谓词＝route 精确
@@ -2735,6 +2905,23 @@ class Handler(BaseHTTPRequestHandler):
                 req_obj = parsed
         except (ValueError, TypeError):
             pass
+        # TK-FIX-GATEWAY-8080-ALIAS-400-20261228-1 入口改写腿（主修复，§四-0）：
+        # req_obj 解析后、stream_options 补键之前。触发门仅 alias400_retry 为真
+        # 且 kind == "openai"（/v1/chat/completions）；canonical 取 TTL 缓存读数
+        # （None 不入缓存，§四-0-4）。改写先行、补键在后：补键 dict 拷贝天然
+        # 保留已改写的 model；最终只编码一次 body。改写后 rec["model"] 初值即
+        # canonical（:2806 读 req_obj 现值），原别名只落 rec["model_alias"] 子键
+        # （改写点后、rec 构造前暂存 _alias_model，:2811 处落键）；未改写行零
+        # 新键。改写腿只改写不记 model_retry。
+        _alias_model = None
+        _rewritten = False
+        if kind == "openai" and _retry_config(cfg):
+            _canonical = _engine_models_snapshot(cfg)
+            if _rewrite_predicates(cfg, path, req_obj, _canonical):
+                _orig_model = req_obj.get("model")
+                req_obj = _rewrite_model(req_obj, _canonical)
+                _alias_model = _orig_model
+                _rewritten = True       # 只置键不编码；补键段后单次编码（禁双重编码）
         up = cfg["upstream"].rstrip("/") + self.path
         headers = self._forward_headers()
         key = os.environ.get(cfg.get("upstream_key_env", ""), "")
@@ -2757,6 +2944,8 @@ class Handler(BaseHTTPRequestHandler):
             req_obj = dict(req_obj)
             req_obj["stream_options"] = opts
             body = json.dumps(req_obj).encode()
+        elif _rewritten:
+            body = json.dumps(req_obj).encode()   # 改写无补键时单次编码（§四-0-1）
         # ---- rev10 queue gate: only ever delays THIS entry point; the request
         # content is untouched, in-flight requests are never reclaimed.
         limit, beat_s, wait_s = _gate_params(self.cfg_path)
@@ -2810,26 +2999,34 @@ class Handler(BaseHTTPRequestHandler):
                 rec["fwd"] = fwd.split(",", 1)[0].strip()
             first_body = None           # OPS-1208-GWABSORB: bytes already read from a first 400 (A branch); fp reads empty afterwards
             consumed_first = None       # the HTTPError those bytes belong to (outer except restores them instead of re-reading)
+            retried = False             # TK-FIX-GATEWAY-8080-ALIAS-400-20261228-1: 兜底重试已发标志（两腿共用，与 model_retry 台账键同源）
+            _retry_terminal_body = None   # 重试终局第二个 HTTPError 的报文字节（回样仍取首发，捕获取此终局字节）
+            if _alias_model is not None:
+                rec["model_alias"] = _alias_model   # 入口改写实际发生时落原别名（§四-0-3）
             try:
                 try:
                     resp = urlreq.urlopen(req, timeout=1800)
                 except urlerr.HTTPError as first:
                     plan = None
-                    if (_absorb and first.code == 400
+                    # 读入条件扩展（§五-3）：重试腿使能但 absorb 关时同样读入
+                    # first_body 并置 consumed_first；读取失败静默。
+                    if ((_absorb or (kind == "openai" and _retry_config(cfg)))
+                            and first.code == 400
                             and not responded and not gate_headers_sent):
                         try:
                             first_body = first.read() or b""
                         except Exception:
                             first_body = b""
                         consumed_first = first
-                        # TK-UNIGW-HOOK-20261213-1 S-2 挂点位②（insert-only）：
-                        # absorb_plan 问讯在 _overflow_plan( 调用前、absorb_rewrite
-                        # 问讯在 _fit_rewrite( 调用前；两枚各自缺位各自回落内核默认
-                        # （随修注①＝判缺 `is not None`）。
-                        plan_hook = _hook_query("absorb_plan", (first_body, path, req_obj))
-                        plan = _overflow_plan(first_body, path, req_obj)
-                        if plan_hook is not None:
-                            plan = plan_hook
+                        if _absorb:   # 读入只为重试/捕获复用；plan 判定仍只在 absorb 开时跑（fit 零行为变）
+                            # TK-UNIGW-HOOK-20261213-1 S-2 挂点位②（insert-only）：
+                            # absorb_plan 问讯在 _overflow_plan( 调用前、absorb_rewrite
+                            # 问讯在 _fit_rewrite( 调用前；两枚各自缺位各自回落内核默认
+                            # （随修注①＝判缺 `is not None`）。
+                            plan_hook = _hook_query("absorb_plan", (first_body, path, req_obj))
+                            plan = _overflow_plan(first_body, path, req_obj)
+                            if plan_hook is not None:
+                                plan = plan_hook
                     if plan and plan[0] == "fit":
                         rewrite_hook = _hook_query("absorb_rewrite", (req_obj, path, plan[4]))
                         new_obj, from_val = _fit_rewrite(req_obj, path, plan[4])
@@ -2842,6 +3039,47 @@ class Handler(BaseHTTPRequestHandler):
                         req = urlreq.Request(up, data=body, headers=headers, method="POST")
                         resp = urlreq.urlopen(req, timeout=1800)   # single-shot replay; a second 400 lands in the outer except (terminal, no third send)
                         rec["fit"] = {"from": from_val, "to": plan[4], "prompt": plan[1], "context": plan[3]}
+                    elif not plan and first.code == 400 and not responded and not gate_headers_sent \
+                            and kind == "openai" and _retry_config(cfg):
+                        # TK-FIX-GATEWAY-8080-ALIAS-400-20261228-1 兜底重试腿（§四-1
+                        # ～4.3，降格）：fit 判定先行，fit 未命中才进重试判定。
+                        # 前置门（修订 5 R-1）：force_refresh 调用须先过
+                        # kind == "openai" and _retry_config(cfg) 门，门外直接
+                        # raise 走外层终局，禁先取数后判谓词——alias400_retry
+                        # 置假时对话腿 400 零 /v1/models GET（T14 断言）。
+                        # 重试判定段强制重取（force_refresh 旁路 TTL，至多一次）；
+                        # 入口改写读数不用于谓词 4 判定。七谓词全真才至多重试
+                        # 1 次；重试 body 由当前 req_obj 派生（保留 include_usage
+                        # 补键），headers 沿用首发、timeout 1800；重试终局抛错落
+                        # 外层 except（不重入本段），双 400 回样取第一个（§四-4：
+                        # 重试终局须回样 first_body 首发字节，见外层 except）。
+                        _req_model = req_obj.get("model") if isinstance(req_obj, dict) else None
+                        _retry_canonical = _engine_models_snapshot(cfg, force_refresh=True)
+                        if _retry_predicates(cfg, first.code, path, responded,
+                                             gate_headers_sent, _req_model,
+                                             _retry_canonical, retried, False):
+                            retried = True
+                            _retry_obj = _canonical_retry_obj(req_obj, _retry_canonical)
+                            _retry_from = _req_model
+                            req_obj = _retry_obj
+                            body = json.dumps(req_obj).encode()
+                            req = urlreq.Request(up, data=body, headers=headers, method="POST")
+                            try:
+                                resp = urlreq.urlopen(req, timeout=1800)
+                            except urlerr.HTTPError as _retry_err:
+                                rec["model_retry"] = {"from": _retry_from, "to": _retry_canonical,
+                                                      "result": _retry_err.code}
+                                # 双 400 回样取第一个（§四-4）：用重试终局错误
+                                # 的头/码外层回样，但 body 换为 first_body 首发
+                                # 字节（first.read() 已耗尽，禁复用 e.read()）。
+                                # 捕获终局（§六-2）由外层按 _retry_err 读第二个
+                                # 报文，与回样互补。
+                                _retry_terminal_body = _retry_err.read() or b""
+                                raise _retry_err
+                            rec["model_retry"] = {"from": _retry_from, "to": _retry_canonical,
+                                                  "result": "ok"}
+                        else:
+                            raise
                     else:
                         raise
                 with resp:
@@ -2899,6 +3137,14 @@ class Handler(BaseHTTPRequestHandler):
                             rec["model"] = got["model"]
                     else:
                         rec["error"] = resp.status
+                        # TK-FIX-GATEWAY-8080-ALIAS-400-20261228-1 §六-1：上游非
+                        # 200 固定体/SSE 响应 data 在手 -> 报文捕获（仅开关为真）。
+                        _cap_on, _cap_limit = _upstream_error_config(cfg)
+                        if _cap_on:
+                            try:
+                                rec["upstream_error"] = _capture_upstream_error(data, _cap_limit)
+                            except Exception:
+                                pass      # 捕获失败静默，不影响回样与落盘
             except urlerr.HTTPError as e:
                 rec["error"] = e.code
                 if responded:
@@ -2907,10 +3153,19 @@ class Handler(BaseHTTPRequestHandler):
                     try:
                         # the first-400 bytes were already consumed by the absorb
                         # check above; reuse them instead of re-reading an empty fp
-                        data = (first_body if (e is consumed_first and first_body is not None)
-                                else (e.read() or b""))
+                        if _retry_terminal_body is not None:
+                            # 兜底重试终局：回样取第一个 400（first_body 首发
+                            # 字节）；捕获终局取第二个 400 报文（§四-4 / §六-2，
+                            # 禁复用 first_body 首发字节）。
+                            data = first_body if first_body is not None else b""
+                            _capture_source = _retry_terminal_body
+                        else:
+                            data = (first_body if (e is consumed_first and first_body is not None)
+                                    else (e.read() or b""))
+                            _capture_source = data
                     except Exception:
                         data = b""
+                        _capture_source = b""
                     if (_absorb and e.code == 400 and kind == "anthropic"
                             and not responded and not gate_headers_sent):
                         plan = _overflow_plan(data, path, req_obj)
@@ -2928,6 +3183,12 @@ class Handler(BaseHTTPRequestHandler):
                                 obj["error"]["message"] = synth_hook
                             data = json.dumps(obj).encode()   # message field only — no key added (NAS-contract-frozen)
                             rec["synth"] = True
+                    _cap_on, _cap_limit = _upstream_error_config(cfg)
+                    if _cap_on and _capture_source:
+                        try:
+                            rec["upstream_error"] = _capture_upstream_error(_capture_source, _cap_limit)
+                        except Exception:
+                            pass          # 捕获失败静默（§六-1），不影响回样与落盘
                     self._send_fixed(e.code, e.headers, data)
             except Exception as e:            # record the failure, then surface a 502 if nothing was sent yet
                 rec["error"] = f"{type(e).__name__}: {e}"[:120]
