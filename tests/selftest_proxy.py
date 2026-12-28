@@ -136,6 +136,49 @@ USAGE_TAIL = {"choices": [], "usage": {"prompt_tokens": 321, "completion_tokens"
                                       "prompt_tokens_details": {"cached_tokens": 111}},
               "model": "fake-model"}
 
+# ---- TK-RESP-LEDGER-20261229-1: /v1/responses arm fixtures ----------------
+# Engine-shaped (Basalt v0.10.0) responses bodies: non-stream = one response
+# object with a top-level usage; stream = `event: <type>` + `data: {json}`
+# blocks, usage carried on the response.completed event (response.created /
+# in_progress carry usage:null). The failed shapes cover both mid-stream
+# failure faces the engine can emit AFTER HTTP 200 is already on the wire:
+# `response.failed` (response.status="failed") and a bare `event: error`.
+RESPJSON_BYTES = json.dumps(
+    {"id": "resp_fake", "model": "fake-model", "output": [],
+     "usage": {"input_tokens": 321,
+               "input_tokens_details": {"cached_tokens": 100},
+               "output_tokens": 87}}).encode()
+
+
+def _resp_ev(name, payload):
+    """One engine-shaped SSE block (`event:` line + `data:` line + blank)."""
+    return ("event: %s\ndata: %s\n\n" % (name, json.dumps(payload))).encode()
+
+
+RESP_SSE_CREATED = _resp_ev("response.created",
+                            {"type": "response.created",
+                             "response": {"id": "resp_fake", "model": "fake-model",
+                                          "status": "in_progress", "usage": None}})
+RESP_SSE_DELTA = _resp_ev("response.output_text.delta",
+                          {"type": "response.output_text.delta", "delta": "hi"})
+RESP_SSE_COMPLETED = _resp_ev("response.completed",
+                              {"type": "response.completed",
+                               "response": {"id": "resp_fake", "model": "fake-model",
+                                            "status": "completed",
+                                            "usage": {"input_tokens": 321,
+                                                      "input_tokens_details":
+                                                          {"cached_tokens": 111},
+                                                      "output_tokens": 87}}})
+RESP_SSE_BLOCKS = [RESP_SSE_CREATED, RESP_SSE_DELTA, RESP_SSE_COMPLETED]
+RESP_SSE_FAILED_BLOCKS = [
+    RESP_SSE_CREATED,
+    _resp_ev("response.failed",
+             {"type": "response.failed",
+              "response": {"id": "resp_fake", "model": "fake-model", "status": "failed",
+                           "error": {"code": "server_error", "message": "boom"}}})]
+RESP_SSE_ERROR_BLOCKS = [
+    _resp_ev("error", {"type": "error", "code": "server_error", "message": "boom"})]
+
 # ---- OPS-1208-GWABSORB (INTK-0080): pinned v0.7.1 overflow sentences -------
 # The fake upstream pins the engine's REAL 400 bodies (same assertion face the
 # real-engine window-swap batch will run, ticket ③-9). Numbers are fixture
@@ -323,6 +366,22 @@ class FakeUpstream(BaseHTTPRequestHandler):
         self.wfile.write(b"0\r\n\r\n")
         self.wfile.flush()
 
+    def _sse_raw(self, blocks, pause=0.05):
+        """Raw SSE relay for the responses arm family: every pre-formed
+        `event:`/`data:` block goes out as its own chunk (same chunk framing
+        the chat _sse uses), then the terminating zero chunk."""
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+        self.send_header("Cache-Control", "no-cache")
+        self.send_header("X-Accel-Buffering", "no")
+        self.send_header("Transfer-Encoding", "chunked")
+        self.end_headers()
+        for raw in blocks:
+            self._chunk(raw)
+            time.sleep(pause)
+        self.wfile.write(b"0\r\n\r\n")
+        self.wfile.flush()
+
     def do_POST(self):
         body = self._body()
         case = self._case(self.path)
@@ -362,6 +421,27 @@ class FakeUpstream(BaseHTTPRequestHandler):
                 return self._fixed(400, b'{"error": {"message": "some other 400 reason"}}')
             return self._fixed(400, WRAP400(PATCH_SENTENCE) if case != "patchresp"
                                else RESP400(PATCH_SENTENCE))
+        # ---- TK-RESP-LEDGER-20261229-1: /v1/responses arm family -------------
+        # Each case counts its own arrivals in SEEN (same shape as the _A400
+        # family below), so "how many times did the upstream see this" is exact.
+        _RESP_CASES = ("respjson", "respsse", "respsse_failed", "respsse_error",
+                       "resphold")
+        if case in _RESP_CASES:
+            with SEEN_LOCK:
+                SEEN.append({"path": self.path,
+                             "headers": {k.lower(): v for k, v in self.headers.items()},
+                             "body": body, "hold": case == "resphold"})
+            if case == "respjson":
+                return self._fixed(200, RESPJSON_BYTES)
+            if case == "respsse":
+                return self._sse_raw(RESP_SSE_BLOCKS)
+            if case == "respsse_failed":
+                return self._sse_raw(RESP_SSE_FAILED_BLOCKS)
+            if case == "respsse_error":
+                return self._sse_raw(RESP_SSE_ERROR_BLOCKS)
+            HOLD_GATE.wait(timeout=60)      # resphold: gate stage only
+            HOLD_GATE.clear()
+            return self._fixed(200, RESPJSON_BYTES)
         if case == "hold":
             # gate stage only (T-3): block on HOLD_GATE until the test side
             # releases it. Edge semantics: each set() lets exactly one hold
@@ -506,6 +586,23 @@ def ledger(tmp, min_rows=0):
         if len(rows) >= min_rows or time.monotonic() >= deadline:
             return rows
         time.sleep(0.05)
+
+
+# TK-RESP-LEDGER-20261229-1 (审计必补 B2): drain helper — wait until the day
+# ledger stops growing for `quiet` seconds, then return the settled row count.
+# A snapshot taken through this helper cannot miss a row that the handler
+# thread is still writing (the race ledger() documents in its own docstring).
+def _settle_ledger(tmp, quiet=0.3, timeout=3.0):
+    end = time.monotonic() + timeout
+    last, stable = -1, time.monotonic()
+    while time.monotonic() < end:
+        n = len(ledger(tmp, min_rows=0))
+        if n != last:
+            last, stable = n, time.monotonic()
+        elif time.monotonic() - stable >= quiet:
+            return n
+        time.sleep(0.05)
+    return last
 
 
 def wait_port(port, timeout=12):
@@ -1541,6 +1638,93 @@ def main():
                head[:70], full.find(b": ping") < full.find(b"data: "),
                full.count(b"data: "), b"[DONE]" in full, full.count(b"HTTP/1.1 ")))
 
+        # ---- T5 (TK-RESP-LEDGER-20261229-1): /v1/responses rides the SAME
+        #      max_inflight gate (limit=1). A blocking responses request
+        #      (case=resphold) pins the only slot; a streaming responses request
+        #      then queues, gets `: ping` heartbeats, and completes with
+        #      queue_wait_ms>0 once the slot frees. gate_events must carry the
+        #      route="/v1/responses" queued + released lines (stream=True).
+        wait_gate(lambda g: (g.get("inflight") or 0) == 0 and (g.get("queued") or 0) == 0, timeout=15)
+        held5 = {}
+
+        def _resphold():
+            try:
+                cc = post("/v1/responses?case=resphold", {"model": "m", "input": "hold"})
+                rr = cc.getresponse()
+                held5["resphold"] = (rr.status, rr.read())
+                cc.close()
+            except Exception as e:
+                held5["resphold"] = (None, str(e))
+
+        _r5_n0 = _settle_ledger(tmp)
+        _r5_seen0 = len(seen_holds())
+        tH5 = threading.Thread(target=_resphold)
+        tH5.start()
+        _r5_end = time.monotonic() + 10
+        while time.monotonic() < _r5_end:
+            if len(seen_holds()) > _r5_seen0:
+                break
+            time.sleep(0.05)
+        box5 = {}
+        tR5 = fire_raw_stream("/v1/responses?case=respsse",
+                              {"model": "m", "input": "hi", "stream": True}, KEY, box5)
+        wait_gate(lambda g: (g.get("queued") or 0) >= 1, timeout=3.0)
+        q5 = None
+        _q5_end = time.monotonic() + 3.0
+        while time.monotonic() < _q5_end:
+            q5 = next((x for x in gate_events(tmp)
+                       if x.get("route") == "/v1/responses" and x.get("event") == "queued"), None)
+            if q5 is not None:
+                break
+            time.sleep(0.05)
+        _p5_end = time.monotonic() + 1.2          # >=1 ping frame, then free the slot
+        while time.monotonic() < _p5_end:
+            if len(box5.get("pings") or []) >= 1:
+                break
+            time.sleep(0.05)
+        HOLD_GATE.set()                           # the pinned slot frees -> queued stream runs
+        tR5.join(timeout=25)
+        tH5.join(timeout=15)
+        r5 = None
+        _rel5_end = time.monotonic() + 8.0
+        while time.monotonic() < _rel5_end:
+            r5 = next((x for x in gate_events(tmp)
+                       if x.get("route") == "/v1/responses" and x.get("event") == "released"), None)
+            if r5 is not None:
+                break
+            time.sleep(0.1)
+        _rows5 = ledger(tmp, min_rows=_r5_n0 + 2)[_r5_n0:]
+        _row5q = [x for x in _rows5 if x.get("queue_wait_ms")]
+        _row5h = [x for x in _rows5 if not x.get("queue_wait_ms")]
+        st5 = box5.get("st") or {}
+        g5 = wait_gate_fresh(lambda g: (g.get("inflight") or 0) == 0 and (g.get("queued") or 0) == 0,
+                             timeout=6.0)
+        rec("RESP-LEDGER T5: /v1/responses enters the SAME max_inflight gate — queued behind one pinned slot (gate_events route=/v1/responses + stream + limit=1), `: ping` heartbeats while waiting, released after the wait with queue_wait_ms>0, inflight back to zero",
+            q5 is not None and q5.get("stream") is True and q5.get("limit") == 1
+            and q5.get("inflight_at_decision") == 1
+            and r5 is not None and r5.get("forced") is False
+            and (r5.get("heartbeats") or 0) >= 1 and (r5.get("waited_ms") or 0) > 0
+            and len(box5.get("pings") or []) >= 1
+            and st5.get("status_lines") == 1 and st5.get("timeout") is False
+            and b": ping" in st5.get("raw", b"")
+            and st5.get("data_frames") == 3
+            and len(_row5q) == 1 and _row5q[0].get("queue_wait_ms", 0) > 0
+            and _row5q[0].get("route") == "/v1/responses"
+            and _row5q[0].get("prompt") == 321 and _row5q[0].get("cached") == 111
+            and _row5q[0].get("gen") == 87
+            and len(_row5h) == 1 and _row5h[0].get("route") == "/v1/responses"
+            and held5.get("resphold", (None,))[0] == 200
+            and g5 is not None and g5.get("inflight") == 0 and g5.get("queued") == 0,
+            "queued=%s released=%s pings=%d st(status_lines=%s data_frames=%s timeout=%s) waited_row=%s pinned_row=%s hold_status=%s final=%s"
+            % ({k: (q5 or {}).get(k) for k in ("route", "event", "stream", "limit", "inflight_at_decision")},
+               {k: (r5 or {}).get(k) for k in ("event", "forced", "heartbeats", "waited_ms")},
+               len(box5.get("pings") or []), st5.get("status_lines"), st5.get("data_frames"),
+               st5.get("timeout"),
+               {k: (_row5q[0] if _row5q else {}).get(k) for k in ("route", "queue_wait_ms", "prompt", "cached", "gen")},
+               {k: (_row5h[0] if _row5h else {}).get(k) for k in ("route", "prompt", "gen")},
+               held5.get("resphold", (None,))[0],
+               {k: (g5 or {}).get(k) for k in ("inflight", "queued")}))
+
         # 19. 判据④ waited out gate_wait_s with no free slot -> still forwarded, never refused
         held = {}
         tA = pin_slot("judge4", held)         # slot verifiably occupied (no free slot ahead)
@@ -2105,6 +2289,236 @@ def main():
         assert t4_hits1 == t4_hits0, "T-4 family must not poll /v1/status (gate_follow false)"
 
         # ================================================================
+        # TK-RESP-LEDGER-20261229-1: /v1/responses rides the chat main path
+        # (ticket T1/T2/T3/T4a/T4b/T6-default/T7/T9). The cfg file currently
+        # holds cfg2 (max_inflight=1, hot-read per request), so these requests
+        # also prove the responses entry point really enters the SAME gate
+        # type. Every arm counts ledger DELTAS, never absolute totals.
+        # ================================================================
+        _rl_n = _settle_ledger(tmp)
+
+        # ---- T1: non-stream responses body -> byte-exact relay + one row ----
+        _t1_obj = {"model": "m", "input": "hi"}
+        with SEEN_LOCK:
+            _t1_seen0 = len([s for s in SEEN if "case=respjson" in s["path"]])
+        c = post("/v1/responses?case=respjson", _t1_obj)
+        r = c.getresponse(); _t1_body = r.read(); c.close()
+        _t1_rows = ledger(tmp, _rl_n + 1)
+        _t1row = _t1_rows[_rl_n] if len(_t1_rows) > _rl_n else None
+        with SEEN_LOCK:
+            _t1seen = [s for s in SEEN if "case=respjson" in s["path"]][_t1_seen0:]
+        _rl_n = len(_t1_rows)
+        rec("RESP-LEDGER T1: /v1/responses non-stream -> 200 byte-exact + exactly one ledger row (usage read off the response object, route present, no kind key)",
+            r.status == 200 and _t1_body == RESPJSON_BYTES
+            and _t1row is not None
+            and _t1row.get("src") == "proxy" and _t1row.get("route") == "/v1/responses"
+            and _t1row.get("model") == "fake-model"
+            # cfg key_labels maps KEY_FP -> KEY_LABEL, so the row's `key` is the
+            # configured label for this very key; `fp` is its fingerprint.
+            and _t1row.get("key") == KEY_LABEL and _t1row.get("fp") == KEY_FP
+            and _t1row.get("prompt") == 321 and _t1row.get("cached") == 100
+            and _t1row.get("gen") == 87 and _t1row.get("new_prompt") == 221
+            and isinstance(_t1row.get("gen_ms"), int) and "seq" in _t1row
+            and "error" not in _t1row and "kind" not in _t1row
+            and len(_t1seen) == 1
+            and _t1seen[0]["body"] == json.dumps(_t1_obj).encode(),
+            "status=%s client_bytes_equal=%s row=%s upstream_seen=%d request_bytes_unchanged=%s"
+            % (r.status, _t1_body == RESPJSON_BYTES,
+               {k: (_t1row or {}).get(k) for k in ("src", "route", "model", "key", "fp",
+                                                   "prompt", "cached", "gen", "new_prompt",
+                                                   "gen_ms", "seq", "error", "kind")},
+               len(_t1seen),
+               bool(_t1seen) and _t1seen[0]["body"] == json.dumps(_t1_obj).encode()))
+
+        # ---- T2: streaming responses -> usage from response.completed, the
+        #          request body is NEVER rewritten (no stream_options) ----
+        _t2_obj = {"model": "m", "input": "hi", "stream": True}
+        with SEEN_LOCK:
+            # the gate stage already sent one case=respsse (T5): count the delta
+            _t2_seen0 = len([s for s in SEEN if "case=respsse" in s["path"]])
+        c = post("/v1/responses?case=respsse", _t2_obj)
+        r = c.getresponse(); _t2_body = r.read(); c.close()
+        _t2_rows = ledger(tmp, _rl_n + 1)
+        _t2row = _t2_rows[_rl_n] if len(_t2_rows) > _rl_n else None
+        with SEEN_LOCK:
+            _t2seen = [s for s in SEEN if "case=respsse" in s["path"]][_t2_seen0:]
+        _rl_n = len(_t2_rows)
+        rec("RESP-LEDGER T2: /v1/responses stream -> 200 byte-exact SSE + one row (prompt 321 / cached 111 / gen 87 / model fake-model / decode_tok_s / no error) and ZERO stream_options injection",
+            r.status == 200 and _t2_body == b"".join(RESP_SSE_BLOCKS)
+            and _t2row is not None
+            and _t2row.get("prompt") == 321 and _t2row.get("cached") == 111
+            and _t2row.get("gen") == 87 and _t2row.get("model") == "fake-model"
+            and _t2row.get("route") == "/v1/responses"
+            and isinstance(_t2row.get("gen_ms"), int) and _t2row["gen_ms"] > 0
+            and "decode_tok_s" in _t2row and "error" not in _t2row
+            and len(_t2seen) == 1
+            and b"stream_options" not in _t2seen[0]["body"]
+            and _t2seen[0]["body"] == json.dumps(_t2_obj).encode(),
+            "status=%s client_bytes_equal=%s row=%s upstream_seen=%d stream_options_injected=%s"
+            % (r.status, _t2_body == b"".join(RESP_SSE_BLOCKS),
+               {k: (_t2row or {}).get(k) for k in ("route", "model", "prompt", "cached",
+                                                   "gen", "gen_ms", "decode_tok_s", "error")},
+               len(_t2seen),
+               bool(_t2seen) and b"stream_options" in _t2seen[0]["body"]))
+
+        # ---- T3: responses 400 passthrough (absorb key absent) + one row ----
+        _t3_hits0 = upstream_hits("respnative")
+        c = post("/v1/responses?case=respnative", {"model": "m"})
+        r = c.getresponse(); _t3_body = r.read(); c.close()
+        _t3_rows = ledger(tmp, _rl_n + 1)
+        _t3row = _t3_rows[_rl_n] if len(_t3_rows) > _rl_n else None
+        _rl_n = len(_t3_rows)
+        rec("RESP-LEDGER T3: /v1/responses 400 -> native 4-key shape byte-exact, one row error=400 with zero tokens, no fit/synth/model_retry, truncated upstream_error in the ledger only",
+            r.status == 400 and _t3_body == RESP400(FIT_SENTENCE)
+            and _t3row is not None and _t3row.get("error") == 400
+            and _t3row.get("route") == "/v1/responses"
+            and _t3row.get("prompt") == 0 and _t3row.get("gen") == 0
+            and not any(k in _t3row for k in ("fit", "synth", "model_retry"))
+            and isinstance(_t3row.get("upstream_error"), dict)
+            and set(_t3row["upstream_error"]) == {"error"}
+            and set(_t3row["upstream_error"]["error"]) == {"message", "type", "param", "code"}
+            and upstream_hits("respnative") - _t3_hits0 == 1,
+            "status=%s bytes_equal=%s row=%s no_fit_synth_retry=%s upstream_error_keys=%s hits_delta=%d"
+            % (r.status, _t3_body == RESP400(FIT_SENTENCE),
+               {k: (_t3row or {}).get(k) for k in ("route", "error", "prompt", "gen")},
+               [k for k in ("fit", "synth", "model_retry") if _t3row and k in _t3row],
+               sorted(((_t3row or {}).get("upstream_error") or {}).get("error") or {}),
+               upstream_hits("respnative") - _t3_hits0))
+
+        # ---- T4a/T4b: mid-stream failures after HTTP 200 is already out ----
+        c = post("/v1/responses?case=respsse_failed", {"model": "m", "input": "hi", "stream": True})
+        r = c.getresponse(); _t4a_body = r.read(); c.close()
+        _t4a_rows = ledger(tmp, _rl_n + 1)
+        _t4arow = _t4a_rows[_rl_n] if len(_t4a_rows) > _rl_n else None
+        _rl_n = len(_t4a_rows)
+        rec("RESP-LEDGER T4a: mid-stream response.failed after HTTP 200 -> bytes relayed untouched, row error=response.failed with zero tokens",
+            r.status == 200 and _t4a_body == b"".join(RESP_SSE_FAILED_BLOCKS)
+            and _t4arow is not None and _t4arow.get("error") == "response.failed"
+            and _t4arow.get("prompt") == 0 and _t4arow.get("gen") == 0
+            and _t4arow.get("route") == "/v1/responses",
+            "status=%s bytes_equal=%s row=%s"
+            % (r.status, _t4a_body == b"".join(RESP_SSE_FAILED_BLOCKS),
+               {k: (_t4arow or {}).get(k) for k in ("route", "error", "prompt", "gen", "model")}))
+        c = post("/v1/responses?case=respsse_error", {"model": "m", "input": "hi", "stream": True})
+        r = c.getresponse(); _t4b_body = r.read(); c.close()
+        _t4b_rows = ledger(tmp, _rl_n + 1)
+        _t4brow = _t4b_rows[_rl_n] if len(_t4b_rows) > _rl_n else None
+        _rl_n = len(_t4b_rows)
+        rec("RESP-LEDGER T4b: mid-stream bare `event: error` after HTTP 200 -> bytes relayed untouched, row error=upstream_stream_error with zero tokens",
+            r.status == 200 and _t4b_body == b"".join(RESP_SSE_ERROR_BLOCKS)
+            and _t4brow is not None and _t4brow.get("error") == "upstream_stream_error"
+            and _t4brow.get("prompt") == 0 and _t4brow.get("gen") == 0
+            and _t4brow.get("route") == "/v1/responses",
+            "status=%s bytes_equal=%s row=%s"
+            % (r.status, _t4b_body == b"".join(RESP_SSE_ERROR_BLOCKS),
+               {k: (_t4brow or {}).get(k) for k in ("route", "error", "prompt", "gen", "model")}))
+
+        # ---- T6 (default branch): absorb key ABSENT -> patched-engine wording
+        #      stays byte-exact for responses too, one error=400 row lands, and
+        #      nothing is replayed (exactly one upstream hit) ----
+        _t6_hits0 = upstream_hits("patchresp")
+        c = post("/v1/responses?case=patchresp", {"model": "m", "max_output_tokens": 100})
+        r = c.getresponse(); _t6_body = r.read(); c.close()
+        _t6_rows = ledger(tmp, _rl_n + 1)
+        _t6row = _t6_rows[_rl_n] if len(_t6_rows) > _rl_n else None
+        _rl_n = len(_t6_rows)
+        rec("RESP-LEDGER T6 (absorb key absent): /v1/responses patched 400 byte-exact + one error=400 row, zero replay (single upstream hit)",
+            r.status == 400 and _t6_body == RESP400(PATCH_SENTENCE)
+            and _t6row is not None and _t6row.get("error") == 400
+            and _t6row.get("route") == "/v1/responses" and "fit" not in _t6row
+            and upstream_hits("patchresp") - _t6_hits0 == 1,
+            "status=%s bytes_equal=%s row=%s hits_delta=%d"
+            % (r.status, _t6_body == RESP400(PATCH_SENTENCE),
+               {k: (_t6row or {}).get(k) for k in ("route", "error", "prompt", "gen")},
+               upstream_hits("patchresp") - _t6_hits0))
+
+        # ---- T7a: the responses row is COUNTED by the summary faces (no
+        #      "booked but still blank" outcome: no kind key + route present) ----
+        sys.path.insert(0, os.path.join(HERE, "reporting"))
+        import daily_report as _dr
+        _t7_md = _dr.build_report("2026-12-29", [_t1row] if _t1row is not None else [],
+                                  {"name": "selftest", "out_dir": tmp})
+        _t7_key = (_t1row or {}).get("key")
+        rec("RESP-LEDGER T7a: one responses row is counted by build_report — request count, generated tokens, models table and keys table all include it",
+            _t1row is not None
+            and "| 请求数 | 1（失败 0） |" in _t7_md
+            and "| 生成 tokens | 87（" in _t7_md
+            and "| fake-model | 1 | 87 |" in _t7_md
+            and ("| %s | 1 | 87 | 321 |" % _t7_key) in _t7_md,
+            "req_row=%s models_row=%s key_row=%s (md=%d chars)"
+            % ("| 请求数 | 1（失败 0） |" in _t7_md,
+               "| fake-model | 1 | 87 |" in _t7_md,
+               ("| %s | 1 | 87 | 321 |" % _t7_key) in _t7_md, len(_t7_md)))
+
+        # ---- T7b: summary faces carry no route FILTER; monitor renders it ----
+        with open(os.path.join(HERE, "reporting", "daily_report.py"), encoding="utf-8") as _f:
+            _dr_src = _f.read()
+        with open(os.path.join(HERE, "reporting", "html_report.py"), encoding="utf-8") as _f:
+            _hr_src = _f.read()
+        with open(os.path.join(HERE, "monitor", "monitor.js"), encoding="utf-8") as _f:
+            _mon_src = _f.read()
+        _dr_rt_lines = [ln.strip() for ln in _dr_src.splitlines() if "route" in ln]
+        _dr_rt_keyed = [ln for ln in _dr_rt_lines
+                        if '"route"' in ln or "'route'" in ln or "['route']" in ln]
+        _hr_rt_lines = [ln.strip() for ln in _hr_src.splitlines() if "route" in ln]
+        rec("RESP-LEDGER T7b: no route filter on the summary faces (daily_report/html_report reference no route KEY — the single daily_report hit is its own pre-existing comment) and monitor.js only renders r.route as a label",
+            not _dr_rt_keyed and not _hr_rt_lines
+            and not re.search(r"filter\([^)]*\.route", _mon_src)
+            and _mon_src.count("r.route") >= 2,
+            "daily_report_route_lines=%s html_report_route_lines=%d monitor_route_filters=%d monitor_r_route_uses=%d"
+            % (_dr_rt_lines, len(_hr_rt_lines),
+               len(re.findall(r"filter\([^)]*\.route", _mon_src)),
+               _mon_src.count("r.route")))
+
+        # ---- T7c: the rows endpoint serves the responses row ----
+        _cc7 = conn()
+        get_with(_cc7, "/ledger-recent?limit=500")
+        _rr7 = _cc7.getresponse(); _lj7 = _rr7.read(); _cc7.close()
+        try:
+            _lj7obj = json.loads(_lj7)
+        except ValueError:
+            _lj7obj = {}
+        rec("RESP-LEDGER T7c: GET /ledger-recent carries the responses row (route intact, no kind key, so the ledger view shows it)",
+            _rr7.status == 200
+            and any(x.get("route") == "/v1/responses" and "kind" not in x
+                    and x.get("model") == "fake-model"
+                    for x in _lj7obj.get("rows", [])),
+            "status=%s total=%s rows=%d responses_rows=%d"
+            % (_rr7.status, _lj7obj.get("total"), len(_lj7obj.get("rows", [])),
+               sum(1 for x in _lj7obj.get("rows", []) if x.get("route") == "/v1/responses")))
+
+        # ---- T9: static pins — the three openai-only gates stay openai-only
+        #      (that is what keeps the responses request/response bytes frozen),
+        #      the version needles are clean, and no gate prefix swallows /v1 ----
+        with open(os.path.abspath(PROXY_SCRIPT), encoding="utf-8") as _f:
+            _rsrc = _f.read()
+        with open(os.path.join(HERE, "config.json"), encoding="utf-8") as _f:
+            _realcfg = json.load(_f)
+        _t9 = {
+            "gate_alias": _rsrc.count('if kind == "openai" and _retry_config(cfg):'),
+            "gate_usage": _rsrc.count('if cfg.get("force_include_usage") and kind == "openai" and req_obj.get("stream") is True:'),
+            "gate_read": _rsrc.count('if ((_absorb or (kind == "openai" and _retry_config(cfg)))'),
+            "gate_retry": _rsrc.count('and kind == "openai" and _retry_config(cfg):'),
+            "m3_bearer": _rsrc.count('elif key and kind in ("openai", "responses"):'),
+            "ver18a": _rsrc.count('GATEWAY_VERSION = "rev18a"'),
+            "ver17x": _rsrc.count('GATEWAY_VERSION = "rev17'),
+            "q17y": _rsrc.count('"rev17y"'), "q17z": _rsrc.count('"rev17z"'),
+            "q18a": _rsrc.count('"rev18a"'),
+            "b17m": _rsrc.count("rev17m"), "b17n": _rsrc.count("rev17n"),
+        }
+        _t9_prefixes = [p for pl in (_realcfg.get("backend_plugins") or [])
+                        for p in ((pl.get("business_gate") or {}).get("route_prefixes") or [])]
+        rec("RESP-LEDGER T9: static pins — four openai-only gates NOT widened (alias rewrite / stream_options / 400 pre-read / alias retry), M3 bearer fallback in place, version needles clean, no gate prefix covers /v1",
+            _t9["gate_alias"] == 1 and _t9["gate_usage"] == 1 and _t9["gate_read"] == 1
+            and _t9["gate_retry"] == 1 and _t9["m3_bearer"] == 1
+            and _t9["ver18a"] == 1 and _t9["ver17x"] == 0
+            and _t9["q17y"] == 0 and _t9["q17z"] == 0 and _t9["q18a"] == 1
+            and _t9["b17m"] == 0 and _t9["b17n"] == 0
+            and bool(_t9_prefixes)
+            and not any(p.startswith("/v1") for p in _t9_prefixes),
+            "counts=%s gate_prefixes=%s" % (_t9, _t9_prefixes))
+
+        # ================================================================
         # OPS-1208-GWABSORB (INTK-0080) S-4: gateway absorption of the Basalt
         # serve-layer contract patches. Fake upstream pins the real v0.7.1 400
         # bodies (same assertion face as the real-engine window-swap batch,
@@ -2132,7 +2546,7 @@ def main():
             # rev-prefix family, verified verbatim by the current ticket's own
             # static lock. Everything else in this rec stays pinned to this
             # ticket's surface.
-            "rev17n": _psrc.count('GATEWAY_VERSION = "rev17'),
+            "rev17n": _psrc.count('GATEWAY_VERSION = "rev18'),
             "rev17m": _psrc.count("rev17m"),
             "tpl_false": _tpl.count('"absorb_engine_contract": false'),
         }
@@ -2234,23 +2648,56 @@ def main():
             "status=%s wrapper_keys=%s msg_head=%r original_sentence_kept=%s"
             % (r.status, sorted(err_b), msg_b[:60], ROOM_SENTENCE in msg_b))
 
-        # ---- C: chat 400 / responses 400 byte-identical passthrough; responses
-        #      fit replays to 200 with NO ledger row (_pass_post semantics) ----
+        # ---- C: chat 400 / responses 400 byte-identical passthrough; the
+        #      responses fit replay AND the responses 400 now each land exactly
+        #      one ledger row (boundary ② closed by TK-RESP-LEDGER-20261229-1).
+        #      The snapshot is taken through _settle_ledger (B2) so the two new
+        #      rows cannot be missed, and the two new rows are asserted as a
+        #      MULTISET (never by index: their writer threads may interleave). ----
         c = post("/v1/chat/completions?case=chatsynth", {"model": "m"})
         r = c.getresponse(); body_c1 = r.read(); c.close()
+        rows_before = _settle_ledger(tmp)        # drain every row issued so far
         c = post("/v1/responses?case=respnative", {"model": "m"})
         r = c.getresponse(); body_c2 = r.read(); c.close()
-        rows_before = len(ledger(tmp))
         c = post("/v1/responses?case=respfit200", {"model": "m", "max_output_tokens": OVF_M})
         r = c.getresponse(); body_c3 = r.read(); c.close()
-        time.sleep(0.5)
-        rec("INTK-0080 C: chat 400 and responses 400 stay byte-identical passthrough (fork-current shapes; no code/param injected on chat — hard-ruling NAS-contract-frozen)",
-            r.status == 200 and len(ledger(tmp)) == rows_before
+        rows = ledger(tmp, min_rows=rows_before + 2)
+        new2 = rows[rows_before:]
+        _c_fit = [x for x in new2 if "error" not in x]
+        _c_err = [x for x in new2 if x.get("error") == 400]
+        rec("INTK-0080 C: chat 400 and responses 400 stay byte-identical passthrough (fork-current shapes; no code/param injected on chat — hard-ruling NAS-contract-frozen); responses fit replay lands exactly 1 row + respnative lands 1 row (boundary ② closed)",
+            r.status == 200 and len(rows) == rows_before + 2 and len(new2) == 2
             and body_c1 == WRAP400(FIT_SENTENCE) and b'"code"' not in body_c1 and b'"param"' not in body_c1
-            and body_c2 == RESP400(FIT_SENTENCE),
-            "chat_400_bytes_equal=%s no_code_param_injected=%s responses_400_bytes_equal=%s responses_fit_status=%s ledger_rows %d->%d (_pass_post: still no row, stdout line only = boundary ②)"
+            and body_c2 == RESP400(FIT_SENTENCE)
+            and all(x.get("route") == "/v1/responses" and "kind" not in x for x in new2)
+            and len(_c_err) == 1 and _c_err[0].get("prompt") == 0 and _c_err[0].get("gen") == 0
+            and len(_c_fit) == 1
+            and _c_fit[0].get("prompt") == 321 and _c_fit[0].get("gen") == 87
+            and _c_fit[0].get("cached") == 0 and _c_fit[0].get("model") == "fake-model"
+            and _c_fit[0].get("fit") == {"from": OVF_M, "to": OVF_R, "prompt": OVF_N, "context": OVF_C},
+            "chat_400_bytes_equal=%s no_code_param_injected=%s responses_400_bytes_equal=%s responses_fit_status=%s ledger_rows %d->%d new=%s (boundary ② closed: two rows, multiset asserted)"
             % (body_c1 == WRAP400(FIT_SENTENCE), b'"code"' not in body_c1 and b'"param"' not in body_c1,
-               body_c2 == RESP400(FIT_SENTENCE), r.status, rows_before, len(ledger(tmp))))
+               body_c2 == RESP400(FIT_SENTENCE), r.status, rows_before, len(rows),
+               [{k: x.get(k) for k in ("route", "error", "prompt", "cached", "gen", "model", "fit")}
+                for x in new2]))
+
+        # ---- T6 (absorb flag ON, same stage as C): the responses fit replay
+        #      is a single-shot 200 with exactly two upstream hits and one row
+        #      carrying fit + usage, no error key ----
+        _c_fitrow = _c_fit[0] if _c_fit else {}
+        _c_fit_body = json.dumps({"id": "resp_fake", "model": "fake-model", "output": [],
+                                  "usage": {"input_tokens": 321, "output_tokens": 87}}).encode()
+        rec("RESP-LEDGER T6 (absorb flag ON): /v1/responses fit single-shot replay -> 200 byte-exact + exactly 2 upstream hits + one row (prompt 321 / gen 87 / model fake-model / fit four keys / no error)",
+            upstream_hits("respfit200") == 2 and body_c3 == _c_fit_body
+            and "error" not in _c_fitrow
+            and _c_fitrow.get("route") == "/v1/responses"
+            and _c_fitrow.get("prompt") == 321 and _c_fitrow.get("gen") == 87
+            and _c_fitrow.get("model") == "fake-model"
+            and _c_fitrow.get("fit") == {"from": OVF_M, "to": OVF_R, "prompt": OVF_N, "context": OVF_C},
+            "hits=%d body_equal=%s row=%s"
+            % (upstream_hits("respfit200"), body_c3 == _c_fit_body,
+               {k: _c_fitrow.get(k) for k in ("route", "prompt", "cached", "gen", "model",
+                                             "fit", "error")}))
 
         # ---- C2: three-shape error-body field CLOSED-SETS (v4 hard gate) ----
         cs = {}
@@ -2695,7 +3142,7 @@ def main():
             # rev17r, so a literal rev17q pin and a live bump are mutually
             # exclusive by construction. The needle follows the bump: still
             # exactly ONE GATEWAY_VERSION assignment, rev-prefix family.
-            "revfam": _asrc.count('GATEWAY_VERSION = "rev17'),
+            "revfam": _asrc.count('GATEWAY_VERSION = "rev18'),
             "rev17p": _asrc.count('GATEWAY_VERSION = "rev17p"'),
             "rev17o": _asrc.count('GATEWAY_VERSION = "rev17o"'),
             "rev17n": _asrc.count("rev17n"),
@@ -3242,6 +3689,9 @@ def main():
             # OPS-1214-NEEDLE 版本针薄票 S-2.1＝CONSUME 落裁1b 挂账兑现（消费腿接线载荷入针）＝族针随册 bump rev17y -> rev17z（同先例白纸＝本 needle 随 bump 再改钉）。
             "rev17y": _asrc.count('"rev17y"'),
             "rev17z": _asrc.count('"rev17z"'),
+            # TK-RESP-LEDGER-20261229-1 族针随册 bump rev17z -> rev18a（同先例
+            # 白纸＝本 needle 随 bump 再改钉；带引号字面唯一者＝版本赋值行本体）
+            "rev18a": _asrc.count('"rev18a"'),
         }
         rec("keyauth module: law-verbatim + policy-face-absent",
             _kneed["fplaw_surrogate"] == 2 and _kneed["decide_fp_ring"] == 2
@@ -3252,7 +3702,8 @@ def main():
             and _kneed["aliasleg"] >= 6 and _kneed["policy_absent"] == 0
             and _kneed["cd_keyauth"] == 1 and _kneed["cd_proxy"] == 0
             and all(_kabsent[n] == 0 for n in _kabsent)
-            and _kneed["rev17y"] == 0 and _kneed["rev17z"] == 1,
+            and _kneed["rev17y"] == 0 and _kneed["rev17z"] == 0
+            and _kneed["rev18a"] == 1,
             "needles=%s policy_absent_detail=%s" % (_kneed, _kabsent))
 
         # ④-7 编码守卫（python 断言式）：三件 noBOM＋全 CRLF；CHANGELOG BOM＋CRLF 既有态保持
@@ -3804,9 +4255,11 @@ def main():
             all(_enc2.values()), "per-file=%s" % _enc2)
 
         _vneed = {"rev17y": _wsrc.count('"rev17y"'), "rev17z": _wsrc.count('"rev17z"'),
-                  "fam": _wsrc.count('GATEWAY_VERSION = "rev17')}
+                  "rev18a": _wsrc.count('"rev18a"'),
+                  "fam": _wsrc.count('GATEWAY_VERSION = "rev18')}
         rec("keydist ③-8: GATEWAY_VERSION rev17z pinned (PD-2 ruled bump; TK-METEREXIT-SYM 随修注① needle follows the bump; TK-UNIGW-SEQLEG S-1 第4则 族针随册 bump rev17v->rev17w; TK-UNIGW-DAYPROC-20261214-1 族针随册 bump rev17w->rev17x; TK-UNIGW-GATE-20261214-1 S-2 族针随册 bump rev17x->rev17y; OPS-1214-NEEDLE 族针随册 bump rev17y->rev17z (needle follows the bump)): rev17y=0 / rev17z=1 / family=1",
-            _vneed["rev17y"] == 0 and _vneed["rev17z"] == 1 and _vneed["fam"] == 1,
+            _vneed["rev17y"] == 0 and _vneed["rev17z"] == 0
+            and _vneed["rev18a"] == 1 and _vneed["fam"] == 1,
             "counts=%s" % _vneed)
 
         # ---- rev-PLUGCARD（TK-MON-PLUGCARD-20261222-1）＝gate push 携带 port

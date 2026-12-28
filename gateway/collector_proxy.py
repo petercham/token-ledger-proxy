@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
 r"""token-ledger · proxy-mode collector: a local pass-through reverse proxy for OpenAI-compatible
-(/v1/chat/completions) and Anthropic-compatible (/v1/messages) backends. Every response's
-`usage` object is authoritative (the provider counts it, so there is no log-parsing distortion),
-and request arrival is the timestamp. Stdlib only.
+(/v1/chat/completions, /v1/responses) and Anthropic-compatible (/v1/messages) backends. Every
+response's `usage` object is authoritative (the provider counts it, so there is no log-parsing
+distortion), and request arrival is the timestamp. Stdlib only.
+
+/v1/responses rides the same main path (gate + one ledger row): its usage is read off the response
+object (`input_tokens` / `input_tokens_details.cached_tokens` / `output_tokens`), the row carries
+`route`, and request and response bytes are relayed unchanged.
 
   python collector_proxy.py --config <out_dir>/config.json
 
@@ -289,7 +293,7 @@ def _hook_query(hook_id, args):
 CANON_INT = ("prompt", "cached", "new_prompt", "gen")
 BODY_ACCUM_CAP = 32 * 1024 * 1024        # stop keeping the private copy past 32 MiB; relay is unaffected
 GATE_DEFAULTS = (0, 10.0, 600.0)         # (max_inflight, queue_beat_s, gate_wait_s); 0 = gate off
-GATEWAY_VERSION = "rev17z"            # self-reported in /capabilities; bump with each functional change (TK-UNIGW-GATE-20261214-1: 路由门问讯/转发腿入册＝机制面新增＝族针随册 rev17x->rev17y; OPS-1214-NEEDLE: TK-UNIGW-CONSUME-20261214-1 族针随册 rev17y->rev17z＝消费腿接线载荷入针１ｍb 落裁挂账兑现＝OBSFIX 归因去重同瓶换码窗只开一次)
+GATEWAY_VERSION = "rev18a"            # self-reported in /capabilities; bump with each functional change (TK-UNIGW-GATE-20261214-1: 路由门问讯/转发腿入册＝机制面新增＝族针随册 rev17x->rev17y; OPS-1214-NEEDLE: TK-UNIGW-CONSUME-20261214-1 族针随册 rev17y->rev17z＝消费腿接线载荷入针１ｍb 落裁挂账兑现＝OBSFIX 归因去重同瓶换码窗只开一次)
 # rev11a X-2: FOLLOW_DEFAULTS deleted — the follow default (False) is carried by
 # `c.get("gate_follow") is True` in _gate_params; the poll-seconds key's consumer
 # (the polling thread) is torn out by X-1, so the constant would be dead code.
@@ -2103,6 +2107,35 @@ def usage_from_anthropic(obj):
             "gen": u.get("output_tokens", 0), "model": obj.get("model", "")}
 
 
+def usage_from_responses(obj):
+    """Responses-shape usage reader (pure: zero IO, safe on any non-dict / partial
+    object). The response object sits at the top level for a non-stream body and
+    under `response` for an SSE event, so ONE rule picks the container: top level
+    when it carries the usage dict, else obj["response"]. response.created /
+    in_progress events carry usage=null -> zeros (a nonzero value from a later
+    event wins = the usage_from_sse merge law). "failed" is a three-state flag
+    for mid-stream failures that arrive after HTTP 200 is already on the wire:
+    "response.failed" (the engine's response.failed event) / "upstream_stream_error"
+    (the engine's bare error event) / "" (everything else, incl. response.incomplete
+    with finish=length, which is NOT a failure)."""
+    if not isinstance(obj, dict):
+        return {"prompt": 0, "cached": 0, "gen": 0, "model": "", "failed": ""}
+    resp = obj.get("response") if isinstance(obj.get("response"), dict) else {}
+    hold = obj if isinstance(obj.get("usage"), dict) else resp
+    u = hold.get("usage")
+    u = u if isinstance(u, dict) else {}
+    det = u.get("input_tokens_details")
+    det = det if isinstance(det, dict) else {}
+    t = obj.get("type")
+    failed = ("response.failed" if t == "response.failed"
+              else ("upstream_stream_error" if t == "error" else ""))
+    model = hold.get("model") if isinstance(hold.get("model"), str) else ""
+    return {"prompt": u.get("input_tokens", 0) or 0,
+            "cached": det.get("cached_tokens", 0) or 0,
+            "gen": u.get("output_tokens", 0) or 0,
+            "model": model, "failed": failed}
+
+
 def usage_from_sse(body, kind):
     """Scan an SSE body and MERGE every usage it carries. Anthropic splits usage across two
     events (message_start: input+cache, message_delta: output); OpenAI streams usage only in
@@ -2125,6 +2158,8 @@ def usage_from_sse(body, kind):
             src = (obj.get("usage") or (obj.get("message") or {}).get("usage")) or {}
             got = {"prompt": src.get("input_tokens", 0), "cached": src.get("cache_read_input_tokens", 0),
                    "gen": src.get("output_tokens", 0), "model": obj.get("model", "") or (obj.get("message") or {}).get("model", "")}
+        elif kind == "responses":
+            got = usage_from_responses(obj)
         else:
             got = usage_from_openai(obj)
         for k in ("prompt", "cached", "gen"):
@@ -2132,6 +2167,8 @@ def usage_from_sse(body, kind):
                 out[k] = got[k]
         if got.get("model"):
             out["model"] = got["model"]
+        if got.get("failed"):
+            out["failed"] = got["failed"]
         met = obj.get("metrics")          # vLLM --enable-per-request-metrics (engine-side timing)
         if isinstance(met, dict):
             if met.get("tokens_per_second"):
@@ -2766,6 +2803,10 @@ class Handler(BaseHTTPRequestHandler):
     # ---- endpoints ------------------------------------------------------------
 
     def _pass_post(self, body):           # non-chat endpoints (stop/unload/images/...): relay, no ledger row
+        # TK-RESP-LEDGER-20261229-1: /v1/responses is dispatched into the chat
+        # main path at the do_POST split (gate + ledger row), so the responses
+        # branch below is unreachable = dead leg, kept byte-identical
+        # (its deletion is a separate ticket).
         req = urlreq.Request(self.cfg["upstream"].rstrip("/") + self.path, data=body,
                              headers=self._forward_headers(), method="POST")
         responded = False
@@ -2790,6 +2831,10 @@ class Handler(BaseHTTPRequestHandler):
             # ledger row (existing _pass_post semantics, known boundary ②).
             # synth / None / anchor-miss = passthrough as before (responses
             # keeps its native code/param shape = C case, hard-ruling frozen).
+            # TK-RESP-LEDGER-20261229-1: boundary ② is CLOSED — /v1/responses no
+            # longer reaches _pass_post (the do_POST split sends it down the
+            # main path, where the fit replay and the single ledger row live).
+            # This branch is a dead leg now: body unchanged, deletion = own ticket.
             if (bool(self.cfg.get("absorb_engine_contract"))
                     and e.code == 400 and not responded
                     and self.path.split("?", 1)[0] == "/v1/responses"):
@@ -2878,7 +2923,12 @@ class Handler(BaseHTTPRequestHandler):
             self._send_fixed(401, {"Content-Type": "application/json"}, _AUTH_401_BODY,
                              extra={"WWW-Authenticate": 'Basic realm="gateway"'})   # OPS-1213-WLRETIRE S-2: 浏览器原生凭据窗提示（两面恒加＝零路径判别；body 字节零动＝NAS 契约红线）
             return
-        if path not in ("/v1/chat/completions", "/v1/messages"):
+        # TK-RESP-LEDGER-20261229-1: /v1/responses joins the chat main path here
+        # (same max_inflight gate + one usage ledger row, request and response
+        # bytes untouched); the three openai-only gates below stay openai-only
+        # by construction, and gate_registry carries no /v1 prefix (so the
+        # responses path is never swallowed by _gate_query).
+        if path not in ("/v1/chat/completions", "/v1/messages", "/v1/responses"):
             # TK-UNIGW-GATE-20261214-1 S-2.1 问讯位（POST 面＝顶闸后、透传分流
             # 点前＝契约 §二 :52-53 顺序＝auth 唯一真源闸先于任何委托＝default-
             # deny 构造零动）：缺省零注册＝_gate_query 恒 None＝现路径逐字节
@@ -2894,8 +2944,8 @@ class Handler(BaseHTTPRequestHandler):
                 # _gate_account（POST 面＝path 原值不含 query＝t0 前置于
                 # 分发/relay 前＝单点记账律沿 :2508 先例）
                 return self._gate_account(_gd, path, authv, body)
-            return self._pass_post(body)
-        kind = "anthropic" if path.startswith("/v1/messages") else "openai"
+            return self._pass_post(body)   # /v1/responses never reaches this line (dispatched into the main path above)
+        kind = "anthropic" if path.startswith("/v1/messages") else ("responses" if path == "/v1/responses" else "openai")
         _absorb = bool(cfg.get("absorb_engine_contract"))   # read once per request, after the kind decision (A-5: absent/false = zero behaviour change)
         t0 = time.monotonic()
         req_obj = {}
@@ -2928,7 +2978,7 @@ class Handler(BaseHTTPRequestHandler):
         auth = self.headers.get("Authorization")
         if auth:
             headers["Authorization"] = auth
-        elif key and kind == "openai":
+        elif key and kind in ("openai", "responses"):
             headers["Authorization"] = f"Bearer {key}"
         elif key and kind == "anthropic":
             headers["x-api-key"] = key
@@ -2994,6 +3044,8 @@ class Handler(BaseHTTPRequestHandler):
             rec = {"ts": datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "src": "proxy",
                    "model": req_obj.get("model", ""), "key": tag, "fp": fp,
                    "ip": client_ip(self)}
+            if kind == "responses":     # only responses rows carry `route` (path, no query); chat/messages rows get no new key
+                rec["route"] = path
             fwd = self.headers.get("X-Forwarded-For")
             if fwd:
                 rec["fwd"] = fwd.split(",", 1)[0].strip()
@@ -3121,13 +3173,17 @@ class Handler(BaseHTTPRequestHandler):
                             try:
                                 obj = json.loads(parse_body)
                                 if isinstance(obj, dict):
-                                    got = usage_from_anthropic(obj) if kind == "anthropic" else usage_from_openai(obj)
+                                    got = (usage_from_anthropic(obj) if kind == "anthropic"
+                                           else (usage_from_responses(obj) if kind == "responses"
+                                                 else usage_from_openai(obj)))
                                     met = obj.get("metrics")
                                     if isinstance(met, dict):
                                         got["engine_tps"] = met.get("tokens_per_second")
                                         got["engine_gen_ms"] = met.get("generation_time_ms")
                             except ValueError:
                                 pass
+                        if kind == "responses" and got.get("failed") and not rec.get("error"):
+                            rec["error"] = got["failed"]   # mid-stream failure, HTTP 200 already on the wire
                         for k in ("prompt", "cached", "gen"):
                             rec[k] = got.get(k, 0)
                         for k in ("engine_tps", "engine_gen_ms"):   # vLLM --enable-per-request-metrics
