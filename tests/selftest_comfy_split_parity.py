@@ -891,13 +891,24 @@ PINNED = {
     # ＝03d386230b537cd2e6933676311928abed758ea4（git hash-object 口径＝raw/
     # CRLF 双态并收现算一致））
     "condcache_purge_tool.py":    ("091227e76a73f70c6ee6c06b0f4b0497c2283721", "M-E"),
+    # rev-SPLIT-SCRIPT-UNIFY 新目入册（TK-FEAT-SPLIT-SCRIPT-UNIFY-20261229-1
+    # ＝统一离线预固化工具件 offline_derive.py＝P0 目录闭集扩一枚（票面租约
+    # path_globs 在案·离线工具体裁·沿 condcache_purge_tool 先例＝插件目录内
+    # 独立工具件非网关运行时腿）＝P0 应到集扩目直证＝判定结构零变＝非加格
+    # 非弱化＝import 闭包沿 P2（stdlib∪{aiohttp,yaml}∪兄弟叶名＝本件 import
+    # argparse/json/os/sys＋env/split_rules 兄弟叶＝闭集内）
+    # ＝1e0fb741ba2af6c1b396edb3a4db8c945753b356（git hash-object 口径＝
+    # raw/norm 双态现算一致））
+    "offline_derive.py":          ("1e0fb741ba2af6c1b396edb3a4db8c945753b356", "M-E"),
 }
 BLADE_ORDER = ["M-B", "M-C", "M-D", "M-E"]
-STAGE = 4  # 终态＝本 commit 覆盖至 M-E＝P0 恰 18 枚（转递清单 15＋rev-REGCONSUME
+STAGE = 4  # 终态＝本 commit 覆盖至 M-E＝P0 恰 19 枚（转递清单 15＋rev-REGCONSUME
            # 新目一枚＝HU-REGCONSUME-2 甲案裁入＋rev-CONDCACHE-EMPTYTEXT 新目一枚
            # ＝TK-MAINT-CONDCACHE-EMPTYTEXT-20261222-1 §②-4 工具体裁租约在案
            # ＋rev-MEDIAPROFILE 新目一枚＝TK-FEAT-MEDIAPROFILE-20261224-1
            # §②-R1 media_profile.py 剖面登记表租约在案
+           # ＋rev-SPLIT-SCRIPT-UNIFY 新目一枚＝TK-FEAT-SPLIT-SCRIPT-UNIFY-
+           # 20261229-1 offline_derive.py 离线工具体裁租约在案
            # ＝册头随登注释沿 SWITCHCTRL 先例）
 
 SIBLING_LEAVES = {n[:-3] for n in PINNED if n.endswith(".py")}
