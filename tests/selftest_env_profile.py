@@ -9,7 +9,7 @@ the system temp dir). Checks (ticket §S-4):
   T1 two registers live + zero merge: full_profile()/avail_profile() both
      callable, the two top-level key roots intersect in nothing (G7), and
      each register's keys read side by side against the S-3 key roster
-     (data-defs/env-profile-keys.md) — drift = red (three-places-together:
+     (docs/env-profile-keys.md) — drift = red (three-places-together:
      S-2 code + S-3 roster + S-4 guard);
   T2 zero-policy pin (G6): AST scan of S-1/S-2 string constants AND defined
      function names — the named policy-word set
@@ -38,7 +38,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # tests/ -> repo root
 PROBE = os.path.join(ROOT, "gateway", "env_probe.py")
 PROFILE = os.path.join(ROOT, "gateway", "env_profile.py")
-ROSTER = os.path.join(ROOT, "data-defs", "env-profile-keys.md")
+ROSTER = os.path.join(ROOT, "docs", "env-profile-keys.md")
 CONTRACT = os.path.join(ROOT, "docs", "backend-plugin-contract.md")
 OBS = os.path.join(ROOT, "gateway", "observability_container.py")
 JS = os.path.join(ROOT, "monitor", "monitor.js")

@@ -1806,7 +1806,7 @@ def t16_condcache_static():
                                pdecl.check_shape(d_bad2)[:1],
                                pdecl.check_shape(d_bad3)[:1]))
     # G-K8① 规格件落位＋Part A grep 点名读数全 0＋验收表述在位
-    spec = os.path.join(ROOT, "data-defs", "cond-cache-kernel-spec.md")
+    spec = os.path.join(ROOT, "docs", "cond-cache-kernel-spec.md")
     ok_spec = os.path.isfile(spec)
     txt = open(spec, encoding="utf-8").read() if ok_spec else ""
     if ok_spec:
@@ -1816,12 +1816,12 @@ def t16_condcache_static():
         greps = {lit: partA.count(lit) for lit in
                  ("LoadImage", "embeddings", "conditioning/", "910%d",
                   "GATEWAY_WORK", "safetensors")}
-        rec("G-K8① spec landed at data-defs + Part A (§1-§8) named-literal greps all zero + 验收表述字面在位",
+        rec("G-K8① spec landed at docs + Part A (§1-§8) named-literal greps all zero + 验收表述字面在位",
             not any(greps.values())
             and txt.count("任何三段式后端可实现") >= 1,
             "greps=%s" % greps)
     else:
-        rec("G-K8① spec landed at data-defs + Part A greps zero + 验收表述在位",
+        rec("G-K8① spec landed at docs + Part A greps zero + 验收表述在位",
             False, "spec absent: %s" % spec)
 
 

@@ -195,7 +195,13 @@ PINNED = {
     # rewrite_arch_suffix/shape_cross_leg 本体逐字零动＝本票合法改码＝
     # 载荷后现值现算滚更＝随修口径同上
     # ＝adb5c2dac44d50a82b191b9d2c8c702d32293bd1→2faab870e467fb7640ce69fb918af23250a43f66）
-    "split_rules.py":             ("2faab870e467fb7640ce69fb918af23250a43f66", "M-C"),
+    # rev-DATADEFS-MIGRATE 随修（TK-STRUCT-DATADEFS-MIGRATE-20261230-1 票 4
+    # ＝cond-cache-kernel-spec.md 迁 docs/，注释真源路径 data-defs/→docs/ 四行
+    # ＋「data-defs 落位件」一处＝纯注释改码、零行为动＝载荷后现值现算滚更
+    # ＝随修口径同上；钉值取 CRLF→LF 归一态现算值·raw 态
+    # 6fd05db3d2229149d06bdcc06678341b221db2e9 随注沿双态并收先例
+    # ＝2faab870e467fb7640ce69fb918af23250a43f66→6d8a3d72dc184d9f687667cd0de8274b11b82d9e）
+    "split_rules.py":             ("6d8a3d72dc184d9f687667cd0de8274b11b82d9e", "M-C"),
     # rev-TERMDOM 随修（TK-UNIGW-TERMDOM-20261215-1 刀二＝print 前缀族清算
     # [facade]→[gateway] 一枚＝本票合法改码＝载荷后现值现算滚更＝随修口径同上）
     # rev-VRAM-ADMISSION-RETIRE 随修（TK-MAINT-VRAM-ADMISSION-RETIRE-20261226-1
@@ -908,7 +914,13 @@ PINNED = {
     # 载荷后现值现算滚更；钉值取 CRLF→LF 归一态现算值·raw 态
     # ec3cc2f425e632d3d0d006e497ebf252bbda32b8 随注沿双态并收先例
     # ＝5d0d0a7ed1202d141e5b4eadc980f385f93af25e→643b0ec557ddf0f9e4f0aee9914a34bc5a4ab28c）
-    "split_gateway.py":           ("643b0ec557ddf0f9e4f0aee9914a34bc5a4ab28c", "M-E"),
+    # rev-DATADEFS-MIGRATE 随修（TK-STRUCT-DATADEFS-MIGRATE-20261230-1 票 4
+    # ＝cond-cache-kernel-spec.md 迁 docs/，注释真源路径 data-defs/→docs/ 四行
+    # ＋「data-defs 落位件」一处＝纯注释改码、零行为动＝载荷后现值现算滚更
+    # ＝随修口径同上；钉值取 CRLF→LF 归一态现算值·raw 态
+    # ec3e88ec5268c372bf6a4d97d12cef83b8f36a98 随注沿双态并收先例
+    # ＝643b0ec557ddf0f9e4f0aee9914a34bc5a4ab28c→613e6a15ee1253ee6f3aa7276394582037cecbbd）
+    "split_gateway.py":           ("613e6a15ee1253ee6f3aa7276394582037cecbbd", "M-E"),
     # rev-MEDIAPROFILE 新目入册（TK-FEAT-MEDIAPROFILE-20261224-1 §②-R1＝
     # 介质剖面静态登记表新模块 media_profile.py＝P0 目录闭集扩一枚（票面
     # 租约 path_globs 在案·运行时判定腿·split_rules import 消费）＝

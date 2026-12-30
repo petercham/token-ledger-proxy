@@ -42,7 +42,7 @@ MB = 2.0 ** 20
 # 参数、非任何判定线；消费侧（运行时门）不在本票射程＝零消费腿。
 DISK_IO_WINDOW_S = 0.25
 
-# 档案形制查询集（身份＋容量＋用量六字段＝键名册 data-defs/env-profile-keys.md
+# 档案形制查询集（身份＋容量＋用量六字段＝键名册 docs/env-profile-keys.md
 # 射程）；keys＝同序出参键名族。展示面字段族留观察面（见模块首段）。
 PROFILE_GPU_QUERY = "index,name,driver_model.current,memory.total,memory.used,uuid"
 PROFILE_GPU_KEYS = ("index", "name", "mode", "mem_total_mib", "mem_used_mib", "uuid")

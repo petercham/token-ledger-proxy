@@ -30,7 +30,7 @@ dir only (scratch discipline: no repo writes). Checks (ticket §S-4 + 随修注�
      the family — the registry holds no engine vocabulary;
   T5 three-places-together presence pins: contract §五 mentions the kernel
      registry validator (needle count >= 1 in docs/backend-plugin-contract.md),
-     data-defs/backend-plugins-note.md exists, and config.json.example parses
+     docs/backend-plugins.md exists, and config.json.example parses
      with "backend_plugins" present and == [].
 
 Run:  python tests/selftest_plugin_registry.py
@@ -48,7 +48,7 @@ import tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # tests/ -> repo root
 REG_SCRIPT = os.path.join(ROOT, "gateway", "plugin_registry.py")
 EXAMPLE = os.path.join(ROOT, "config.json.example")
-NOTE = os.path.join(ROOT, "data-defs", "backend-plugins-note.md")
+NOTE = os.path.join(ROOT, "docs", "backend-plugins.md")
 CONTRACT = os.path.join(ROOT, "docs", "backend-plugin-contract.md")
 PASS, FAIL = [], []
 
@@ -230,7 +230,7 @@ def main():
         text = open(CONTRACT, encoding="utf-8").read()
         rec("T5 contract mentions kernel registry validator (needle>=1)",
             text.count("注册校验器") >= 1, "n=%d" % text.count("注册校验器"))
-    rec("T5 data-defs note present", os.path.isfile(NOTE))
+    rec("T5 docs note present", os.path.isfile(NOTE))
     with open(EXAMPLE, encoding="utf-8-sig") as f:
         example = json.load(f)
     rec("T5 example key present and == []",

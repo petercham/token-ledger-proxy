@@ -60,7 +60,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # tests/ -> 
 CONTAINER = os.path.join(ROOT, "gateway", "observability_container.py")
 EXT = os.path.join(ROOT, "monitor", "monitor_ext.py")
 JS = os.path.join(ROOT, "monitor", "monitor.js")
-NOTE = os.path.join(ROOT, "data-defs", "render-hint-components.md")
+NOTE = os.path.join(ROOT, "docs", "render-hint-components.md")
 
 sys.path.insert(0, os.path.join(ROOT, "gateway"))
 import plugin_registry as prg                # noqa: E402  (REG product, consumed not rewritten)

@@ -2747,7 +2747,7 @@ def run_generic_ab(job, recipe, lane=None):
 # 降级）＝载体一 cond_cache 九腿**代码分立实例**（票裁定一＝内核规格层共用、
 # 函数实例分立＝载体一全部 `_condcache_*`/`cond_cache_*` 腿零改＝G-L6 恒等
 # 钉；调用复用＝_condcache_presweep_presubmit/_condcache_file_digest 体零改）。
-# 内核规格真源＝data-defs/cond-cache-kernel-spec.md（Part A 后端无关内核＋
+# 内核规格真源＝docs/cond-cache-kernel-spec.md（Part A 后端无关内核＋
 # Part B §10 载体二接口位）；本节＝Part B §10 载体实例面（J-2 甲案同制缓存
 # 根＝GATEWAY_WORK/cache/reflatent_cache/＝运行时缓存面专属目录＝与 output/
 # 产出面物理分离＝内核要素⑤；索引 index.json 同根＝单一真相源＝缓存根；
@@ -2761,7 +2761,7 @@ def run_generic_ab(job, recipe, lane=None):
 # SAFETY_PAD＝安全垫常量（参与派生）；MAX_TOTAL_B＝派生公式静态护城河项。
 # （素材字节上界 REFLATENT_MEDIA_MAX_B＝指纹腿输入面常量＝随件 split_rules.py
 # ＝判定腿侧；＝2 GiB 规格件 §10 面值＝命名漂移勘正候修票另笔＝不私改
-# data-defs 落位件。）
+# docs 落位件。）
 REFLATENT_TTL_S = 259200          # 72h（内核 §8 常量）
 REFLATENT_MAX_ENTRIES = 64        # 条目数界（内核 §8 常量）
 REFLATENT_MAX_TOTAL_B = 8589934592    # 8 GiB＝Σbytes 静态护城河项
@@ -3052,7 +3052,7 @@ def reflatent_cache_store(fp, keys, nbytes):
 # `_condcache_*`/`cond_cache_*`/`_reflatent_*`/`reflatent_cache_*` 腿零改＝
 # G-D6 哈希恒等钉；调用复用＝_condcache_presweep_presubmit／
 # _condcache_file_digest／_reflatent_fv_line／cond_fingerprint 体零改）。
-# 内核规格真源＝data-defs/cond-cache-kernel-spec.md（Part A 后端无关内核＋
+# 内核规格真源＝docs/cond-cache-kernel-spec.md（Part A 后端无关内核＋
 # Part B 载体接口位＝只指不搬·sha 76efb63b 零触）；本节＝载体三实例面＝缓存
 # 根 GATEWAY_WORK/cache/ditout_cache/（运行时缓存面专属目录＝与 output/ 产出
 # 面物理分离＝内核要素⑤；索引 index.json 同根＝单一真相源＝缓存根；与
@@ -3362,7 +3362,7 @@ def ditout_cache_store(fp, keys, nbytes):
 # rev-CONDCACHE（TK-FEAT-CONDCACHE-20261218-1）＝跨会话输入 hash 缓存命中机制
 # · 载体一（ComfyUI 分段 cond 桥）适配层：开关装载腿＋容量配置装载腿＋盘可用
 # 读数腿＋索引检索/入库腿（含回收四腿与 store 前置检查拒存降级）。
-# 内核规格真源＝data-defs/cond-cache-kernel-spec.md（Part A 后端无关内核＋
+# 内核规格真源＝docs/cond-cache-kernel-spec.md（Part A 后端无关内核＋
 # Part B 适配层名册）；本节＝Part B §9 载体实例面（J-2 甲案缓存根＝
 # GATEWAY_WORK/cache/cond_cache/＝运行时缓存面专属目录＝与 output/ 产出面物理
 # 分离＝内核要素⑤；索引 index.json 同根＝单一真相源＝缓存根）。

@@ -19,7 +19,7 @@
 载体律＝Q5 甲（已裁沿册）：`--config <path>` 读 config.json（paths.load_config
 复用允许＝票面点名）五键基准为主；env 族 `KEYS_PULL_*`＝兼容回落层（config 键
 缺位时回落 env，形制对位 C2）。**缺省律＝config 键优先——与 C2 仓 env 优先方向
-相反**（两仓方向相反＝白纸防混，防混面注记真源＝data-defs/keys-pull-note.md）。
+相反**（两仓方向相反＝白纸防混，防混面注记真源＝docs/keys-pull-note.md）。
 
 机理＝C1 现腿语义对等（引用不回放＝只指不搬 collector_proxy.py :2088-2147）：
 - 成功＝GET＋X-Subscribe-Token 头＋超时 10s＋顶层映射按行制过滤＋原子写
@@ -35,7 +35,7 @@
 - `--once` 单拍夹具腿（成功 exit 0／失败 exit 1＝C2 先例真锚 :39·随修注②改锚在册）
   ＝守卫与运维手动补拉共用面。
 - 无单实例锁（订阅腿幂等原子写＝双跑最坏＝同内容重写 mtime 抖动）；「禁与在岗
-  线程腿同窗双跑」＝换窗纪律注记真源＝data-defs/keys-pull-note.md（非码闸）。
+  线程腿同窗双跑」＝换窗纪律注记真源＝docs/keys-pull-note.md（非码闸）。
 
 在岗线程腿 collector_proxy.py :2065-2171＋main 挂载 :2200-2201＝本票零触碰
 （候裁②终裁甲＝换轨另立薄票＋用户口令窗）；本腿独立运行才生效（启动载体归运维窗笔）。

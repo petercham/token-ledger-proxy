@@ -5,7 +5,7 @@
 的码面本体＝两腿：
 
   腿一＝组件枚举真源：`COMPONENTS`（本码面＝唯一真源；注记
-        data-defs/render-hint-components.md 只指不搬＝防三源漂移）。
+        docs/render-hint-components.md 只指不搬＝防三源漂移）。
         终裁甲在册（票 §六）＝开放组件名集＝metric-card（opts 旗标子集
         sparkline/speed/split-value＝前端工厂 monitor.js cardHtml :118-142
         现读取证）＋multi-sparkline（:171-178 现制）；壳内业务卡族
@@ -49,7 +49,7 @@ from plugin_registry import load_declarations              # noqa: E402
 # rev-OBSFACE（TK-UNIGW-OBSFACE-20261215-1 S-1）＝组件枚举扩一枚通用组件
 # fetch-frame（opts 旗标子集＝frozenset() 缺省）＝语义＝该段声明一条门内
 # 只读路，渲染侧经 8080 同口自取 JSON 按通用骨架渲染＝骨架通用、零域字段名
-# 硬编码（切缝④前端镜像钉）＝三处一体随登 data-defs/render-hint-components.md
+# 硬编码（切缝④前端镜像钉）＝三处一体随登 docs/render-hint-components.md
 # 名册（该面随票走主理代写通道＝租约射程白纸）。七枚旧 hint 名不入枚举＝
 # 域词汇零入内核词汇面（K-6 镜像律）。
 COMPONENTS = {

@@ -9,7 +9,7 @@ r"""环境事实档案装配（TK-UNIGW-ENVFACT-20261213-1 S-2·只出事实·�
     盘清单）；
   * 可用量册 `avail_profile()`＝运行时门语义（F-8 三分割既裁＝RAM 可用／
     GPU 显存派生可用／盘 IO 速率瞬时值）；
-  * 两个独立产出函数＋两独立顶层键根（名册 data-defs/env-profile-keys.md 分立
+  * 两个独立产出函数＋两独立顶层键根（名册 docs/env-profile-keys.md 分立
     两节）＝码面零合并产出＝消费方各取一册互不并读。
 
 指纹＋漂移降格律（ENVPROF-ZONE :266 白纸「指纹漂移降格律吸收时随模块带入」
@@ -42,7 +42,7 @@ from env_probe import (                                    # noqa: E402
     read_ram,
 )
 
-# 两册顶层键根（＝名册 data-defs/env-profile-keys.md 两节逐枚对读真源＝三处一体
+# 两册顶层键根（＝名册 docs/env-profile-keys.md 两节逐枚对读真源＝三处一体
 # ＝守卫册 T1 漂移即红）。交集必须为空＝禁并册机械读数（G7）。
 FULL_KEYS = frozenset({"cpu_model", "gpu_cards", "ram_total_bytes",
                        "disk_inventory", "machine_fingerprint", "drifts"})

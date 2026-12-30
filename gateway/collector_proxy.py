@@ -1230,7 +1230,7 @@ def _capabilities_payload(handler):
     except Exception:
         pass
     try:
-        reg = os.path.join(_PKG_ROOT, "data-defs",
+        reg = os.path.join(_PKG_ROOT, "gateway",
                            "benchmark-registry.json")
         with open(reg, encoding="utf-8-sig") as f:
             bench = json.load(f)
@@ -1238,7 +1238,7 @@ def _capabilities_payload(handler):
         bench = {"entries": [], "note": "registry unreadable",
                  "error": repr(e),
                  "looked_at": os.path.join(
-                     _PKG_ROOT, "data-defs",
+                     _PKG_ROOT, "gateway",
                      "benchmark-registry.json")}
     return {
         "ok": True,

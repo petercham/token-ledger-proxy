@@ -143,7 +143,7 @@ AR_TE_CLASSES = frozenset({
 # 跨会话输入 hash 缓存命中机制 · 载体一（ComfyUI cond 桥）指纹腿
 # （TK-FEAT-CONDCACHE-20261218-1 裁定一＋rev-1 裁定二两层结构＋S-4 钉态乙）
 # ---------------------------------------------------------------------------
-# 内核面语义（后端无关·规格真源＝data-defs/cond-cache-kernel-spec.md Part A）：
+# 内核面语义（后端无关·规格真源＝docs/cond-cache-kernel-spec.md Part A）：
 #   指纹＝输入面内容摘要＝三要素（被输入面引用的文件类对象字节摘要＋生成图文本
 #   面值＋编码段（TE）权重/参数面值）＋结构半面自证；纯函数、逐行 sorted＝
 #   确定性；任一输入面不确定 → None＝该发不可缓存（只紧不松律）。
@@ -463,7 +463,7 @@ def is_sampler(ct):
 # 内核规格层共用＝规格件 Part B §10 接口位兑现；载体一 cond_fingerprint
 # 本体零改＝G-L6 恒等钉 d4d4b9cb）
 # ---------------------------------------------------------------------------
-# 内核面语义（后端无关·规格真源＝data-defs/cond-cache-kernel-spec.md Part A）：
+# 内核面语义（后端无关·规格真源＝docs/cond-cache-kernel-spec.md Part A）：
 #   对象类＝确定性编码段产物之二（§2.4 闭集内＝VAE encode＝seed 无关重跑同
 #   值）；机械自证面＝段 closure 子图内采样器类与随机面值零在场（采样器判定
 #   腿＝is_sampler 引用承继零改＝本腿只紧不松扩一枚具名随机面值键「seed」零
@@ -509,7 +509,7 @@ REFLATENT_VIDEO_SUFFIXES = (".mp4", ".mov", ".webm", ".mkv", ".avi")
 
 # 素材字节上界（载体二实例面常量＝规格件 §10 面值 2 GiB＝2147483648；
 # 规格件 §10 现文名 CONDCACHE_MEDIA_MAX_B 属载体实例面命名漂移＝本票按
-# 载体二前缀落码＝勘正候修票另笔另租另票＝不私改 data-defs 落位件）＝
+# 载体二前缀落码＝勘正候修票另笔另租另票＝不私改 docs 落位件）＝
 # 超限＝该素材不可缓存（只紧不松）；tests 夹具面可 monkeypatch。
 REFLATENT_MEDIA_MAX_B = 2147483648
 
@@ -679,7 +679,7 @@ def latent_fingerprint(g, lseg):
 # ===========================================================================
 # 跨会话输入 hash 缓存命中机制 · 载体三（D→V 桥面扣押 DiT 采样段产出物
 # 跨请求保温）指纹腿（TK-FEAT-DITOUT-20261219-1 裁定二＝代码载体分立实例＝
-# 内核规格层共用＝规格件 data-defs/cond-cache-kernel-spec.md Part A 四要素＋
+# 内核规格层共用＝规格件 docs/cond-cache-kernel-spec.md Part A 四要素＋
 # 索引 schema 共用＝只指不搬·sha 76efb63b 零触；载体一 cond_fingerprint／
 # 摘要腿 _condcache_file_digest／载体二 _reflatent_fv_line **调用复用＝体
 # 零改**＝G-L6 恒等钉反验）
