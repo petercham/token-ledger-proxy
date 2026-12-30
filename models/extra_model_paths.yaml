@@ -3,7 +3,7 @@
 gateway:
     base_path: .
     is_default: true
-    # —— 内置键：网关相对目录（= gateway/models/<子目录>）——
+    # —— 内置键：网关相对目录（= models/<子目录>）——
     checkpoints: checkpoints
     diffusion_models: |
         diffusion_models
