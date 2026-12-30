@@ -809,7 +809,7 @@ WebUI「最近请求」「全部」此前＝引擎环形缓冲（12 条）空操
 | `gateway/collector_proxy.py` | **insert-only 恰 11 行**＝import 段装载腿 import 7 行（新 :104-110）＋main 挂载段一问讯行 4 行（新 :2505-2508）＝2551→2562；adapters 回落腿 :622-828 全保留；挂点位字节不动（hunk 零覆盖）；版本针零触 | P-1 甲＝双轨保留＝插件缺位/异常现势逐字节回退；difflib tags={equal,insert} 强形制直证 |
 | `tests/selftest_llm_probe.py`（新建·455 行） | 六格＝T1 十臂双 fixture 逐字节对等钉（lineage dict/list＋prom＋llamacpp＋未知嗅探臂＝插件 vs 内核 adapters）／T2 TTL 不绕钉／T3 fail-soft 钉／T4 红线 ast 钉／T5 口径字面钉／T6 注册归因＋零装载态钉 | 插件本体守卫真源；QA 独立复核＝ast.dump 6/7 直接 EQUAL＋改名归一后全等 |
 
-不变项：`gateway/hook_registry.py`/`plugin_registry.py` 整件 diff 空；GS-2 engine_live 行键集零反转＝NAS B 区字节契约在场直证；`config.json`/`config.json.example` 零改（缺省零注册态＝backend_plugins 键施工收口时点零在场·备份 archive/config-bak/config.json.pre-p5reg 直证）；A 契约面零触碰；仓根受版本文件 11 恒等。灰度＝in-process 装载链装载前后 engine_live 读数 json 逐字节等值直证；装载腿随下次换码重启起效（与 rev17x 换码窗同窗）。
+不变项：`gateway/hook_registry.py`/`plugin_registry.py` 整件 diff 空；GS-2 engine_live 行键集零反转＝NAS B 区字节契约在场直证；`config.json`/`config.json.example` 零改（缺省零注册态＝backend_plugins 键施工收口时点零在场·备份 .archive/config-bak/config.json.pre-p5reg 直证）；A 契约面零触碰；仓根受版本文件 11 恒等。灰度＝in-process 装载链装载前后 engine_live 读数 json 逐字节等值直证；装载腿随下次换码重启起效（与 rev17x 换码窗同窗）。
 
 
 ### 2.55 TK-UNIGW-GATE-20261214-1：路由门禁＝门机制族吸收（K-7 抽取枝·内核五件②落件）＝gate_registry 五段骨架容器新建＋collector_proxy 问讯/转发腿插段（2026-12-14 · 开发票·内核五件收官·工程席 · GATEWAY_VERSION bump rev17x→rev17y · 仓根受版本文件 11 恒等）

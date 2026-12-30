@@ -7,6 +7,8 @@ config.json
 # profile files at the repo root; the old data/ line is gone on purpose so a
 # resurrection of data/ can never hide behind a stale ignore rule)
 .keys/
+# 票 5：.archive/ 整体 gitignore（策略默认值 A）
+.archive/
 /gateway_profile.json
 /facade_weight_gauges.json
 # runtime work area — runtime-generated artifacts, never commit
