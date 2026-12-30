@@ -100,6 +100,9 @@ import threading
 HERE = os.path.dirname(os.path.abspath(__file__))          # gateway/
 if HERE not in sys.path:
     sys.path.insert(0, HERE)                               # 同目录小件装载形制（沿 plugin_registry HERE 插入先例）
+_REPO_ROOT = os.path.dirname(HERE)                          # 仓根（plugins/ 提升平级后装载根＝TK-STRUCT-PLUGINS-HOIST-20261230-1）
+if _REPO_ROOT not in sys.path:
+    sys.path.insert(0, _REPO_ROOT)                         # 仓根插入＝plugins.comfy_split.* 经仓根解析（:175/:185）
 
 import hook_registry as _hook_registry                     # noqa: E402  内核族 import 内核族＝合规
 import plugin_registry as _plugin_registry                 # noqa: E402  申报读取腿唯一入口＝load_declarations 公开 API（消费面只读）
@@ -158,10 +161,10 @@ def _load_plugin_runtime():
     件读 RUNTIME_ENV/RUNTIME_ARGS（插件自申报面＝内核零解释零路径字面）→
     os.environ.setdefault 注入（已在场值不覆＝夹具/env 覆写腿在岗）→插件目录
     上 sys.path 首＝其兄弟叶 import（env/profile/cond_split/…）在位解析
-    ＝独立启动形制同款路径语义（零动态装载＝静态 import 语句不变）；同名叶
-    keyauth 遮蔽白纸＝内核侧 keyauth 已随 collector_proxy 模块绑引用（_keyauth
-    ＝模块对象直绑＝改册零触已绑引用），插件运行时 import keyauth 须命中插件
-    自持 fp8 账本叶＝按 __file__ 目录判在册叶归属＝非插件叶则摘册重解析。
+    ＝独立启动形制同款路径语义（零动态装载＝静态 import 语句不变）；G-7 收敛
+    步骤 2/3（TK-STRUCT-PLUGINS-HOIST-20261230-1 同窗附加义务）＝插件 B 叶
+    keyauth 已退役、split_gateway 的 import keyauth 唯一解析到内核 A 叶
+    （gateway/keyauth.py）＝同名双叶遮蔽面消解＝原摘册重解析白纸退役。
     →import 插件运行时（其 env 层 import 时冷读＝注入先行）→start_runtime
     (RUNTIME_ARGS 直递)＝环线程＋siteless AppRunner＋车道线程就位＝插件独立
     进程退场。任何失败（ImportError/yaml 缺/start_runtime raise）＝一行归因＋
@@ -178,10 +181,6 @@ def _load_plugin_runtime():
         pkg_dir = os.path.dirname(os.path.abspath(_plugin_decl_face.__file__))
         if pkg_dir not in sys.path:
             sys.path.insert(0, pkg_dir)                   # 插件兄弟叶解析面＝独立形制对位
-        _leaf = sys.modules.get("keyauth")
-        if _leaf is not None and os.path.dirname(
-                os.path.abspath(getattr(_leaf, "__file__", "") or "")) != pkg_dir:
-            del sys.modules["keyauth"]                    # 同名叶遮蔽（见册头白纸＝内核已绑引用零触）
         import plugins.comfy_split.split_gateway as _plugin_runtime
         handle = _plugin_runtime.start_runtime(
             dict(_plugin_decl_face.RUNTIME_ARGS or {}))

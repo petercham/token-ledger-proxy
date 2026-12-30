@@ -47,7 +47,7 @@ CLI：
   --write            显式放行落盘，须与 --dry-run 互斥
   --report <path>    可选报告文件（stdout 恒输出逐枚表）
 
-Run:  python gateway/plugins/comfy_split/offline_derive.py --workflows <dir> [--write]
+Run:  python plugins/comfy_split/offline_derive.py --workflows <dir> [--write]
 """
 import argparse
 import json

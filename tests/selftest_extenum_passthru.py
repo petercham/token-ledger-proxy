@@ -7,7 +7,7 @@ r"""TK-OPS-EXTENUM-20261220-1 先验红随码钉册：产出物透传律（job.o
 2026-12-20 18:17「产出什么就是什么，为什么要枚举」＋前帖「对于后端来说，
 所有产出物无论什么类型都是同一套逻辑」。
 
-被检面＝gateway/plugins/comfy_split/split_gateway.py 三族 outputs 面：
+被检面＝plugins/comfy_split/split_gateway.py 三族 outputs 面：
   ① 注册收集臂 `_ab_face`（枚举序七枚闭集＋单对象收窄腿＋abspath 合成键）
   ② V 段收腿（`.mp4` 单枚硬编＋`{"92":{"videos"}}` 重打包＋subfolder 反斜杠改写）
   ③ `_pick_output`／`_newest` 枚举腿本体。
@@ -67,7 +67,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-PKG = os.path.join(ROOT, "gateway", "plugins", "comfy_split")
+PKG = os.path.join(ROOT, "plugins", "comfy_split")
 
 for _pk in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY",
             "http_proxy", "https_proxy", "all_proxy"):

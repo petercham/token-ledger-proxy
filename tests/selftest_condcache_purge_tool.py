@@ -25,7 +25,7 @@ import sys
 import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # tests/ -> 仓根
-TOOL = os.path.join(ROOT, "gateway", "plugins", "comfy_split",
+TOOL = os.path.join(ROOT, "plugins", "comfy_split",
                     "condcache_purge_tool.py")
 
 POISON_FP = "e0d8c7215f43e47ae819ed88"     # 在册点名清单面值（裁决件 §〇-8）

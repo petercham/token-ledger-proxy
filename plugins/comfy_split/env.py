@@ -14,13 +14,14 @@
 import json
 import os
 
-HERE = os.path.dirname(os.path.abspath(__file__))          # 仓根 gateway/
-ROOT = os.path.dirname(HERE)                                # 仓根
-REPO_ROOT = os.path.dirname(os.path.dirname(ROOT))  # TK-MAINT-DATA-SEMANTIC-SPLIT-20261225-1：
-# 缺省落点自 HERE 两级上溯至仓根（HERE 实义 gateway/plugins/comfy_split/，
-# ROOT＝gateway/plugins/，dirname 两级＝仓根）——缺省读回核 A-3 现读核对
-# （dirname(ROOT) 单级＝gateway/，少一层判红）；PROFILE_PATH/work_dir()
-# 缺省改指 REPO_ROOT，注入面 setdefault 恒注入不受影响。
+HERE = os.path.dirname(os.path.abspath(__file__))          # plugins/comfy_split/
+ROOT = os.path.dirname(HERE)                                # plugins/
+REPO_ROOT = os.path.dirname(ROOT)  # TK-STRUCT-PLUGINS-HOIST-20261230-1：
+# plugins/ 提升平级后缺省落点自 HERE 一级上溯至仓根（HERE 实义
+# plugins/comfy_split/，ROOT＝plugins/，dirname 一级＝仓根）——取代
+# TK-MAINT-DATA-SEMANTIC-SPLIT-20261225-1 两级上溯口径（gateway/ 一级已
+# 退役）；PROFILE_PATH/work_dir() 缺省改指 REPO_ROOT，注入面 setdefault
+# 恒注入不受影响。
 PROFILE_PATH = os.environ.get(
     "GATEWAY_PROFILE", os.path.join(REPO_ROOT, "data", "gateway_profile.json"))
 # blade 4-C（TK-A-20261124-6 S3）：机器角色档位表（契约 §5.3 yaml 层）取档
@@ -35,7 +36,7 @@ SAFETY_LINES_PATH = os.environ.get(
     "GATEWAY_SAFETY_LINES", os.path.join(HERE, "gateway_safety_lines.yaml"))
 # TK-ARCH-20261202-2：权重族册（准入白名单真源·git-tracked）取档
 # 语义照 TIERS_PATH 先例逐字——GATEWAY_WEIGHTS 环境变量优先→缺省
-# gateway/plugins/comfy_split/mmd_weights.yaml（HERE 现成件，禁仓根字面；
+# plugins/comfy_split/mmd_weights.yaml（HERE 现成件，禁仓根字面；
 # TK-MAINT-MMDWEIGHTS-RENAME-20261222-1 改名＋原注路径失准随刀勘正）。
 WEIGHTS_PATH = os.environ.get(
     "GATEWAY_WEIGHTS", os.path.join(HERE, "mmd_weights.yaml"))

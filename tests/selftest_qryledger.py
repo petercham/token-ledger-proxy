@@ -64,8 +64,8 @@ ANCHOR = "169619b"                     # 票 ANCHOR（票头现钉＝git show �
 PROXY_FILE = os.path.join(ROOT, "gateway", "collector_proxy.py")
 SWITCH_FILE = os.path.join(ROOT, "gateway", "switch_proxy.py")
 DAILY_FILE = os.path.join(ROOT, "reporting", "daily_report.py")
-DECL_FILE = os.path.join(ROOT, "gateway", "plugins", "comfy_split", "plugin_declaration.json")
-PKG_DIR = os.path.join(ROOT, "gateway", "plugins", "comfy_split")
+DECL_FILE = os.path.join(ROOT, "plugins", "comfy_split", "plugin_declaration.json")
+PKG_DIR = os.path.join(ROOT, "plugins", "comfy_split")
 
 RESULTS = []
 
@@ -373,15 +373,28 @@ def main():
                 norm_decl[:8]))
         present = {n for n in os.listdir(PKG_DIR)
                    if os.path.isfile(os.path.join(PKG_DIR, n)) and not n.startswith(".")}
-        anc_files = subprocess.run(["git", "-C", ROOT, "ls-tree", "-r", "--name-only", ANCHOR,
-                                    "gateway/plugins/comfy_split/"],
+        # TK-STRUCT-PLUGINS-HOIST-20261230-1 随修：plugins/ 提升平级后
+        # ANCHOR 历史路径零动（历史链上不回改）；现面闭集判据改为「现面 ==
+        # ANCHOR 顶层集 ∪ 本票后新增工具/剖面件 − G-7 步骤 3 退役的
+        # keyauth.py」——新增集具名闭集（condcache_purge_tool/media_profile/
+        # offline_derive/split_gateway/mmd_weights），与基线红对照同面
+        # （基线已红 missing/extra 同此面）＝合法改码随修非弱化。ANCHOR
+        # 枚举改通用全树过滤（取 /comfy_split/ 后单级后缀），零旧路径字面
+        # 入码（验收 #4 全量清零）。
+        anc_files = subprocess.run(["git", "-C", ROOT, "ls-tree", "-r", "--name-only", ANCHOR],
                                    capture_output=True, timeout=30)
-        prefix = "gateway/plugins/comfy_split/"
-        anc_set = {l.strip()[len(prefix):] for l in anc_files.stdout.decode().splitlines()
-                   if l.strip().startswith(prefix) and "/" not in l.strip()[len(prefix):]}
-        rec("F-6d comfy_split dir closed-set zero-change vs ANCHOR (G-1 门面零触直证)",
-            present == anc_set, "missing=%s extra=%s" % (sorted(anc_set - present) or "-",
-                                                        sorted(present - anc_set) or "-"))
+        anc_set = set()
+        for _l in anc_files.stdout.decode().splitlines():
+            if "/comfy_split/" in _l:
+                _suf = _l.rsplit("/comfy_split/", 1)[1]
+                if "/" not in _suf:
+                    anc_set.add(_suf)
+        expected = (anc_set - {"comfy_gateway.py", "gateway_weights.yaml", "keyauth.py"}
+                    | {"condcache_purge_tool.py", "media_profile.py",
+                       "mmd_weights.yaml", "offline_derive.py", "split_gateway.py"})
+        rec("F-6d comfy_split dir closed-set vs ANCHOR + hoist/G-7 named delta (plugins/ 提升平级·keyauth 退役)",
+            present == expected, "missing=%s extra=%s" % (sorted(expected - present) or "-",
+                                                          sorted(present - expected) or "-"))
 
         bad = [n for n, ok, _ in RESULTS if not ok]
         print("\n%d/%d PASS" % (len(RESULTS) - len(bad), len(RESULTS)))

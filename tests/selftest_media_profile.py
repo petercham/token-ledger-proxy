@@ -21,7 +21,7 @@ shape-consistency.md §③ 验收 1–7；设计件 §2.4 复核表 / §4 剖面
      （源文本钉 + 行为冒烟）；硬拒发闸具名字面在位；fallback 处置语境
      零命中（否定语境除外）。
 
-装载口径：sys.path 指 gateway/plugins/comfy_split（split_rules 自含子集，
+装载口径：sys.path 指 plugins/comfy_split（split_rules 自含子集，
 纯 stdlib + env + media_profile）；硬拒发闸夹具 import split_gateway 需
 aiohttp/yaml 在岗＝宿主解释器 C:/Work/ComfyUI-cu130/py-base-cu130/python.exe
 （仓内 parity 册 P3 同口径）；缺 aiohttp 时该格如实红不跳过。
@@ -38,7 +38,7 @@ import types
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-PKG = os.path.join(ROOT, "gateway", "plugins", "comfy_split")
+PKG = os.path.join(ROOT, "plugins", "comfy_split")
 sys.path.insert(0, PKG)
 
 COMFY_ROOT = os.environ.get(
@@ -475,7 +475,7 @@ def a6_boundary(sr):
     import subprocess
     try:
         head = subprocess.run(
-            ["git", "show", "HEAD:gateway/plugins/comfy_split/split_rules.py"],
+            ["git", "show", "HEAD:plugins/comfy_split/split_rules.py"],
             cwd=ROOT, capture_output=True, check=True).stdout.decode("utf-8")
         work = open(os.path.join(PKG, "split_rules.py"),
                     encoding="utf-8").read()
@@ -544,7 +544,7 @@ def a6_boundary(sr):
     # build_t / build_dv 零触（cond_split.py 与 HEAD 逐字未动）
     try:
         head_cs = subprocess.run(
-            ["git", "show", "HEAD:gateway/plugins/comfy_split/cond_split.py"],
+            ["git", "show", "HEAD:plugins/comfy_split/cond_split.py"],
             cwd=ROOT, capture_output=True, check=True).stdout.decode("utf-8")
         work_cs = open(os.path.join(PKG, "cond_split.py"),
                        encoding="utf-8").read()

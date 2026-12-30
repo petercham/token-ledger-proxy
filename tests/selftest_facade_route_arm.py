@@ -2,7 +2,7 @@
 r"""TK-UNIGW-LEGFAC-20261215-1 行为钉册：门面 runtime 兜底臂分形制（R-2）.
 
 判据真源＝票 §二 裁定二＋§三 G-3（新行为钉＝/view/<pid>→404 具名＋HTTPException
-分臂单元钉＋502 臂回归邻面）。被检面＝gateway/plugins/comfy_split/
+分臂单元钉＋502 臂回归邻面）。被检面＝plugins/comfy_split/
 split_gateway.py 的 handle_request 异常面（主仓副本＝装载态权威面）。
 
 形制＝in-process 免真机（沿 selftest_consume_legs/selftest_llm_probe 先例＝
@@ -44,7 +44,7 @@ import contextlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-PKG = os.path.join(ROOT, "gateway", "plugins", "comfy_split")
+PKG = os.path.join(ROOT, "plugins", "comfy_split")
 
 # Bash sessions carry HTTP_PROXY（假 502 应答面）＝生产进程无＝本跑同样剥除
 # （selftest_proxy/consume_legs harness 先例）。

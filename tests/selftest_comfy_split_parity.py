@@ -2,7 +2,7 @@
 r"""Parity guard for the transferred MMD body (TK-UNIGW-MMDINT-20261214-1 工序①).
 
 转递防漂移守卫册（G8 载体·票 §③）＝M-B 开册、M-C/M-D/M-E 随刀扩钉（STAGE 常量滚）。
-被检面＝gateway/plugins/comfy_split/ 现面（MMD 本体追加供物体 15 枚＝
+被检面＝plugins/comfy_split/ 现面（MMD 本体追加供物体 15 枚＝
 SUPPLYOBJ-MMD-BODY-v1 格一转递源闭集·插件仓冻结钉 1d3f407 blob 真源）。
 册头随登（rev-REGCONSUME·TK-UNIGW-REGCONSUME-20261217-1＝主理裁 HU-REGCONSUME-2
 甲案＝P0 应到集扩 registry_face 一枚（新读腿件＝P0 目录闭集 15→16）＋P1 三钉
@@ -92,7 +92,7 @@ import sys
 import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # tests/ -> repo root
-PKG = os.path.join(ROOT, "gateway", "plugins", "comfy_split")
+PKG = os.path.join(ROOT, "plugins", "comfy_split")
 PASS, FAIL = [], []
 
 # ---- 转递闭集钉＝SUPPLYOBJ-MMD-BODY-v1 格一（name -> (git blob sha1, blade)） ----
@@ -107,7 +107,12 @@ PINNED = {
     # ＝随修口径同上；钉值取 CRLF→LF 归一态现算值·raw 态
     # 1265cc04fde6d7f0b0269f3eeef0966b7fd2d316 随注沿双态并收先例）
     # ＝86f35020e234d3e1bd7ed143244236f293dcd2ce→3080beac2da903d34cc752f4e0219235fd1ac8cc）
-    "env.py":                     ("3080beac2da903d34cc752f4e0219235fd1ac8cc", "M-B"),
+    # rev-PLUGINS-HOIST 随修（TK-STRUCT-PLUGINS-HOIST-20261230-1 §B＝
+    # plugins/ 提升平级：REPO_ROOT 上溯两级→一级＋注释滚新路径＝本票合法
+    # 改码＝载荷后现值现算滚更；钉值取 CRLF→LF 归一态现算值·raw 态
+    # 9bfb080e87d72d7e6466db38fddad271a0c73d90 随注沿双态并收先例）
+    # ＝3080beac2da903d34cc752f4e0219235fd1ac8cc→9c95abe568b5b9bc3dc255534c79afe1683bd352）
+    "env.py":                     ("9c95abe568b5b9bc3dc255534c79afe1683bd352", "M-B"),
     "profile.py":                 ("ee1cc9e87f0f69ca8b80ef5c1f6aa8502fcad1c9", "M-B"),
     "stage_timing.py":            ("82121a0158af494e1a1d1a88b5431851d1393afa", "M-B"),
     # rev-DANGLING 随修（TK-DEFECT-H3-BUILD-DV-BASELINE-DANGLING-20261224-1
@@ -435,11 +440,18 @@ PINNED = {
     # rev-TERMDOM 刀二再随修（key 台账族更名＝keys_path() 单点滚
     # facade_keys.json→gateway_keys.json＋print 前缀族清算＋docstring 术语随滚
     # ＝本票合法改码＝载荷后现值现算滚更＝随修口径同上）
-    "keyauth.py":                 ("e5e7468c0bb268ab18a1a86b44ab7be776e4b962", "M-D"),
+    # rev-G7-STEP23 退役（TK-STRUCT-PLUGINS-HOIST-20261230-1 G-7 收敛步骤
+    # 2/3 同窗附加义务＝B 叶 keyauth.py 四函数零活消费者删除、_keyauth 唯一
+    # 解析到 A 叶 gateway/keyauth.py，P0 目录闭集 19→18 枚＝合法改码非弱化；
+    # 原钉 e5e7468c0bb268ab18a1a86b44ab7be776e4b962 退役，PINNED 条目随删）
     # rev-TERMDOM 刀二再随修＝example 台账名随更名（facade_keys.example.json →
     # gateway_keys.example.json＝票 §四-5 写面闭集点名枚）＋_usage 文案术语随滚
     # ＝P0 目录闭集与 P1 钉名同步滚新名＝载荷后现值现算滚更＝同上口径
-    "gateway_keys.example.json":  ("277bdb115ba9f2f9bf5ea65efff07df6adb215bb", "M-D"),
+    # rev-PLUGINS-HOIST 随修（TK-STRUCT-PLUGINS-HOIST-20261230-1 §C-2＝
+    # _usage 示例命令原路径→plugins/＝本票合法改码＝载荷后现值
+    # 现算滚更＝raw/norm 双态现算一致）
+    # ＝277bdb115ba9f2f9bf5ea65efff07df6adb215bb→0adaebaad367e54be93d97fff87588c7847d5cb0）
+    "gateway_keys.example.json":  ("0adaebaad367e54be93d97fff87588c7847d5cb0", "M-D"),
     # B-UNIGW-8188-HANDLER-20261215 S-2 随修钉＝runtime 形状面滚（main() 拆
     # _build_app＋start_runtime/stop_runtime 生命周期＋siteless AppRunner 零监听＋
     # mocked-request 适配器＋_RuntimeWs 帧 shim＝5129 语义腿零重写＝只开 runtime 出口）
@@ -875,7 +887,28 @@ PINNED = {
     # 钉值取 CRLF→LF 归一态现算值（raw 态
     # 6b48bb4d4dbed34744f86a3a99bcc0b74c04f4d9 随注沿双态并收先例））
     # ＝767f7b8aca84542b45a37fdbdaa2f2ef8ffb1cd8→676c6626ea83ba37b486ebe8a27a570ae68f7599）
-    "split_gateway.py":           ("676c6626ea83ba37b486ebe8a27a570ae68f7599", "M-E"),
+    # rev-PLUGINS-HOIST 随修（TK-STRUCT-PLUGINS-HOIST-20261230-1 §B＋G-7
+    # 步骤 2/3＝注释路径原形→plugins/＋keyauth import 段滚为
+    # A 叶真源＋main() --fp 注释滚新＝本票合法改码＝载荷后现值现算滚更；
+    # 钉值取 CRLF→LF 归一态现算值·raw 态
+    # a2e9c38e28f305be454627be17b10e85dde387f8 随注沿双态并收先例）
+    # ＝676c6626ea83ba37b486ebe8a27a570ae68f7599→5b3dbe4e725f3ea5f7fc86b2fbb603c1756fc610）
+    # 再随修（同票 G-7 步骤 2 裁定＝_keyauth 唯一解析到 A 叶，裸 cwd
+    # import 形制以 _GATEWAY_DIR 上溯两级补 sys.path 兜底＝本票合法改码＝
+    # 载荷后现值现算滚更；钉值取 CRLF→LF 归一态现算值·raw 态
+    # c7b41392635c7d38a0ac6582839269e727a9c251 随注沿双态并收先例）
+    # ＝5b3dbe4e725f3ea5f7fc86b2fbb603c1756fc610→6d304450030af987d6298d76d0c09f17a636bd8d）
+    # 兜底上溯订正（同票＝_GATEWAY_DIR 两级至仓根再补 gateway/，初版误
+    # 上溯至仓根直补＝P3c 直证订正）＝载荷后现值现算滚更；钉值取
+    # CRLF→LF 归一态现算值·raw 态
+    # 424a39d4422633305a136f85534af117ef466d7a 随注沿双态并收先例
+    # ＝6d304450030af987d6298d76d0c09f17a636bd8d→5d0d0a7ed1202d141e5b4eadc980f385f93af25e）
+    # 上溯订正二（同票＝三级至仓根再补 gateway/，__file__ 在
+    # plugins/comfy_split/：一级 plugins/ 二级仓根＝P3c 手工复现订正）＝
+    # 载荷后现值现算滚更；钉值取 CRLF→LF 归一态现算值·raw 态
+    # ec3cc2f425e632d3d0d006e497ebf252bbda32b8 随注沿双态并收先例
+    # ＝5d0d0a7ed1202d141e5b4eadc980f385f93af25e→643b0ec557ddf0f9e4f0aee9914a34bc5a4ab28c）
+    "split_gateway.py":           ("643b0ec557ddf0f9e4f0aee9914a34bc5a4ab28c", "M-E"),
     # rev-MEDIAPROFILE 新目入册（TK-FEAT-MEDIAPROFILE-20261224-1 §②-R1＝
     # 介质剖面静态登记表新模块 media_profile.py＝P0 目录闭集扩一枚（票面
     # 租约 path_globs 在案·运行时判定腿·split_rules import 消费）＝
@@ -918,7 +951,11 @@ PINNED = {
     # argparse/json/os/sys/threading＋env 兄弟叶＝闭集内）
     # ＝03d386230b537cd2e6933676311928abed758ea4（git hash-object 口径＝raw/
     # CRLF 双态并收现算一致））
-    "condcache_purge_tool.py":    ("091227e76a73f70c6ee6c06b0f4b0497c2283721", "M-E"),
+    # rev-PLUGINS-HOIST 随修（TK-STRUCT-PLUGINS-HOIST-20261230-1 §C-2＝
+    # docstring 落位路径原形→plugins/＝本票合法改码＝载荷后
+    # 现值现算滚更＝raw/norm 双态现算一致）
+    # ＝091227e76a73f70c6ee6c06b0f4b0497c2283721→12110ee7c99527812ed7f71916b563a51a8079c3）
+    "condcache_purge_tool.py":    ("12110ee7c99527812ed7f71916b563a51a8079c3", "M-E"),
     # rev-SPLIT-SCRIPT-UNIFY 新目入册（TK-FEAT-SPLIT-SCRIPT-UNIFY-20261229-1
     # ＝统一离线预固化工具件 offline_derive.py＝P0 目录闭集扩一枚（票面租约
     # path_globs 在案·离线工具体裁·沿 condcache_purge_tool 先例＝插件目录内
@@ -927,20 +964,29 @@ PINNED = {
     # argparse/json/os/sys＋env/split_rules 兄弟叶＝闭集内）
     # ＝1e0fb741ba2af6c1b396edb3a4db8c945753b356（git hash-object 口径＝
     # raw/norm 双态现算一致））
-    "offline_derive.py":          ("1e0fb741ba2af6c1b396edb3a4db8c945753b356", "M-E"),
+    # rev-PLUGINS-HOIST 随修（TK-STRUCT-PLUGINS-HOIST-20261230-1 §C-2＝
+    # docstring Run 示例路径原形→plugins/＝本票合法改码＝
+    # 载荷后现值现算滚更＝raw/norm 双态现算一致）
+    # ＝1e0fb741ba2af6c1b396edb3a4db8c945753b356→cf9cf7bd024134ab392c8df55407dbe8a0b4ca33）
+    "offline_derive.py":          ("cf9cf7bd024134ab392c8df55407dbe8a0b4ca33", "M-E"),
 }
 BLADE_ORDER = ["M-B", "M-C", "M-D", "M-E"]
-STAGE = 4  # 终态＝本 commit 覆盖至 M-E＝P0 恰 19 枚（转递清单 15＋rev-REGCONSUME
+STAGE = 4  # 终态＝本 commit 覆盖至 M-E＝P0 恰 18 枚（转递清单 15＋rev-REGCONSUME
            # 新目一枚＝HU-REGCONSUME-2 甲案裁入＋rev-CONDCACHE-EMPTYTEXT 新目一枚
            # ＝TK-MAINT-CONDCACHE-EMPTYTEXT-20261222-1 §②-4 工具体裁租约在案
            # ＋rev-MEDIAPROFILE 新目一枚＝TK-FEAT-MEDIAPROFILE-20261224-1
            # §②-R1 media_profile.py 剖面登记表租约在案
            # ＋rev-SPLIT-SCRIPT-UNIFY 新目一枚＝TK-FEAT-SPLIT-SCRIPT-UNIFY-
            # 20261229-1 offline_derive.py 离线工具体裁租约在案
-           # ＝册头随登注释沿 SWITCHCTRL 先例）
+           # −rev-G7-STEP23 退役一枚＝TK-STRUCT-PLUGINS-HOIST-20261230-1
+           # B 叶 keyauth.py 退役（P0 19→18＝册头随登注释沿 SWITCHCTRL 先例）
 
 SIBLING_LEAVES = {n[:-3] for n in PINNED if n.endswith(".py")}
 THIRD_PARTY_ALLOWED = {"aiohttp", "yaml"}  # 格二白纸＝aiohttp 直依赖＋yaml 惰性
+# G-7 收敛步骤 2（TK-STRUCT-PLUGINS-HOIST-20261230-1）＝B 叶 keyauth.py
+# 退役后 split_gateway import keyauth 唯一解析到内核 A 叶 gateway/keyauth.py
+# ＝P2 import 闭包白名单增 keyauth 一枚（内核 A 叶真源，非兄弟叶）。
+KERNEL_LEAF_ALLOWED = {"keyauth"}
 KERNEL_BANNED = {
     "collector_proxy", "plugin_registry", "plugin_bootstrap", "gate_registry",
     "hook_registry", "ledger_watchdog", "observability_container", "keys_pull",
@@ -1007,7 +1053,7 @@ def p1_blob_pins():
 
 
 def p2_import_closure():
-    allowed = set(getattr(sys, "stdlib_module_names", set())) | THIRD_PARTY_ALLOWED | SIBLING_LEAVES
+    allowed = set(getattr(sys, "stdlib_module_names", set())) | THIRD_PARTY_ALLOWED | SIBLING_LEAVES | KERNEL_LEAF_ALLOWED
     for name in sorted(expected_now()):
         if not name.endswith(".py"):
             continue

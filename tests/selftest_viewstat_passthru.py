@@ -5,7 +5,7 @@ r"""TK-OPS-VIEWSTAT-20261220-1 先验红随码钉册：h_view 上游 status verb
 门面逐态 status 恒等直证）＋§二 载荷射程闭集（status 一枚；content_type
 回退腿零动＝如实保留注记；其余腿零动）。
 
-被检面＝gateway/plugins/comfy_split/split_gateway.py `h_view` 响应构造。
+被检面＝plugins/comfy_split/split_gateway.py `h_view` 响应构造。
 先验红口径＝开工轮对未施工码直跑＝V-1b（404+0B）／V-1c（403+富体）两格
 必红（现码 `web.Response(body=...)` 未带 status＝上游缺席出门面成
 200+空体＝缺席伪装成功＝A 侧采回腿误判源）；V-1a（200 格）与 V-2/V-3
@@ -37,7 +37,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-PKG = os.path.join(ROOT, "gateway", "plugins", "comfy_split")
+PKG = os.path.join(ROOT, "plugins", "comfy_split")
 
 # Bash sessions carry HTTP_PROXY（假应答面）＝生产进程无＝本跑同样剥除
 # （selftest_proxy/facade_route_arm harness 先例）。

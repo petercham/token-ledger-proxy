@@ -4,7 +4,7 @@ r"""TK-UNIGW-SWITCHCTRL-20261217-1 行为钉册（S 系）：控制面基建＝�
 
 判据真源＝票 §二-1（_split_switch_face mtime 守卫装载腿/写面三态闭集/审计行
 四键/提交面消费腿/在途按提交时模式）＋§三 AC-10~13 机械臂＋PRDDOC v0.2 增补段
-7.5/九节（AC 编号真源）。被检面＝gateway/plugins/comfy_split/split_gateway.py
+7.5/九节（AC 编号真源）。被检面＝plugins/comfy_split/split_gateway.py
 （装载态权威面）＋admin/ 页资产＋申报件附挂节形状（plugin_declaration.py）。
 
 形制＝in-process 免真机（沿 selftest_termdom_rename/selftest_facade_route_arm
@@ -42,7 +42,7 @@ import contextlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-PKG = os.path.join(ROOT, "gateway", "plugins", "comfy_split")
+PKG = os.path.join(ROOT, "plugins", "comfy_split")
 
 for _pk in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY",
             "http_proxy", "https_proxy", "all_proxy"):

@@ -800,7 +800,7 @@ def split_profile_face(config_path=None):
     config.json (same repo-root-relative resolution shape as paths.py use:
     production config lives at the project root, selftests point --config at
     a temp dir and get a temp profile face = fixture shape). hosts+layouts
-    expansion follows gateway/plugins/comfy_split/profile.py layout()
+    expansion follows plugins/comfy_split/profile.py layout()
     semantics (layout string items reference the hosts table by name, dict
     items override/add a new host) but is re-implemented here: this file
     never imports gateway modules (watchdog 零 gateway import 律 = contract

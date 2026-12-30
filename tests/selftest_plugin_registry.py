@@ -354,7 +354,7 @@ def main():
     try:
         _dspec = importlib.util.spec_from_file_location(
             "pdecl_selftest",
-            os.path.join(ROOT, "gateway", "plugins", "comfy_split",
+            os.path.join(ROOT, "plugins", "comfy_split",
                          "plugin_declaration.py"))
         decl_mod = importlib.util.module_from_spec(_dspec)
         _dspec.loader.exec_module(decl_mod)
@@ -362,7 +362,7 @@ def main():
         rec("G-C1 plugin_declaration.py importable for pin read", False, repr(exc))
     plugin_face = getattr(decl_mod, "CONTRACT_ID", None) if decl_mod else None
     # 申报附挂节现读＝第四读面（申报件 contract 键面值随三钉滚）
-    with open(os.path.join(ROOT, "gateway", "plugins", "comfy_split",
+    with open(os.path.join(ROOT, "plugins", "comfy_split",
                            "plugin_declaration.json"), encoding="utf-8") as f:
         decl_face = json.load(f).get("contract")
     rec("G-C1 three-pin equality: contract-doc == kernel CONTRACT_FACE == plugin CONTRACT_ID",
@@ -371,7 +371,7 @@ def main():
     rec("G-C1 declaration face tracks the pin (plugin_declaration.json contract)",
         decl_face == plugin_face, "decl=%r plugin=%r" % (decl_face, plugin_face))
     # G-C2＝申报判定一致（内核 validate 与插件 check_shape 对同一现网申报同 PASS）
-    with open(os.path.join(ROOT, "gateway", "plugins", "comfy_split",
+    with open(os.path.join(ROOT, "plugins", "comfy_split",
                            "plugin_declaration.json"), encoding="utf-8") as f:
         live_decl = json.load(f)
     kern_pass = prg.validate_plugin_declaration(live_decl) is not None
@@ -607,7 +607,7 @@ def main():
     # 沿 PLUGSEM 双钉先例＝零漂移）
     with open(os.path.join(ROOT, "config.json"), encoding="utf-8") as f:
         cfg_live = json.load(f)
-    with open(os.path.join(ROOT, "gateway", "plugins", "comfy_split",
+    with open(os.path.join(ROOT, "plugins", "comfy_split",
                            "plugin_declaration.json"), encoding="utf-8") as f:
         decl_live = json.load(f)
     cfg_obs = None

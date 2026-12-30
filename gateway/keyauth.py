@@ -420,8 +420,10 @@ def fp_of(raw_key_str):
     UnicodeEncodeError＝工具腿非闸面，崩溃可见非静默＝不列为本票必修）；
     闸面律（surrogateescape 字节面）见 key_identity／auth_ok_decide。
     G-7 步骤 1（TK-STRUCT-G7-STEP1）：工具腿补 surrogateescape，与 B 叶
-    gateway/plugins/comfy_split/keyauth.py:166 及闸面三处指纹律全对齐
-    （算法/截断[:8]/无盐零动；ASCII 域逐字节等值）。"""
+    plugins/comfy_split/keyauth.py:166 及闸面三处指纹律全对齐
+    （算法/截断[:8]/无盐零动；ASCII 域逐字节等值）；G-7 步骤 2/3（同窗
+    附加义务，TK-STRUCT-PLUGINS-HOIST-20261230-1）B 叶退役后本叶为唯一
+    fp_of 真源。"""
     return hashlib.sha256(raw_key_str.encode("utf-8", "surrogateescape")).hexdigest()[:8]
 
 

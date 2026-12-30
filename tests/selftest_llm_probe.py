@@ -3,7 +3,7 @@
 
 判据真源＝票 §②S-4 T1-T6＋§③ G1/G7/G8；终裁在册＝P-1 甲（双轨保留＝内核
 adapters 回落腿全在场）＋P-2 ①甲（装载腿静态显式 import＋register_hook 显式调用
-＝零 importlib/零 __import__/零名册查表）＋P-3 甲（gateway/plugins/ 子包）。
+＝零 importlib/零 __import__/零名册查表）＋P-3 甲（plugins/ 子包）。
 
 免真机 in-process 形制（沿 selftest_bzone_hooks/selftest_seq_leg 先例＝零代理实例＝
 upstream 指本机一次性 http.server 假引擎＝跑毕关停）。
@@ -47,7 +47,7 @@ import hook_registry as hr            # noqa: E402
 import plugin_bootstrap as pb         # noqa: E402
 import plugins.llm_probe as lp        # noqa: E402  插件本体＝stdlib import 面＝独立可装载
 
-PROBE_FILE = os.path.join(ROOT, "gateway", "plugins", "llm_probe.py")
+PROBE_FILE = os.path.join(ROOT, "plugins", "llm_probe.py")
 BOOT_FILE = os.path.join(ROOT, "gateway", "plugin_bootstrap.py")
 SCRATCH = os.path.join(ROOT, ".scratch", "TK-UNIGW-LLMPROBE-20261214-1", "guard")
 RESULTS = []
@@ -420,15 +420,20 @@ def t6():
         # 子进程装载链＝srcdir 的损坏 plugins 包遮蔽真包（后插者靠前）＝真装载腿
         # 面对 ImportError 族＝fail-soft 兜＝读数应为 "0 None"（零注册＋get_hook None）
         import subprocess
+        # TK-STRUCT-PLUGINS-HOIST-20261230-1 随修：plugin_bootstrap 顶层
+        # 仓根插入居首，子进程插序须 gateway→srcdir→仓根（仓根在 srcdir
+        # 之后＝损坏 plugins 包居首遮蔽真包，bootstrap_hooks 仍 fail-soft
+        # 兜零注册；仓根前插时真包遮蔽损坏包＝装载成功返回 1 误判）。
         r = subprocess.run([sys.executable, "-c",
                             "import sys\n"
+                            "sys.path.insert(0, %r)\n"
                             "sys.path.insert(0, %r)\n"
                             "sys.path.insert(0, %r)\n"
                             "import plugin_bootstrap as pb\n"
                             "n = pb.bootstrap_hooks()\n"
                             "import hook_registry as hr\n"
                             "print(n, hr.get_hook('engine_live_provider'))\n"
-                            % (os.path.join(ROOT, "gateway"), srcdir)],
+                            % (ROOT, srcdir, os.path.join(ROOT, "gateway"))],
                            capture_output=True, text=True, timeout=30)
         if "0 None" not in r.stdout:
             fails.append("T6 broken-plugin arm: want '0 None' got %r (stderr=%r)"

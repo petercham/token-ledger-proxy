@@ -27,7 +27,7 @@ r"""condcache_purge_tool.py — cond 缓存存量毒条目点名清理工具
   摘行并打印具名告警（不崩）；实删后经 load_index 复核读数打印（条目
   消失、entries 数减 1）。
 
-落位＝gateway/plugins/comfy_split/ 插件目录内独立工具件非网关运行时腿
+落位＝plugins/comfy_split/ 插件目录内独立工具件非网关运行时腿
 （沿 gateway/keybook_tool.py 工具先例）；split_gateway.py 本体零触。
 退出码闭集＝0 成（含零命中）／2 具名败（含用法错·index 不可读）。
 钉册＝tests/selftest_condcache_purge_tool.py。

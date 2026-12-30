@@ -65,7 +65,7 @@ import types
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-PKG = os.path.join(ROOT, "gateway", "plugins", "comfy_split")
+PKG = os.path.join(ROOT, "plugins", "comfy_split")
 sys.path.insert(0, PKG)
 
 SCRATCH = os.path.join(ROOT, ".scratch", "TK-FEAT-SCALAR-RETURN-20261224-1")

@@ -2,7 +2,7 @@
 r"""TK-OPS-TASKERR-20261220-1 守卫册（F 系）：task-errors 日分片败因簿.
 
 判据真源＝票 §F 测项 F-1..F-10（QA 席 T-1..T-10 直誊·F-4/F-6＝QA 不签红线
-＝实体 fixture 不得空转）＋裁定段①-⑧面值。被检面＝gateway/plugins/
+＝实体 fixture 不得空转）＋裁定段①-⑧面值。被检面＝plugins/
 comfy_split/split_gateway.py（写手＋两臂插桩）＋消费面零引用 grep 面。
 
 形制＝in-process 免真机（沿 selftest_p5gate_samecard/selftest_switchctrl
@@ -56,7 +56,7 @@ from datetime import datetime
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-PKG = os.path.join(ROOT, "gateway", "plugins", "comfy_split")
+PKG = os.path.join(ROOT, "plugins", "comfy_split")
 
 for _pk in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY",
             "http_proxy", "https_proxy", "all_proxy"):

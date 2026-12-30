@@ -868,7 +868,7 @@ H_PROMPT_PIN = ("b2a531dfa907902f9603cf54ac90c1ed4a4b31a3", 108)
 def c9():
     import hashlib
     fails = []
-    rel = os.path.join(ROOT, "gateway", "plugins", "comfy_split",
+    rel = os.path.join(ROOT, "plugins", "comfy_split",
                        "split_gateway.py")
     src = open(rel, encoding="utf-8-sig").read()
     tree = ast.parse(src)

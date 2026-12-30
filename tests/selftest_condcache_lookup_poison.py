@@ -26,7 +26,7 @@ import sys
 import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # tests/ -> 仓根
-PKG = os.path.join(ROOT, "gateway", "plugins", "comfy_split")
+PKG = os.path.join(ROOT, "plugins", "comfy_split")
 
 TMP = tempfile.mkdtemp(prefix="condcache-poison-selftest-")
 # import 前 env 装配（沿 selftest_termdom_rename 先例：GATEWAY_WORK 落 TMP 树）

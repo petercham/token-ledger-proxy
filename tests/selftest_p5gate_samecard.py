@@ -3,7 +3,7 @@ r"""TK-FEAT-P5GATE-20261219-1 行为钉册（P 系）：Pro5000 同卡对门面�
 
 判据真源＝票 §② 方案甲（rev-2 定稿＝J-1 甲／J-2 甲／J-3 承解／J-4 甲／J-5 甲）
 ＋§完工判据 G 系定版＋随修段 Y1/Y2 口径（效力居随修段＝aux 归属挂记＝G-1 补句
-「aux 挂记在场＝闸对 aux 活跃可触发直证」）。被检面＝gateway/plugins/
+「aux 挂记在场＝闸对 aux 活跃可触发直证」）。被检面＝plugins/
 comfy_split/split_gateway.py（装载态权威面）＋申报附挂节 samecard_gate 形状
 （plugin_declaration.py／plugin_declaration.json）。
 
@@ -48,7 +48,7 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-PKG = os.path.join(ROOT, "gateway", "plugins", "comfy_split")
+PKG = os.path.join(ROOT, "plugins", "comfy_split")
 
 for _pk in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY",
             "http_proxy", "https_proxy", "all_proxy"):

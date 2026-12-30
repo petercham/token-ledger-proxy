@@ -113,7 +113,7 @@ import hook_registry as _hook_registry
 # 内核族 import 内核族装载面＝合规（与上段 hook_registry 同方向＝主链内核件零动态
 # 探插件＝红线射程①甲白纸真源＝装载腿件 gateway/plugin_bootstrap.py 自身册头）；
 # 插件本体装载＝该件函数体内静态显式 import（白名单枚举唯一一枚）＝本主链文件对
-# gateway/plugins/ 零 import＝G7/T4 ast 钉双侧。
+# plugins/ 零 import＝G7/T4 ast 钉双侧。
 import plugin_bootstrap as _plugin_bootstrap
 
 # ---- TK-UNIGW-GWFACADE-20261220-1 S-1 聚合腿申报读面 import 腿（insert-only）----

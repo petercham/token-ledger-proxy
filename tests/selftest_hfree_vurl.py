@@ -22,7 +22,7 @@ r"""TK-MAINT-HFREE-VURL-20261224-1 h_free / h_interrupt 补 V_URL 自测册（�
 
 注入面：沿 `selftest_pre_submit_calibration.py` 先例——TMP 夹具 profile
 （D/T/V 三宿主 1101/2001/3001）+ 声明件裁剪，`sys.path` 载
-`gateway/plugins/comfy_split/split_gateway.py`；`cg._post` 换内存记录器、
+`plugins/comfy_split/split_gateway.py`；`cg._post` 换内存记录器、
 `cg.web.json_response` 换假响应捕获（避免 aiohttp 依赖）、`cg._HOT` 换
 哨兵 dict；`request` 为内存假对象（json / can_read_body / app 不触）。
 夹具零起真实 HTTP、零触真实宿主。
@@ -37,7 +37,7 @@ import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-PKG = os.path.join(ROOT, "gateway", "plugins", "comfy_split")
+PKG = os.path.join(ROOT, "plugins", "comfy_split")
 
 for _pk in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY",
             "http_proxy", "https_proxy", "all_proxy"):

@@ -499,7 +499,7 @@ def _hot_clear_by_url(upstream):
 # The family ledger (族册) = the high-frequency declaration plane (weights
 # change monthly; the routing topology is a hardware function and stays
 # frozen). Truth source = git-tracked
-# gateway/plugins/comfy_split/mmd_weights.yaml, loaded through env.WEIGHTS_PATH
+# plugins/comfy_split/mmd_weights.yaml, loaded through env.WEIGHTS_PATH
 # (GATEWAY_WEIGHTS env first -> HERE default,
 # TIERS_PATH 三行形制). Guard/shape/print-once = the _tier_load family
 # verbatim (one os.stat on the hit path; a rejected hot reload keeps the
@@ -5450,14 +5450,24 @@ async def profile_refresh_middleware(request, handler):
 
 
 # ---------------------------------------------------------------------------
-# key 三件套已 vendor 至 gateway/keyauth.py（TK-KEYAUTH-20261211）＝
-# import 随动腿：插件自持 keyauth 模块绑定保留（测试册夹具面 cg._keyauth
-# 消费恒在＝fp_of/keys_path 在册）。rev-KEYGATE（TK-MAINT-KEYGATE-20261222-1）
-# ＝插件侧自持查集源四别名（_keys_load／_key_fp_from_headers／_keys_shape_ok／
-# _keys_path）随 auth_key_middleware 退役消解（全仓零消费者＝退役直证）；
-# 策略面（_key_denial／_key_reject_row／_KEY_ATTR）留门面缓拆另刀。
+# G-7 收敛步骤 2/3（TK-STRUCT-PLUGINS-HOIST-20261230-1 同窗附加义务）＝
+# 插件 B 叶 keyauth.py 退役（四函数 keys_path/keys_shape_ok/keys_load/
+# key_fp_from_headers 零活消费者），_keyauth 唯一解析到内核 A 叶
+# gateway/keyauth.py：装载腿/测试夹具 gateway/ 居 sys.path 首；裸 cwd
+# import 形制（parity P3）以本段上溯三级至仓根再补 gateway/ 兜底
+# （__file__ 在 plugins/comfy_split/：一级 plugins/、二级仓根、三级补
+# gateway/；仓根相对形制＝env.REPO_ROOT 先例同源）；测试册夹具面
+# cg._keyauth.fp_of 消费恒在，唯一真源＝A 叶 fp_of。
+# rev-KEYGATE（TK-MAINT-KEYGATE-20261222-1）＝插件侧自持查集源四别名
+# （_keys_load／_key_fp_from_headers／_keys_shape_ok／_keys_path）随
+# auth_key_middleware 退役消解（全仓零消费者＝退役直证）。
 # ---------------------------------------------------------------------------
-import keyauth as _keyauth  # noqa: E402  （vendor 单源＝§一-1）
+_GATEWAY_DIR = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.dirname(
+        os.path.abspath(__file__)))), "gateway")
+if _GATEWAY_DIR not in sys.path:
+    sys.path.insert(0, _GATEWAY_DIR)               # A 叶 keyauth 解析兜底
+import keyauth as _keyauth  # noqa: E402  （A 叶真源＝G-7 收敛）
 
 
 # Guarded face: TK-KEYWL-20261213-1（白名单退役刀·主理终裁①甲＋裁注①升级）
@@ -8959,10 +8969,11 @@ def handle_request(req):
 def main():
     global LOOP, _SERVE_HOST, _SERVE_PORT, _REPORT_ROLE
     if "--fp" in sys.argv:
-        # offline tool leg — vendor 单源（TK-KEYAUTH-20261211）：语义逐字同款（the collector_proxy --fp precedent, verbatim
-        # semantics）: print the 8-hex fingerprint of a key to fill
-        # .work/gateway_keys.json; the raw key stays on the process
-        # argument face only — zero logging, zero ledger write.
+        # offline tool leg — A 叶真源（G-7 收敛步骤 2/3）：语义逐字同款
+        # （the collector_proxy --fp precedent, verbatim semantics）: print
+        # the 8-hex fingerprint of a key to fill .work/gateway_keys.json;
+        # the raw key stays on the process argument face only — zero
+        # logging, zero ledger write.
         _keyauth.fp_tool_leg(sys.argv)
         return
     ap = argparse.ArgumentParser()

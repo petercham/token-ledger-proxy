@@ -38,9 +38,9 @@ from urllib import request as urlreq
 
 
 # ---- paths.expand_path 语义随迁腿（函数体逐字节＝def 行改名一枚＝白纸见册头）----
-# PKG_DIR ＝仓根（@pkg 基准）＝本件在 gateway/plugins/ 下＝上跳三枚＝paths.py（gateway/
-# 下上跳两枚）同实。
-PKG_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+# PKG_DIR ＝仓根（@pkg 基准）＝本件在 plugins/ 下＝上跳两枚＝paths.py（gateway/
+# 下上跳两枚）同实（TK-STRUCT-PLUGINS-HOIST-20261230-1：三级→两级）。
+PKG_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def _expand_path(value, config_dir=None):

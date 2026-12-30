@@ -32,7 +32,7 @@ import sys
 import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # tests/ -> 仓根
-TOOL = os.path.join(ROOT, "gateway", "plugins", "comfy_split",
+TOOL = os.path.join(ROOT, "plugins", "comfy_split",
                     "offline_derive.py")
 PLUGIN_DIR = os.path.dirname(TOOL)
 

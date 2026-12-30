@@ -253,7 +253,7 @@ def main():
     # guard_entries 派生＝测试码面零端口字面入写沿律。
     # ==================================================================
     _fx_ports = [g["port"] for g in json.load(open(
-        os.path.join(ROOT, "gateway", "plugins", "comfy_split",
+        os.path.join(ROOT, "plugins", "comfy_split",
                      "plugin_declaration.json"), encoding="utf-8")
         ).get("guard_entries", []) if isinstance(g, dict)
         and isinstance(g.get("port"), int)]

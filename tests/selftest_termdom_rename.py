@@ -4,7 +4,7 @@ r"""TK-UNIGW-TERMDOM-20261215-1 刀一行为钉册：/comfy/* 命名域更名＋
 
 判据真源＝票 §二 裁定一（更名终形/别名过渡腿/控制面三枚退场/门辨腿剥前缀臂）
 ＋裁定二（role 行键＋逐 vport 在岗归因两补键）＋裁定四（epoch 面值）＋§三
-G-1/G-2/G-3 单元臂。被检面＝主仓 gateway/plugins/comfy_split/split_gateway.py
+G-1/G-2/G-3 单元臂。被检面＝主仓 plugins/comfy_split/split_gateway.py
 （装载态权威面）＋gateway/collector_proxy.py（epoch 一臂）＋申报件面值。
 
 形制＝in-process 免真机（沿 selftest_facade_route_arm/selftest_consume_legs
@@ -53,8 +53,10 @@ rev-TERMDOM 刀二钉（顺位二＝码内/台账面术语迁移·票 §裁定�
   T-9c 遮位/对内死注册清算 runtime 直证＝带 key 逐枚打七枚旧遮位路 →
      插件自面 404 具名 route_not_registered（注册层 default-deny＝现网
      内核先答零波及归 G-2 对拍臂＝本格钉插件注册面退场）；
-  T-9d key 台账新名册单点＝keys_path() 现读尾段 == gateway_keys.json＋
-     fixture 写新名后闸在岗（T1 带 key 200 已含＝补钉名面）；
+  T-9d G-7 收敛步骤 2/3 随修（TK-STRUCT-PLUGINS-HOIST-20261230-1）＝B 叶
+     keyauth.py 退役，cg._keyauth 唯一解析到 A 叶 gateway/keyauth.py，
+     fp_of 律钉替代原 keys_path() 册名钉（fixture 写新名后闸在岗＝T1 带 key
+     200 已含＝补钉名面）；
   T-9e history 回显内部提交标签滚＝源面 "gateway", self.graph 提交标签在位
      ＋旧 "facade" 标签零在位（史面 append-only 不回改＝只钉码面）；
   T-9f print 前缀族清算＝split_gateway/keyauth/safety_lines 三件
@@ -82,6 +84,7 @@ A 侧 UPLOADROUTE 工单消费·路由册缺位遗漏补腿）：
 exit≠0 即红。
 """
 import ast
+import hashlib
 import io
 import json
 import os
@@ -93,7 +96,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-PKG = os.path.join(ROOT, "gateway", "plugins", "comfy_split")
+PKG = os.path.join(ROOT, "plugins", "comfy_split")
 
 for _pk in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY",
             "http_proxy", "https_proxy", "all_proxy"):
@@ -802,10 +805,17 @@ def t9_blade2_term_face():
     rec("T9b' bootstrap leg derives gate_key from plugin_id verbatim (want[pid] keyed by plugin_id)",
         "want[pid] = entity" in boot and "for pid in sorted(decls):" in boot, "")
 
-    # T-9d key 台账新名册单点＝keys_path() 现读尾段
-    rec("T9d keys_path() tail rolled to gateway_keys.json",
-        os.path.basename(cg._keyauth.keys_path()) == "gateway_keys.json",
-        "got=%s" % cg._keyauth.keys_path())
+    # T-9d G-7 收敛步骤 2/3 随修（TK-STRUCT-PLUGINS-HOIST-20261230-1）＝
+    # B 叶 keyauth.py 退役（keys_path 四函数零活消费者删除），cg._keyauth
+    # 唯一解析到 A 叶 gateway/keyauth.py；原 keys_path() 册名钉退役，改指
+    # A 叶 fp_of 律钉：fp_of("x") == sha256(x, surrogateescape)[:8] 与
+    # A 叶 raw_key 提取同律（ASCII 域等值直证）。
+    rec("T9d G-7 A-leaf fp_of law single source (B keyauth retired, cg._keyauth = gateway/keyauth.py)",
+        cg._keyauth.__file__.endswith(os.path.join("gateway", "keyauth.py"))
+        and cg._keyauth.fp_of("fixture-key-9") == hashlib.sha256(
+            b"fixture-key-9").hexdigest()[:8],
+        "file=%s fp=%s" % (getattr(cg._keyauth, "__file__", "?"),
+                           cg._keyauth.fp_of("fixture-key-9")))
 
     # T-9e history 提交标签滚＝码面新标签在位＋旧标签零在位（史面不回改）
     src = open(os.path.join(PKG, "split_gateway.py"),
@@ -814,8 +824,10 @@ def t9_blade2_term_face():
         '"prompt": [self.pid, "gateway", self.graph_frozen' in src
         and '"prompt": [self.pid, "facade", self.graph' not in src, "")
 
-    # T-9f print 前缀族清算＝三件零 [facade]＋[gateway] 在位
-    for leaf in ("split_gateway.py", "keyauth.py", "safety_lines.py"):
+    # T-9f print 前缀族清算＝两件零 [facade]＋[gateway] 在位（G-7 步骤 3
+    # 随修：B 叶 keyauth.py 退役出枚举，其 print 前缀清算随文件删除闭合；
+    # A 叶 gateway/keyauth.py 打印面不在 PKG 枚举射程）
+    for leaf in ("split_gateway.py", "safety_lines.py"):
         txt = open(os.path.join(PKG, leaf), encoding="utf-8-sig").read()
         rec("T9f print-prefix cleared %s ([facade] zero / [gateway] present)" % leaf,
             'print("[facade]' not in txt and 'print("[gateway]' in txt,

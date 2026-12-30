@@ -50,6 +50,19 @@ gateway:
         sams
         //NAS65A682/SD-Share/models/Segment/SAM
     image2text: image2text
+    # HJH BiRefNet 自带后端键（predict/birefnet/nodes.py 注册 folder_paths "birefnet"，
+    # 默认 models/BiRefNet/）；插件自定义键，同 TTS/rmbg 一族，宿主 models/BiRefNet junction 指向本目录。
+    # 本地 BiRefNet 条目保留为首行；NAS 追加行在后（General.safetensors 已落 NAS，
+    # sha256 9ab37426…a154 与本地逐字一致，源 birefnet.safetensors 未动）。
+    birefnet: |
+        BiRefNet
+        //Nas65a682/ai/Resource/Models/Local/background_removal
+    # HJH 四键（model_nodes.py get_path 现读键名 ViT/dlib/FaceRestore/Rembg，
+    # 唯一来源 = SD-Share 旧库；Rembg 大写独立键，不改小写 rmbg）
+    ViT: //NAS65A682/SD-Share/models/ViT
+    dlib: //NAS65A682/SD-Share/models/Dlib
+    FaceRestore: //NAS65A682/SD-Share/models/FaceRestore
+    Rembg: //NAS65A682/SD-Share/models/Rembg
     # 硬路径键类（设计 §2.4）：bert-base-uncased/clipseg/rembg/facexlib/insightface/grounding-dino
     # 插件以 models_dir/<键> 硬路径读，yaml 键无效——不设 yaml 键，宿主 models/<键> 改
     # junction 指向 gateway/models/<同名>（设计 §2.6、§四 B 级全量映射表）。
