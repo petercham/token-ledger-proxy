@@ -418,8 +418,11 @@ def fp_of(raw_key_str):
     与门面 keyauth.fp_of 同款族名（票 ①：main 段 --fp 腿搬家＝fp_of＋fp_tool_leg）。
     工具腿 encode 面沿两侧同款现状＝裸 encode（票 ③：argv 面非 ASCII 触发
     UnicodeEncodeError＝工具腿非闸面，崩溃可见非静默＝不列为本票必修）；
-    闸面律（surrogateescape 字节面）见 key_identity／auth_ok_decide。"""
-    return hashlib.sha256(raw_key_str.encode()).hexdigest()[:8]
+    闸面律（surrogateescape 字节面）见 key_identity／auth_ok_decide。
+    G-7 步骤 1（TK-STRUCT-G7-STEP1）：工具腿补 surrogateescape，与 B 叶
+    gateway/plugins/comfy_split/keyauth.py:166 及闸面三处指纹律全对齐
+    （算法/截断[:8]/无盐零动；ASCII 域逐字节等值）。"""
+    return hashlib.sha256(raw_key_str.encode("utf-8", "surrogateescape")).hexdigest()[:8]
 
 
 def fp_tool_leg(argv):
