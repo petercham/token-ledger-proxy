@@ -188,6 +188,12 @@ GENERATE_LEG = {"/comfy/generate"}
 # /comfy/admin/registry-sync 注册表同步受理面补册＝路由册 17→18 枚（开工窗
 # 现读在册＝票面「在册枚数 +1」相对式成立·面值差注记沿 REGCONSUME 先例））
 REGISTRY_SYNC_LEG = {"/comfy/admin/registry-sync"}
+# rev-REGISTRY-HASH-CONTENT-SYNC 随滚（TK-FEAT-REGISTRY-HASH-CONTENT-
+# SYNC-20261229-1＝GET /comfy/admin/registry-status hash 状态查询＋POST
+# /comfy/admin/registry-content-sync 全局统一内容落位另立两枚＝路由册
+# 18→20 枚（紧邻 registry-sync 同域·/comfy 门前缀零扩））
+REGISTRY_HASH_CONTENT_SYNC_LEG = {"/comfy/admin/registry-status",
+                                  "/comfy/admin/registry-content-sync"}
 
 
 def t0_router_closure():
@@ -205,8 +211,9 @@ def t0_router_closure():
         if prev is not None:
             os.environ["GATEWAY_METER_EXIT"] = prev
     expect_off = (RENAMED_11 | TRANSITION_LEG | STATUS_FACE | UPLOAD_LEG
-                  | ADMIN_FACES | GENERATE_LEG | REGISTRY_SYNC_LEG)
-    rec("T0a route closure env-off == renamed11 + alias + status + upload + admin2 + generate + registry-sync (18)",
+                  | ADMIN_FACES | GENERATE_LEG | REGISTRY_SYNC_LEG
+                  | REGISTRY_HASH_CONTENT_SYNC_LEG)
+    rec("T0a route closure env-off == renamed11 + alias + status + upload + admin2 + generate + registry-sync + hash-content-sync2 (20)",
         paths_off == expect_off,
         "missing=%s extra=%s" % (sorted(expect_off - paths_off) or "-",
                                  sorted(paths_off - expect_off) or "-"))
@@ -4080,9 +4087,16 @@ def t28_visquery_static():
             # REVERSAL-20261224-1＝消费腿 `if _split_switch_face():`→`if not
             # _split_switch_face():`＋双模注释滚正＝本选段含条件行与注释块＝
             # 合法改码随登；其余三枚零动＝4672c143→d4776da0 滚值随登）
-            "d4776da002e4b16e8e9d175d81b732683f0df0876dc89791b716a2e5c232c9f3",
+            # rev-REGISTRY-HASH-CONTENT-SYNC 随修（TK-FEAT-REGISTRY-HASH-
+            # CONTENT-SYNC-20261229-1 S-7＝intake refused 打印补 detail 摘要
+            # 唯一 diff 行＝合法改码随登；d4776da0→dd25ee4e 滚值施工轮现算）
+            "dd25ee4e0645d80c1b34721d023673b4a89f8b96d22266bdc9a9d01e55092e9b",
         "_registry_h_generate":
-            "0c3f59feda74c81c22a7acebab4f17eb0dd41e5d7a1bd4fbb06934a41b3ba2f3",
+            # rev-REGISTRY-HASH-CONTENT-SYNC 随修（TK-FEAT-REGISTRY-HASH-
+            # CONTENT-SYNC-20261229-1 S-7＝hit is None 分支复用 _registry_
+            # 403_body 同一完整码表映射（禁两路分叉）＝合法改码随登；
+            # 0c3f59fe→b9351a3e 滚值施工轮现算）
+            "b9351a3e39999dc8f1ab85fe568f9ad7d44a8212f7df8e48cf370386e2dbb7b3",
         "h_interrupt":
             # rev-HFREE-VURL 随修（TK-MAINT-HFREE-VURL-20261224-1 §②-1/2-2
             # ＝h_interrupt 广播循环 `(D_URL, T_URL)`→`(D_URL, T_URL, V_URL)`

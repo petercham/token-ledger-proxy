@@ -750,7 +750,8 @@ def _registry_weight_face():
     if _REG_FACE is not None and _REG_FACE[0] == guard:
         return _REG_FACE[1], _REG_FACE[2]
     face, wwhy = set(), None
-    for inst in state["instances"].values():
+    skips = []
+    for inst_name, inst in state["instances"].items():
         for name, cfg in inst["entries"].items():
             try:
                 tpl = _registry_face.template_for(inst["base"], cfg["workflow"])
@@ -761,14 +762,70 @@ def _registry_weight_face():
                 # 由 _REG_FACE 换代天然限频＝同守卫拍零重算）
                 print("[gateway] registry weight face entry skipped %s: %s"
                       % (name, str(exc)[:160]), flush=True)
+                skips.append((inst_name, name, str(exc)))
                 continue
             face |= set(_weights_extract(tpl))
     if not face:
         wwhy = "registry weight face empty (no consumable entry templates)"
+    _registry_face.note_template_rejections(skips)
     _REG_FACE = (guard, face, wwhy)
     if wwhy:
         print("[gateway] registry weight face degraded: %s" % wwhy, flush=True)
     return face, wwhy
+
+
+def _registry_load_state():
+    """四值装载态（TK-FEAT-REGISTRY-HASH-CONTENT-SYNC-20261229-1 S-7／
+    裁定 §4.2）：ok｜degraded｜last_good_kept｜unavailable。
+    ok 定义：registry_load() state 在岗 ∧ why 为空 ∧ effective_from ==
+    "file"（why 空即非保旧）∧ last_rejections() 零拒因（装载层结构拒
+    与消费层逐条模板 skip 皆空）；degraded：state 在岗但逐条 skip 或
+    权重面空（why/wwhy 层降级）；last_good_kept：why 含 last-good；
+    unavailable：state is None（含申报段缺位）。"""
+    _guard, state, why = _registry_face.registry_load()
+    if state is None:
+        return "unavailable"
+    if "last-good" in (why or ""):
+        return "last_good_kept"
+    _face, fwhy = _registry_weight_face()
+    if why or fwhy or _registry_face.last_rejections():
+        return "degraded"
+    return "ok"
+
+
+def _registry_403_body(fwhy):
+    """完整 403 码表映射（裁定 §5.2·_registry_gate 与 _registry_h_generate
+    共用单一映射函数·禁两路分叉）：申报侧四因 → 主码
+    registry_path_unset（族码兼容）＋ detail 载 declared_paths_ex()
+    细归因；全部实例 models.yaml 缺位 → registry_file_absent；YAML
+    解析失败/顶层非 mapping/local 非 mapping → registry_parse_failed；
+    条目结构坏形/整份拒/last-good 保旧 → registry_load_rejected；
+    消费层逐条模板 skip/权重面空 → registry_degraded。"""
+    _paths, code, detail = _registry_face.declared_paths_ex()
+    if _paths is None or not _paths:
+        return {"error": "registry_path_unset",
+                "detail": (detail or code or "")[:240],
+                "unlock_ref": "registry_path_declare"}
+    w = fwhy or ""
+    if "last-good" in w:
+        # last-good 保旧（含 absent 保旧）→ 整份拒/last-good 保旧主码
+        return {"error": "registry_load_rejected", "detail": w[:240],
+                "unlock_ref": "registry_register"}
+    if w == "absent" or ("absent" in w and "shape/parse" not in w):
+        return {"error": "registry_file_absent", "detail": w[:240],
+                "unlock_ref": "registry_register"}
+    if "shape/parse rejected" in w:
+        if "read/parse failed" in w or "top-level must be a mapping" in w \
+                or "must be a mapping" in w or "no models defined" in w:
+            return {"error": "registry_parse_failed", "detail": w[:240],
+                    "unlock_ref": "registry_register"}
+        return {"error": "registry_load_rejected", "detail": w[:240],
+                "unlock_ref": "registry_register"}
+    if fwhy:
+        return {"error": "registry_load_rejected", "detail": w[:240],
+                "unlock_ref": "registry_register"}
+    return {"error": "registry_path_unset",
+            "unlock_ref": "registry_path_declare"}
 
 
 def _registry_gate(graph, prompt_ext):
@@ -779,7 +836,9 @@ def _registry_gate(graph, prompt_ext):
     判定闭集＝提交图提取的权重枚 ⊆ 注册面权重集；任一 miss＝403 具名拒放
     error=not_in_registry（＋missing 逐枚可反查＝拒放回执词汇原样）。
     读腿缺位＝403 具名 registry_path_unset（禁猜路径＝分段模 fail-closed＝
-    沿追加裁定五「拒准入不拒启动」形制）。
+    沿追加裁定五「拒准入不拒启动」形制）；读腿装载降级（load_state !=
+    "ok"）＝403 具名码按完整码表透传 fwhy（degraded/last_good_kept/
+    unavailable 皆不放行）。
     零提取枚＝无权重载荷＝放行沿现律（修订注A⑤(b) 写死语义零变＝零新语义）。
     计量拒发行 reason 直取拒体 error 面值＝单源律沿制。"""
     names = _weights_extract(graph)
@@ -787,8 +846,23 @@ def _registry_gate(graph, prompt_ext):
         return None
     face, fwhy = _registry_weight_face()
     if face is None:
-        return 403, {"error": "registry_path_unset",
-                     "unlock_ref": "registry_path_declare"}
+        # 读腿不可用＝按完整 403 码表透传 fwhy（裁定 §5.2），不再折叠
+        # registry_path_unset（仅申报侧四因保留该主码·detail 载细归因）
+        return 403, _registry_403_body(fwhy)
+    if _registry_load_state() != "ok":
+        # 降级面 fail-closed：逐条模板 skip（degraded）/权重面空（wwhy）/
+        # last-good 保旧＝一律拒发（逐条 skip 只保好条目可见性与具名
+        # 定位，不放行降级面＝裁定 §4.2 安全线）
+        detail = ""
+        if fwhy:
+            detail = fwhy[:240]
+        elif _registry_face.last_rejections():
+            detail = "; ".join(
+                "%s/%s: %s" % (r.get("instance"), r.get("name"),
+                               r.get("reason"))
+                for r in _registry_face.last_rejections()[:4])[:240]
+        return 403, {"error": "registry_degraded", "detail": detail,
+                     "unlock_ref": "registry_register"}
     missing = [n for n in names if n not in face]
     if missing:
         _profile_events_write({
@@ -907,13 +981,20 @@ async def _registry_h_generate(request):
             status=400)
     hit, why = _registry_entry_or_none(name)
     if hit is None:
-        # 具名两臂＝读腿缺位（申报段 registry_paths 缺位＝禁猜路径）与册外名
-        # （装载面在岗但该查询名不在册∪别名）＝AC-8/票 §②-2 面值具名码
-        code = ("registry_path_unset" if why == "registry_path_unset"
-                else "not_in_registry")
+        # 具名臂＝读腿缺位/降级（申报段缺位·文件缺位·解析败·结构坏形·
+        # last-good 保旧）按完整 403 码表透传（与 _registry_gate 同一映射
+        # 函数·禁两路分叉）；装载面在岗但查询名不在册∪别名 → not_in_registry
+        if why:
+            body = _registry_403_body(why)
+            return web.json_response(
+                {"error": {"message": "registered name not consumable: %s"
+                           % (why or ""), "type": "admission_error",
+                           "code": body["error"]}},
+                status=403)
         return web.json_response(
             {"error": {"message": "registered name not consumable: %s" % (why or ""),
-                       "type": "admission_error", "code": code}}, status=403)
+                       "type": "admission_error",
+                       "code": "not_in_registry"}}, status=403)
     inst_name, base_dir, reg_name, entry, shared, vram_gb = hit
     # rev-REFWIRE 拒放臂（裁定一落点＝注册名命中后、渲染前）＝条目 references
     # 段任一媒体族在场非空 → 403 具名拒 references_unsupplied（403 admission
@@ -5182,7 +5263,9 @@ async def h_prompt(request):
     if rej is not None:
         print("[gateway] intake refused %s (%s: %s)"
               % (ext, rej[1].get("error"),
-                 ",".join(rej[1].get("weights", []))[:200]), flush=True)
+                 ",".join(rej[1].get("weights", []))[:200]
+                 + (" | detail=%s" % rej[1].get("detail")[:160]
+                    if rej[1].get("detail") else "")), flush=True)
         # TK-METER-20261210-1 挂点 A2（拒发行）：拒也落行＝提交量对总需要
         # 拒发维度；与 profile_events 既有 submit_reject_weights* 行分账
         # 并存＝本行不带 unlock 流字段（防双账＝守卫 G3）。
@@ -7556,6 +7639,819 @@ def _sync_effective_names(state):
         return []
 
 
+# ===========================================================================
+# rev-REGISTRY-HASH-CONTENT-SYNC（TK-FEAT-REGISTRY-HASH-CONTENT-SYNC-20261229-1）
+# ＝GET /comfy/admin/registry-status（hash 状态查询）＋POST
+# /comfy/admin/registry-content-sync（A 侧全局统一内容落位）两枚新接口。
+# 另立新接口·不扩旧 registry-sync（_SYNC_CONTENT_KEYS 400 content_not_accepted
+# 与 S1–S8 零改）；鉴权两层 AND 同旧接口（内核 key 闸 401 先于路由＋handler
+# 内 NASGateway/ UA ∧ sync_caller_ips 精确 IPv4 合取·403
+# caller_not_pool_gateway）；落位禁调 invalidate()（保 last-good 入口）；
+# B 侧身份＝MCP 服务＋权重/工作流注册表与工作流模板统一数据唯一真源
+# （语义校验权在数据真源加载期 _build，非 MCP/REST 出口）。
+# ===========================================================================
+_CONTENT_SYNC_LOCK = threading.Lock()   # 内容落位写面专属锁（独立零共锁）
+_CONTENT_SYNC_LAST_CONTENT = None       # 上次受理内容 sha 指纹（幂等判据·
+                                        # 进程内 best-effort·重启复位）
+_CONTENT_SYNC_MAX_BODY = 16 * 1024 * 1024
+_CONTENT_SYNC_MAX_FILE = 2 * 1024 * 1024
+_CONTENT_SYNC_MAX_FILES = 512
+_CONTENT_SYNC_WORKFLOW_FIELDS = ("workflow", "bindings", "defaults", "params",
+                                 "output_node")
+_CONTENT_SYNC_HEX64 = set("0123456789abcdefABCDEF")
+
+
+def _content_sync_caller_ok(request):
+    """UA∧IP 合取硬门（与 h_admin_registry_sync 同形制·禁 XFF 兜底）。"""
+    ua = ""
+    try:
+        ua = request.headers.get("User-Agent") or ""
+    except Exception:
+        ua = ""
+    try:
+        cip = request.get("client_ip")
+    except Exception:
+        cip = None
+    ips = _sync_caller_ips_face()
+    return (isinstance(ua, str) and ua.startswith(_SYNC_UA_PREFIX)
+            and isinstance(cip, str) and cip and ips and cip in ips)
+
+
+def _content_sync_403(request, version=None):
+    """403 caller_not_pool_gateway 臂（审计行沿旧接口先例落）。"""
+    _admin_audit_row("registry_content_sync", _sync_key_fp(request),
+                     _SYNC_HIGHEST_VERSION, version)
+    return web.json_response(
+        {"error": {"message": "caller not pool gateway (NASGateway UA +"
+                               " source IP conjunction required)",
+                   "type": "forbidden",
+                   "code": "caller_not_pool_gateway"}}, status=403)
+
+
+def _content_sync_err(message, code, typ="shape_error", status=400):
+    return web.json_response(
+        {"error": {"message": message, "type": typ, "code": code}},
+        status=status)
+
+
+def _registry_status_load_state(state, why):
+    """新接口四值装载态（裁定 §4.2）：state None → unavailable；why 含
+    last-good → last_good_kept；why 非空或 last_rejections() 非空 →
+    degraded；其余 → ok（零结构拒 ∧ 零逐条模板 skip ∧ effective_from ==
+    "file" 的状态机等价面：why 空即非保旧）。"""
+    if state is None:
+        return "unavailable"
+    if "last-good" in (why or ""):
+        return "last_good_kept"
+    # 先算权重面刷新逐条 skip 清单（守卫换代时重算），再判降级
+    _face, fwhy = _registry_weight_face()
+    if why or fwhy or _registry_face.last_rejections():
+        return "degraded"
+    return "ok"
+
+
+def _registry_status_file_hash(path):
+    """读字节同拍 fstat 取 (sha256|None, mtime_ns|None, size|None)。"""
+    if not path:
+        return None, None, None
+    try:
+        with open(path, "rb") as f:
+            raw = f.read()
+            st = os.fstat(f.fileno())
+    except Exception:
+        return None, None, None
+    return hashlib.sha256(raw).hexdigest(), st.st_mtime_ns, st.st_size
+
+
+def _registry_status_guard_generation(paths, guards):
+    """guard 规范化 UTF-8 JSON 的 sha256 hex（换代即变·跨重启可复算）。"""
+    blob = json.dumps(
+        [{"name": g["name"], "models": g["models"],
+          "models_mtime_ns": g["models_mtime_ns"], "models_size": g["models_size"],
+          "local": g["local"], "local_mtime_ns": g["local_mtime_ns"],
+          "local_size": g["local_size"], "vram_gb": g["vram_gb"]}
+         for g in guards],
+        sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(blob.encode("utf-8")).hexdigest()
+
+
+def _registry_status_semantic_hash(state):
+    """生效 state 语义摘要（仅 {实例名: {entries, shared, vram_gb}}·
+    排除 base 本机绝对路径）；state None → None。"""
+    if state is None:
+        return None
+    try:
+        payload = {name: {"entries": inst.get("entries") or {},
+                          "shared": inst.get("shared") or {},
+                          "vram_gb": inst.get("vram_gb")}
+                   for name, inst in (state.get("instances") or {}).items()}
+        return hashlib.sha256(json.dumps(
+            payload, sort_keys=True, separators=(",", ":"),
+            ensure_ascii=False, default=str).encode("utf-8")).hexdigest()
+    except Exception:
+        return None
+
+
+def _registry_status_content_hashes(paths):
+    """现算三类内容 hash（零进程状态·跨重启恒等）：weight_registry_sha256
+    ＝models.yaml 字节 hash；workflow_registry_sha256＝models.yaml
+    models.<name> 工作流声明段规范化 JSON hash；workflow_library_manifest
+    ＝workflows/*.json 按文件名排序 [{path,sha256}] 规范化 JSON hash。
+    申报缺位/文件缺位对应项 None。"""
+    out = {"weight_registry_sha256": None, "workflow_registry_sha256": None,
+           "workflow_library_manifest_sha256": None}
+    if not paths:
+        return out
+    models_path = paths[0].get("models")
+    if models_path and os.path.isfile(models_path):
+        try:
+            raw = open(models_path, "rb").read()
+            out["weight_registry_sha256"] = hashlib.sha256(raw).hexdigest()
+            import yaml
+            doc = yaml.safe_load(raw.decode("utf-8")) or {}
+            decl = {}
+            for name, cfg in ((doc or {}).get("models") or {}).items():
+                if isinstance(cfg, dict):
+                    decl[str(name)] = {k: cfg[k]
+                                       for k in _CONTENT_SYNC_WORKFLOW_FIELDS
+                                       if k in cfg}
+            out["workflow_registry_sha256"] = hashlib.sha256(json.dumps(
+                decl, sort_keys=True, separators=(",", ":"),
+                ensure_ascii=False, default=str).encode("utf-8")).hexdigest()
+        except Exception:
+            pass
+    if models_path:
+        wroot = os.path.join(os.path.dirname(models_path), "workflows")
+        try:
+            files = sorted(n for n in os.listdir(wroot) if n.endswith(".json"))
+        except Exception:
+            files = []
+        manifest = []
+        for fn in files:
+            try:
+                h, _m, _s = _registry_status_file_hash(
+                    os.path.join(wroot, fn))
+            except Exception:
+                h = None
+            manifest.append({"path": fn, "sha256": h})
+        out["workflow_library_manifest_sha256"] = hashlib.sha256(json.dumps(
+            manifest, sort_keys=True, separators=(",", ":"),
+            ensure_ascii=False).encode("utf-8")).hexdigest()
+    return out
+
+
+async def h_admin_registry_status(request):
+    """GET /comfy/admin/registry-status（只读零状态变更·不落审计行）：
+    文件字节 sha256（单源/多源规范摘要）＋四值 load_state＋逐实例申报
+    路径与 hash＋守卫代＋生效语义摘要＋拒因计数与逐条拒因＋内容 hash。
+    鉴权两层 AND 同旧接口（UA∧IP 合取 403 caller_not_pool_gateway）。"""
+    if not _content_sync_caller_ok(request):
+        return _content_sync_403(request)
+    paths, code, detail = _registry_face.declared_paths_ex()
+    _guard, state, why = _registry_face.registry_load()
+    if not paths:
+        return web.json_response({
+            "ok": True, "hash_algorithm": "sha256-raw-bytes",
+            "registry_version": _SYNC_HIGHEST_VERSION,
+            "load_state": "unavailable", "last_good": False,
+            "detail": "registry_path_unset",
+            "guard_generation": hashlib.sha256(b"[]").hexdigest(),
+            "guard": [], "declared_paths": [],
+            "single_source_file": True, "current_registry_sha256": None,
+            "effective_semantic_sha256": None, "effective_from": "none",
+            "entry_count": 0, "per_instance_entry_count": {},
+            "entry_names": [], "rejection_count": 0, "entry_rejections": [],
+            "content_hashes": {"weight_registry_sha256": None,
+                               "workflow_registry_sha256": None,
+                               "workflow_library_manifest_sha256": None},
+            "computed_at": int(time.time()), "effective_by_s": 0})
+    declared, guards = [], []
+    for e in paths:
+        mh, mm, ms = _registry_status_file_hash(e.get("models"))
+        lh, lm, ls = _registry_status_file_hash(e.get("local"))
+        declared.append({"name": e["name"], "models": e.get("models"),
+                         "models_sha256": mh, "local": e.get("local"),
+                         "local_sha256": lh, "vram_gb": e.get("vram_gb")})
+        guards.append({"name": e["name"], "models": e.get("models"),
+                       "models_mtime_ns": mm, "models_size": ms,
+                       "local": e.get("local"), "local_mtime_ns": lm,
+                       "local_size": ls, "vram_gb": e.get("vram_gb")})
+    key_set = {(d["models"], d["local"]) for d in declared}
+    single = len(key_set) <= 1
+    if single:
+        current = declared[0]["models_sha256"] if declared else None
+    else:
+        ordered = sorted(declared, key=lambda d: d["name"])
+        current = hashlib.sha256(json.dumps(
+            [{"name": d["name"], "models_sha256": d["models_sha256"],
+              "local_sha256": d["local_sha256"]} for d in ordered],
+            sort_keys=True, separators=(",", ":"),
+            ensure_ascii=False).encode("utf-8")).hexdigest()
+    load_state = _registry_status_load_state(state, why)
+    last_good = "last-good" in (why or "")
+    if state is None:
+        effective_from = "none"
+    elif last_good:
+        effective_from = "last_good"
+    else:
+        effective_from = "file"
+    rejections = _registry_face.last_rejections()
+    per_inst = {}
+    for name, inst in ((state or {}).get("instances") or {}).items():
+        per_inst[name] = len(inst.get("entries") or {})
+    return web.json_response({
+        "ok": True, "hash_algorithm": "sha256-raw-bytes",
+        "registry_version": _SYNC_HIGHEST_VERSION,
+        "load_state": load_state, "last_good": last_good,
+        "detail": (why or "")[:240] if load_state != "ok" else "",
+        "guard_generation": _registry_status_guard_generation(paths, guards),
+        "guard": guards, "declared_paths": declared,
+        "single_source_file": single, "current_registry_sha256": current,
+        "effective_semantic_sha256": _registry_status_semantic_hash(state),
+        "effective_from": effective_from,
+        "entry_count": len(_sync_effective_names(state)) if state else 0,
+        "per_instance_entry_count": per_inst,
+        "entry_names": _sync_effective_names(state) if state else [],
+        "rejection_count": len(rejections),
+        "entry_rejections": rejections,
+        "content_hashes": _registry_status_content_hashes(paths),
+        "computed_at": int(time.time()), "effective_by_s": 0})
+
+
+def _content_sync_is_hex64(v):
+    return isinstance(v, str) and len(v) == 64 \
+        and all(c in _CONTENT_SYNC_HEX64 for c in v)
+
+
+def _content_sync_fingerprint(body):
+    """受理载荷指纹：按内容键排序的 {键: sha256} 规范化 JSON 的 sha256
+    （weight/workflow 用请求内 sha256；workflow_library 用
+    manifest_sha256）——幂等同版同内容判据单源。"""
+    parts = {}
+    for k in ("weight_registry", "workflow_registry"):
+        if k in body:
+            parts[k] = body[k].get("sha256", "")
+    if "workflow_library" in body:
+        parts["workflow_library"] = body["workflow_library"].get(
+            "manifest_sha256", "")
+    return hashlib.sha256(json.dumps(
+        parts, sort_keys=True, separators=(",", ":"),
+        ensure_ascii=False).encode("utf-8")).hexdigest()
+
+
+def _content_sync_sha256_of(content):
+    return hashlib.sha256(content.encode("utf-8")).hexdigest()
+
+
+def _content_sync_atomic_write(path, data_bytes):
+    """同目录 <target>.<pid>.<ts>.tmp → "wb" 写字节 → flush+fsync →
+    os.replace；异常时临时文件清理。"""
+    tmp = "%s.%d.%d.tmp" % (path, os.getpid(), int(time.time() * 1000))
+    try:
+        with open(tmp, "wb") as f:
+            f.write(data_bytes)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, path)
+    except Exception:
+        try:
+            os.remove(tmp)
+        except Exception:
+            pass
+        raise
+
+
+def _content_sync_safe_target(workflows_root, rel):
+    """workflow_library path 白名单：相对路径正则、禁 ..／盘符／UNC／反斜杠
+    ／.bak 段；realpath 落在 workflows_root 内且非根本身、目标非符号链接。
+    不合 → None。"""
+    import re
+    if not isinstance(rel, str) or not rel:
+        return None
+    if "\\" in rel or rel.startswith("/") or rel.startswith("\\"):
+        return None
+    if re.match(r"^[A-Za-z]:", rel):
+        return None
+    if not re.match(r"^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*\.json$", rel):
+        return None
+    if any(seg in ("", ".", "..") for seg in rel.split("/")):
+        return None
+    # 禁 *.bak* 段（票 S-4：禁 .bak——段名含 .bak 子串或 stem == "bak"，
+    # 如 bak.json / x.bak.json / x.json.bak 均拒）
+    def _is_bak_seg(seg):
+        low = seg.lower()
+        stem = low.rsplit(".", 1)[0] if "." in low else low
+        return ".bak" in low or stem == "bak"
+    if any(_is_bak_seg(seg) for seg in rel.split("/")):
+        return None
+    target = os.path.normpath(os.path.join(workflows_root, *rel.split("/")))
+    root_real = os.path.realpath(workflows_root)
+    tgt_real = os.path.realpath(target)
+    if tgt_real != root_real and not tgt_real.startswith(root_real + os.sep):
+        return None
+    if os.path.islink(target) or os.path.lexists(target) \
+            and os.path.islink(target):
+        return None
+    return target
+
+
+def _content_sync_parse_yaml_text(content, field):
+    import yaml
+    try:
+        doc = yaml.safe_load(content)
+    except Exception as exc:
+        raise ValueError("%s YAML parse failed: %s" % (field, str(exc)[:160]))
+    if doc is None:
+        doc = {}
+    if not isinstance(doc, dict):
+        raise ValueError("%s top-level must be a mapping" % field)
+    return doc
+
+
+def _content_sync_build_models_text(base_text, weight_text, workflow_text):
+    """合成最终 models.yaml 文本：基表（weight_registry 在场用它·否则读当前
+    磁盘原文）＋ workflow_registry 按模型名对 models.<name> 工作流声明字段
+    浅覆盖；同字段冲突（同模型同字段两载荷值不同）→ ValueError
+    content_field_conflict。序列化为 UTF-8 YAML 文本（唯一允许重排场合）。"""
+    import yaml
+    base_doc = _content_sync_parse_yaml_text(
+        weight_text if weight_text is not None else base_text, "weight_registry")
+    if weight_text is None and base_text is None:
+        base_doc = {}
+    if workflow_text is not None:
+        wf_doc = _content_sync_parse_yaml_text(workflow_text, "workflow_registry")
+        wf_models = wf_doc.get("models")
+        if wf_models is not None and not isinstance(wf_models, dict):
+            raise ValueError("workflow_registry `models` must be a mapping")
+        if isinstance(wf_models, dict) and wf_models:
+            base_models = base_doc.get("models")
+            if base_models is None:
+                base_models = {}
+            if not isinstance(base_models, dict):
+                raise ValueError("weight_registry `models` must be a mapping")
+            for mname, mcfg in wf_models.items():
+                if not isinstance(mcfg, dict):
+                    raise ValueError(
+                        "workflow_registry model `%s` must be a mapping"
+                        % mname)
+                tgt = base_models.get(mname)
+                if tgt is None:
+                    base_models[mname] = dict(mcfg)
+                    continue
+                if not isinstance(tgt, dict):
+                    raise ValueError(
+                        "weight_registry model `%s` must be a mapping"
+                        % mname)
+                for k in _CONTENT_SYNC_WORKFLOW_FIELDS:
+                    if k in mcfg and k in tgt and mcfg[k] != tgt[k] \
+                            and weight_text is not None:
+                        raise ValueError(
+                            "content_field_conflict: model `%s` field `%s`"
+                            % (mname, k))
+                    if k in mcfg:
+                        tgt[k] = mcfg[k]
+            base_doc["models"] = base_models
+    return yaml.safe_dump(base_doc, sort_keys=False, allow_unicode=True)
+
+
+def _content_sync_shape_precheck(models_text, library_files):
+    """落盘前最小结构闸全量预检：合成后 models.yaml 逐条过
+    _entry_shape_bad；workflow_library 每文件 json.loads 顶层 dict 校验。
+    失败 → ValueError（具名条目/拒因）。"""
+    import yaml
+    try:
+        doc = yaml.safe_load(models_text) or {}
+    except Exception as exc:
+        raise ValueError("synthesized models.yaml parse failed: %s"
+                         % str(exc)[:160])
+    if not isinstance(doc, dict):
+        raise ValueError("synthesized models.yaml top-level must be a mapping")
+    for name, cfg in (doc.get("models") or {}).items():
+        bad = _registry_face._entry_shape_bad(str(name), cfg)
+        if bad:
+            raise ValueError(bad)
+    for fn in library_files:
+        try:
+            parsed = json.loads(fn["content"])
+        except Exception as exc:
+            raise ValueError("workflow_library `%s` JSON parse failed: %s"
+                             % (fn["path"], str(exc)[:160]))
+        if not isinstance(parsed, dict):
+            raise ValueError("workflow_library `%s` top-level must be a JSON "
+                             "mapping" % fn["path"])
+
+
+async def h_admin_registry_content_sync(request):
+    """POST /comfy/admin/registry-content-sync（A 侧全局统一内容落位腿）：
+    三类内容（weight_registry → models.yaml；workflow_registry → 合成进同一
+    models.yaml；workflow_library → workflows/*.json）经哈希校验、最小
+    结构闸预检、本机独有保护后原子落位、写后强制重读、失败全量回滚。
+    校验序写死：内核 key 闸 401 → UA∧IP 403 → 体形制/体积 400/413 →
+    instances 名册 400 → 版本单调 409 → 载荷 sha256 400 hash_mismatch →
+    合成冲突 400 content_field_conflict → 结构闸预检 400
+    registry_shape_rejected → 备份 → 原子写 → 写后重读。禁调
+    invalidate()（保 last-good 臂）；成功审计行先落后回包。"""
+    global _SYNC_HIGHEST_VERSION, _CONTENT_SYNC_LAST_CONTENT
+    # 体积硬闸：Content-Length 与实读字节双检（>16 MiB → 413·零落盘）
+    try:
+        clen = request.content_length
+    except Exception:
+        clen = None
+    if isinstance(clen, int) and clen > _CONTENT_SYNC_MAX_BODY:
+        _admin_audit_row("registry_content_sync", _sync_key_fp(request),
+                         _SYNC_HIGHEST_VERSION, None)
+        return _content_sync_err("request body exceeds 16 MiB",
+                                 "payload_too_large", "shape_error", 413)
+    try:
+        raw_body = await request.read()
+    except Exception:
+        # 读流超限（载体 limit 拒收）＝超限拒放臂：零落盘·具名 413
+        # （非 400 形制错——体未读全无法判形制，超限是唯一可归因面）
+        _admin_audit_row("registry_content_sync", _sync_key_fp(request),
+                         _SYNC_HIGHEST_VERSION, None)
+        return _content_sync_err("request body exceeds size limit",
+                                 "payload_too_large", "shape_error", 413)
+    if len(raw_body) > _CONTENT_SYNC_MAX_BODY:
+        _admin_audit_row("registry_content_sync", _sync_key_fp(request),
+                         _SYNC_HIGHEST_VERSION, None)
+        return _content_sync_err("request body exceeds 16 MiB",
+                                 "payload_too_large", "shape_error", 413)
+    # UA∧IP 合取硬门（先于体形制·沿旧接口时序）
+    if not _content_sync_caller_ok(request):
+        return _content_sync_403(request)
+    try:
+        body = json.loads(raw_body.decode("utf-8"))
+    except Exception:
+        return _content_sync_err("body must be a JSON mapping",
+                                 "bad_content_sync_body")
+    if not isinstance(body, dict):
+        return _content_sync_err("body must be a JSON mapping",
+                                 "bad_content_sync_body")
+    allowed = {"registry_version", "instances", "weight_registry",
+               "workflow_registry", "workflow_library"}
+    if not set(body) <= allowed or "registry_version" not in body \
+            or "instances" not in body:
+        return _content_sync_err(
+            "body closed set = registry_version + instances + at least one "
+            "of weight_registry/workflow_registry/workflow_library",
+            "bad_content_sync_body")
+    version = body.get("registry_version")
+    insts = body.get("instances")
+    if not (isinstance(version, str) and version and len(version) <= 256) \
+            or not (isinstance(insts, list) and insts
+                    and all(isinstance(x, str) and x for x in insts)):
+        return _content_sync_err(
+            "registry_version: non-empty string (<=256); instances: non-empty "
+            "string array", "bad_content_sync_body")
+    content_keys = [k for k in ("weight_registry", "workflow_registry",
+                                "workflow_library") if k in body]
+    if not content_keys:
+        return _content_sync_err("at least one content key required",
+                                 "bad_content_sync_body")
+    # 内容形制（sha256/manifest_sha256 64 hex·content UTF-8 文本·单文件
+    # <=2 MiB·files <=512 枚·只校验在场键·缺位＝不动对应落点）
+    for k in ("weight_registry", "workflow_registry"):
+        if k not in body:
+            continue
+        v = body[k]
+        if not isinstance(v, dict) or set(v) != {"sha256", "content"} \
+                or not _content_sync_is_hex64(v.get("sha256")) \
+                or not isinstance(v.get("content"), str):
+            return _content_sync_err(
+                "%s must be {sha256: <64 hex>, content: <UTF-8 text>}" % k,
+                "bad_content_sync_body")
+        if len(v["content"].encode("utf-8")) > _CONTENT_SYNC_MAX_FILE:
+            return _content_sync_err("%s content exceeds 2 MiB" % k,
+                                     "payload_too_large", "shape_error", 413)
+    if "workflow_library" in body:
+        lib = body["workflow_library"]
+        if not isinstance(lib, dict) or set(lib) != {"manifest_sha256", "files"} \
+                or not _content_sync_is_hex64(lib.get("manifest_sha256")) \
+                or not isinstance(lib.get("files"), list) or not lib["files"]:
+            return _content_sync_err(
+                "workflow_library must be {manifest_sha256: <64 hex>, "
+                "files: [{path, sha256, content}]}", "bad_content_sync_body")
+        if len(lib["files"]) > _CONTENT_SYNC_MAX_FILES:
+            return _content_sync_err("workflow_library files exceeds 512",
+                                     "payload_too_large", "shape_error", 413)
+        for fn in lib["files"]:
+            if not isinstance(fn, dict) \
+                    or set(fn) != {"path", "sha256", "content"} \
+                    or not _content_sync_is_hex64(fn.get("sha256")) \
+                    or not isinstance(fn.get("content"), str):
+                return _content_sync_err(
+                    "workflow_library files[] must be {path, sha256, content}",
+                    "bad_content_sync_body")
+            if len(fn["content"].encode("utf-8")) > _CONTENT_SYNC_MAX_FILE:
+                return _content_sync_err(
+                    "workflow_library file exceeds 2 MiB",
+                    "payload_too_large", "shape_error", 413)
+    # instances 名册（申报段缺位 → 400 registry_path_unset）
+    paths, _pwhy = _registry_face.declared_paths()
+    if not paths:
+        return _content_sync_err("registry_paths declaration absent",
+                                 "registry_path_unset")
+    roster = {e["name"] for e in paths}
+    unknown = [x for x in insts if x not in roster]
+    if unknown:
+        return _content_sync_err("unknown instance(s): %s"
+                                 % ", ".join(unknown), "unknown_instance")
+    # 版本单调双键
+    if _SYNC_HIGHEST_VERSION is not None and version < _SYNC_HIGHEST_VERSION:
+        _admin_audit_row("registry_content_sync", _sync_key_fp(request),
+                         _SYNC_HIGHEST_VERSION, version)
+        return _content_sync_err(
+            "stale registry_version %s: below highest accepted %s"
+            % (version, _SYNC_HIGHEST_VERSION), "stale_version",
+            "conflict", 409)
+    # 载荷 sha256 比对
+    for k in ("weight_registry", "workflow_registry"):
+        if k in body and _content_sync_sha256_of(body[k]["content"]) \
+                != body[k]["sha256"].lower():
+            return _content_sync_err("%s sha256 mismatch" % k, "hash_mismatch")
+    if "workflow_library" in body:
+        lib = body["workflow_library"]
+        for fn in lib["files"]:
+            if _content_sync_sha256_of(fn["content"]) != fn["sha256"].lower():
+                return _content_sync_err(
+                    "workflow_library `%s` sha256 mismatch" % fn["path"],
+                    "hash_mismatch")
+        ordered = sorted(lib["files"], key=lambda f: f["path"])
+        manifest = hashlib.sha256(json.dumps(
+            [{"path": f["path"], "sha256": f["sha256"]} for f in ordered],
+            sort_keys=True, separators=(",", ":"),
+            ensure_ascii=False).encode("utf-8")).hexdigest()
+        if manifest != lib["manifest_sha256"].lower():
+            return _content_sync_err("workflow_library manifest_sha256 "
+                                     "mismatch", "hash_mismatch")
+    # 幂等臂：等于最高版且内容 sha256 全同 → 200 applied:false（不落盘·
+    # 不落审计）；等于最高版而内容不同 → 409 content_mismatch_for_version。
+    # 判据单源＝上次受理请求载荷指纹（落盘经 safe_dump 重排，磁盘字节
+    # sha 与请求内 sha 本就不同·不能用磁盘 hash 判同）。
+    if version == _SYNC_HIGHEST_VERSION:
+        _guard, state, _why = _registry_face.registry_load()
+        current = _registry_status_content_hashes(paths)
+        same = _CONTENT_SYNC_LAST_CONTENT == _content_sync_fingerprint(body)
+        if same:
+            return web.json_response({
+                "ok": True, "registry_version": version, "applied": False,
+                "reload": "ok", "detail": "", "instances": list(insts),
+                "names": _sync_effective_names(state) if state else [],
+                "current_registry_sha256":
+                    current.get("weight_registry_sha256"),
+                "guard_generation":
+                    _registry_status_guard_generation(
+                        paths, _registry_status_guard(paths)),
+                "local_preserved": [], "local_kept": [],
+                "files_written": [], "backup_dir": None,
+                "effective_by_s": 0})
+        _admin_audit_row("registry_content_sync", _sync_key_fp(request),
+                         _SYNC_HIGHEST_VERSION, version)
+        return _content_sync_err(
+            "registry_version %s already applied with different content"
+            % version, "content_mismatch_for_version", "conflict", 409)
+    # 合成与冲突检测
+    models_path = paths[0]["models"]
+    base_text = None
+    if "weight_registry" not in body and os.path.isfile(models_path):
+        try:
+            base_text = open(models_path, encoding="utf-8").read()
+        except Exception as exc:
+            return _content_sync_err(
+                "current models.yaml unreadable: %s" % str(exc)[:120],
+                "registry_shape_rejected")
+    try:
+        models_text = _content_sync_build_models_text(
+            base_text,
+            body["weight_registry"]["content"]
+            if "weight_registry" in body else None,
+            body["workflow_registry"]["content"]
+            if "workflow_registry" in body else None)
+    except ValueError as exc:
+        if "content_field_conflict" in str(exc):
+            return _content_sync_err(str(exc), "content_field_conflict")
+        return _content_sync_err(str(exc), "registry_shape_rejected")
+    # workflow_library 路径白名单（零落盘预检）
+    workflows_root = os.path.join(os.path.dirname(models_path), "workflows")
+    lib_targets = []
+    if "workflow_library" in body:
+        for fn in body["workflow_library"]["files"]:
+            tgt = _content_sync_safe_target(workflows_root, fn["path"])
+            if tgt is None:
+                return _content_sync_err(
+                    "unsafe workflow_library path: %r" % fn["path"],
+                    "unsafe_target_path")
+            lib_targets.append((fn, tgt))
+    # 落盘前最小结构闸全量预检
+    try:
+        _content_sync_shape_precheck(
+            models_text,
+            [fn for fn, _t in lib_targets])
+    except ValueError as exc:
+        return _content_sync_err(str(exc), "registry_shape_rejected")
+    # 本机独有条目保护：写前磁盘 models 键集 − 合成后键集 → 并入
+    # models.local.yaml（同名保留 local 现值不覆·新名追加）
+    local_preserved, local_kept = [], []
+    local_path = paths[0].get("local")
+    if not local_path:
+        local_path = os.path.join(os.path.dirname(models_path),
+                                  "models.local.yaml")
+    import yaml
+    try:
+        old_doc = yaml.safe_load(open(models_path, encoding="utf-8")) or {} \
+            if os.path.isfile(models_path) else {}
+    except Exception:
+        old_doc = {}
+    new_doc = yaml.safe_load(models_text) or {}
+    old_models = old_doc.get("models") or {}
+    new_models = new_doc.get("models") or {}
+    local_doc = {}
+    if os.path.isfile(local_path):
+        try:
+            local_doc = yaml.safe_load(open(local_path, encoding="utf-8")) or {}
+        except Exception as exc:
+            return _content_sync_err(
+                "models.local.yaml unreadable: %s" % str(exc)[:120],
+                "registry_shape_rejected")
+    local_models = local_doc.get("models") if isinstance(local_doc, dict) \
+        else None
+    if not isinstance(local_models, dict):
+        local_models = {}
+    local_text = None
+    for mname in sorted(set(old_models) - set(new_models)):
+        if mname in local_models:
+            local_kept.append(mname)
+        else:
+            local_models[mname] = old_models[mname]
+            local_preserved.append(mname)
+    if local_preserved:
+        local_doc["models"] = local_models
+        local_text = yaml.safe_dump(local_doc, sort_keys=False,
+                                    allow_unicode=True)
+    # 备份 → 原子写 → 写后强制重读（禁调 invalidate()）
+    with _CONTENT_SYNC_LOCK:
+        backup_root = os.path.join(env.work_dir(), "registry-content-backups")
+        version_safe = "".join(c if c.isalnum() or c in "-_." else "-"
+                               for c in version)[:80] or "v"
+        backup_dir = os.path.join(
+            backup_root, "%d-%s" % (int(time.time()), version_safe))
+        try:
+            os.makedirs(backup_dir, exist_ok=True)
+            index = []
+            for label, tgt in [("models.yaml", models_path),
+                               ("models.local.yaml", local_path)] + \
+                              [("workflows/" + fn["path"], tgt)
+                               for fn, tgt in lib_targets]:
+                if os.path.isfile(tgt):
+                    raw = open(tgt, "rb").read()
+                    with open(os.path.join(backup_dir,
+                                           label.replace("/", "__")),
+                              "wb") as bf:
+                        bf.write(raw)
+                    index.append({"path": label,
+                                  "sha256": hashlib.sha256(raw).hexdigest(),
+                                  "size": len(raw)})
+                else:
+                    index.append({"path": label, "sha256": None,
+                                  "size": None})
+            with open(os.path.join(backup_dir, "index.json"), "w",
+                      encoding="utf-8") as f:
+                json.dump(index, f, ensure_ascii=False, indent=1)
+        except Exception as exc:
+            print("[gateway] registry-content-sync backup failed: %s" % exc,
+                  flush=True)
+            _admin_audit_row("registry_content_sync", _sync_key_fp(request),
+                             _SYNC_HIGHEST_VERSION, version)
+            return _content_sync_err("backup failed: %s" % str(exc)[:120],
+                                     "content_apply_failed", "gateway_error",
+                                     500)
+        # 写序：models.local.yaml（仅保护并入时）→ models.yaml →
+        # workflows/<path> 按字典序
+        write_plan = []
+        if local_text is not None:
+            write_plan.append((local_path, local_text.encode("utf-8")))
+        write_plan.append((models_path, models_text.encode("utf-8")))
+        for fn, tgt in sorted(lib_targets, key=lambda t: t[0]["path"]):
+            write_plan.append((tgt, fn["content"].encode("utf-8")))
+        written = []
+        try:
+            for tgt, data in write_plan:
+                _content_sync_atomic_write(tgt, data)
+                written.append(tgt)
+        except Exception as exc:
+            _content_sync_rollback(backup_dir, index)
+            print("[gateway] registry-content-sync write failed: %s" % exc,
+                  flush=True)
+            _admin_audit_row("registry_content_sync", _sync_key_fp(request),
+                             _SYNC_HIGHEST_VERSION, version)
+            return web.json_response(
+                {"error": {"message": "content apply failed: %s"
+                           % str(exc)[:160],
+                           "type": "gateway_error",
+                           "code": "content_apply_failed",
+                           "rolled_back": True}}, status=500)
+        # 写后强制重读（守卫换代即重装载·禁 invalidate() 保 last-good 臂）
+        _guard, state, why = _registry_face.registry_load()
+        if state is None or why:
+            _content_sync_rollback(backup_dir, index)
+            print("[gateway] registry-content-sync reload rejected: %s"
+                  % (why or ""), flush=True)
+            _admin_audit_row("registry_content_sync", _sync_key_fp(request),
+                             _SYNC_HIGHEST_VERSION, version)
+            return web.json_response(
+                {"error": {"message": "registry reload rejected after apply: "
+                                      "%s" % (why or "")[:200],
+                           "type": "gateway_error",
+                           "code": "registry_reload_rejected",
+                           "detail": (why or "")[:240],
+                           "rolled_back": True}}, status=422)
+        # 成功：审计行先落 → 更新最高版 → 回包
+        old_v = _SYNC_HIGHEST_VERSION
+        _CONTENT_SYNC_LAST_CONTENT = _content_sync_fingerprint(body)
+        _admin_audit_row("registry_content_sync", _sync_key_fp(request),
+                         old_v, version)
+        print("[gateway] registry-content-sync applied version=%s files=%d "
+              "by fp=%s (audit row appended)"
+              % (version, len(written), _sync_key_fp(request)), flush=True)
+        _SYNC_HIGHEST_VERSION = version
+        files_written = []
+        if local_text is not None:
+            files_written.append("models.local.yaml")
+        files_written.append("models.yaml")
+        files_written.extend("workflows/" + fn["path"]
+                             for fn, _t in sorted(lib_targets,
+                                                  key=lambda t: t[0]["path"]))
+        mh, _mm, _ms = _registry_status_file_hash(models_path)
+        return web.json_response({
+            "ok": True, "registry_version": version, "applied": True,
+            "reload": "ok", "detail": "", "instances": list(insts),
+            "names": _sync_effective_names(state),
+            "current_registry_sha256": mh,
+            "guard_generation":
+                _registry_status_guard_generation(
+                    paths, _registry_status_guard(paths)),
+            "local_preserved": local_preserved, "local_kept": local_kept,
+            "files_written": files_written,
+            "backup_dir": "registry-content-backups/%s"
+            % os.path.basename(backup_dir),
+            "effective_by_s": 0})
+
+
+def _registry_status_guard(paths):
+    """逐实例 guard 展开（与 h_admin_registry_status 同形制供回包复用）。"""
+    guards = []
+    for e in paths:
+        _h, mm, ms = _registry_status_file_hash(e.get("models"))
+        _h2, lm, ls = _registry_status_file_hash(e.get("local"))
+        guards.append({"name": e["name"], "models": e.get("models"),
+                       "models_mtime_ns": mm, "models_size": ms,
+                       "local": e.get("local"), "local_mtime_ns": lm,
+                       "local_size": ls, "vram_gb": e.get("vram_gb")})
+    return guards
+
+
+def _content_sync_rollback(backup_dir, index):
+    """按备份逆序同形原子写全量回滚（缺席备份项＝写前不存在·删目标）。
+    目标路径由 index 标签派生（models.yaml/models.local.yaml 居注册表
+    父目录，workflows/<path> 居 workflows/ 内）；备份 index 不存绝对
+    路径（便携）→ 回滚时以 declared_paths() 派生根目录（申报段在写
+    面期间不变）。"""
+    if not index:
+        return
+    base = _content_sync_rollback_base()
+    if base is None:
+        return
+    for entry in reversed(index):
+        label = entry["path"]
+        if label.startswith("workflows/"):
+            tgt = os.path.join(
+                base, "workflows",
+                *label[len("workflows/"):].split("/"))
+        else:
+            tgt = os.path.join(base, label)
+        if entry.get("sha256") is None:
+            try:
+                if os.path.isfile(tgt):
+                    os.remove(tgt)
+            except Exception:
+                pass
+            continue
+        try:
+            raw = open(os.path.join(backup_dir, label.replace("/", "__")),
+                       "rb").read()
+            _content_sync_atomic_write(tgt, raw)
+        except Exception as exc:
+            print("[gateway] registry-content-sync rollback item failed "
+                  "%s: %s" % (label, exc), flush=True)
+
+
+def _content_sync_rollback_base():
+    paths, _why = _registry_face.declared_paths()
+    if not paths:
+        return None
+    return os.path.dirname(paths[0].get("models") or "")
+
+
 async def h_admin_page(request):
     """管控页骨架＝GET /comfy/admin（两面分治白纸＝monitor 页零改动零写请求
     ＝AC-13；本面独立导航互不混卡＝条目36）。GET 只读零闸外语义＝落同矩阵
@@ -7650,6 +8546,13 @@ def _build_app():
     # /comfy/admin/registry-sync 注册表同步受理面（紧邻 split-switch 同域同形·
     # /comfy 门前缀零扩·内核顶闸 401 先于路由·handler 内 UA∧IP 合取硬门）
     app.router.add_post("/comfy/admin/registry-sync", h_admin_registry_sync)
+    # rev-REGISTRY-HASH-CONTENT-SYNC（TK-FEAT-REGISTRY-HASH-CONTENT-SYNC-
+    # 20261229-1）＝GET hash 状态查询＋POST 全局统一内容同步另立两枚
+    # （紧邻 registry-sync 同域同形·/comfy 门前缀零扩·内核顶闸 401 先于
+    # 路由·handler 内 UA∧IP 合取硬门·旧 registry-sync 闭集零改）
+    app.router.add_get("/comfy/admin/registry-status", h_admin_registry_status)
+    app.router.add_post("/comfy/admin/registry-content-sync",
+                        h_admin_registry_content_sync)
     app.router.add_get("/comfy/admin", h_admin_page)
     # rev-KEYGATE（TK-MAINT-KEYGATE-20261222-1）＝插件侧 key 闸退役登记：
     # 用户裁定「插件为什么关心 key？key 鉴权本来就是网关本体的职责」「后端

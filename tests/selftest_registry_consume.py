@@ -901,6 +901,82 @@ def r11_probe_iso_readonly():
         cg.run_passthrough = orig_pp
 
 
+# ---- R12b 随滚钉（TK-FEAT-REGISTRY-HASH-CONTENT-SYNC-20261229-1 S-7）：
+# 删 _MODE_CLOSED 后 music 三枚无词表过闸正例（现网 ace-step-1.5-turbo /
+# ace-step-1.5-turbo-ref / yue2-3b 案型夹具对位）＋逐条模板 skip → status
+# degraded 与 _registry_gate 403 registry_degraded 格。既有 R1~R12 臂零回改。
+def r12b_music_and_degraded():
+    key_raw = "registry-hash-music-fixture-key"
+    orig_sp, orig_pp = cg.run_split, cg.run_passthrough
+    cg.run_split = lambda job, lane=None: None
+    cg.run_passthrough = lambda job: None
+    handle = cg.start_runtime(cfg={})
+    try:
+        _write_decl_registry(True)
+        _write_models(base="""\
+defaults:
+  params:
+    steps: 8
+models:
+  ace-step-1.5-turbo:
+    workflow: fxt_img.json
+    mode: music
+    capabilities: ["text-to-music"]
+  ace-step-1.5-turbo-ref:
+    workflow: fxt_img.json
+    mode: music
+    capabilities: ["text-to-music"]
+  yue2-3b:
+    workflow: fxt_img.json
+    mode: music
+    capabilities: ["text-to-music"]
+  hcs-img:
+    workflow: fxt_img.json
+    mode: image
+    capabilities: ["text-to-image"]
+""")
+        rf.invalidate()
+        cg._REG_FACE = None
+        _g, st, w = rf.registry_load()
+        rec("R12b-1 music three entries pass load without mode closed set "
+            "(ace-step-1.5-turbo/-ref + yue2-3b)",
+            st is not None and w is None
+            and {"ace-step-1.5-turbo", "ace-step-1.5-turbo-ref", "yue2-3b"}
+            <= set(st["instances"]["fxt-A"]["entries"]),
+            "why=%r" % (w or ""))
+        rec("R12b-2 _entry_shape_bad no longer refuses mode: music "
+            "(closed set deleted, not widened)",
+            rf._entry_shape_bad("m", {"workflow": "x.json", "mode": "music"})
+            is None
+            and not hasattr(rf, "_MODE_CLOSED"),
+            "")
+        # 逐条模板 skip → degraded：条目指向缺位模板文件
+        _write_models(local="models:\n  hcs-notmpl:\n    workflow: missing.json\n")
+        cg._REG_FACE = None
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rr = cg.handle_request({
+                "method": "GET", "path": "/comfy/admin/registry-status",
+                "headers": {"x-api-key": key_raw,
+                            "User-Agent": "NASGateway/1.0"},
+                "client_ip": "192.168.31.230"})
+        jb = _error_of(rr) or {}
+        rec("R12b-3 template-missing entry -> registry-status degraded "
+            "+ entry_rejections names it",
+            rr.get("status") == 200 and jb.get("load_state") == "degraded"
+            and any(r.get("name") == "hcs-notmpl"
+                    and r.get("layer") == "template"
+                    for r in jb.get("entry_rejections") or []),
+            "status=%r state=%r rej=%r" % (rr.get("status"),
+                                           jb.get("load_state"),
+                                           jb.get("entry_rejections")))
+        _restore_std_fixture()
+    finally:
+        cg.stop_runtime(handle)
+        cg.run_split = orig_sp
+        cg.run_passthrough = orig_pp
+
+
 # ---- R12 随滚钉（TK-FEAT-REGISTRY-SYNC-20261225-1 §②-6）：同步受理后读腿
 # 守卫换代直证一格。同步臂守卫换代重读（不调 invalidate()，保 last-good
 # 保旧入口；夹具外手动作废禁止·本格只观测 guard 换代读数·不手动作废
@@ -983,6 +1059,7 @@ def main():
     r10_guard_legs()
     r11_probe_iso_readonly()
     r12_sync_guard_roll()
+    r12b_music_and_degraded()
     r7_static_pins()
     fails = [r for r in RESULTS if not r[1]]
     print("\nRESULT: %d passed, %d failed" % (len(RESULTS) - len(fails),

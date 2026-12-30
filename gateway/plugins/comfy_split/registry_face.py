@@ -54,26 +54,25 @@ _TPL_CACHE = {}             # (path, mtime_ns, size) -> 模板 dict（只增不�
                             # 兜底＝渲染图与实例侧同名提交产物对等）
 _LOCK = threading.Lock()    # 装载面锁（三锁各族独立零共锁沿册律）
 
-# 字段族闭集形状闸（条目28 十字段面值＝workflow/mode/capabilities/aliases/
-# bindings/defaults/params/vram_adaptive/route/timeout/output_node）：逐在场键
-# 查类型；集外键不拒（不转义律＝词汇面全收＝条目内容质量归注册表维护方＝
-# 票三问③「取到就能用、取不到就拒放」）。mode 闭集随 host _build 语义钉。
-# rev-REFWIRE（TK-DEFECT-REFWIRE-20261217-1 §②-1）＝真表第十一字段 references
-# 入闸＝只闸顶层 dict 类型（集内在场非 dict 坏形具名拒＋last-good 臂照走；
-# references 内部形状不校验＝族内不筛＝内容质量归注册表维护方沿册）。
+# 渲染安全最小结构闸（TK-FEAT-REGISTRY-HASH-CONTENT-SYNC-20261229-1 S-7／
+# 裁定 §3.3）：只保留会直接导致 C 渲染器崩溃／误注入的结构约束——顶层
+# mapping、条目 mapping、workflow 非空字符串、bindings/defaults/params 若
+# 在场须为 dict、references 若在场须为 dict。语义校验权（mode 词表／
+# ParamSpec 类型与 choices/min-max／bindings 语义）唯一在 B 侧数据真源
+# 加载期 _build（上游仓 gateway/registry.py:391-558），C 侧不再复制判官：
+# _MODE_CLOSED 闭集已删（曾与数据真源漂移拒 mode=music），集外键不拒
+# （不转义律＝词汇面全收＝条目内容质量归数据真源维护方＝票三问③）。
+# aliases/capabilities 元素形制仍在 _entry_shape_bad 逐项核（渲染取数
+# 直接消费面）＝最小结构闸的一部分，非类型词表。
+# rev-REFWIRE（TK-DEFECT-REFWIRE-20261217-1 §②-1）＝references 顶层 dict
+# 闸沿用（集内在场非 dict 坏形具名拒＋last-good 臂照走；内部形状不校验
+# ＝族内不筛＝内容质量归注册表维护方沿册）。
 _FIELD_TYPES = {
-    "capabilities": list,
-    "aliases": list,
     "bindings": dict,
     "defaults": dict,
     "params": dict,
-    "route": dict,
-    "vram_adaptive": bool,
-    "timeout": (int, float),
-    "output_node": (str, int),
     "references": dict,
 }
-_MODE_CLOSED = ("image", "video", "audio")
 
 # vram 档位匹配容差（GiB）＝host vram.py _TIER_TOLERANCE_GB 逐字对表值（W-1）
 _TIER_TOLERANCE_GB = 0.6
@@ -92,20 +91,36 @@ def declared_paths():
       节缺位/instances 缺位/条目非法（name 重复·models 非字符串）全剔后为空
       → ([], "registry_path_unset")＝具名缺位（禁猜路径＝零兜底默认路径）。
     vram_gb＝申报面可选键（缺位不猜＝档位臂零参与＝见模块头 W-1 注）。
+    细归因单源＝declared_paths_ex()（四因拆分）；本二元返回折叠 why 恒为
+    "registry_path_unset"（既有全部消费面与钉零改）。
     """
+    paths, code, _detail = declared_paths_ex()
+    return paths, ("registry_path_unset" if code else None)
+
+
+def declared_paths_ex():
+    """申报侧细归因出口（TK-FEAT-REGISTRY-HASH-CONTENT-SYNC-20261229-1 S-7／
+    裁定 §5.1）：返回 (paths, code, detail)，申报侧四因拆分（族码兼容由
+    declared_paths() 折叠）：
+      declaration_read_failed（附异常摘要）／registry_paths_section_missing
+      （registry_paths 非 dict）／registry_paths_instances_invalid
+      （instances 非 list）／registry_path_unset_no_valid_instance
+      （合法条目剔后为空）；成功 → (paths, None, "")。"""
     import plugin_declaration as _pdecl
     path = _pdecl.DECLARATION_PATH
     try:
         with open(path, encoding="utf-8") as f:
             doc = json.load(f)
-    except Exception:
-        return [], "registry_path_unset"
+    except Exception as exc:
+        return [], "declaration_read_failed", str(exc)[:200]
     rp = doc.get("registry_paths") if isinstance(doc, dict) else None
     if not isinstance(rp, dict):
-        return [], "registry_path_unset"
+        return [], "registry_paths_section_missing", \
+            "registry_paths section absent or not a mapping"
     raw = rp.get("instances")
     if not isinstance(raw, list):
-        return [], "registry_path_unset"
+        return [], "registry_paths_instances_invalid", \
+            "registry_paths.instances absent or not a list"
     out, seen = [], set()
     for e in raw:
         if not isinstance(e, dict):
@@ -126,8 +141,35 @@ def declared_paths():
                     "local": local if os.path.exists(local) else None,
                     "vram_gb": vram_gb})
     if not out:
-        return [], "registry_path_unset"
-    return out, None
+        return [], "registry_path_unset_no_valid_instance", \
+            "no valid registry_paths instance after filtering"
+    return out, None, ""
+
+
+# 装载层拒因清单（TK-FEAT-REGISTRY-HASH-CONTENT-SYNC-20261229-1 S-7）：
+# registry_load() 每次装载重算并整体换绑（GIL 原子赋值＝装载器族同形制）；
+# 条目形制与消费层 _registry_weight_face 逐条 skip 共用同一清单：
+# [{"instance","name","reason","layer":"load"|"template"}]。
+_LAST_REJECTIONS = []
+
+
+def last_rejections():
+    """最近一拍归因清单只读出口（消费层逐条 skip 与装载层拒因共用同一清单）：
+    不改 registry_load() 三元返回签名；读腿拒放与状态查询旁供消费。
+    返回副本（调用侧零触内部清单面）。"""
+    return list(_LAST_REJECTIONS)
+
+
+def note_template_rejections(skips):
+    """消费层逐条 skip 换绑（_registry_weight_face 每换代重算一次）：
+    清除上一拍 template 层清单并追加本拍 (instance, name, reason) 形制
+    skip；load 层清单保留（装载层拒因由 registry_load() 单源维护）。"""
+    global _LAST_REJECTIONS
+    base = [r for r in _LAST_REJECTIONS if r.get("layer") != "template"]
+    _LAST_REJECTIONS = base + [{"instance": inst, "name": name,
+                                "reason": str(reason)[:240],
+                                "layer": "template"}
+                               for inst, name, reason in skips]
 
 
 # ---------------------------------------------------------------------------
@@ -139,19 +181,17 @@ def _entry_shape_bad(name, cfg):
     wf = cfg.get("workflow")
     if not (isinstance(wf, str) and wf.strip()):
         return "entry `%s` missing non-empty `workflow`" % name
-    mode = cfg.get("mode")
-    if mode is not None and mode not in _MODE_CLOSED:
-        return "entry `%s` mode %r outside %s" % (name, mode, list(_MODE_CLOSED))
     for f, typ in _FIELD_TYPES.items():
         v = cfg.get(f)
         if v is not None and not isinstance(v, typ):
             return "entry `%s` field `%s` has wrong type" % (name, f)
     al = cfg.get("aliases")
-    if al is not None and (not al or not all(
+    if al is not None and (not isinstance(al, list) or not al or not all(
             isinstance(a, str) and a.strip() for a in al)):
         return "entry `%s` aliases must be a non-empty list of strings" % name
     caps = cfg.get("capabilities")
-    if caps is not None and not all(isinstance(c, str) for c in caps):
+    if caps is not None and (not isinstance(caps, list)
+                            or not all(isinstance(c, str) for c in caps)):
         return "entry `%s` capabilities must be strings" % name
     return None
 
@@ -210,7 +250,7 @@ def registry_load():
     零装（其余实例照装＝如实登记）；全缺位＝整面 absent 态无 state；申报缺位＝
     具名 `registry_path_unset`。GIL 原子换绑＝末行单赋值（_WEIGHTS_CACHE 先例）。
     """
-    global _CACHE, _REJECT_STAMP
+    global _CACHE, _REJECT_STAMP, _LAST_REJECTIONS
     paths, pwhy = declared_paths()
     if pwhy:
         guard = ("unset", pwhy)
@@ -220,6 +260,8 @@ def registry_load():
             print("[gateway] registry face unset: declared registry_paths "
                   "section absent = registry_path_unset (禁猜路径)", flush=True)
             _REJECT_STAMP = guard
+        _LAST_REJECTIONS = [{"instance": None, "name": None,
+                             "reason": pwhy, "layer": "load"}]
         _CACHE = (guard, None, pwhy)
         return _CACHE
     guard = _guard_key(paths)
@@ -277,14 +319,21 @@ def registry_load():
         if _REJECT_STAMP != stamp:
             print("[gateway] registry face rejected: %s" % why, flush=True)
             _REJECT_STAMP = stamp
+    # 装载层拒因清单换绑（why 载具名拒因＝instance/name 缺位不猜＝
+    # 消费层逐条 skip 由 _registry_weight_face 按 guard 换代追加 template
+    # 层清单；命中读拍零重算时清单沿用上拍值＝guard 恒定则文件恒定）
+    _LAST_REJECTIONS = ([{"instance": None, "name": None,
+                          "reason": why[:240], "layer": "load"}]
+                        if why else [])
     _CACHE = (guard, state, why)
     return _CACHE
 
 
 def invalidate():
     """守卫缓存显式作废臂（夹具/热改对账面＝零路径参数＝下一读拍重装载）."""
-    global _CACHE
+    global _CACHE, _LAST_REJECTIONS
     _CACHE = None
+    _LAST_REJECTIONS = []
 
 
 def resolve_entry(name):

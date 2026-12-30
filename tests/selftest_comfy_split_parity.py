@@ -855,7 +855,21 @@ PINNED = {
     # 现值现算滚更；CRLF 工作面下钉值取 CRLF→LF 归一态现算值（raw 态
     # 9746b8afbc146004cb066efa0521ff67a14831f1 随注沿双态并收先例））
     # ＝e35d4b81af0d027c8fd7dc9bfc2e6ce01d94455b→bf91843c165c78b0a6ebcc8d50d06789e573ee64）
-    "split_gateway.py":           ("bf91843c165c78b0a6ebcc8d50d06789e573ee64", "M-E"),
+    # rev-REGISTRY-HASH-CONTENT-SYNC 随修（TK-FEAT-REGISTRY-HASH-CONTENT-
+    # SYNC-20261229-1＝_registry_gate 四值 load_state 拒发＋完整 403 码表
+    # 透传（:788-791/:5183-5185/:908-916 同映射）＋GET registry-status /
+    # POST registry-content-sync 两枚新 handler＋两行路由＋内容落位/备份/
+    # 回滚辅助面＝本票合法改码＝载荷后现值现算滚更；CRLF 工作面下钉值
+    # 取 CRLF→LF 归一态现算值（raw 态 4e85a08f803fd6bbbfd48c1f89f9ba934a96fdc8
+    # 随注沿双态并收先例））
+    # ＝bf91843c165c78b0a6ebcc8d50d06789e573ee64→767f7b8aca84542b45a37fdbdaa2f2ef8ffb1cd8
+    # （G-1 入链分提交：本提交 _registry_load_state 以与
+    # _registry_status_load_state 判定序同构的长体落盘＝OBS-CLEAN 薄包装
+    # 收单属下一提交；钉值取 CRLF→LF 归一态现算值（raw 态
+    # 08dadbcd2ef628c9bb6c4d9225353f14caacebfc）；QA 验收件所载 08724d9f
+    # 原体字节经穷举复算未命中＝重构等价实现，回执
+    # G1-G7STEP1-ENGINEER-RETURN-20261230.md 登记））
+    "split_gateway.py":           ("767f7b8aca84542b45a37fdbdaa2f2ef8ffb1cd8", "M-E"),
     # rev-MEDIAPROFILE 新目入册（TK-FEAT-MEDIAPROFILE-20261224-1 §②-R1＝
     # 介质剖面静态登记表新模块 media_profile.py＝P0 目录闭集扩一枚（票面
     # 租约 path_globs 在案·运行时判定腿·split_rules import 消费）＝
@@ -881,7 +895,15 @@ PINNED = {
     # 注入结果面字节级零变＝零 raise 零兜底零改写图＝本票合法改码＝载荷后
     # 现值现算滚更＝随修口径同上
     # ＝af8931ba2fcf43841ddd6537bcd81bc4e1509578→9ec632563c79265421fc520269ae5bacf584a5dc）
-    "registry_face.py":           ("ab6c89723c934eff6d05d2afe2ff38ca90654b15", "M-E"),
+    # rev-REGISTRY-HASH-CONTENT-SYNC 随修（TK-FEAT-REGISTRY-HASH-CONTENT-
+    # SYNC-20261229-1 S-7＝删 _MODE_CLOSED 与 mode 闭集分支（删闭集而非
+    # 扩围·语义校验权交还数据真源加载期 _build）＋_FIELD_TYPES 收窄为渲染
+    # 安全最小结构闸＋declared_paths_ex() 细归因（declared_paths() 折叠
+    # 零改）＋last_rejections()/note_template_rejections() 归因清单出口
+    # ＝本票合法改码＝载荷后现值现算滚更（raw/norm 双态现算一致
+    # c6f7b41f…·LF 工作面））
+    # ＝ab6c89723c934eff6d05d2afe2ff38ca90654b15→c6f7b41ff4bd4343c717e760c73cc681e0d080f2）
+    "registry_face.py":           ("c6f7b41ff4bd4343c717e760c73cc681e0d080f2", "M-E"),
     # rev-CONDCACHE-EMPTYTEXT 新目入册（TK-MAINT-CONDCACHE-EMPTYTEXT-20261222-1
     # §②-4＝存量清理工具件 condcache_purge_tool.py＝P0 目录闭集扩一枚＝票面
     # 租约 path_globs 在案（工具体裁·沿 keybook_tool.py 工具先例＝插件目录内
