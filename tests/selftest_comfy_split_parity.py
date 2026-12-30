@@ -863,13 +863,19 @@ PINNED = {
     # 取 CRLF→LF 归一态现算值（raw 态 4e85a08f803fd6bbbfd48c1f89f9ba934a96fdc8
     # 随注沿双态并收先例））
     # ＝bf91843c165c78b0a6ebcc8d50d06789e573ee64→767f7b8aca84542b45a37fdbdaa2f2ef8ffb1cd8
-    # （G-1 入链分提交：本提交 _registry_load_state 以与
-    # _registry_status_load_state 判定序同构的长体落盘＝OBS-CLEAN 薄包装
-    # 收单属下一提交；钉值取 CRLF→LF 归一态现算值（raw 态
-    # 08dadbcd2ef628c9bb6c4d9225353f14caacebfc）；QA 验收件所载 08724d9f
-    # 原体字节经穷举复算未命中＝重构等价实现，回执
-    # G1-G7STEP1-ENGINEER-RETURN-20261230.md 登记））
-    "split_gateway.py":           ("767f7b8aca84542b45a37fdbdaa2f2ef8ffb1cd8", "M-E"),
+    # （G-1 入链分提交中间态：_registry_load_state 以与
+    # _registry_status_load_state 判定序同构的长体落盘；钉值取 CRLF→LF
+    # 归一态现算值（raw 态 08dadbcd2ef628c9bb6c4d9225353f14caacebfc）；
+    # QA 验收件所载 08724d9f 原体字节经穷举复算未命中＝重构等价实现，
+    # 回执 G1-G7STEP1-ENGINEER-RETURN-20261230.md 登记））
+    # rev-ISSUE12-OBS-CLEAN 随修（TK-MAINT-ISSUE12-OBS-CLEAN-20261229-1
+    # S-1＝_registry_load_state 降为薄包装转发 _registry_status_load_state
+    # ＝判定序与降级三析取零重排零删臂、_registry_status_load_state 与
+    # _registry_gate 零改＝本票合法改码＝载荷后现值现算滚更；CRLF 工作面下
+    # 钉值取 CRLF→LF 归一态现算值（raw 态
+    # 6b48bb4d4dbed34744f86a3a99bcc0b74c04f4d9 随注沿双态并收先例））
+    # ＝767f7b8aca84542b45a37fdbdaa2f2ef8ffb1cd8→676c6626ea83ba37b486ebe8a27a570ae68f7599）
+    "split_gateway.py":           ("676c6626ea83ba37b486ebe8a27a570ae68f7599", "M-E"),
     # rev-MEDIAPROFILE 新目入册（TK-FEAT-MEDIAPROFILE-20261224-1 §②-R1＝
     # 介质剖面静态登记表新模块 media_profile.py＝P0 目录闭集扩一枚（票面
     # 租约 path_globs 在案·运行时判定腿·split_rules import 消费）＝

@@ -783,14 +783,7 @@ def _registry_load_state():
     权重面空（why/wwhy 层降级）；last_good_kept：why 含 last-good；
     unavailable：state is None（含申报段缺位）。"""
     _guard, state, why = _registry_face.registry_load()
-    if state is None:
-        return "unavailable"
-    if "last-good" in (why or ""):
-        return "last_good_kept"
-    _face, fwhy = _registry_weight_face()
-    if why or fwhy or _registry_face.last_rejections():
-        return "degraded"
-    return "ok"
+    return _registry_status_load_state(state, why)
 
 
 def _registry_403_body(fwhy):
