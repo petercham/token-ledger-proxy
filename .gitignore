@@ -2,7 +2,13 @@
 # by `python bootstrap.py --init` from config.json.example, each box edits
 # its own listen / upstream / lock ports)
 config.json
-data/
+# machine-local credential books (TK-STRUCT-DATA-DISSOLVE-20261230-1: data/
+# dissolved -> credential face lives at repo-root .keys/, generic static
+# profile files at the repo root; the old data/ line is gone on purpose so a
+# resurrection of data/ can never hide behind a stale ignore rule)
+.keys/
+/gateway_profile.json
+/facade_weight_gauges.json
 # runtime work area — runtime-generated artifacts, never commit
 # (TK-MAINT-DATA-SEMANTIC-SPLIT-20261225-1)
 .work/

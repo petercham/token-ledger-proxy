@@ -22,9 +22,13 @@ PATH_FIELDS = ("out_dir", "web_root", "collector_script", "log_dir", "active_log
 # rev17s: list-of-paths keys. auth_key_files (rev17o default-deny gate) holds a
 # list of key-book paths; without expansion a relative entry resolves against
 # the PROCESS CWD (= gateway/), not the config file's directory, so the shipped
-# template value "data/auth-keys.json" reads as gateway/data/... and the ring
+# relative template value resolves as gateway/<value> and the ring
 # comes up unreadable -> fail-closed -> every non-whitelist path 401.
-LIST_PATH_FIELDS = ("auth_key_files",)
+# TK-STRUCT-DATA-DISSOLVE-20261230-1: direct_key_files (plaintext direct-key
+# leg, keyauth.direct_key_ring reads the expanded cfg value) joins the same
+# expansion list; both key-book families now live under the repo-root .keys/
+# directory (data/ dissolved).
+LIST_PATH_FIELDS = ("auth_key_files", "direct_key_files")
 
 
 def expand_path(value, config_dir=None):

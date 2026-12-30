@@ -4031,7 +4031,12 @@ def t28_visquery_static():
             # rev-DATA-SEMANTIC-SPLIT 随修（TK-MAINT-DATA-SEMANTIC-SPLIT-
             # 20261225-1＝:1509 gauges 落点注释订正入尾随 `#` 注释段＝函数
             # 体零改＝b840c89b→6e474336 滚值随登；随修口径同上）
-            "6e474336727239f60e8fa9af727c69139dcddd2401d76eb2cf8a37d36539011d",
+            # rev-DATA-DISSOLVE 再随修（TK-STRUCT-DATA-DISSOLVE-20261230-1＝
+            # :1586-1588 同一段头注释「data/ 本机专属支持数据」表述滚仓根
+            # 落点（尾随 `#` 注释段随 _vq_abody 选段入本枚＝函数体零改＝
+            # _gauges_path() 落点字面只删 data/ 一级）＝载荷后现值现算滚更
+            # ＝6e474336→6609d6c1 滚值随登＝随修口径同上）
+            "6609d6c1577dfc2725bf667fd9e2ae5fe2725540735bad4c11eb59d48e9ed09b",
         "_run_h3_three_leg":
             # rev-BRIDGECID 再随修（TK-DEF-BRIDGECID-20261220-1 载荷①＝本票
             # 白纸点名写面（票 §随修7＝G-V4 钉）＝T/D/V 三提交点 cid 实参

@@ -21,8 +21,8 @@ agg 供件面形制白纸＝plugin_agg_key_file 指向件＝法定单行裸 key 
 先验红不适用＝新工具零既有消费者＝无先验红族（票面 §四 口径）。本册施工前
 首跑＝工具文件缺位＝整册红＝缺位直证＝非旧面先验红（对旧面零扰动）。
 
-夹具＝系统 temp 树内 fixture config＋fixture 册（真册 data/auth-keys.json
-与 data/comfy-split-leg/.agg_key 零触＝本册从不传真 config 路径）；夹具 key
+夹具＝系统 temp 树内 fixture config＋fixture 册（真册 .keys/auth-keys.json
+与 .work/comfy-split-leg/.agg_key 零触＝本册从不传真 config 路径）；夹具 key
 全为合成测试串（GKSFIXTURE 族＋合成 40-hex 脏行键）。
 
 Run:  python tests/selftest_keybook_tool.py

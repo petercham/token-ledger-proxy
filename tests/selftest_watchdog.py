@@ -861,13 +861,13 @@ def main():
         except OSError:
             return []
 
-    # fake profile face: tmp/config.json sibling data/
-    # gateway_profile.json (paths-shape resolution under the patched
-    # CONFIG_PATH). hosts + layouts expansion: string items reference the
-    # hosts table, dict items override/add (surge C shape).
-    prof_dir = os.path.join(tmp, "data")
-    os.makedirs(prof_dir, exist_ok=True)
-    prof_path = os.path.join(prof_dir, "gateway_profile.json")
+    # fake profile face: tmp/gateway_profile.json sitting next to
+    # tmp/config.json (paths-shape resolution under the patched
+    # CONFIG_PATH; TK-STRUCT-DATA-DISSOLVE-20261230-1: the profile lands
+    # directly beside config.json, no data/ level). hosts + layouts
+    # expansion: string items reference the hosts table, dict items
+    # override/add (surge C shape).
+    prof_path = os.path.join(tmp, "gateway_profile.json")
     wd_cfg_path_orig = wd.CONFIG_PATH
     wd.CONFIG_PATH = cfg   # split_profile_face() default anchor -> tmp face
     DUUID = "GPU-FAKE-D-CARD-0000"

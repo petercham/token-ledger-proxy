@@ -112,7 +112,13 @@ PINNED = {
     # 改码＝载荷后现值现算滚更；钉值取 CRLF→LF 归一态现算值·raw 态
     # 9bfb080e87d72d7e6466db38fddad271a0c73d90 随注沿双态并收先例）
     # ＝3080beac2da903d34cc752f4e0219235fd1ac8cc→9c95abe568b5b9bc3dc255534c79afe1683bd352）
-    "env.py":                     ("9c95abe568b5b9bc3dc255534c79afe1683bd352", "M-B"),
+    # rev-DATA-DISSOLVE 随修（TK-STRUCT-DATA-DISSOLVE-20261230-1 §B＝
+    # env.py PROFILE_PATH 缺省删 data/ 一级→仓根 gateway_profile.json＋
+    # 注释滚新落点＝本票合法改码＝载荷后现值现算滚更；钉值取 CRLF→LF
+    # 归一态现算值·raw 态 d90d9e84738fadc43594ef62cd301771a8b52acf 随注
+    # 沿双态并收先例）
+    # ＝9c95abe568b5b9bc3dc255534c79afe1683bd352→12fe957bcfe839ba5a173810933aa4b812f0025c）
+    "env.py":                     ("12fe957bcfe839ba5a173810933aa4b812f0025c", "M-B"),
     "profile.py":                 ("ee1cc9e87f0f69ca8b80ef5c1f6aa8502fcad1c9", "M-B"),
     "stage_timing.py":            ("82121a0158af494e1a1d1a88b5431851d1393afa", "M-B"),
     # rev-DANGLING 随修（TK-DEFECT-H3-BUILD-DV-BASELINE-DANGLING-20261224-1
@@ -307,7 +313,13 @@ PINNED = {
     # 现算值·raw 态 ba5280f488816e089710545149085e8bbc43296a 随注沿双态
     # 并收先例）
     # ＝ff80bb006b1b4cfb31777e53301156cf5f5d4a41→dbc5eedd8a719fc26cc3ee4f39839cd818c483a5）
-    "plugin_declaration.py":      ("dbc5eedd8a719fc26cc3ee4f39839cd818c483a5", "M-D"),
+    # rev-DATA-DISSOLVE 随修（TK-STRUCT-DATA-DISSOLVE-20261230-1 §B＝
+    # RUNTIME_ENV GATEWAY_PROFILE 注入值 → 仓根 gateway_profile.json＋
+    # 迁址登记注释同步＝本票合法改码＝载荷后现值现算滚更；钉值取
+    # CRLF→LF 归一态现算值·raw 态 ac299aabd3b61a57bfb5cc3895ec7cf2448bfcaf
+    # 随注沿双态并收先例）
+    # ＝dbc5eedd8a719fc26cc3ee4f39839cd818c483a5→4f77d2197b1731ae3d5c025f25015ddd906c61f8）
+    "plugin_declaration.py":      ("4f77d2197b1731ae3d5c025f25015ddd906c61f8", "M-D"),
     # rev-OBSFACE 随修（S-4 申报面滚＝contract v3＋七节 hint→fetch-frame＋
     # source_face 指针＋route_prefixes 扩两枚 GET 只读前缀＝本票合法改码＝
     # 载荷后现值现算滚更＝同上口径＝P1 parity 随钉重编译随笔沿 b0e2879 先例）
@@ -920,7 +932,14 @@ PINNED = {
     # ＝随修口径同上；钉值取 CRLF→LF 归一态现算值·raw 态
     # ec3e88ec5268c372bf6a4d97d12cef83b8f36a98 随注沿双态并收先例
     # ＝643b0ec557ddf0f9e4f0aee9914a34bc5a4ab28c→613e6a15ee1253ee6f3aa7276394582037cecbbd）
-    "split_gateway.py":           ("613e6a15ee1253ee6f3aa7276394582037cecbbd", "M-E"),
+    # rev-DATA-DISSOLVE 随修（TK-STRUCT-DATA-DISSOLVE-20261230-1 §B＝
+    # _gauges_path() 落点删 data/ 一级→仓根 facade_weight_gauges.json（与
+    # gateway_profile.json 并列本机支持数据·数据语义分家用户裁定归位件随
+    # data/ 消亡落仓根）＋段头注释同步＝纯路径字面改码、判定逻辑零动＝
+    # 本票合法改码＝载荷后现值现算滚更；钉值取 CRLF→LF 归一态现算值·
+    # raw 态 1fbab7cdabea9d2c9624a5a93a2b4f47b05d708d 随注沿双态并收先例）
+    # ＝613e6a15ee1253ee6f3aa7276394582037cecbbd→5a24f0f8ef144aa1b76433bbaace535f3f0c6b1e）
+    "split_gateway.py":           ("5a24f0f8ef144aa1b76433bbaace535f3f0c6b1e", "M-E"),
     # rev-MEDIAPROFILE 新目入册（TK-FEAT-MEDIAPROFILE-20261224-1 §②-R1＝
     # 介质剖面静态登记表新模块 media_profile.py＝P0 目录闭集扩一枚（票面
     # 租约 path_globs 在案·运行时判定腿·split_rules import 消费）＝

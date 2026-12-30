@@ -3588,8 +3588,8 @@ def main():
     # rsplit, not partition: an IPv6 listen host like "::" or "2408::1" contains colons
     host, _, port = listen.rpartition(":")
     host = host or "0.0.0.0"
-    # OPS-1211-KEYPULL: the snapshot path is a runtime-tree path (default
-    # data/key-snapshot.json, never in git); expand it against the config dir
+    # OPS-1211-KEYPULL: the snapshot path is a machine-local path (default
+    # .keys/key-snapshot.json, never in git); expand it against the config dir
     # ONCE at startup — paths.py LIST_PATH_FIELDS is not extended (it is a
     # gate-book field; the snapshot path must not inherit gate-book wiring).
     if cfg.get("key_snapshot_file"):

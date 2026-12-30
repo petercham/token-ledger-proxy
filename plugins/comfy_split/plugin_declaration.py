@@ -109,12 +109,12 @@ GATE_KIND_CLOSED = ("url", "handler")   # 面值二值辅钉（fail-early＝主�
 # start_runtime）＝不落契约申报 JSON（契约 v2 只加 gate_kind＝票面白纸）＝不落
 # config 键（内核零第二参数源）。形制＝模块常量＝插件侧改环境＝改本件随票滚。
 # 迁址登记（TK-MAINT-DATA-SEMANTIC-SPLIT-20261225-1）：运行态 data/comfy-split-leg/
-# → .work/comfy-split-leg/、本机档案 → data/gateway_profile.json；只换值不删键。
+# → .work/comfy-split-leg/、本机档案 → 仓根 gateway_profile.json（data/ 一级
+# 已随 TK-STRUCT-DATA-DISSOLVE-20261230-1 data/ 分流消亡删除）；只换值不删键。
 RUNTIME_ENV = {
     "COMFY_ROOT": "C:/Work/ComfyUI-cu130/ComfyUI",
     "GATEWAY_WORK": "C:/Work/Projects/token-ledger-proxy/.work/comfy-split-leg",
-    "GATEWAY_PROFILE": ("C:/Work/Projects/token-ledger-proxy/data/"
-                        "gateway_profile.json"),
+    "GATEWAY_PROFILE": "C:/Work/Projects/token-ledger-proxy/gateway_profile.json",
     "PYTHONUNBUFFERED": "1",
 }
 RUNTIME_ARGS = {"host": "127.0.0.1", "port": None, "role": "local-split"}

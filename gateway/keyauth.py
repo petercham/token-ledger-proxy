@@ -23,7 +23,7 @@ key 明文面，无「比对提前退出泄漏公共前缀」通道；登录尝�
 
 直通腿（TK-MAINT-AUTH-DUALPATH-20261225-1·与 KEYSYM 枝甲段并列，历史段零改写）：
 明文 key 直通腿与指纹闸并存＝`auth_ok_decide` 双腿析取（指纹腿先、直通腿后）；
-直通册 `data/direct-keys.json`（`{"<raw key>": "<label>", ..., "_usage": "..."}` 平铺，
+直通册 `.keys/direct-keys.json`（`{"<raw key>": "<label>", ..., "_usage": "..."}` 平铺，
 经 config `direct_key_files` 挂载）由独立 loader `load_direct_keys` 读（不扩
 `load_keybook`＝指纹册零明文律不动）；`direct_key_ring` mtime＋size 守卫热读，
 形制同 `key_ring`；缺位/不可读/顶层非 dict/非 list 型/JSON 语法损坏 → `None`

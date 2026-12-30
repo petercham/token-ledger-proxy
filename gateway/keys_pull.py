@@ -9,7 +9,7 @@
 字段名五键基准＝§〇之一照登（DEC-HOST-20261213-KERNEL4-ADJ SUBLEG① 终裁甲＝
 按照登五键定基准·零迁移；键名真源载体＝config.json.example :18-22，本件零改键名）：
     key_snapshot_url            供给侧快照端点 URL·缺省空＝整腿停用
-    key_snapshot_file           落点文件·缺省 data/key-snapshot.json＝运行树不入 git
+    key_snapshot_file           落点文件·缺省 .keys/key-snapshot.json＝本机件不入 git
     key_snapshot_token          订阅 token 直存值·零入 git/日志/报错回显（md5 锚人递纪律沿册）
     key_snapshot_pull_interval_s 节拍秒·缺省 3600·<=0/非数值按 3600
     key_snapshot_source_ips     间接面判定合取 IP 表（消费面字段＝本腿不消费·现网 A6 码面零动在册）

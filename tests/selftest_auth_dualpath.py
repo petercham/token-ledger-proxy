@@ -22,7 +22,7 @@ Cells:
       for loop, and the loop carries zero return
   .8  no plaintext echo: fixture key full string is asserted NOT in the
       captured stdout / stderr / report text of a throwaway child run; plus
-      git check-ignore hits data/direct-keys.json
+      git check-ignore hits .keys/direct-keys.json
   .9  fingerprint ring absent + direct hit -> allowed (the deleted
       `if not ring` early exit must not make the direct leg unreachable)
   .10 direct book absent + fingerprint hit -> allowed (legs independent)
@@ -307,13 +307,13 @@ def main():
         _out = _child.stdout.decode("utf-8", "replace")
         _err = _child.stderr.decode("utf-8", "replace")
         _git = subprocess.run(["git", "-C", HERE, "check-ignore", "-v",
-                               "data/direct-keys.json"],
+                               ".keys/direct-keys.json"],
                               capture_output=True, timeout=30)
         rec(".8 no plaintext echo: fixture key full string absent from child stdout/stderr + git check-ignore hits",
             _child.returncode == 0
             and DIRECT_KEY not in _out and DIRECT_KEY not in _err
             and WRONG_KEY not in _out and WRONG_KEY not in _err
-            and _git.returncode == 0 and b"data/direct-keys.json" in _git.stdout,
+            and _git.returncode == 0 and b".keys/direct-keys.json" in _git.stdout,
             "rc=%s stdout_clean=%s stderr_clean=%s gitignore_rc=%s"
             % (_child.returncode, DIRECT_KEY not in _out and WRONG_KEY not in _out,
                DIRECT_KEY not in _err and WRONG_KEY not in _err, _git.returncode))

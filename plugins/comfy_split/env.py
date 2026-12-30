@@ -21,9 +21,10 @@ REPO_ROOT = os.path.dirname(ROOT)  # TK-STRUCT-PLUGINS-HOIST-20261230-1：
 # plugins/comfy_split/，ROOT＝plugins/，dirname 一级＝仓根）——取代
 # TK-MAINT-DATA-SEMANTIC-SPLIT-20261225-1 两级上溯口径（gateway/ 一级已
 # 退役）；PROFILE_PATH/work_dir() 缺省改指 REPO_ROOT，注入面 setdefault
-# 恒注入不受影响。
+# 恒注入不受影响。PROFILE_PATH 缺省的 data/ 一级随 data/ 分流消亡删除
+# （TK-STRUCT-DATA-DISSOLVE-20261230-1：本机档案落仓根，与 config.json 并列）。
 PROFILE_PATH = os.environ.get(
-    "GATEWAY_PROFILE", os.path.join(REPO_ROOT, "data", "gateway_profile.json"))
+    "GATEWAY_PROFILE", os.path.join(REPO_ROOT, "gateway_profile.json"))
 # blade 4-C（TK-A-20261124-6 S3）：机器角色档位表（契约 §5.3 yaml 层）取档
 # 语义照 PROFILE_PATH 先例逐字——GATEWAY_TIERS 环境变量优先→缺省
 # gateway/gateway_tiers.yaml（HERE 现成件，禁仓根字面）。
