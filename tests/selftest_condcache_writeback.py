@@ -40,7 +40,7 @@ cond_cache_lookup 桩返 None（未命中路）、cond_cache_store 计数桩。
       注：W1 与 W4 断言面重叠部分互补（W1 钉逐枚行 + D 腿续行·W4 钉空
       汇总行独立 + store 零调用 + 零归因误报面）。
 
-装载口径：宿主解释器 C:/Work/ComfyUI-cu130/python/python.exe（缺 aiohttp
+装载口径：宿主解释器 C:/Work/ComfyUI-cu130/py-base-cu130/python.exe（缺 aiohttp
 时 split_gateway import 如实红不跳过）。GATEWAY_WORK / COMFY_ROOT 指
 系统 temp（tempfile.mkdtemp·票 §②-4 夹具须指系统 temp），跑毕自清；
 零仓内落盘、零活体提交。exit≠0 即红。

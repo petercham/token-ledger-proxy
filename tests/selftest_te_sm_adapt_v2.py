@@ -23,7 +23,7 @@ v3.md §三.1 夹具 1-9；设计件 .collab/design/TE-SM-ADAPT-DESIGN-20261225-
     校验直测（_HOSTS / _PROF 注入合成档案、_profile_refresh / _lane_alive
     垫点）；cond_split_info ar_te 闭集命中与 cond_stale 自愈直测。
 
-装载口径：宿主解释器 C:/Work/ComfyUI-cu130/python/python.exe（缺
+装载口径：宿主解释器 C:/Work/ComfyUI-cu130/py-base-cu130/python.exe（缺
 aiohttp 时 split_gateway import 如实红不跳过）。临时工件落仓根
 .scratch/TK-FEAT-TE-SM-ADAPT-20261225-1/，跑毕自清。exit≠0 即红。
 """

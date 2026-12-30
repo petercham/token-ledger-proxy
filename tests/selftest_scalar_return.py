@@ -52,7 +52,7 @@ M-1 释放对称性的执行级计数断言在 gated 区写死，待删闸后执
      红（非静默绿），删闸后 34 checks 全绿预期；helper 级 B2 / B1c 已闸
      在位覆盖读标量 / 注入层。
 
-装载口径：宿主解释器 C:/Work/ComfyUI-cu130/python/python.exe（缺
+装载口径：宿主解释器 C:/Work/ComfyUI-cu130/py-base-cu130/python.exe（缺
 aiohttp 时 split_gateway import 如实红不跳过）。临时工件落仓根
 .scratch/TK-FEAT-SCALAR-RETURN-20261224-1/，跑毕自清。exit≠0 即红。
 """

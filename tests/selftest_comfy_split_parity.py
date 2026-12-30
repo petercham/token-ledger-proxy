@@ -74,7 +74,7 @@ print）＋P0 目录闭集扩目一枚（condcache_purge_tool.py＝票面租约�
   P3 行为等价基线格＝随迁 .py 全部 py_compile 绿＋yaml/json 配置面装载解析绿
      ＋终态（STAGE=4）本体 import 面拉起直证＋`split_gateway.py -h` argparse
      面 exit 0 直证（main() 有 argparse＝:5026 直证）。解释器＝
-     C:/Work/ComfyUI-cu130/python/python.exe（aiohttp/yaml 在岗环境＝SUPPLYOBJ
+     C:/Work/ComfyUI-cu130/py-base-cu130/python.exe（aiohttp/yaml 在岗环境＝SUPPLYOBJ
      格二 L2 服务腿解释器白纸＝bat GPY 同款）＝COMFY_SPLIT_PY env 可覆写；
      解释器缺位＝格红如实呈（环境白纸在岗＝不降级跳过）。
      子进程环境钉＝GATEWAY_WORK/GATEWAY_PROFILE/COMFY_ROOT 全指系统 temp＝
@@ -967,7 +967,7 @@ def git_blob_sha1(raw):
 
 def parity_py():
     return os.environ.get(
-        "COMFY_SPLIT_PY", r"C:\Work\ComfyUI-cu130\python\python.exe")
+        "COMFY_SPLIT_PY", r"C:\Work\ComfyUI-cu130\py-base-cu130\python.exe")
 
 
 def guarded_env(tmp):

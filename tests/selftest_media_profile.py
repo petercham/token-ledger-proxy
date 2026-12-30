@@ -23,7 +23,7 @@ shape-consistency.md §③ 验收 1–7；设计件 §2.4 复核表 / §4 剖面
 
 装载口径：sys.path 指 gateway/plugins/comfy_split（split_rules 自含子集，
 纯 stdlib + env + media_profile）；硬拒发闸夹具 import split_gateway 需
-aiohttp/yaml 在岗＝宿主解释器 C:/Work/ComfyUI-cu130/python/python.exe
+aiohttp/yaml 在岗＝宿主解释器 C:/Work/ComfyUI-cu130/py-base-cu130/python.exe
 （仓内 parity 册 P3 同口径）；缺 aiohttp 时该格如实红不跳过。
 模板现读：宿主 workflows.local（COMFY_ROOT env 可覆写，缺位时模板格
 如实红）。临时工件落仓根 .scratch/<票号>/，跑毕自清。exit≠0 即红。

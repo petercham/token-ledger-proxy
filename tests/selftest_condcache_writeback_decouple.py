@@ -44,7 +44,7 @@ gw._condcache_presweep_presubmit / split_rules.cond_fingerprint 固定 cfp），
       seconds、shape same_leg），桩名单不含 cond_cache_scalars_lookup
       （_scalar_return 为假时命中侧 :3819-3826 调用不触发）。
 
-装载口径：宿主解释器 C:/Work/ComfyUI-cu130/python/python.exe（缺 aiohttp
+装载口径：宿主解释器 C:/Work/ComfyUI-cu130/py-base-cu130/python.exe（缺 aiohttp
 时 split_gateway import 如实红不跳过）。exit≠0 即红。
 """
 import contextlib
