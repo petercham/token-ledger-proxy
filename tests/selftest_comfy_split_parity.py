@@ -939,7 +939,21 @@ PINNED = {
     # 本票合法改码＝载荷后现值现算滚更；钉值取 CRLF→LF 归一态现算值·
     # raw 态 1fbab7cdabea9d2c9624a5a93a2b4f47b05d708d 随注沿双态并收先例）
     # ＝613e6a15ee1253ee6f3aa7276394582037cecbbd→5a24f0f8ef144aa1b76433bbaace535f3f0c6b1e）
-    "split_gateway.py":           ("5a24f0f8ef144aa1b76433bbaace535f3f0c6b1e", "M-E"),
+    # rev-STRUCT-SPLIT-GW-G8 随修（TK-STRUCT-SPLIT-GW-G8-20261230-1＝
+    # registry 状态/哈希面外移：七枚 _registry_status_* 家族实现剪切至
+    # 新模块 registry_status.py＋split_gateway.py 同名薄转发层＋惰性
+    # _registry_weight_face_fwhy 注入＋_registry_load_state 新体＝本票合法
+    # 改码＝载荷后现值现算滚更；钉值取 CRLF→LF 归一态现算值·raw 态
+    # 7eae054d12822fee98d74a3593bbe26bd3ceeabb 随注沿双态并收先例）
+    # ＝5a24f0f8ef144aa1b76433bbaace535f3f0c6b1e→caf637612751c3bba88e5760db6c0a2150d4eb8c）
+    "split_gateway.py":           ("caf637612751c3bba88e5760db6c0a2150d4eb8c", "M-E"),
+    # rev-STRUCT-SPLIT-GW-G8 新目入册（TK-STRUCT-SPLIT-GW-G8-20261230-1＝
+    # registry 状态/哈希面外移新模块 registry_status.py＝P0 目录闭集扩一枚
+    # （票面租约在案＝判定结构零变＝非加格非弱化）＝import 闭包沿 P2
+    # （stdlib∪{yaml 局部}∪兄弟叶 registry_face＝闭集内·禁 import
+    # split_gateway 防循环）＝1efe78f5a974316134291ed80994865cb8ae6f86
+    # （git hash-object 口径＝raw/norm 双态现算一致·LF 工作面））
+    "registry_status.py":         ("1efe78f5a974316134291ed80994865cb8ae6f86", "M-E"),
     # rev-MEDIAPROFILE 新目入册（TK-FEAT-MEDIAPROFILE-20261224-1 §②-R1＝
     # 介质剖面静态登记表新模块 media_profile.py＝P0 目录闭集扩一枚（票面
     # 租约 path_globs 在案·运行时判定腿·split_rules import 消费）＝
@@ -1002,7 +1016,9 @@ PINNED = {
     "offline_derive.py":          ("cf9cf7bd024134ab392c8df55407dbe8a0b4ca33", "M-E"),
 }
 BLADE_ORDER = ["M-B", "M-C", "M-D", "M-E"]
-STAGE = 4  # 终态＝本 commit 覆盖至 M-E＝P0 恰 18 枚（转递清单 15＋rev-REGCONSUME
+STAGE = 4  # 终态＝本 commit 覆盖至 M-E＝P0 恰 19 枚（转递清单 15＋rev-REGCONSUME
+           # ＋rev-STRUCT-SPLIT-GW-G8 新目一枚＝TK-STRUCT-SPLIT-GW-G8-20261230-1
+           # registry_status.py 状态/哈希面外移租约在案
            # 新目一枚＝HU-REGCONSUME-2 甲案裁入＋rev-CONDCACHE-EMPTYTEXT 新目一枚
            # ＝TK-MAINT-CONDCACHE-EMPTYTEXT-20261222-1 §②-4 工具体裁租约在案
            # ＋rev-MEDIAPROFILE 新目一枚＝TK-FEAT-MEDIAPROFILE-20261224-1

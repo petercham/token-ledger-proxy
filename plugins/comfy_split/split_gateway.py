@@ -99,6 +99,7 @@ import plugin_declaration as _plugin_decl  # noqa: E402
 # 不转存不转义（HR-20261217-REGISTRY-CONSUME 裁文）。路径值源＝申报段 registry_paths
 # 节（码面零路径字面＝缺位具名拒 registry_path_unset）。
 import registry_face as _registry_face  # noqa: E402
+import registry_status as _registry_status  # noqa: E402
 _DECL = None                # 当装申报面（None＝申报面缺位＝回退面在岗）
 
 
@@ -774,6 +775,10 @@ def _registry_weight_face():
     return face, wwhy
 
 
+def _registry_weight_face_fwhy():
+    return _registry_weight_face()[1]   # 惰性 callable：仅 degraded 判定前调用
+
+
 def _registry_load_state():
     """四值装载态（TK-FEAT-REGISTRY-HASH-CONTENT-SYNC-20261229-1 S-7／
     裁定 §4.2）：ok｜degraded｜last_good_kept｜unavailable。
@@ -783,7 +788,7 @@ def _registry_load_state():
     权重面空（why/wwhy 层降级）；last_good_kept：why 含 last-good；
     unavailable：state is None（含申报段缺位）。"""
     _guard, state, why = _registry_face.registry_load()
-    return _registry_status_load_state(state, why)
+    return _registry_status.load_state(state, why, _registry_weight_face_fwhy)
 
 
 def _registry_403_body(fwhy):
@@ -7699,109 +7704,23 @@ def _content_sync_err(message, code, typ="shape_error", status=400):
 
 
 def _registry_status_load_state(state, why):
-    """新接口四值装载态（裁定 §4.2）：state None → unavailable；why 含
-    last-good → last_good_kept；why 非空或 last_rejections() 非空 →
-    degraded；其余 → ok（零结构拒 ∧ 零逐条模板 skip ∧ effective_from ==
-    "file" 的状态机等价面：why 空即非保旧）。"""
-    if state is None:
-        return "unavailable"
-    if "last-good" in (why or ""):
-        return "last_good_kept"
-    # 先算权重面刷新逐条 skip 清单（守卫换代时重算），再判降级
-    _face, fwhy = _registry_weight_face()
-    if why or fwhy or _registry_face.last_rejections():
-        return "degraded"
-    return "ok"
+    return _registry_status.load_state(state, why, _registry_weight_face_fwhy)
 
 
 def _registry_status_file_hash(path):
-    """读字节同拍 fstat 取 (sha256|None, mtime_ns|None, size|None)。"""
-    if not path:
-        return None, None, None
-    try:
-        with open(path, "rb") as f:
-            raw = f.read()
-            st = os.fstat(f.fileno())
-    except Exception:
-        return None, None, None
-    return hashlib.sha256(raw).hexdigest(), st.st_mtime_ns, st.st_size
+    return _registry_status.file_hash(path)
 
 
 def _registry_status_guard_generation(paths, guards):
-    """guard 规范化 UTF-8 JSON 的 sha256 hex（换代即变·跨重启可复算）。"""
-    blob = json.dumps(
-        [{"name": g["name"], "models": g["models"],
-          "models_mtime_ns": g["models_mtime_ns"], "models_size": g["models_size"],
-          "local": g["local"], "local_mtime_ns": g["local_mtime_ns"],
-          "local_size": g["local_size"], "vram_gb": g["vram_gb"]}
-         for g in guards],
-        sort_keys=True, separators=(",", ":"), ensure_ascii=False)
-    return hashlib.sha256(blob.encode("utf-8")).hexdigest()
+    return _registry_status.guard_generation(paths, guards)
 
 
 def _registry_status_semantic_hash(state):
-    """生效 state 语义摘要（仅 {实例名: {entries, shared, vram_gb}}·
-    排除 base 本机绝对路径）；state None → None。"""
-    if state is None:
-        return None
-    try:
-        payload = {name: {"entries": inst.get("entries") or {},
-                          "shared": inst.get("shared") or {},
-                          "vram_gb": inst.get("vram_gb")}
-                   for name, inst in (state.get("instances") or {}).items()}
-        return hashlib.sha256(json.dumps(
-            payload, sort_keys=True, separators=(",", ":"),
-            ensure_ascii=False, default=str).encode("utf-8")).hexdigest()
-    except Exception:
-        return None
+    return _registry_status.semantic_hash(state)
 
 
 def _registry_status_content_hashes(paths):
-    """现算三类内容 hash（零进程状态·跨重启恒等）：weight_registry_sha256
-    ＝models.yaml 字节 hash；workflow_registry_sha256＝models.yaml
-    models.<name> 工作流声明段规范化 JSON hash；workflow_library_manifest
-    ＝workflows/*.json 按文件名排序 [{path,sha256}] 规范化 JSON hash。
-    申报缺位/文件缺位对应项 None。"""
-    out = {"weight_registry_sha256": None, "workflow_registry_sha256": None,
-           "workflow_library_manifest_sha256": None}
-    if not paths:
-        return out
-    models_path = paths[0].get("models")
-    if models_path and os.path.isfile(models_path):
-        try:
-            raw = open(models_path, "rb").read()
-            out["weight_registry_sha256"] = hashlib.sha256(raw).hexdigest()
-            import yaml
-            doc = yaml.safe_load(raw.decode("utf-8")) or {}
-            decl = {}
-            for name, cfg in ((doc or {}).get("models") or {}).items():
-                if isinstance(cfg, dict):
-                    decl[str(name)] = {k: cfg[k]
-                                       for k in _CONTENT_SYNC_WORKFLOW_FIELDS
-                                       if k in cfg}
-            out["workflow_registry_sha256"] = hashlib.sha256(json.dumps(
-                decl, sort_keys=True, separators=(",", ":"),
-                ensure_ascii=False, default=str).encode("utf-8")).hexdigest()
-        except Exception:
-            pass
-    if models_path:
-        wroot = os.path.join(os.path.dirname(models_path), "workflows")
-        try:
-            files = sorted(n for n in os.listdir(wroot) if n.endswith(".json"))
-        except Exception:
-            files = []
-        manifest = []
-        for fn in files:
-            try:
-                h, _m, _s = _registry_status_file_hash(
-                    os.path.join(wroot, fn))
-            except Exception:
-                h = None
-            manifest.append({"path": fn, "sha256": h})
-        out["workflow_library_manifest_sha256"] = hashlib.sha256(json.dumps(
-            manifest, sort_keys=True, separators=(",", ":"),
-            ensure_ascii=False).encode("utf-8")).hexdigest()
-    return out
+    return _registry_status.content_hashes(paths, _CONTENT_SYNC_WORKFLOW_FIELDS)
 
 
 async def h_admin_registry_status(request):
@@ -8402,16 +8321,7 @@ async def h_admin_registry_content_sync(request):
 
 
 def _registry_status_guard(paths):
-    """逐实例 guard 展开（与 h_admin_registry_status 同形制供回包复用）。"""
-    guards = []
-    for e in paths:
-        _h, mm, ms = _registry_status_file_hash(e.get("models"))
-        _h2, lm, ls = _registry_status_file_hash(e.get("local"))
-        guards.append({"name": e["name"], "models": e.get("models"),
-                       "models_mtime_ns": mm, "models_size": ms,
-                       "local": e.get("local"), "local_mtime_ns": lm,
-                       "local_size": ls, "vram_gb": e.get("vram_gb")})
-    return guards
+    return _registry_status.build_guard(paths)
 
 
 def _content_sync_rollback(backup_dir, index):
