@@ -946,7 +946,18 @@ PINNED = {
     # 改码＝载荷后现值现算滚更；钉值取 CRLF→LF 归一态现算值·raw 态
     # 7eae054d12822fee98d74a3593bbe26bd3ceeabb 随注沿双态并收先例）
     # ＝5a24f0f8ef144aa1b76433bbaace535f3f0c6b1e→caf637612751c3bba88e5760db6c0a2150d4eb8c）
-    "split_gateway.py":           ("caf637612751c3bba88e5760db6c0a2150d4eb8c", "M-E"),
+    # rev-STRUCT-SPLIT-GW-G9 随修（TK-STRUCT-SPLIT-GW-G9-20261231-1＝
+    # 声明/权重/缓存面四枚纯函数叶外移：_shape_gate 剪切至新模块
+    # shape_gate.py＋_weights_shape_ok/_internal_artifact_name/
+    # _weights_extract 剪切至新模块 weights.py＋split_gateway.py 四枚
+    # 同名薄转发（原 docstring 保留）＋别名 import 两行紧邻 registry_status
+    # ＋_MODEL_SUFFIXES 定义与头注 :444-446 删（_MODEL_KIND 保留）＋
+    # internal_artifact_name/weights_extract 增 cache_dir 形参（转发层裸传
+    # CACHE_DIR）＝本票合法改码＝载荷后现值现算滚更；钉值取 CRLF→LF
+    # 归一态现算值·raw 态 b4e98f38eb35b15016fe0d93c741a9d3a378b962 随注
+    # 沿双态并收先例）
+    # ＝caf637612751c3bba88e5760db6c0a2150d4eb8c→46ef4c7a75cf88b15d5647375f0445404d28c11f）
+    "split_gateway.py":           ("46ef4c7a75cf88b15d5647375f0445404d28c11f", "M-E"),
     # rev-STRUCT-SPLIT-GW-G8 新目入册（TK-STRUCT-SPLIT-GW-G8-20261230-1＝
     # registry 状态/哈希面外移新模块 registry_status.py＝P0 目录闭集扩一枚
     # （票面租约在案＝判定结构零变＝非加格非弱化）＝import 闭包沿 P2
@@ -954,6 +965,22 @@ PINNED = {
     # split_gateway 防循环）＝1efe78f5a974316134291ed80994865cb8ae6f86
     # （git hash-object 口径＝raw/norm 双态现算一致·LF 工作面））
     "registry_status.py":         ("1efe78f5a974316134291ed80994865cb8ae6f86", "M-E"),
+    # rev-STRUCT-SPLIT-GW-G9 新目入册（TK-STRUCT-SPLIT-GW-G9-20261231-1＝
+    # shape_gate 拒形面外移新模块 shape_gate.py＝P0 目录闭集扩一枚（票面
+    # 租约在案＝判定结构零变＝非加格非弱化）＝import 闭包沿 P2（零 import：
+    # 纯 graph dict 遍历·禁 import split_gateway 防循环）＝
+    # a1e199f55a874117eb7f5488f64982306f0b156d（git hash-object 口径＝
+    # raw/norm 双态现算一致·LF 工作面））
+    "shape_gate.py":              ("a1e199f55a874117eb7f5488f64982306f0b156d", "M-E"),
+    # rev-STRUCT-SPLIT-GW-G9 新目入册（TK-STRUCT-SPLIT-GW-G9-20261231-1＝
+    # 权重提取/形状判定面外移新模块 weights.py（weights_extract /
+    # weights_shape_ok / internal_artifact_name＋MODEL_SUFFIXES）＝P0
+    # 目录闭集扩一枚（票面租约在案＝判定结构零变＝非加格非弱化）＝import
+    # 闭包沿 P2（仅 os·禁 import split_gateway / env / plugin_declaration
+    # / registry_face / profile 防循环）＝
+    # 1de1821b3a6429137d85a0de02afd6e0435fc612（git hash-object 口径＝
+    # raw/norm 双态现算一致·LF 工作面））
+    "weights.py":                 ("1de1821b3a6429137d85a0de02afd6e0435fc612", "M-E"),
     # rev-MEDIAPROFILE 新目入册（TK-FEAT-MEDIAPROFILE-20261224-1 §②-R1＝
     # 介质剖面静态登记表新模块 media_profile.py＝P0 目录闭集扩一枚（票面
     # 租约 path_globs 在案·运行时判定腿·split_rules import 消费）＝
@@ -1016,7 +1043,9 @@ PINNED = {
     "offline_derive.py":          ("cf9cf7bd024134ab392c8df55407dbe8a0b4ca33", "M-E"),
 }
 BLADE_ORDER = ["M-B", "M-C", "M-D", "M-E"]
-STAGE = 4  # 终态＝本 commit 覆盖至 M-E＝P0 恰 19 枚（转递清单 15＋rev-REGCONSUME
+STAGE = 4  # 终态＝本 commit 覆盖至 M-E＝P0 恰 21 枚（转递清单 15＋rev-REGCONSUME
+           # ＋rev-STRUCT-SPLIT-GW-G9 新目两枚＝TK-STRUCT-SPLIT-GW-G9-20261231-1
+           # shape_gate.py＋weights.py 声明/权重/缓存面纯函数叶外移租约在案
            # ＋rev-STRUCT-SPLIT-GW-G8 新目一枚＝TK-STRUCT-SPLIT-GW-G8-20261230-1
            # registry_status.py 状态/哈希面外移租约在案
            # 新目一枚＝HU-REGCONSUME-2 甲案裁入＋rev-CONDCACHE-EMPTYTEXT 新目一枚

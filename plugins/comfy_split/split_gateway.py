@@ -100,6 +100,8 @@ import plugin_declaration as _plugin_decl  # noqa: E402
 # 节（码面零路径字面＝缺位具名拒 registry_path_unset）。
 import registry_face as _registry_face  # noqa: E402
 import registry_status as _registry_status  # noqa: E402
+import shape_gate as _shape_gate_mod  # noqa: E402
+import weights as _weights_mod        # noqa: E402
 _DECL = None                # 当装申报面（None＝申报面缺位＝回退面在岗）
 
 
@@ -441,10 +443,6 @@ SEG_JOBS = {}
 # flag-only /free + sleep recheck form.
 _HOT = {}
 
-# model-file suffix closed set (§三 a: hard-coded, zero regex guessing;
-# TK-ARCH-20261202-2 修订注B(i): ".gguf" joins — the widening lands on the
-# validation face, class_type precise map NOT extended (注B(ii): 七键维持))
-_MODEL_SUFFIXES = (".safetensors", ".ckpt", ".pt", ".pth", ".gguf")
 # kind map: loader class_type -> contract kind; a class_type outside this
 # map yields no kind key (缺位不猜 law family).
 _MODEL_KIND = {"UNETLoader": "unet", "CLIPLoader": "clip",
@@ -536,26 +534,7 @@ _WEIGHTS_OBSERVE_STAMP = None  # rev-REGCONSUME 刀二＝族册观察臂 print-o
 
 def _weights_shape_ok(doc):
     """Shape check for the family ledger; None = accepted."""
-    if not isinstance(doc, dict):
-        return "top level is not a mapping"
-    entries = doc.get("weights")
-    if not isinstance(entries, list):
-        return "weights section missing or not a list"
-    seen = set()
-    for e in entries:
-        if not isinstance(e, dict):
-            return "weights[] has a non-mapping entry"
-        f = e.get("file")
-        if not isinstance(f, str) or not f:
-            return "weights[] entry lacks a non-empty file key"
-        if f in seen:
-            return "duplicate file key in weights[]: %s" % f
-        if not isinstance(e.get("family"), str) or not e.get("family"):
-            return "weights[%s] lacks a non-empty family key" % f
-        for k in ("kind", "model_id", "dest", "arch"):
-            if k in e and not isinstance(e[k], str):
-                return "weights[%s].%s is not a string" % (f, k)
-    return None
+    return _weights_mod.weights_shape_ok(doc)
 
 
 def _weights_load():
@@ -603,9 +582,7 @@ def _internal_artifact_name(v):
     bridge prefixes) and the facade_cache bridge artifacts (absolute paths
     under CACHE_DIR = the empty/av cache family). A registered naming law,
     not a guess: such literals are per-job artifacts, not resident weights."""
-    return (os.path.basename(v).startswith("facade_")
-            or os.path.normcase(v).startswith(
-                os.path.normcase(CACHE_DIR) + os.sep))
+    return _weights_mod.internal_artifact_name(v, CACHE_DIR)
 
 
 def _weights_extract(graph):
@@ -616,18 +593,7 @@ def _weights_extract(graph):
     a literal's name comes from the wide face, its kind may stay absent).
     internal-face exclusion per the naming law; registration order = node
     iteration order, zero sorting (禁引入新语义)."""
-    names = []
-    for node in graph.values():
-        if not isinstance(node, dict):
-            continue
-        for v in (node.get("inputs") or {}).values():
-            vals = v if isinstance(v, list) else [v]
-            for s in vals:
-                if (isinstance(s, str) and s.endswith(_MODEL_SUFFIXES)
-                        and not _internal_artifact_name(s)
-                        and s not in names):
-                    names.append(s)
-    return names
+    return _weights_mod.weights_extract(graph, cache_dir=CACHE_DIR)
 
 
 def _family_book_gate(graph, prompt_ext, observe=False):
@@ -1107,20 +1073,7 @@ def _shape_gate(graph):
     string = that node key joins the named `nodes` enumeration (调用方
     自纠直证面); zero payload echo (只回节点键名＝不把载荷原样吐回).
     Returns None = pass, or a (400, body) refusal pair."""
-    missing = []
-    for nid, node in graph.items():
-        if not isinstance(node, dict):
-            missing.append(nid)
-            continue
-        ct = node.get("class_type")
-        if not (isinstance(ct, str) and ct):
-            missing.append(nid)
-    if missing:
-        return 400, {"error": {"message": "graph node(s) without class_type",
-                               "type": "shape_error",
-                               "code": "missing_class_type"},
-                     "nodes": missing}
-    return None
+    return _shape_gate_mod.shape_gate(graph)
 
 
 # ---------------------------------------------------------------------------
