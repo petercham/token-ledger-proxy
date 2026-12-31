@@ -281,10 +281,11 @@ safeload probe: ALL PASS (rc=0)
 - message：`struct: 仓根收敛票2——收 logs/ 入 .work/logs（12处/6文件+锚钉滚正）`
 - 推送：`git -c http.proxy= -c https.proxy= push origin main`（失败只试一次即停）。
 
-**追记槽（提交与推送后回填）**
+**追记槽（提交与推送后回填 · 2026-12-31 17:58 +0800）**
 
-- commit hash：**待填**
-- push 结果：**待填**
+- **commit hash：`72f2c0de6551bd28894f119859a15653102c09b1`**（`struct: 仓根收敛票2——收 logs/ 入 .work/logs（12处/6文件+锚钉滚正）`；`8 files changed, 309 insertions(+), 13 deletions(-)`＝写域 6 文件 12 增 12 删 ＋ 随修钉 `tests/selftest_watchdog.py` 6 增 1 删 ＋ 本回流件新建 1 件；`git status --porcelain` 提交后为空）
+- **push 结果：成功** —— `git -c http.proxy= -c https.proxy= push origin main` ⇒ `To https://github.com/petercham/token-ledger-proxy.git` `463ddec..72f2c0d  main -> main`，**rc=0，一次即成，未重试**（无 `index.lock` 冲突）
+- 追记说明：本槽由**追记提交**回填（自指限制：承变更的提交 hash 只能在其后取得），追记**只改本文件本节**，不改任何写域件与随修钉；追记提交 hash 见 `git log --oneline -- .collab/returns/engineer/RTN-TK-STRUCT-ROOT-CONVERGE-LOGS-20261231-1-v1.md`（该件有两条历史：承变更的 `72f2c0d` ＋ 本条追记）。
 
 ## 九 投递前对账
 
