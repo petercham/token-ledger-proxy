@@ -151,7 +151,7 @@ def _gate_query(path):
 
 
 # ---- B-UNIGW-8188-HANDLER-20261215 S-1: handler 门进程内桥接机构面 ----
-# 三要件桥接形状＝tests/spike_ws_bridge.py 已过闸验证件的产码移植（S-3 闸绿
+# 三要件桥接形状＝.collab/evidence/spike_ws_bridge.py 已过闸验证件的产码移植（S-3 闸绿
 # 四跑零翻格＝跨线程流/中途断开零泄漏/ws 握手帧编解码三格白纸）：
 #   ① 跨线程流＝ThreadingHTTPServer 工作线程 ⇄ 常驻 asyncio 环线程
 #      （run_coroutine_threadsafe＋环内 Queue）逐片回流 chunked 写；

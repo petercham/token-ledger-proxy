@@ -405,7 +405,7 @@ def s6_two_face_split():
                  if grep_pat.search(ln) and not call_pat.search(ln)]
         rec("S6a monitor face %s zero POST call site (两面分治白纸·行为面直证)" % mf,
             not calls, "calls=%r prose-grep-hits=%r" % (calls, prose[:2]))
-    admin_js = open(os.path.join(PKG, "admin", "admin.js"),
+    admin_js = open(os.path.join(PKG, "web", "admin.js"),
                     encoding="utf-8-sig").read()
     fetch_lines = [ln.strip() for ln in admin_js.splitlines() if "fetch(" in ln]
     # 调用位闭集钉（面值滚新＝校验腿 /comfy/ports GET 入册）：逐 fetch 行静态

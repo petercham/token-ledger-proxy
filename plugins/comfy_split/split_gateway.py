@@ -7207,7 +7207,7 @@ _ADMIN_WRITE_LOCK = threading.Lock()   # 本写面专属锁（三锁各族独立
 _ADMIN_AUDIT_FILE = "comfy-admin-audit.jsonl"
 # admin 页资产落位＝插件自家目录（票 v1.1 签注＝表2-1 engineer 写域行原样实例化
 # ＝_plugin_decl.__file__ 同包零第二路径源＝_ADMIN_DIR 派生单源）
-_ADMIN_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "admin")
+_ADMIN_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")
 
 
 def _split_switch_face():
@@ -8486,7 +8486,7 @@ class _RuntimeWs:
     transport；本 shim 只承担帧编解码与会话语义：send_json/send_str→文本帧、
     __aiter__ 消费入帧直至 close、ping→pong、close 帧回 1000 收口。掩码腿＝
     客户端→服务端必掩码（解掩码在 _rt_read_frame）；服务端→客户端不掩码。
-    形制真源＝tests/spike_ws_bridge.py W3（已过闸）＋内核 collector_proxy
+    形制真源＝.collab/evidence/spike_ws_bridge.py W3（已过闸）＋内核 collector_proxy
     _ws_read_frame/_ws_frame（S-1 在册）＝本件独立实现零跨仓 import（P2 纯度）。
     """
 

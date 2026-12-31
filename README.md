@@ -11,11 +11,11 @@
 
 装上之后你在 `/monitor` 一页看到的就是这些（下面是真实在岗机器截屏，非示意图）——上半页是这台机器的每个硬件，逐卡逐盘逐网卡：
 
-![监视页·硬件区](docs/monitor-hardware.png)
+![监视页·硬件区](docs/assets/monitor-hardware.png)
 
 下半页是账：每一次请求的输入/复用/输出 token、预填充与解码速率、显存命中率、耗时，底部一行开账以来的合计；「对话缓存」卡直接告诉你 KV 复用了多少——上面这台机器 82% 的输入 token 是复用的，这就是为什么它的解码能稳住 110+ tok/s：
 
-![监视页·账本区](docs/monitor-ledger.png)
+![监视页·账本区](docs/assets/monitor-ledger.png)
 
 （页面自带深浅两套主题，截图为浅色态；硬件读数每秒刷新，卡按显卡 UUID 绑定，异构混插不会串卡。）
 
@@ -169,7 +169,7 @@ python reporting/html_report.py --config config.json --all
 
 网页报表里点一下「省钱计算器」，当前查询窗口的 token 量就按各家公开牌价折算——下面这张是真机账本近 30 天的实拍：同一批用量走云端 API，最贵一档要 $5,600（≈¥39,300），最便宜的可比模型 $29（≈¥205），而本地跑这两样都是 0——这就是本地算力那一页账的意义。计算器口径写在表下（prompt 新算按 cache-miss 价、KV 命中按 cache-hit 价、生成按输出价；各家分词器差异 ±20%）：
 
-![省钱计算器](docs/savings-calculator.png)
+![省钱计算器](docs/assets/savings-calculator.png)
 
 **旧链的历史数据能直接用**：日报要读的核心字段两边一样，把旧的 `requests-*.jsonl` 拷进 `out_dir` 就能混着出报表，不需要转换格式。旧数据没有身份字段，在「按人」筛选里会归到「无 key」一组，这是数据本身没有身份，不是坏了。
 

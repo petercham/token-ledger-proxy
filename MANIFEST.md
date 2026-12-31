@@ -41,10 +41,10 @@
 | `service-examples/*` | 登录自启 / systemd / launchd 示例 | 本包新写 |
 | `config-examples/windows-5090-single-gpu.json` | Windows 单卡终端在岗配置样例（IPv6 双栈门面 + 引擎退环回 + lock 避让改值示范） | 000 在岗实机抄录，去 `key_labels`，2026-11-17 |
 | `config-examples/ubuntu-pro5000-4090-dual-gpu.json` | Linux 双卡工作站装配参考样例（双卡零配置示范，comment 内嵌降级与 systemd 口径） | 按模板缺省口径组装（非实机抄录），2026-11-17 |
-| `docs/monitor-hardware.png` | README 配图：`/monitor` 硬件区真机在岗实拍（浅色主题） | Edge headless 实拍 + 按内容边界裁切，2026-11-17（见 2.15 节） |
-| `docs/monitor-ledger.png` | README 配图：`/monitor` 账本区真机在岗实拍（最近请求含合计行、对话缓存） | 同上 |
+| `docs/assets/monitor-hardware.png` | README 配图：`/monitor` 硬件区真机在岗实拍（浅色主题） | Edge headless 实拍 + 按内容边界裁切，2026-11-17（见 2.15 节） |
+| `docs/assets/monitor-ledger.png` | README 配图：`/monitor` 账本区真机在岗实拍（最近请求含合计行、对话缓存） | 同上 |
 | `api-price-table.csv` | 省钱计算器价表数据（22 款模型公开 API 牌价，含出处与峰谷/分档备注，2026-11-05 逐家官方页核验）——`html_report.py` 注释一直引用它，rev8 前未随包，本轮补入销掉悬空指针 | 母本副本（与 000 在岗 `usage/api-price-table.csv` cmp 一致），2026-11-17 |
-| `docs/savings-calculator.png` | README 配图：网页报表「省钱计算器」近 30天真机账本折算实拍 | Edge headless 实拍 + 裁切，2026-11-17（见 2.17 节） |
+| `docs/assets/savings-calculator.png` | README 配图：网页报表「省钱计算器」近 30天真机账本折算实拍 | Edge headless 实拍 + 裁切，2026-11-17（见 2.17 节） |
 | `legacy/collector_log.py` | 旧读日志采集器（可选兼容件） | 母本副本，未改 |
 | `legacy/scheduler.py` | 旧定时排程（可选兼容件） | 母本副本，未改 |
 | `legacy/README.md` | 兼容件说明 | 本包新写 |
@@ -307,8 +307,8 @@
 
 | 文件 | 改动 | 为什么 |
 |---|---|---|
-| `docs/monitor-hardware.png`（新增） | 真实在岗机器 `/monitor` 截屏上半区（模型状态 + 速度/GPU/PCIe/CPU + 内存/两盘/网卡 + 网卡合计），Edge headless 实拍后按内容边界裁切 | 皮总提议配图说明好处；用真机在岗实拍而非示意图，与「不卖幻觉」口径一致 |
-| `docs/monitor-ledger.png`（新增） | 同页下半区（上下文占用 / 最近请求表含合计行 / 对话缓存） | 账本区是「谁在用、用了多少」主张的直接证据 |
+| `docs/assets/monitor-hardware.png`（新增） | 真实在岗机器 `/monitor` 截屏上半区（模型状态 + 速度/GPU/PCIe/CPU + 内存/两盘/网卡 + 网卡合计），Edge headless 实拍后按内容边界裁切 | 皮总提议配图说明好处；用真机在岗实拍而非示意图，与「不卖幻觉」口径一致 |
+| `docs/assets/monitor-ledger.png`（新增） | 同页下半区（上下文占用 / 最近请求表含合计行 / 对话缓存） | 账本区是「谁在用、用了多少」主张的直接证据 |
 | `README.md` | 卖点区后插入两张图＋两句图注（真机实拍口径、深浅主题与 UUID 绑卡口径）；账本图配一句「82% 输入 token 复用 ↔ 解码稳 110+ tok/s」的解读 | 图要带读法，不然访客不知道看什么 |
 
 **脱敏实证（截图前目检＋入仓前复检）**：两图无 8 位指纹（该机无 key 模式，请求表本就无身份列）、无姓名、无 key、无 IPv6/内网地址；画面内出现的均为硬件型号与运行时读数（盘型号、5090、温度、tok/s）。截图为浅色主题（README 静态图无主题跟随，图注注明）。原始全页截图留存于本机 `D:\Strata\.workbuddy\shots\`，不入库。
@@ -334,7 +334,7 @@
 | 文件 | 改动 | 为什么 |
 |---|---|---|
 | `api-price-table.csv`（新增） | 价表随包（22 款模型公开牌价，含各家出处、峰谷/分档备注；与 000 在岗 csv cmp 字节一致） | 销掉悬空指针；计算器数字的出处必须可查 |
-| `docs/savings-calculator.png`（新增） | 网页报表近 30 天折算实拍：GPT-6 Astra $5,600（≈¥39,300）～最便宜可比 $29（≈¥205）；账本两行口径与 KPI 在图上不含身份列 | 省钱是本地算力叙事的核心卖点，图比文字有力；实拍不示意 |
+| `docs/assets/savings-calculator.png`（新增） | 网页报表近 30 天折算实拍：GPT-6 Astra $5,600（≈¥39,300）～最便宜可比 $29（≈¥205）；账本两行口径与 KPI 在图上不含身份列 | 省钱是本地算力叙事的核心卖点，图比文字有力；实拍不示意 |
 | `README.md` | 卖点区新增「想知道省了多少钱，一键算」条目（排第二条，紧跟账按人算）；第四节命令块后加计算器导读段＋配图 | 用户最关心的事不能在 README 里缺席 |
 
 **脱敏实证**：csv 全部为公开牌价与厂商官方页出处，0 处内部数据；截图裁切区为价格折算表＋通用 KPI 条（请求数/解码 tok/s/tokens 总量），无人名、无指纹、无 key、无 IP。截图生成于临时合并盒（`calcbox`，35 天旧链+新链账本合并出表），在岗 `data/` 未动。
