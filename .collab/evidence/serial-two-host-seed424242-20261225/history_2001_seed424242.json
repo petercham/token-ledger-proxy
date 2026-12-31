@@ -1,0 +1,201 @@
+{
+ "af9c0ca8-d0cd-46b2-bb93-37f5c78f7f9c": {
+  "prompt": [
+   11,
+   "af9c0ca8-d0cd-46b2-bb93-37f5c78f7f9c",
+   {
+    "6": {
+     "class_type": "UNETLoader",
+     "inputs": {
+      "unet_name": "minimax_music3_dit_fp16.safetensors",
+      "weight_dtype": "default"
+     }
+    },
+    "7": {
+     "class_type": "CLIPLoader",
+     "inputs": {
+      "clip_name": "minimax_music3_text_encoder_pruned_int8_convrot.safetensors",
+      "type": "minimax",
+      "device": "default"
+     }
+    },
+    "8": {
+     "class_type": "VAELoader",
+     "inputs": {
+      "vae_name": "minimax_music3_dav.safetensors"
+     }
+    },
+    "13": {
+     "class_type": "MiniMaxMusic3TextEncode",
+     "inputs": {
+      "clip": [
+       "7",
+       0
+      ],
+      "caption": "upbeat pop song, catchy chorus, female vocals, energetic drums and synth bass",
+      "lyrics": "City lights are calling out my name\nWe drive until the morning comes\nNo more waiting for the rain to fade\nWe got this feeling, we got this flame\nHold on tight, the night is ours\nChase the stars across the sky\nEvery heartbeat finds its way\nTonight we fly, tonight we fly",
+      "seed": 424242,
+      "max_duration": 120.0,
+      "cfg_scale": 1.7,
+      "top_k": 50
+     }
+    },
+    "10": {
+     "class_type": "ConditioningZeroOut",
+     "inputs": {
+      "conditioning": [
+       "13",
+       0
+      ]
+     }
+    },
+    "15": {
+     "class_type": "EmptyMiniMaxMusic3LatentAudio",
+     "inputs": {
+      "seconds": [
+       "13",
+       1
+      ],
+      "batch_size": 1
+     }
+    },
+    "9": {
+     "class_type": "KSampler",
+     "inputs": {
+      "model": [
+       "6",
+       0
+      ],
+      "positive": [
+       "13",
+       0
+      ],
+      "negative": [
+       "10",
+       0
+      ],
+      "latent_image": [
+       "15",
+       0
+      ],
+      "seed": 424242,
+      "steps": 30,
+      "cfg": 1.7,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1.0
+     }
+    },
+    "12": {
+     "class_type": "VAEDecodeAudio",
+     "inputs": {
+      "samples": [
+       "9",
+       0
+      ],
+      "vae": [
+       "8",
+       0
+      ]
+     }
+    },
+    "42": {
+     "class_type": "VAEDecodeAudioTiled",
+     "inputs": {
+      "samples": [
+       "9",
+       0
+      ],
+      "vae": [
+       "8",
+       0
+      ],
+      "tile_size": 1536,
+      "overlap": 64
+     }
+    },
+    "43": {
+     "class_type": "ComfySwitchNode",
+     "inputs": {
+      "on_false": [
+       "12",
+       0
+      ],
+      "on_true": [
+       "42",
+       0
+      ],
+      "switch": false
+     }
+    },
+    "35": {
+     "class_type": "SaveAudio",
+     "inputs": {
+      "audio": [
+       "43",
+       0
+      ],
+      "filename_prefix": "audio/audio_minimax_music3"
+     }
+    }
+   },
+   {
+    "create_time": 1798197076041
+   },
+   [
+    "35"
+   ]
+  ],
+  "outputs": {
+   "35": {
+    "audio": [
+     {
+      "filename": "audio_minimax_music3_00003.flac",
+      "subfolder": "audio",
+      "type": "output"
+     }
+    ]
+   }
+  },
+  "status": {
+   "status_str": "success",
+   "completed": true,
+   "messages": [
+    [
+     "execution_start",
+     {
+      "prompt_id": "af9c0ca8-d0cd-46b2-bb93-37f5c78f7f9c",
+      "timestamp": 1798197076042
+     }
+    ],
+    [
+     "execution_cached",
+     {
+      "nodes": [
+       "6",
+       "7",
+       "8"
+      ],
+      "prompt_id": "af9c0ca8-d0cd-46b2-bb93-37f5c78f7f9c",
+      "timestamp": 1798197076043
+     }
+    ],
+    [
+     "execution_success",
+     {
+      "prompt_id": "af9c0ca8-d0cd-46b2-bb93-37f5c78f7f9c",
+      "timestamp": 1798197103352
+     }
+    ]
+   ]
+  },
+  "meta": {
+   "35": {
+    "node_id": "35",
+    "display_node": "35",
+    "parent_node": null,
+    "real_node_id": "35"
+   }
+  }
+ }
+}
