@@ -4,7 +4,7 @@
 - 派单：主理人 2026-12-31（派工口径要点；含**票面口径订正**——`INSTALL.md` 写域 4 行→6 行，见 §七.1）
 - 设计依据：`.collab/architect/ROOT-CONVERGE-20261231.md` **§1.1 L38–46（F-1~F-4 原句）＋ §六 票 3 L310–313**
 - 基线 HEAD：`c12f12e045711b76b349f4560b0ad6760cc151f6`（`audit: 票2 ROOT-CONVERGE-T2 独立验收件单件补链（ROOT-CONVERGE-T2-QA: PASS，零正文改动）`；父提交 `5742a12` ＝票 2 回流件追记笔）。开工时 `git status --porcelain` **空（0 行）**、`git rev-list --left-right --count origin/main...HEAD` ＝ `0	0`
-- 回流四型：**完成**——写域 **7 文件 / 23 行**（README 8 · INSTALL 6 · product-requirements 3 · .service 2 · .plist 2 · docs/README.md 1 · bootstrap.py 1）；判据 1–8 逐条实跑，**判据 3 与判据 8 原文口径各留一处如实偏差登记**（均不属漏改，见 §五）
+- 回流四型：**完成**——初版写域 **7 文件 / 23 行**（README 8 · INSTALL 6 · product-requirements 3 · .service 2 · .plist 2 · docs/README.md 1 · bootstrap.py 1）；判据 1–8 逐条实跑，**判据 3 与判据 8 原文口径各留一处如实偏差登记**（均不属漏改，见 §五）。**后续经主理人裁定 O-1 书面扩域 +2 文件 / +2 行（`config-examples/` 两件 `:4`）⇒ 票面写域现为 9 文件 / 25 行，见 §十**
 - 运行面：**零触碰**——未重启任何进程、未杀进程、未调 POST、未带 key、未跑 `gateway/safeload_probe.py`、未跑 `bootstrap.py --init`；本轮唯一执行的程序是只读自检 `python bootstrap.py --check`（退出码 0，不写盘）
 
 ---
@@ -225,3 +225,52 @@
 ## 九 投递前对账
 
 本回流件未引用 claim 登记表（claim-commitment-governance `templates/claim-register.md` 实例件）内主张，全部数字为本仓命令现读复算；按义务面如实登记缺槽行例外——内部工程回流件，不外发、不引用外部契约主张。
+
+---
+
+## 十 主理人裁定·O-1 扩域登记（同票收口·书面扩域，非返工）
+
+### 10.1 依据
+
+- **来源**：票 3 QA 验收结论 `ROOT-CONVERGE-T3-QA: PASS`（必改 0 · 观察 3 · 口径偏差 2 均判可接受）所提 **观察 O-1**（新发现）。
+- **事实**：`config-examples/windows-5090-single-gpu.json:4` 与 `config-examples/ubuntu-pro5000-4090-dual-gpu.json:4` 仍为 `  "out_dir": "@here/data",`——与 F-3（`bootstrap.py:69` 缺省回落）/ F-4（文档面 `data/` 旧口径）**同族漂移**。
+- **设计件计数漏项**：设计件 §1.1 F-4 的「19 处」计数口径未扫 `config-examples/` 目录（其列举面＝`README.md`／`INSTALL.md`／`docs/product-requirements.md`／`service-examples/`），故该 2 处当时未入票面写域。
+- **裁定**：主理人书面**扩域**——票 3 写域由「7 文件 / 23 行」扩为「**9 文件 / 25 行**」（+2 文件 / +2 行）；**同票收口、非返工**（原 7 文件 23 行改动一字不动，已入链 `7e139c0`）。
+
+### 10.2 扩域改动逐行对照（2 文件 / 2 行）
+
+| # | 文件:行 | 改前 | 改后 | 面 |
+|---|---|---|---|---|
+| 24 | `config-examples/windows-5090-single-gpu.json:4` | `  "out_dir": "@here/data",` | `  "out_dir": "@here/.work/ledger",` | 示例配置缺省值（缩进 2 空格／引号／尾逗号／CRLF 原样，**只换值**） |
+| 25 | `config-examples/ubuntu-pro5000-4090-dual-gpu.json:4` | `  "out_dir": "@here/data",` | `  "out_dir": "@here/.work/ledger",` | 同上 |
+
+- 两件其余各行（`name`／`mode`／`web_root`／`listen`／`upstream`／`lock_port` 等）**逐行未动**；`git diff --numstat` 两件各 **1 增 1 删**。
+- 取值与 `config.json:4` 现状（`out_dir=@here/.work/ledger`）及票 3 已改的 `bootstrap.py:69` 缺省回落一致 ⇒ 示例配置与代码缺省同源。
+- 这两件是**示例配置**（`config-examples/`），非运行面：未写入运行树，**零行为变更**（未重启、未改任何在跑配置）。
+
+### 10.3 扩域校验读数（逐条实跑）
+
+| 命令 | 读数 |
+|---|---|
+| `python -c "import json;json.load(open('config-examples/windows-5090-single-gpu.json',encoding='utf-8'))"` | rc=**0**（打印 `windows json OK`） |
+| `python -c "import json;json.load(open('config-examples/ubuntu-pro5000-4090-dual-gpu.json',encoding='utf-8'))"` | rc=**0**（打印 `ubuntu json OK`） |
+| `git diff --numstat` | 恰 2 行：`1	1	config-examples/ubuntu-pro5000-4090-dual-gpu.json`、`1	1	config-examples/windows-5090-single-gpu.json` |
+| `git diff --stat -- gateway plugins tests reporting monitor models config.json config.json.example docs/ service-examples/ README.md INSTALL.md bootstrap.py` | **空**（原 7 文件已入链，本轮零回改） |
+| **扩展判据** `grep -rnE 'data/\|@here/data\|@pkg/data\|~/data' README.md INSTALL.md docs/product-requirements.md service-examples/ config-examples/` | **零命中，rc=1** |
+| **单件判据** `grep -rn "@here/data" config-examples/` | **零命中，rc=1** |
+| 逐 hunk 自查 `git diff -U0 -- config-examples/` | 2 个 hunk，均为 `:4` 单行 `-  "out_dir": "@here/data",` → `+  "out_dir": "@here/.work/ledger",`；无其它行 |
+| 行尾/字节形状 | 两件 `newCR=17`＝行数 17（CRLF 保持，非整文件重写，numstat 1/1 佐证）；LF 归一后内容字节增量 **+8**（`data` 4 字 → `.work/ledger` 12 字）逐件吻合 |
+| 工作树他人件 | `?? .collab/audits/QA-TK-STRUCT-DRIFT-FIX-DATA-LEGACY-20261231-1-20261231.md`（QA 审计件）**未碰未纳入**（按主理人令，待 QA 复验附记后另派单件补链） |
+
+### 10.4 扩域提交与推送
+
+- 提交面：`config-examples/windows-5090-single-gpu.json`、`config-examples/ubuntu-pro5000-4090-dual-gpu.json`、本回流件 ＝ **3 条路径**，**显式 `git add` 逐件**（未用 `git add -A`／`git add .`）。
+- message：`struct: 票3 扩域（O-1）——config-examples 两件 out_dir 旧口径改 @here/.work/ledger（2 文件/2 行）`
+- 追记槽（本节于提交后按追记提交回填）：commit hash／push 结果见 §十一。
+
+---
+
+## 十一 追记槽（O-1 扩域提交后回填）
+
+- **commit hash：`（追记提交回填）`**
+- **push 结果：`（追记提交回填）`**

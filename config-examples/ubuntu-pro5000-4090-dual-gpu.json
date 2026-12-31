@@ -1,7 +1,7 @@
 {
   "name": "token-ledger-proxy",
   "mode": "proxy",
-  "out_dir": "@here/data",
+  "out_dir": "@here/.work/ledger",
   "web_root": "",
   "listen": "0.0.0.0:8080",
   "upstream": "http://127.0.0.1:8787",
