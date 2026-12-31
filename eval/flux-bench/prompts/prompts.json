@@ -1,0 +1,22 @@
+[
+  {"id": "color-01", "dim": "color", "prompt": "a red cube on a blue table", "assertions": ["There is a red cube", "The cube is on a blue table"]},
+  {"id": "color-02", "dim": "color", "prompt": "a yellow car next to a green tree", "assertions": ["There is a yellow car", "There is a green tree"]},
+  {"id": "color-03", "dim": "color", "prompt": "a purple dress worn by a woman in a garden", "assertions": ["There is a purple dress", "A woman is wearing the dress"]},
+  {"id": "color-04", "dim": "color", "prompt": "a black cat sitting on a white chair", "assertions": ["There is a black cat", "The cat is sitting on a white chair"]},
+  {"id": "count-01", "dim": "count", "prompt": "three red apples on a wooden table", "assertions": ["There are exactly three red apples"]},
+  {"id": "count-02", "dim": "count", "prompt": "two dogs running in a park", "assertions": ["There are exactly two dogs"]},
+  {"id": "count-03", "dim": "count", "prompt": "four orange balloons floating in the sky", "assertions": ["There are exactly four orange balloons"]},
+  {"id": "count-04", "dim": "count", "prompt": "five blue birds on a branch", "assertions": ["There are exactly five blue birds"]},
+  {"id": "pos-01", "dim": "position", "prompt": "a red car to the left of a blue house", "assertions": ["There is a red car", "There is a blue house", "The red car is to the left of the blue house"]},
+  {"id": "pos-02", "dim": "position", "prompt": "a tall lamp standing behind a round table", "assertions": ["There is a tall lamp", "There is a round table", "The lamp is behind the table"]},
+  {"id": "pos-03", "dim": "position", "prompt": "a small bird flying above a green mountain", "assertions": ["There is a small bird", "There is a green mountain", "The bird is above the mountain"]},
+  {"id": "pos-04", "dim": "position", "prompt": "a dog lying under a big tree", "assertions": ["There is a dog", "There is a big tree", "The dog is under the tree"]},
+  {"id": "complex-01", "dim": "complex", "prompt": "a man in a red jacket riding a bicycle across a bridge over a river at sunset", "assertions": ["There is a man in a red jacket", "The man is riding a bicycle", "There is a bridge over a river", "The scene is at sunset"]},
+  {"id": "complex-02", "dim": "complex", "prompt": "a chef in a white uniform holding a tray with three plates of food in a restaurant kitchen", "assertions": ["There is a chef in a white uniform", "The chef is holding a tray", "There are exactly three plates of food"]},
+  {"id": "complex-03", "dim": "complex", "prompt": "a lighthouse on a rocky cliff with waves crashing below and seagulls flying around", "assertions": ["There is a lighthouse on a rocky cliff", "Waves are crashing below", "Seagulls are flying around"]},
+  {"id": "complex-04", "dim": "complex", "prompt": "a young woman with long black hair wearing glasses, reading a book in a cozy library", "assertions": ["There is a young woman with long black hair", "She is wearing glasses", "She is reading a book in a library"]},
+  {"id": "text-01", "dim": "text", "prompt": "a simple storefront sign that says \"OPEN\" in large bold letters", "assertions": [], "target_text": "OPEN"},
+  {"id": "text-02", "dim": "text", "prompt": "a poster with the word \"HELLO\" written in big red letters on a white background", "assertions": [], "target_text": "HELLO"},
+  {"id": "text-03", "dim": "text", "prompt": "a coffee cup with the word \"COFFEE\" printed on it", "assertions": [], "target_text": "COFFEE"},
+  {"id": "text-04", "dim": "text", "prompt": "a road sign that reads \"STOP\" in white letters on a red octagon", "assertions": [], "target_text": "STOP"}
+]

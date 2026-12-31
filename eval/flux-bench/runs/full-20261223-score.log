@@ -1,0 +1,60 @@
+flux2 color-01 -> 1.0
+flux2 color-02 -> 1.0
+flux2 color-03 -> 1.0
+flux2 color-04 -> 1.0
+flux2 count-01 -> 1.0
+flux2 count-02 -> 1.0
+flux2 count-03 -> 0.0
+flux2 count-04 -> 0.0
+flux2 pos-01 -> 1.0
+flux2 pos-02 -> 1.0
+flux2 pos-03 -> 1.0
+flux2 pos-04 -> 1.0
+flux2 complex-01 -> 1.0
+flux2 complex-02 -> 1.0
+flux2 complex-03 -> 1.0
+flux2 complex-04 -> 1.0
+flux2 text-01 -> 1.0
+flux2 text-02 -> 1.0
+flux2 text-03 -> 1.0
+flux2 text-04 -> 1.0
+flux3 color-01 -> 0.5
+flux3 color-02 -> 1.0
+flux3 color-03 -> 1.0
+flux3 color-04 -> 1.0
+flux3 count-01 -> 1.0
+flux3 count-02 -> 1.0
+flux3 count-03 -> 0.0
+flux3 count-04 -> 1.0
+flux3 pos-01 -> 1.0
+flux3 pos-02 -> 0.6666666666666666
+flux3 pos-03 -> 1.0
+flux3 pos-04 -> 1.0
+flux3 complex-01 -> 1.0
+flux3 complex-02 -> 1.0
+flux3 complex-03 -> 1.0
+flux3 complex-04 -> 1.0
+flux3 text-01 -> 1.0
+flux3 text-02 -> 1.0
+flux3 text-03 -> 1.0
+flux3 text-04 -> 1.0
+
+== summary (assertion accuracy) ==
+flux2  color    n=4 acc=1.000
+flux2  complex  n=4 acc=1.000
+flux2  count    n=4 acc=0.500
+flux2  position n=4 acc=1.000
+flux2  text     n=4 acc=1.000
+flux2  OVERALL  n=16 acc=0.875
+flux2  quality(1-10) mean=8.62 n=16
+flux2  latency mean=3.47s min=3.31 max=6.16
+flux2  peak VRAM max=18710 MiB
+flux3  color    n=4 acc=0.875
+flux3  complex  n=4 acc=1.000
+flux3  count    n=4 acc=0.750
+flux3  position n=4 acc=0.917
+flux3  text     n=4 acc=1.000
+flux3  OVERALL  n=16 acc=0.885
+flux3  quality(1-10) mean=8.56 n=16
+flux3  latency mean=3.44s min=3.31 max=5.56
+flux3  peak VRAM max=17878 MiB

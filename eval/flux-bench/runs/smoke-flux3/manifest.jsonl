@@ -1,0 +1,1 @@
+{"model": "flux3", "prompt_id": "0fb0b247-ffda-4ad9-be2a-e72c19de21f5", "dim": "color", "prompt": "a red cube on a blue table", "seed": 42, "status": "success", "seconds": 6.12, "peak_vram_mib": 17878, "files": ["C:\\Work\\Projects\\token-ledger-proxy\\eval\\flux-bench\\runs\\smoke-flux3\\flux3\\color-01.png"], "id": "color-01"}

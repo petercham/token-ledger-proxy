@@ -26,7 +26,7 @@ gateway/  plugins/  monitor/  reporting/  docs/  models/
 
 `data-defs/` 已删（票 4 完成：9 件已迁入 `docs/` / `gateway/` / `reporting/`，目录缺位）；`plugins/`、`models/` 补入六区枚举。
 
-保留现位区：`config-examples/` · `service-examples/` · `tests/` · `legacy/` · `.collab/`。
+保留现位区：`config-examples/` · `service-examples/` · `tests/` · `legacy/` · `.collab/` · `eval/`。
 模板例外：`config.json.example` 留根入 git（＝母票表"config-examples 保留现位"同理的运行时模板件例外；2026-12-07 更名自 config.template.json＝样例件禁带现行配置后缀误读面）。
 
 ## 三、锚定行
@@ -61,7 +61,7 @@ start-daily-report.bat 入白名单＝TK-UNIGW-DAYPROC-20261214-1 连带义务�
 | `reporting/` | html_report.py · daily_report.py | 报表面 |
 | `models/` | 仅 `extra_model_paths.yaml` 入仓 | 权重寻址区；权重实体 gitignore（`models/*`，`!models/extra_model_paths.yaml` 例外），寻址正文指针见 §七.7 |
 | `docs/` | STRUCTURE.md（布局真源）＋其余 13 件 `.md`＋3 张截图 | 规范＋说明域（14 件 `.md` 文档＋3 张截图，逐件清单以 `ls docs/` 现读为准，不在 STRUCTURE 内穷举） |
-| 保留现位 | config-examples/ · service-examples/ · tests/ · legacy/ · .collab/ | 已治理区不动（`tests/` 维持保留现位区，不入 §二 delivery_paths 六区枚举） |
+| 保留现位 | config-examples/ · service-examples/ · tests/ · legacy/ · .collab/ · eval/ | 已治理区不动（`tests/` 维持保留现位区，不入 §二 delivery_paths 六区枚举）；`eval/` 为 flux-bench 本地测评资产，正式资产入链（TK-STRUCT-CONSOLIDATE-G2G4G5G6-20261231-1 G-2），不入 §二六区枚举、不计 §四白名单十一件 |
 
 锚性约定（票裁 A-1）：`gateway/` 内代码的 config/logs/relaunch-now.flag 三锚＋`@pkg` 语义（A-2）全部上溯锚**包根**＝仓根（部署面＝部署根），代码深度变化不漂移。
 

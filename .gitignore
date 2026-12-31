@@ -18,6 +18,7 @@ config.json
 models/*
 !models/extra_model_paths.yaml
 *.log
+!eval/flux-bench/runs/*.log
 relaunch-now.flag
 run-ledger-watchdog.bat
 __pycache__/
