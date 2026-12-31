@@ -2229,6 +2229,38 @@ def _overflow_plan(err_body, path, req_obj):
     return None
 
 
+def _overflow_prompt_tokens(data):
+    """账本记账腿：从上游 400 错误体原文解析被拒输入的真实 prompt token 数。
+
+    输入为上游错误体字节（兼容 bytes/str/None，仿 _capture_upstream_error 的
+    防御写法）：解析 JSON -> 取 error.message -> 先试 _FIT_RE 后试 _ROOM_RE
+    （复用上方单定义锚点，禁重复定义），命中返回 group(1) 的 int。任何非
+    JSON/缺字段/锚点未命中返回 None。纯函数：不做 IO、不改 _capture_upstream_error
+    / _overflow_plan / absorb/synth 逻辑。"""
+    if data is None:
+        return None
+    if isinstance(data, str):
+        raw = data.encode("utf-8", "replace")
+    else:
+        raw = bytes(data)
+    try:
+        obj = json.loads(raw)
+    except (ValueError, TypeError):
+        return None
+    if not isinstance(obj, dict):
+        return None
+    err = obj.get("error")
+    if not isinstance(err, dict):
+        return None
+    msg = err.get("message")
+    if not isinstance(msg, str):
+        return None
+    m = _FIT_RE.match(msg) or _ROOM_RE.match(msg)
+    if m:
+        return int(m.group(1))
+    return None
+
+
 def _anthropic_overflow(n, c, m, orig):
     """Verbatim replica of the fork's ContextOverflow.anthropic_text(): the
     keyword sentence + "; " + the upstream original sentence (②-0-2)."""
@@ -3193,6 +3225,12 @@ class Handler(BaseHTTPRequestHandler):
                             rec["model"] = got["model"]
                     else:
                         rec["error"] = resp.status
+                        # TK-MAINT-LEDGER-OVERFLOW-PROMPT-20261231：非 200 账本
+                        # 记账——超窗 400 错误原文含真实被拒输入量 -> 填 rec["prompt"]
+                        # （不受 _cap_on 门控：记账不是报文捕获；报文捕获仍按原门控）。
+                        _n_overflow = _overflow_prompt_tokens(data)
+                        if _n_overflow is not None:
+                            rec["prompt"] = _n_overflow
                         # TK-FIX-GATEWAY-8080-ALIAS-400-20261228-1 §六-1：上游非
                         # 200 固定体/SSE 响应 data 在手 -> 报文捕获（仅开关为真）。
                         _cap_on, _cap_limit = _upstream_error_config(cfg)
@@ -3245,6 +3283,13 @@ class Handler(BaseHTTPRequestHandler):
                             rec["upstream_error"] = _capture_upstream_error(_capture_source, _cap_limit)
                         except Exception:
                             pass          # 捕获失败静默（§六-1），不影响回样与落盘
+                    # TK-MAINT-LEDGER-OVERFLOW-PROMPT-20261231：HTTPError 路径账本
+                    # 记账——取 _capture_source（终局字节）解析被拒输入量填
+                    # rec["prompt"]（不受 _cap_on 门控，同直接读路径）。
+                    if _capture_source:
+                        _n_overflow = _overflow_prompt_tokens(_capture_source)
+                        if _n_overflow is not None:
+                            rec["prompt"] = _n_overflow
                     self._send_fixed(e.code, e.headers, data)
             except Exception as e:            # record the failure, then surface a 502 if nothing was sent yet
                 rec["error"] = f"{type(e).__name__}: {e}"[:120]

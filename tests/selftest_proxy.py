@@ -2368,11 +2368,11 @@ def main():
         _t3_rows = ledger(tmp, _rl_n + 1)
         _t3row = _t3_rows[_rl_n] if len(_t3_rows) > _rl_n else None
         _rl_n = len(_t3_rows)
-        rec("RESP-LEDGER T3: /v1/responses 400 -> native 4-key shape byte-exact, one row error=400 with zero tokens, no fit/synth/model_retry, truncated upstream_error in the ledger only",
+        rec("RESP-LEDGER T3: /v1/responses 400 -> native 4-key shape byte-exact, one row error=400 with overflow prompt recorded, no fit/synth/model_retry, truncated upstream_error in the ledger only",
             r.status == 400 and _t3_body == RESP400(FIT_SENTENCE)
             and _t3row is not None and _t3row.get("error") == 400
             and _t3row.get("route") == "/v1/responses"
-            and _t3row.get("prompt") == 0 and _t3row.get("gen") == 0
+            and _t3row.get("prompt") == OVF_N and _t3row.get("gen") == 0
             and not any(k in _t3row for k in ("fit", "synth", "model_retry"))
             and isinstance(_t3row.get("upstream_error"), dict)
             and set(_t3row["upstream_error"]) == {"error"}
@@ -2670,7 +2670,7 @@ def main():
             and body_c1 == WRAP400(FIT_SENTENCE) and b'"code"' not in body_c1 and b'"param"' not in body_c1
             and body_c2 == RESP400(FIT_SENTENCE)
             and all(x.get("route") == "/v1/responses" and "kind" not in x for x in new2)
-            and len(_c_err) == 1 and _c_err[0].get("prompt") == 0 and _c_err[0].get("gen") == 0
+            and len(_c_err) == 1 and _c_err[0].get("prompt") == OVF_N and _c_err[0].get("gen") == 0
             and len(_c_fit) == 1
             and _c_fit[0].get("prompt") == 321 and _c_fit[0].get("gen") == 87
             and _c_fit[0].get("cached") == 0 and _c_fit[0].get("model") == "fake-model"
