@@ -11,18 +11,20 @@ project_root: "."
 |---|---|---|
 | 规范域 | `docs/` | 规范＋说明域（本文件、README.md〔原 legacy/README.md〕、截图配图） |
 | 治理域 | `.collab/` | 票/决策/回流/账本（治理登记面） |
-| 运行时 ignore 域 | `data/` · `logs/` · 根级 `config.json` / `relaunch-now.flag` / `*.log` | 本机运行态件，`.gitignore` 在册实证，永不入库 |
+| 运行时 ignore 域 | `.work/`（运行态账本/日志）· `.keys/`（凭据面）· `.archive/`（历史备份，整体 gitignore）· `logs/` · 根级 `config.json` / `gateway_profile.json`（静态档案）/ `relaunch-now.flag` / `*.log` | 本机运行态件，`.gitignore` 在册实证，永不入库；`data/` 已于票 3 消亡（`.collab/architect/结构原则拆票-models-plugins-data-archive-20261230-v2.1.md` 票 3），`.gitignore` 的 `data/` 行已删；`gateway_profile.json` 落仓根（技术闸 v2 默认值） |
 | 人类域 `sources/` | 不建 | 本仓无外部投料流（H-4 裁定按实态＝不建） |
 
 ## 二、delivery_paths（交付面清单）
 
-仓根白名单十一件＋五区目录逐一：
+仓根白名单十一件＋六区目录逐一：
 
 ```
 README.md  INSTALL.md  CHANGELOG.md  MANIFEST.md
 start.bat  start.sh  start-proxy.bat  start-daily-report.bat  bootstrap.py  requirements.txt  .gitignore
-gateway/  monitor/  reporting/  data-defs/  docs/
+gateway/  plugins/  monitor/  reporting/  docs/  models/
 ```
+
+`data-defs/` 已删（票 4 完成：9 件已迁入 `docs/` / `gateway/` / `reporting/`，目录缺位）；`plugins/`、`models/` 补入六区枚举。
 
 保留现位区：`config-examples/` · `service-examples/` · `tests/` · `legacy/` · `.collab/`。
 模板例外：`config.json.example` 留根入 git（＝母票表"config-examples 保留现位"同理的运行时模板件例外；2026-12-07 更名自 config.template.json＝样例件禁带现行配置后缀误读面）。
@@ -44,6 +46,8 @@ git ls-files | grep -v / | grep -v '^config.json.example$' | sort
 # 期望恰十一行（上述排序集）
 ```
 
+> 已知未对齐项（D-5，2026-12-31 G-12 扩充登记备查）：`config.json.pre-expviz-20261216` 已跟踪（2026-12-16 入链 `83f08d8`），白名单机检现跑 12 行 ≠ 期望 11 行，属 G-3 `config*.pre-*` 处置射程，本票不处置该文件；期望值仍为十一件、机检命令不变，详见 §七.6 防漂移机检表。
+
 start-proxy.bat 入白名单＝H-8 裁定①（人用系统入口级脚本，与 start.bat/start.sh 同级；proxy_launch 人机同入口）。
 start-daily-report.bat 入白名单＝TK-UNIGW-DAYPROC-20261214-1 连带义务①誊录（DEC-HOST-20261214-DAYPROC-ADJ＝日报调度族出内核后独立常驻进程入口，与 start-proxy.bat 同级；2026-12-14 host 誊录笔）。
 
@@ -51,15 +55,74 @@ start-daily-report.bat 入白名单＝TK-UNIGW-DAYPROC-20261214-1 连带义务�
 
 | 新目录 | 迁入件 | 语义 |
 |---|---|---|
-| `gateway/` | collector_proxy.py · ledger_watchdog.py · switch_proxy.py · watchdog-launcher.py · watchdog-console.bat · paths.py | 服务主链（反代＋看护＋换载闸＋主控台） |
+| `gateway/` | 服务主链包（18 枚 `.py`，含 `__init__.py`） | 反代（collector_proxy）＋看护（ledger_watchdog）＋换载闸（switch_proxy）＋内核族（paths / keyauth / hook_registry / plugin_registry / gate_registry / env_probe / env_profile / plugin_bootstrap）；包边界见 §七.1 |
+| `plugins/` | `llm_probe.py` + `comfy_split/`（分段插件） | 插件域本体；装载方向内核 → 插件，包边界见 §七.1 |
 | `monitor/` | monitor_ext.py · ext.js · monitor.js · monitor.html · monitor.css · monitor-sprite.svg | 硬件监视面（前后端同区） |
 | `reporting/` | html_report.py · daily_report.py | 报表面 |
-| `data-defs/` | api-price-table.csv · benchmark-registry.json | 随包分发数据定义 |
-| `docs/` | STRUCTURE.md＋README.md＋既有截图 | 规范＋说明域 |
-| 保留现位 | config-examples/ · service-examples/ · tests/ · legacy/ · .collab/ | 已治理区不动 |
+| `models/` | 仅 `extra_model_paths.yaml` 入仓 | 权重寻址区；权重实体 gitignore（`models/*`，`!models/extra_model_paths.yaml` 例外），寻址正文指针见 §七.7 |
+| `docs/` | STRUCTURE.md（布局真源）＋其余 13 件 `.md`＋3 张截图 | 规范＋说明域（14 件 `.md` 文档＋3 张截图，逐件清单以 `ls docs/` 现读为准，不在 STRUCTURE 内穷举） |
+| 保留现位 | config-examples/ · service-examples/ · tests/ · legacy/ · .collab/ | 已治理区不动（`tests/` 维持保留现位区，不入 §二 delivery_paths 六区枚举） |
 
 锚性约定（票裁 A-1）：`gateway/` 内代码的 config/logs/relaunch-now.flag 三锚＋`@pkg` 语义（A-2）全部上溯锚**包根**＝仓根（部署面＝部署根），代码深度变化不漂移。
 
 ## 六、变更纪律
 
 新目录、新仓根件、白名单任何增减＝必经架构席票面声明＋放行后由执行席落位（本票 OPS-1123-ROOTLAYOUT-T1＝先例）。未声明的仓根长出件在 ③-1 类机检即判红。
+
+## 七、包边界权威面（G-12 扩充 2026-12-31）
+
+本节登记包域事实摘要＋真源指针＋发现机制（机检/守卫册），红线与裁定正文不复制——正文只在真源一处维护（§七.7）。包边界漂移时：先查代码、后查文档，禁止以改文档对齐代码掩盖代码漂移（§七.6）。
+
+### 七.1 包域声明（`gateway/`、`plugins/`、`plugins/comfy_split/`）
+
+| 包 | 包标记件 | 包域一句话摘要 |
+|---|---|---|
+| `gateway/` | `gateway/__init__.py`（15 行） | 服务主链包：反代＋看护＋换载闸＋内核族（见 §五） |
+| `plugins/` | `plugins/__init__.py`（15 行） | 插件域本体：`llm_probe` + `comfy_split/` 分段插件；装载方向内核 → 插件 |
+| `plugins/comfy_split/` | `plugins/comfy_split/__init__.py`（20 行） | 分段插件包（17 枚 `.py`）；import 闭集红线正文在该件 docstring（对位 parity P2） |
+
+零 import 断言口径：三枚 `__init__.py` 均零 import 语句（AST 扫描 import 语句数 ＝ 0；G-10 §二 裁定）。红线正文不复制——依赖单向红线（内核族不 import 插件代码）与 import 闭集红线（stdlib ∪ {aiohttp, yaml} ∪ 兄弟叶 ∪ `keyauth`）正文指针回各自 `__init__.py` docstring。发现机制：`tests/selftest_comfy_split_parity.py` 的 `p7_package_markers()` 只扫 `gateway/__init__.py` 与 `plugins/comfy_split/__init__.py` 两枚（在场＋AST 零 import 断言），`p2_import_closure()` 做闭包判定；`plugins/__init__.py` 的在场/零 import 无守卫册断言，靠人工核对。
+
+### 七.2 装载入口链
+
+三条入口：① 生产直跑 `start-proxy.bat` → `python gateway/collector_proxy.py`（脚本直跑、`__package__` 为空）；② 插件直跑 `python plugins/comfy_split/split_gateway.py`；③ tests 夹具（`sys.path.insert(0, PKG)` 顶层扁平 `import split_gateway` 17 册 / `sys.path.insert(0, ROOT)` 包前缀 `import plugins.llm_probe`）。正文指针回 G-10 设计件 §〇.4（`.collab/architect/G-10-import-normalize-design-20261231.md`）。装载入口统一＝独立票、本节不含。
+
+### 七.3 import 形制裁定（扁平保留面）
+
+`plugins/comfy_split/` 全部 17 枚 `.py` 保留扁平 import（双重装载判定：包上下文与直跑/顶层夹具非包上下文并存，相对 import 只在包上下文成立）；`gateway/` 侧 `collector_proxy` / `ledger_watchdog` / `switch_proxy` / `keybook_tool` / `plugin_bootstrap` 保留扁平（函数体内惰性 import 混用 + `__main__` 直跑入口）。正文指针回 G-10 设计件 §四.1 / §四.2。机检断言登记：`grep -rn '^from \.' gateway/ plugins/ --include="*.py"` 期望零命中。
+
+### 七.4 相对 import「有条件可转」与生效前提
+
+`gateway/` 侧 `env_profile` / `observability_container` / `plugin_registry` / `keys_pull` 四枚逐文件可转（顶层唯一包内 import），**生效前提＝装载入口统一**（`collector_proxy.py` 也走包上下文 `import gateway.collector_proxy`，现行不存在）；前提未达即不转，禁止「统一好看」式扩大转换。状态写死：**未生效（前提未达）**。正文指针回 G-10 设计件 §四.2 终裁。
+
+### 七.5 注入点口径（`sys.path.insert` 14 行 / 11 文件）
+
+计数口径（行/文件双口径）：`gateway/` 11 行 + `plugins/comfy_split/` 3 行 ＝ 14 行 / 11 文件；**现态守卫状态＝14 行 / 11 文件全部带 `if X not in sys.path` 守卫**。历史注记：G-10 施工前基线有无守卫 5 行 / 4 文件，G-10 已全部补守卫，**零删除**。每行各对应一条独立装载链、无单一入口可下沉。逐点清单正文指针回 G-10 设计件 §〇.3（不在本节复列 14 行逐点表，避免双源漂移）。机检断言登记：`grep -rn "sys.path.insert" gateway/ plugins/ --include="*.py"` 行数恒为 14、文件数恒为 11；验收以（文件，注入点语句特征）定位、行号按插入点上方增行顺延（G-10 §6.4-5 判据）。
+
+### 七.6 包边界防漂移机检
+
+| 断言 | 命令 / 判据 | 期望 | 守卫册 |
+|---|---|---|---|
+| 包标记在场与行数 | `wc -l gateway/__init__.py plugins/__init__.py plugins/comfy_split/__init__.py` | 15 / 15 / 20 行 | parity `p7_package_markers()`（只扫两枚）；`plugins/__init__.py` 人工核对 |
+| 包标记零 import | AST 扫描三枚 `__init__.py` 的 import 语句数 | 零命中 | parity `p7_package_markers()`（只扫两枚）；`plugins/__init__.py` 人工核对 |
+| 注入点计数 | `grep -rn "sys.path.insert" gateway/ plugins/ --include="*.py"` 行数 / `grep -rln …` 文件数 | 14 行 / 11 文件 | G-10 §6.4-5 判据（文件＋语句特征定位） |
+| 相对 import 零命中 | `grep -rn '^from \.' gateway/ plugins/ --include="*.py"` | 零命中 | §七.3 裁定断言 |
+| import 闭包 | parity `p2_import_closure()` | PASS | `tests/selftest_comfy_split_parity.py` |
+| 仓根白名单 | §四机检命令现跑 | 恰十一行 | §四机检命令 |
+| D-5 已知未对齐项（与 §四注记双落点） | §四机检命令现跑 | 12 行（十一件 ＋ 已跟踪 `config.json.pre-expviz-20261216`）≠ 期望 11 行；G-3 处置射程，本票不处置该文件、不改期望值 | §四机检命令；登记见 §四注记 |
+
+本节任一断言红＝包边界漂移，先查代码后查文档，禁止以改文档对齐代码掩盖代码漂移。
+
+### 七.7 引用关系与权威面边界
+
+| 权威面 | 载体 |
+|---|---|
+| 本文件＝布局与包边界权威面 | `docs/STRUCTURE.md`（本文件） |
+| 红线正文权威面 | 三枚 `__init__.py` docstring（依赖单向 + import 闭集） |
+| import 裁定权威面 | G-10 设计件（§四.1 / §四.2、§〇.3 / §〇.4） |
+| import 闭包判定权威面 | parity 册（`tests/selftest_comfy_split_parity.py`：`p2_import_closure()` / `p7_package_markers()`） |
+| `sys.path.insert` 兜底先例登记权威面 | `MANIFEST.md` §2.2 |
+| 白名单机检权威面 | 本文件 §四 |
+| 权重寻址正文 | `models/extra_model_paths.yaml` 本身（`models/` 仅此一枚入仓） |
+
+单向指针、禁止反向复制：`__init__.py` docstring 与 G-10 设计件不得反向誊录本文件正文（防双源漂移）。
