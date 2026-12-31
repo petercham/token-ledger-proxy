@@ -23,7 +23,7 @@
 | 需要归人？ | 选哪个模式 | 独有价值 | 代价 |
 |---|---|---|---|
 | **要** | **反代模式**（本包主链：`collector_proxy.py`） | 按 key 指纹归人 + 入口流量全貌（502、非法请求、断连都被记进账本）+ 官方 usage 权威计数 | **站在业务链路中间**——它挂了团队就断，必须配看门狗 + 切换纪律一起用 |
-| **不要** | **旁路模式**（`legacy/collector_log.py`，读引擎日志，不进业务链路） | 完全不碰业务，零故障面 | 归不了人；并行批处理时数字失真（约 3.9%，见「边界与债」）；需按 `legacy/README.md` 手工配 profile，未一键化 |
+| **不要** | **旁路模式**（`legacy/collector_log.py`，读引擎日志，不进业务链路） | 完全不碰业务，零故障面 | 归不了人；并行批处理时数字失真（约 3.9%，见「边界与债」）；需按 `docs/README.md` 手工配 profile，未一键化 |
 
 两种模式下采数进程都要挂看门狗。旁路模式的本包一键化程度不够，见「边界与债」。
 
@@ -33,7 +33,7 @@
 
 | 命令 | 作用 | 成功判据 |
 |---|---|---|
-| `python bootstrap.py --init` | 生成 `config.json` 和 `data/`；已存在 config.json 时**不覆盖**，可反复跑 | 退出码 0 |
+| `python bootstrap.py --init` | 生成 `config.json` 和 `.work/ledger/`；已存在 config.json 时**不覆盖**，可反复跑 | 退出码 0 |
 | `python bootstrap.py --check` | 只读自检：文件齐全、数据目录可写、端口未占用、引擎可连、显卡工具在否、`key_labels` 格式对不对。**不启停任何服务、不发业务请求** | 退出码 0（输出无「不合格」项） |
 | `python bootstrap.py --selftest` | 在临时端口、假上游/假数据上跑三套回归自测（反代 / 看门狗 / 监控页），**不碰正在运行的正式服务** | 退出码 0（三套回归全过） |
 
@@ -57,7 +57,7 @@
 1. **落位**：把整个 `token-ledger-proxy` 目录 clone / 拷贝到目标机任意位置（放哪都行）。
 2. **生成配置**：`python bootstrap.py --init`
 2b. **装监控增强依赖（建议但非必须）**：在**服务实际使用的解释器环境**里 `pip install -r requirements.txt`（仓根缺省环境＝`./.venv`；三个启动 bat 的 PY 链缺省指它）。不装＝内存/磁盘/网卡卡降级，记账不受影响；装在别的 venv 里等于没装。
-3. **改配置**：编辑 `config.json`，落实第三步拍板的 `listen` / `upstream` / `report_hour` / `report_minute` / `key_labels`；`out_dir` 默认 `@here/data`；`web_root` 已弃用（监控页自带在 `http://<主机>:<端口>/monitor`，本工具不再向任何外部页面注入脚本；旧配置留着不报错，可删）；`force_include_usage` 保持 `true`（流式强制带 usage，关掉＝流式请求全记成 0 token 且不报错）；`lock_port` / `watchdog_lock_port` 默认 43177 / 43176，一般不动但必须互不相同。路径支持 `@here` / `@pkg` / `~` / 相对 / 绝对；纯相对路径按配置文件所在目录解析。
+3. **改配置**：编辑 `config.json`，落实第三步拍板的 `listen` / `upstream` / `report_hour` / `report_minute` / `key_labels`；`out_dir` 默认 `@here/.work/ledger`；`web_root` 已弃用（监控页自带在 `http://<主机>:<端口>/monitor`，本工具不再向任何外部页面注入脚本；旧配置留着不报错，可删）；`force_include_usage` 保持 `true`（流式强制带 usage，关掉＝流式请求全记成 0 token 且不报错）；`lock_port` / `watchdog_lock_port` 默认 43177 / 43176，一般不动但必须互不相同。路径支持 `@here` / `@pkg` / `~` / 相对 / 绝对；纯相对路径按配置文件所在目录解析。
 4. **只读自检**：`python bootstrap.py --check` —— 退出码 0 才能继续。
 5. **包体自测**：`python bootstrap.py --selftest` —— 退出码 0。
 6. **安装自启件（生产必须，三平台各对应一个文件）**——`start.sh` / `start.bat` 只是前台交互式试跑，关掉终端/SSH 断开服务即消失，**不得用它长期供服务**：
@@ -81,7 +81,7 @@
 
 1. `python bootstrap.py --check` 无「不合格」项。
 2. `http://<本机IP>:<端口>/health` 返回 `{"ok":true}`。
-3. 用真实接入地址发一轮对话，`data/requests-今天.jsonl` 多一行，`key`（姓名）、`fp`（8 位码）、`prompt`、`gen` 正确。
+3. 用真实接入地址发一轮对话，`.work/ledger/requests-今天.jsonl` 多一行，`key`（姓名）、`fp`（8 位码）、`prompt`、`gen` 正确。
 4. 发一个流式请求，**第一块数据立刻到达**（不是等生成完才一起出来）。
 5. `http://<本机IP>:<端口>/ext.json` 能看到全部显卡（每张带唯一身份码）且 `ok:true`（`ok:false`＋`error:"psutil is missing..."`＝内存/磁盘/网卡卡缺失，见第四步 2b）；打开 `http://<本机IP>:<端口>/monitor` 能看到卡片，显卡波形按卡的唯一身份绑定。
 6. 日报与网页报表是两条独立命令：`python reporting/daily_report.py --config config.json --all` 出 `.md` 日报；`python reporting/html_report.py --config config.json --all` 出/刷新网页报表（不自动生成）。
@@ -100,7 +100,7 @@
 
 ## 每日投递工序（宿主 Agent 被定时触发时）
 
-1. 读 `out_dir/pending-report.txt`（默认 `data/pending-report.txt`）。
+1. 读 `out_dir/pending-report.txt`（默认 `.work/ledger/pending-report.txt`）。
 2. 有积压则逐日读 `out_dir/usage-report-YYYY-MM-DD.md` 向用户汇报（聊天只作导读，报告本体在盘上）。
 3. 汇报后执行清账：`python reporting/daily_report.py --config config.json --reported <日期,逗号分隔>`
 4. pending 为空则回「无待报」，**不编造内容**。
@@ -120,7 +120,7 @@
 
 另有两条精度与工程化边界：
 - **log 模式数字失真约 3.9%**（并行批处理时日志自报口径失真）。改进方向 = 引擎在请求完成时**原子写结构化 usage 行**（与响应 usage 同源）——**这是未来规划，尚未实现**，不得当作已有能力向用户承诺。
-- **本包当前只有 proxy 模式做到一键化**：log 模式需按 `legacy/README.md` 手工配 profile，且把看门狗配到 log 采集器当前需手工（看门狗原则上必须配，但此路径未一键化）。
+- **本包当前只有 proxy 模式做到一键化**：log 模式需按 `docs/README.md` 手工配 profile，且把看门狗配到 log 采集器当前需手工（看门狗原则上必须配，但此路径未一键化）。
 
 ## 与旧 skill-token-ledger 的关系
 

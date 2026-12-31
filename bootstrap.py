@@ -66,7 +66,7 @@ def do_init():
     with open(CONFIG, encoding="utf-8") as f:
         cfg = json.load(f)
     from paths import expand_path
-    out = expand_path(cfg.get("out_dir") or "@here/data", HERE)
+    out = expand_path(cfg.get("out_dir") or "@here/.work/ledger", HERE)
     os.makedirs(out, exist_ok=True)
     say("OK", "数据目录就绪：%s" % out)
     say("下一步", "先按实际机器改 config.json 的 listen / upstream，再跑 --check")

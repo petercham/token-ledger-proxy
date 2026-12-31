@@ -11,8 +11,8 @@ WorkingDirectory=/opt/token-ledger-proxy
 ExecStart=/usr/bin/python3 /opt/token-ledger-proxy/gateway/ledger_watchdog.py
 Restart=always
 RestartSec=5
-StandardOutput=append:/opt/token-ledger-proxy/data/systemd.log
-StandardError=append:/opt/token-ledger-proxy/data/systemd.log
+StandardOutput=append:/opt/token-ledger-proxy/.work/logs/systemd.log
+StandardError=append:/opt/token-ledger-proxy/.work/logs/systemd.log
 
 [Install]
 WantedBy=multi-user.target

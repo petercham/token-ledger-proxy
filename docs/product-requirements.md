@@ -23,9 +23,9 @@
 2. **流式逐块转发**：响应头立即发出、上游每到一个数据块即转发；非流式按协议原样返回。
 3. **指纹归人**：按 API key 的 SHA-256 前 8 位十六进制指纹归到姓名（配置键 `key_labels`），配置与账本均不存原始 key。
 4. **官方用量口径**：token 数直接取引擎返回的官方用量字段，不解析日志、不估算；账本行含输入/复用/生成 token、模型、耗时、来源 IP、错误码。
-5. **账本文件**：`data/requests-YYYY-MM-DD.jsonl`，每请求一行，按天分文件。
-6. **日报自动生成**：服务启动时补查一次，此后每日按 `report_hour`:`report_minute` 自动出 `data/usage-report-YYYY-MM-DD.md`；可手动补出。
-7. **网页报表 + 省钱计算器**：生成 `data/usage-report.html`；内置计算器按随包牌价表折算同量云端成本。
+5. **账本文件**：`.work/ledger/requests-YYYY-MM-DD.jsonl`，每请求一行，按天分文件。
+6. **日报自动生成**：服务启动时补查一次，此后每日按 `report_hour`:`report_minute` 自动出 `.work/ledger/usage-report-YYYY-MM-DD.md`；可手动补出。
+7. **网页报表 + 省钱计算器**：生成 `.work/ledger/usage-report.html`；内置计算器按随包牌价表折算同量云端成本。
 8. **自带监控页**：`GET /monitor` 独立整页；数据接口 `GET /ext.json` 与 `GET /health` 永远可用；逐显卡按 UUID 绑定；缺依赖仅对应卡片降级，不影响记账。
 9. **看门狗与切换纪律**：守护进程按间隔探端口、掉了立刻补岗；版本切换走换载闸，有客户端会话时硬拒绝。
 10. **排队闸**：配置键 `max_inflight`（缺省 0＝关闭）/`queue_beat_s`/`gate_wait_s`（等满照样放行、绝不拒绝）；只对对话请求限并发；保存配置即生效。

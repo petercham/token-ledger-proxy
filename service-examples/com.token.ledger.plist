@@ -17,8 +17,8 @@
   <key>KeepAlive</key>
   <true/>
   <key>StandardOutPath</key>
-  <string>/opt/token-ledger-proxy/data/launchd.log</string>
+  <string>/opt/token-ledger-proxy/.work/logs/launchd.log</string>
   <key>StandardErrorPath</key>
-  <string>/opt/token-ledger-proxy/data/launchd.log</string>
+  <string>/opt/token-ledger-proxy/.work/logs/launchd.log</string>
 </dict>
 </plist>

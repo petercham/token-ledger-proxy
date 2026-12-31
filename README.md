@@ -65,7 +65,7 @@ bash start.sh                   # 试跑（Linux/macOS；Windows 用 start.bat�
 python bootstrap.py --init
 ```
 
-会在目录里生成 `config.json` 和 `data/`。**已经存在 config.json 时不会覆盖**，可以反复跑。
+会在目录里生成 `config.json` 和 `.work/ledger/`。**已经存在 config.json 时不会覆盖**，可以反复跑。
 
 **第 3 步**：按目标机实际情况改 `config.json`，至少看这几项：
 
@@ -73,14 +73,14 @@ python bootstrap.py --init
 |---|---|---|
 | `listen` | 团队接入的端口，按实际机器填；看门狗和切换工具会自动跟随 | `0.0.0.0:8080` |
 | `upstream` | 引擎真实监听地址 | `http://127.0.0.1:8787` |
-| `out_dir` | 账本和报表放哪 | `@here/data` |
+| `out_dir` | 账本和报表放哪 | `@here/.work/ledger` |
 | `watchdog_lock_port` | 看门狗自己的防重复端口，**可选**；必须与 `lock_port` 不同 | `43176` |
 
 `web_root` 字段**已弃用**：监控页改为工具自带的 `/monitor`（见第六节），不再往任何外部页面注入脚本。旧配置里留着这个字段不会报错，可以直接删。
 
 **只改 `listen` 一处即可换端口**：`ledger_watchdog.py` 与 `switch_proxy.py` 会从同一个 `config.json` 读取该端口，无需另改脚本、也无需给它们传 `--port`。`lock_port`（反代进程用，默认 `43177`）与 `watchdog_lock_port`（看门狗用，默认 `43176`）是两个独立的防重复端口，通常都不用动；若要改，`watchdog_lock_port` 可直接在配置里配，且务必与 `lock_port` 保持不同，否则两个进程会抢同一个端口。
 
-路径可以写 `@here/data`（配置文件所在目录）、`@pkg/data`（工具包目录）、`~/data`（用户主目录）、相对路径或绝对路径，三种系统都认；**纯相对路径按配置文件所在目录解析**，不随当前工作目录漂移。`listen` 想同时接 IPv6 / IPv4 就写 `[::]:8080`。
+路径可以写 `@here/.work/ledger`（配置文件所在目录）、`@pkg/.work/ledger`（工具包目录）、`~/.work/ledger`（用户主目录）、相对路径或绝对路径，三种系统都认；**纯相对路径按配置文件所在目录解析**，不随当前工作目录漂移。`listen` 想同时接 IPv6 / IPv4 就写 `[::]:8080`。
 
 拿不准怎么填时，看 `config-examples/` 里两份真机形态样例：
 
@@ -153,9 +153,9 @@ python bootstrap.py --selftest
 
 ## 四、账本与报表
 
-- `data/requests-YYYY-MM-DD.jsonl`：每个请求一行，含时间、`key`（姓名或 8 位码）、`fp`（**原始 8 位指纹，永久保留**，用于事后追查 / 拆分合并 / 发现撞码）、模型、输入/缓存/生成 token、耗时、来源 IP、错误码。
-- `data/usage-report-YYYY-MM-DD.md`：**日报自动生成**——服务启动时先补查一次，之后每天 `report_hour`:`report_minute` 自动出。日报含「排队闸拦截统计」节：三指标＝拦截入栈次数（当日 `gate-events` 的 `queued` 行数）、最长等待／平均等待（当日 `released` 行 `waited_ms` 的 max/mean），指标按事件文件日归属并如实标注跨日（「N 项等待自前日跨入」）；无逐事件日志的历史日走总账 `queue_wait_ms` 回填口径（带显式标注）；「闸未启用」（config 静态关闸）与「开闸零事件显示 0／—」两态文案分开，开闸判定按日报生成时刻 config 现值，回填历史日时该判定可能失真。
-- `data/usage-report.html` + `usage-data.js`：可交互的网页报表（按天 / 快捷周期 / 起止日期，按人筛选）。**需手动生成/刷新**，命令见下；包内没有每天自动刷新它的调用链，日报线程只负责出 `.md` 日报。
+- `.work/ledger/requests-YYYY-MM-DD.jsonl`：每个请求一行，含时间、`key`（姓名或 8 位码）、`fp`（**原始 8 位指纹，永久保留**，用于事后追查 / 拆分合并 / 发现撞码）、模型、输入/缓存/生成 token、耗时、来源 IP、错误码。
+- `.work/ledger/usage-report-YYYY-MM-DD.md`：**日报自动生成**——服务启动时先补查一次，之后每天 `report_hour`:`report_minute` 自动出。日报含「排队闸拦截统计」节：三指标＝拦截入栈次数（当日 `gate-events` 的 `queued` 行数）、最长等待／平均等待（当日 `released` 行 `waited_ms` 的 max/mean），指标按事件文件日归属并如实标注跨日（「N 项等待自前日跨入」）；无逐事件日志的历史日走总账 `queue_wait_ms` 回填口径（带显式标注）；「闸未启用」（config 静态关闸）与「开闸零事件显示 0／—」两态文案分开，开闸判定按日报生成时刻 config 现值，回填历史日时该判定可能失真。
+- `.work/ledger/usage-report.html` + `usage-data.js`：可交互的网页报表（按天 / 快捷周期 / 起止日期，按人筛选）。**需手动生成/刷新**，命令见下；包内没有每天自动刷新它的调用链，日报线程只负责出 `.md` 日报。
 
 想手动重出某一天 / 刷新网页报表：
 
@@ -179,7 +179,7 @@ python reporting/html_report.py --config config.json --all
 
 1. `python bootstrap.py --check` 没有「不合格」项。
 2. 服务起来后，`http://<本机IP>:<端口>/health` 返回 `{"ok":true}`。
-3. 用团队真实的接入地址发一轮对话，`data/requests-今天.jsonl` 多出一行，里面有正确的 `key`（姓名）、`fp`（8 位码）、`prompt`、`gen`。
+3. 用团队真实的接入地址发一轮对话，`.work/ledger/requests-今天.jsonl` 多出一行，里面有正确的 `key`（姓名）、`fp`（8 位码）、`prompt`、`gen`。
 4. 发一个流式请求，第一块数据应立刻到达（不是等生成完才一起出来）。
 5. `http://<本机IP>:<端口>/ext.json` 能看到全部显卡（每张卡带唯一身份码和显存/编解码利用率）；打开 `http://<本机IP>:<端口>/monitor` 能看到卡片，**每张显卡的波形跟这张卡绑死**——机器重启、槽位号变了也不会把 A 卡的曲线画到 B 卡上。
 6. 出日报与网页报表是**两条独立命令**：`python reporting/daily_report.py --config config.json --all` 出 `.md` 日报、`python reporting/html_report.py --config config.json --all` 出网页报表；网页报表不会自动生成。
@@ -259,7 +259,7 @@ python reporting/html_report.py --config config.json --all
 
 **闸卡启动配置上限（rev11a 改形）**：跟随用两个键——`gate_follow`（缺省 false＝关跟随，闸上限照旧取 `max_inflight`，行为与升级前完全一致）、`strata_config`（Strata 启动配置文件路径，支持 `@here`/相对路径）。`gate_follow: true` 时闸上限取该文件里定死的 `"parallel"` 值——**网关只卡这个上限**；引擎运行时自己往下压（显存降级、自调）属引擎内部事务，网关**不跟、不问**（人类裁定 2026-11-17 23:13：「引擎侧自己往下压和网关有什么关系？网关只负责卡住上限，引擎自己爱干什么干什么！」；rev11 的运行时轮询读法已废，见 CHANGELOG rev11a 节）。该值一次定死：网关按文件更新时间感知变更——改了启动配置的 `parallel` 保存后网关自动跟随（mtime 守卫缓存：每请求一次文件 stat，(mtime,size) 未变用缓存、零读零解析；变了才重读），无需重启网关。这里缓存的是**本地启动配置文件的新鲜度守卫**，不是引擎运行时读数——「不缓存」禁语指的是后者（不缓存引擎运行时并发读数），别混读。`strata_config` 读不到（路径空/文件缺/JSON 坏）时退回 `max_inflight` 兜底——**在岗建议：`gate_follow: true` 且 `max_inflight` 保留人类已裁并发数（现 2）当兜底**。`parallel` 字段缺席或非数值＝引擎单发语义，闸卡 1。改这些键保存即效，无需重启。跟随态的边界见第九节第 11、12、13 条。
 
-**排队闸拦截事件独立日志（rev12）**：闸开态下，每个进闸的对话请求都在独立事件日志 `data/gate-events-YYYY-MM-DD.jsonl`（与总账 `requests-*.jsonl` 同目录、按天分文件）留下一条**决策证据**——直放＝`admitted` 一行（含网关在临界区内**核实在飞**得到的 `inflight_at_decision` 读数与当时 `limit` 快照，读数 < limit＝「核实到有空位才直放」）；被拦＝`queued` 一行（进闸瞬间，含当次在飞读数）＋`released` 一行（放行/强发时刻，含 `waited_ms` 等待毫秒、`heartbeats` 实发心跳帧数、`forced` 是否等满 `gate_wait_s` 强发）。人一眼可查「今天拦了几次、拦了谁（key/fp 与总账同口径）、等了多久、有没有等死被强发」。**决策字段与记账日志严格分离**：`event/seq/inflight_at_decision/heartbeats/forced` 只落 gate-events 文件，绝不进 `requests-*.jsonl` 键面；账本既有的 `queue_wait_ms` 保留不动，两处等待时长同一次等待的两份记录，可互证（事件日志是拦截/决策查证的权威源）。事件行字段闭集写死（三形态见 MANIFEST 2.23），**不记请求体内容**——无 messages/content/prompt 类字段，可辨识面只有 route/model/key/fp。`heartbeats`＝实发帧数口径（写失败的 ping 不算），与监视页 `beat_total`（应发计数）刻意区分，别混读。缺省零回归：闸关闭（`max_inflight=0` 且无跟随生效）时 acquire 不被调用＝零事件、零新文件、零新字节；无新增配置键。写失败口径沿总账既有纪律：单次写失败丢该行、主路径无损，`Recorder` 无 fd 坏后自愈重建（不自作主张修，要修另立票）。失败态边界见第九节第 14 条。
+**排队闸拦截事件独立日志（rev12）**：闸开态下，每个进闸的对话请求都在独立事件日志 `.work/ledger/gate-events-YYYY-MM-DD.jsonl`（与总账 `requests-*.jsonl` 同目录、按天分文件）留下一条**决策证据**——直放＝`admitted` 一行（含网关在临界区内**核实在飞**得到的 `inflight_at_decision` 读数与当时 `limit` 快照，读数 < limit＝「核实到有空位才直放」）；被拦＝`queued` 一行（进闸瞬间，含当次在飞读数）＋`released` 一行（放行/强发时刻，含 `waited_ms` 等待毫秒、`heartbeats` 实发心跳帧数、`forced` 是否等满 `gate_wait_s` 强发）。人一眼可查「今天拦了几次、拦了谁（key/fp 与总账同口径）、等了多久、有没有等死被强发」。**决策字段与记账日志严格分离**：`event/seq/inflight_at_decision/heartbeats/forced` 只落 gate-events 文件，绝不进 `requests-*.jsonl` 键面；账本既有的 `queue_wait_ms` 保留不动，两处等待时长同一次等待的两份记录，可互证（事件日志是拦截/决策查证的权威源）。事件行字段闭集写死（三形态见 MANIFEST 2.23），**不记请求体内容**——无 messages/content/prompt 类字段，可辨识面只有 route/model/key/fp。`heartbeats`＝实发帧数口径（写失败的 ping 不算），与监视页 `beat_total`（应发计数）刻意区分，别混读。缺省零回归：闸关闭（`max_inflight=0` 且无跟随生效）时 acquire 不被调用＝零事件、零新文件、零新字节；无新增配置键。写失败口径沿总账既有纪律：单次写失败丢该行、主路径无损，`Recorder` 无 fd 坏后自愈重建（不自作主张修，要修另立票）。失败态边界见第九节第 14 条。
 
 **看门狗划界（别混淆两套看护）**：本包看门狗 `ledger_watchdog.py` **只守护本包的记账反代**（`listen` 配置的那个端口）。Strata 官方引擎壳（`serve/server.py`）自带引擎进程看护——已对上游核对属实：官方 tag `v0.2.6` 的 pristine `serve/server.py` 里有 `restart(tries=3)`（15 秒重试间隔）与冻结引擎的 quick watchdog（`ENGINE_SILENCE_S` 缺省 300 秒，#481/#1317），配套 `serve/test_fatal_recovery.py`。这套看护与本包看门狗**无关**——本包不碰它、不依赖它，也不需要你另跑官方那套看护来保活记账反代。两套看护各管各的进程，互不重叠。
 
