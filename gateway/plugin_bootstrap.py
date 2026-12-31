@@ -180,7 +180,7 @@ def _load_plugin_runtime():
             os.environ.setdefault(key, str(val))
         pkg_dir = os.path.dirname(os.path.abspath(_plugin_decl_face.__file__))
         if pkg_dir not in sys.path:
-            sys.path.insert(0, pkg_dir)                   # 插件兄弟叶解析面＝独立形制对位
+            sys.path.insert(0, pkg_dir)                   # 插件兄弟叶解析面＝独立形制对位；保留理由＝插件兄弟叶扁平 import 形制（G-10 裁定）
         import plugins.comfy_split.split_gateway as _plugin_runtime
         handle = _plugin_runtime.start_runtime(
             dict(_plugin_decl_face.RUNTIME_ARGS or {}))

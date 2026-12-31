@@ -76,8 +76,10 @@ from urllib import error as urlerr
 # accounting: the proxy simply keeps forwarding everything to the engine.
 _SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))   # gateway/
 _PKG_ROOT = os.path.dirname(_SCRIPT_DIR)
-sys.path.insert(0, _SCRIPT_DIR)                             # 原 :71 语义保持
-sys.path.insert(0, os.path.join(_PKG_ROOT, "monitor"))      # monitor_ext 新家（:73 import 随动）
+if _SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPT_DIR)                             # 原 :71 语义保持
+if os.path.join(_PKG_ROOT, "monitor") not in sys.path:
+    sys.path.insert(0, os.path.join(_PKG_ROOT, "monitor"))      # monitor_ext 新家（:73 import 随动）
 try:
     import monitor_ext as _monitor_ext
 except Exception:

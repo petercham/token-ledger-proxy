@@ -1041,9 +1041,18 @@ PINNED = {
     # 载荷后现值现算滚更＝raw/norm 双态现算一致）
     # ＝1e0fb741ba2af6c1b396edb3a4db8c945753b356→cf9cf7bd024134ab392c8df55407dbe8a0b4ca33）
     "offline_derive.py":          ("cf9cf7bd024134ab392c8df55407dbe8a0b4ca33", "M-E"),
+    # rev-IMPORT-NORMALIZE-G10 新目入册（TK-STRUCT-IMPORT-NORMALIZE-G10-20261231-1
+    # ＝包标记补件：plugins/comfy_split/__init__.py 零 import 包标记＝P0 目录
+    # 闭集扩一枚（票面租约在案·accommodation (b)＝判定结构零变＝非加格非弱化）
+    # ＝import 闭包沿 P2（零 import·防包导入拉起 split_gateway aiohttp/服务面）
+    # ＝71fb110d08468661d3d892c8c2cb8d81167f3821（git hash-object 口径＝
+    # raw/norm 双态现算一致·LF 工作面））
+    "__init__.py":               ("71fb110d08468661d3d892c8c2cb8d81167f3821", "M-E"),
 }
 BLADE_ORDER = ["M-B", "M-C", "M-D", "M-E"]
-STAGE = 4  # 终态＝本 commit 覆盖至 M-E＝P0 恰 21 枚（转递清单 15＋rev-REGCONSUME
+STAGE = 4  # 终态＝本 commit 覆盖至 M-E＝P0 恰 22 枚（转递清单 15＋rev-REGCONSUME
+           # ＋rev-IMPORT-NORMALIZE-G10 新目一枚＝TK-STRUCT-IMPORT-NORMALIZE-
+           # G10-20261231-1 plugins/comfy_split/__init__.py 包标记租约在案
            # ＋rev-STRUCT-SPLIT-GW-G9 新目两枚＝TK-STRUCT-SPLIT-GW-G9-20261231-1
            # shape_gate.py＋weights.py 声明/权重/缓存面纯函数叶外移租约在案
            # ＋rev-STRUCT-SPLIT-GW-G8 新目一枚＝TK-STRUCT-SPLIT-GW-G8-20261230-1
@@ -1208,6 +1217,28 @@ def main():
     p4_injector_removal_pins()
     p5_history_original_pins()
     p6_dangling_supply_dual_pins()
+    p7_package_markers()
+
+
+def _has_import_stmt(path):
+    """AST 直证：文件是否存在 import 语句（Import / ImportFrom）。"""
+    tree = ast.parse(open(path, encoding="utf-8-sig").read(), filename=path)
+    return any(isinstance(n, (ast.Import, ast.ImportFrom)) for n in ast.walk(tree))
+
+
+def p7_package_markers():
+    """TK-STRUCT-IMPORT-NORMALIZE-G10-20261231-1 §6.4-2/§6.4-4 断言：
+    两枚 __init__.py（gateway/、plugins/comfy_split/）在场且零 import 语句
+    （包导入零副作用＝不拉 split_gateway aiohttp/服务面与 collector_proxy
+    服务面）。只增断言格＝P0/P1/P2/P3 四判据函数体零触。"""
+    for rel in (os.path.join("gateway", "__init__.py"),
+                os.path.join("plugins", "comfy_split", "__init__.py")):
+        path = os.path.join(ROOT, rel)
+        present = os.path.isfile(path)
+        rec("P7 package marker present %s" % rel, present)
+        if present:
+            rec("P7 package marker zero-import %s" % rel,
+                not _has_import_stmt(path))
 
 
 def p4_injector_removal_pins():
