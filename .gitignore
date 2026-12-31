@@ -37,3 +37,6 @@ logs/
 
 # repo-local venv (user ruling 2026-12-10: env travels with the repo)
 .venv/
+
+# playwright-cli tool output — never commit (TK-STRUCT-ROOT-CONVERGE-RETIRE-20261231-1)
+/.playwright-cli/
