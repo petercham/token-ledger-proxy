@@ -124,5 +124,32 @@ start-daily-report.bat 入白名单＝TK-UNIGW-DAYPROC-20261214-1 连带义务�
 | `sys.path.insert` 兜底先例登记权威面 | `MANIFEST.md` §2.2 |
 | 白名单机检权威面 | 本文件 §四 |
 | 权重寻址正文 | `models/extra_model_paths.yaml` 本身（`models/` 仅此一枚入仓） |
+| 段别与实例映射 | docs/STRUCTURE.md §七.8（门牌真值回 config.json guard_entries） |
 
 单向指针、禁止反向复制：`__init__.py` docstring 与 G-10 设计件不得反向誊录本文件正文（防双源漂移）。
+
+### 七.8 段别与实例映射表（G-11）
+
+实例名（门牌）↔ 端口 ↔ 段别（T/D/V）对照。门牌真值回 `config.json`
+`guard_entries`（段宿主真相源）；`plugins/comfy_split/gateway_tiers.yaml`
+仅佐证 1101 / 2001 / 1001 的门牌与 GPU 归属，3001 不在档内（见注记）。
+段别语义出处指针见 §七.8 注记，本表不另立定义。
+
+| 实例名 | 端口 | 段别 | 段别语义 | use | enabled | launch 脚本 | tiers 佐证 |
+|---|---|---|---|---|---|---|---|
+| comfy-A | 1101 | D | DiT 采样（主生成段） | generation | 1 | start_comfyui.bat | gen-image：vport 1101 |
+| comfy-B | 2001 | T | 文本编码（TE 段，产出 conditioning） | generation | 1 | start_comfyui_tv.bat | gen-image：vport null（注记②） |
+| comfy-V6 | 3001 | V | VAE 解码 | generation | 1 | start_comfyui_vae.bat | **不在档内**（注记③） |
+
+**非段别实例（不在 T/D/V 映射内）**
+
+| 实例名 | 端口 | config role | use | enabled | 处置 |
+|---|---|---|---|---|---|
+| comfy-1001 | 1001 | dit | video | 0 | 整机 DiT 候岗（Pro5000，与 LLM 共卡）；role 词 `dit` 非 T/D/V 段别枚举，**禁并入 T/D/V 任一列** |
+
+注记（施工照录，不得删改口径）：
+① 段别语义出处：`plugins/comfy_split/split_gateway.py:139-147`（D=DiT 主生成段 1101、T=TE 段 2001、V=VAE 段 3001）；T 段产出 conditioning 见 `plugins/comfy_split/cond_split.py:2`（T 图 TE）与 `plugins/comfy_split/stage_timing.py:15`（TE / 采样 / VAE 解码 / 封装压片）。仓内无一处单行展开「T＝文本编码」全称——本表采用此口径，语义正文回上述指针。
+② 2001 `vport: null`：不对外露门、仅网关内派单（`gateway_tiers.yaml:10-11, 23-32`：无虚拟门＝不可路由/不可注册，准入名单与宿主看护仍覆盖）。
+③ 3001（V6）不在 `gateway_tiers.yaml` 任一档位表内：门牌真值回 `config.json` `guard_entries`，禁由 tiers 反推。
+④ `local-split` 档（`gateway_tiers.yaml:41-50`）为换形前历史调试形制（hosts A(D)/B(T+V)，双 vport null），**仅作历史注记**，与上表现行三分口径不并列、不构成并行选项；段宿主以 `guard_entries` 三条 enabled=1 为准。
+⑤ `comfy-1001` 在 `gen-image` 档位表 instances 内（vport 1001）与 `config.json` use=video / enabled=0 候岗并存——本表按 config 处置为非段别实例，档位表与 config 的 use 口径差异登记为发现项（见 G-11 设计件 §八：`.collab/architect/G-11-instance-segment-mapping-design-20261231.md`），本表不裁定。
