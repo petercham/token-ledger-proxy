@@ -94,11 +94,11 @@ from datetime import datetime
 
 # ---- Resolve everything from this file; no absolute paths baked in ----------
 HERE = os.path.dirname(os.path.abspath(__file__))          # gateway/
-PKG_ROOT = os.path.dirname(HERE)                            # 包根＝config/logs/flag 锚
+PKG_ROOT = os.path.dirname(HERE)                            # 包根＝config / .work/logs / relaunch-now.flag 三锚
 if HERE not in sys.path:
     sys.path.insert(0, HERE)              # find paths.py (同目录 gateway/; paths.py lives in this dir)
 CONFIG_PATH = os.path.join(PKG_ROOT, "config.json")
-LOG_DIR = os.path.join(PKG_ROOT, "logs")           # rev17h: every log file lives under logs/
+LOG_DIR = os.path.join(PKG_ROOT, ".work", "logs")           # rev17h: every log file lives under .work/logs/
 LOG_PATH = os.path.join(LOG_DIR, "ledger-watchdog.log")
 _CRASH_LOG_PATH = os.path.join(os.path.dirname(LOG_PATH), "watchdog-crash.log")
 os.makedirs(LOG_DIR, exist_ok=True)
@@ -695,7 +695,7 @@ def launch_guarded(svc, log_fn):
     can block the loop. Two surface shapes (per-entry "windowless" switch):
     windowed (default) = CREATE_NEW_CONSOLE titled window IS the log surface
     (2026-12-06 ruling, kept verbatim); windowless = headless service,
-    DETACHED_PROCESS + std appended to logs/guard-<name>.log — the shape for
+    DETACHED_PROCESS + std appended to .work/logs/guard-<name>.log — the shape for
     facade/virtual-port legs that have no bat and no titled console to show.
     """
     popen_kwargs = {

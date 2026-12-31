@@ -10,7 +10,7 @@ r"""装载窗安全前置三查探针（TK-OPS-SAFELOAD-20261220-1 腿一）.
   ① 锁口 bind 测试＝bind watchdog_lock_port 占用直证＝watchdog 锁口占用直证
      （沿 watchdog-launcher.py lock_busy 同形制＝bind 成功＝锁口空闲＝看护
      没跑；OSError＝占用＝看护体在岗）；
-  ② 心跳尾读＝logs/ledger-watchdog.log 尾窗内 `heartbeat ok` 行在场＋年龄阈
+  ② 心跳尾读＝.work/logs/ledger-watchdog.log 尾窗内 `heartbeat ok` 行在场＋年龄阈
      与看护环心跳节律 600s 对齐（面值 HEARTBEAT_RHYTHM_S×2＝新鲜心跳＝看护
      体活着；断代＝活着与否不可证＝FAIL 具名年龄）；
   ③ 重拉链试演＝touch relaunch-now.flag→尾读窗内 `"wake flag touched ->
@@ -26,7 +26,7 @@ r"""装载窗安全前置三查探针（TK-OPS-SAFELOAD-20261220-1 腿一）.
 env_probe.py 同族落位先例＝运维面零路由）。锁形制沿 watchdog-launcher.py
 lock_busy 同形制复刻（三行 bind 语义＝不复写＝形制对齐注释指认）。
 
-Usage（生产缺省＝全部从仓根 config.json/logs/ 派生）：
+Usage（生产缺省＝全部从仓根 config.json / .work/logs 派生）：
   python gateway/safeload_probe.py
 Overrides（测试夹具面＝零生产端口/路径）：
   --config PATH --log PATH --wake-timeout-s S
@@ -41,9 +41,9 @@ import time
 from datetime import datetime
 
 HERE = os.path.dirname(os.path.abspath(__file__))        # gateway/
-PKG_ROOT = os.path.dirname(HERE)                          # 仓根＝config/logs 锚
+PKG_ROOT = os.path.dirname(HERE)                          # 仓根＝config / .work/logs 两锚
 CONFIG_PATH = os.path.join(PKG_ROOT, "config.json")
-LOG_PATH = os.path.join(PKG_ROOT, "logs", "ledger-watchdog.log")
+LOG_PATH = os.path.join(PKG_ROOT, ".work", "logs", "ledger-watchdog.log")
 WAKE_FLAG_NAME = "relaunch-now.flag"
 
 # 与 ledger_watchdog.py 面值对齐（三处单源指认注释＝改一边须同步改另一边＝

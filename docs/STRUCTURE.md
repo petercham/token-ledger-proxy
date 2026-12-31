@@ -11,7 +11,7 @@ project_root: "."
 |---|---|---|
 | 规范域 | `docs/` | 规范＋说明域（本文件、README.md〔原 legacy/README.md〕、截图配图） |
 | 治理域 | `.collab/` | 票/决策/回流/账本（治理登记面） |
-| 运行时 ignore 域 | `.work/`（运行态账本/日志）· `.keys/`（凭据面）· `.archive/`（历史备份，整体 gitignore）· `logs/` · 根级 `config.json` / `gateway_profile.json`（静态档案）/ `relaunch-now.flag` / `*.log` | 本机运行态件，`.gitignore` 在册实证，永不入库；`data/` 已于票 3 消亡（`.collab/architect/结构原则拆票-models-plugins-data-archive-20261230-v2.1.md` 票 3），`.gitignore` 的 `data/` 行已删；`gateway_profile.json` 落仓根（技术闸 v2 默认值） |
+| 运行时 ignore 域 | `.work/`（运行态账本/日志）· `.keys/`（凭据面）· `.archive/`（历史备份，整体 gitignore）· 根级 `config.json` / `gateway_profile.json`（静态档案）/ `relaunch-now.flag` / `*.log` | 本机运行态件，`.gitignore` 在册实证，永不入库；`data/` 已于票 3 消亡（`.collab/architect/结构原则拆票-models-plugins-data-archive-20261230-v2.1.md` 票 3），`.gitignore` 的 `data/` 行已删；`gateway_profile.json` 落仓根（技术闸 v2 默认值） |
 | 人类域 `sources/` | 不建 | 本仓无外部投料流（H-4 裁定按实态＝不建） |
 
 ## 二、delivery_paths（交付面清单）
@@ -63,7 +63,7 @@ start-daily-report.bat 入白名单＝TK-UNIGW-DAYPROC-20261214-1 连带义务�
 | `docs/` | STRUCTURE.md（布局真源）＋其余 13 件 `.md`＋3 张截图 | 规范＋说明域（14 件 `.md` 文档＋3 张截图，逐件清单以 `ls docs/` 现读为准，不在 STRUCTURE 内穷举） |
 | 保留现位 | config-examples/ · service-examples/ · tests/ · legacy/ · .collab/ · eval/ | 已治理区不动（`tests/` 维持保留现位区，不入 §二 delivery_paths 六区枚举）；`eval/` 为 flux-bench 本地测评资产，正式资产入链（TK-STRUCT-CONSOLIDATE-G2G4G5G6-20261231-1 G-2），不入 §二六区枚举、不计 §四白名单十一件 |
 
-锚性约定（票裁 A-1）：`gateway/` 内代码的 config/logs/relaunch-now.flag 三锚＋`@pkg` 语义（A-2）全部上溯锚**包根**＝仓根（部署面＝部署根），代码深度变化不漂移。
+锚性约定（票裁 A-1）：`gateway/` 内代码的 `config` / `.work/logs` / `relaunch-now.flag` 三锚＋`@pkg` 语义（A-2）全部上溯锚**包根**＝仓根（部署面＝部署根），代码深度变化不漂移。
 
 ## 六、变更纪律
 

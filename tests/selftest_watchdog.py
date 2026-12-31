@@ -1209,8 +1209,13 @@ def main():
         # ＝启动即打首跳、同行更新 cycle）＝last_beat 初始化 time.monotonic()
         # →0.0（首轮即触发、随后刷新为真实读数、600s 节律不变）＝载荷后现值
         # 现算滚正＝25f9a7cc→b7d2f8c4＝其余 15 枚臂零触】
+        # 【滚正注 TK-STRUCT-ROOT-CONVERGE-LOGS-20261231-1＝仓根收敛票2「收 logs/
+        # 入 .work/logs」＝main 唯一改动＝gateway/ledger_watchdog.py:698 docstring
+        # 路径字面 logs/ → .work/logs/（guard-<name>.log 所在目录；该 docstring
+        # 系 launch_guarded body[0] 故本钉随动）＝载荷后现值现算滚正＝
+        # 9c0f5c23→b1876c74＝其余 15 枚臂零触＝tests/ 其余文件与断言零改】
         ANCHOR_ARM_HASH = {
-            "launch_guarded": "9c0f5c23", "launch_ledger": "d1b4f0d7",
+            "launch_guarded": "b1876c74", "launch_ledger": "d1b4f0d7",
             "launch_engine": "87a2648b", "child_alive": "2ef131c6",
             "_due": "9f90cb7c", "port_is_up": "0b7adcbf",
             "wait_cycle": "e9b0667f", "split_cmd": "067c8eb1",

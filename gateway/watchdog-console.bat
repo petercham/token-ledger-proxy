@@ -9,7 +9,7 @@ if not defined PY set "PY=python"
 rem 运行树才有 config.json；开发仓副本没有，误启会拉起一个无配置的看门狗
 if not exist "%~dp0..\config.json" (
   echo [X] 这里不是运行树：本目录上一级没有 config.json。
-  echo     服务请从运行树里启动（含 config.json 和 logs/ 的那一份）。
+  echo     服务请从运行树里启动（含 config.json 和 .work/logs/ 的那一份）。
   pause
   exit /b 1
 )

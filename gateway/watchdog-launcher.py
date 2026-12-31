@@ -25,7 +25,7 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PY = sys.executable
 WD = os.path.join(ROOT, "gateway", "ledger_watchdog.py")
-LOG = os.path.join(ROOT, "logs", "ledger-watchdog.log")
+LOG = os.path.join(ROOT, ".work", "logs", "ledger-watchdog.log")
 LOCK = 43176
 
 
