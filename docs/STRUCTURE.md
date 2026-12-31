@@ -46,7 +46,7 @@ git ls-files | grep -v / | grep -v '^config.json.example$' | sort
 # 期望恰十一行（上述排序集）
 ```
 
-> 已知未对齐项（D-5，2026-12-31 G-12 扩充登记备查）：`config.json.pre-expviz-20261216` 已跟踪（2026-12-16 入链 `83f08d8`），白名单机检现跑 12 行 ≠ 期望 11 行，属 G-3 `config*.pre-*` 处置射程，本票不处置该文件；期望值仍为十一件、机检命令不变，详见 §七.6 防漂移机检表。
+> 已知未对齐项（D-5，2026-12-31 G-12 扩充登记备查）——**已闭合（G-3，2026-12-31）**：`config.json.pre-expviz-20261216` 已跟踪（2026-12-16 入链 `83f08d8`），白名单机检现跑 12 行 ≠ 期望 11 行，属 G-3 `config*.pre-*` 处置射程，G-12 本票不处置该文件；G-3 随本提交摘索引该文件（磁盘保留）、`.gitignore` 补 `*.pre-*` 忽略规则，机检回十一行、期望值仍为十一件、机检命令不变，详见 §七.6 防漂移机检表。
 
 start-proxy.bat 入白名单＝H-8 裁定①（人用系统入口级脚本，与 start.bat/start.sh 同级；proxy_launch 人机同入口）。
 start-daily-report.bat 入白名单＝TK-UNIGW-DAYPROC-20261214-1 连带义务①誊录（DEC-HOST-20261214-DAYPROC-ADJ＝日报调度族出内核后独立常驻进程入口，与 start-proxy.bat 同级；2026-12-14 host 誊录笔）。
@@ -109,7 +109,7 @@ start-daily-report.bat 入白名单＝TK-UNIGW-DAYPROC-20261214-1 连带义务�
 | 相对 import 零命中 | `grep -rn '^from \.' gateway/ plugins/ --include="*.py"` | 零命中 | §七.3 裁定断言 |
 | import 闭包 | parity `p2_import_closure()` | PASS | `tests/selftest_comfy_split_parity.py` |
 | 仓根白名单 | §四机检命令现跑 | 恰十一行 | §四机检命令 |
-| D-5 已知未对齐项（与 §四注记双落点） | §四机检命令现跑 | 12 行（十一件 ＋ 已跟踪 `config.json.pre-expviz-20261216`）≠ 期望 11 行；G-3 处置射程，本票不处置该文件、不改期望值 | §四机检命令；登记见 §四注记 |
+| D-5 已闭合（G-3，2026-12-31；与 §四注记双落点） | §四机检命令现跑 | 11 行，D-5 已闭合（G-3）——`config.json.pre-expviz-20261216` 随本提交摘索引、磁盘保留；期望值十一件不变、不改机检命令 | §四机检命令；登记见 §四注记 |
 
 本节任一断言红＝包边界漂移，先查代码后查文档，禁止以改文档对齐代码掩盖代码漂移。
 

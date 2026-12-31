@@ -26,6 +26,8 @@ __pycache__/
 # scratch work areas per ticket (dev-discipline 8)
 .scratch/
 *.bak-*
+# G-3 忽略规则修补（2026-12-31）：*.pre-* 预变更备份对称 *.bak-*，全仓任意深度
+*.pre-*
 .workbuddy/
 logs/
 
