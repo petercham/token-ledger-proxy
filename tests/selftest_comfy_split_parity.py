@@ -957,7 +957,15 @@ PINNED = {
     # 归一态现算值·raw 态 b4e98f38eb35b15016fe0d93c741a9d3a378b962 随注
     # 沿双态并收先例）
     # ＝caf637612751c3bba88e5760db6c0a2150d4eb8c→46ef4c7a75cf88b15d5647375f0445404d28c11f）
-    "split_gateway.py":           ("46ef4c7a75cf88b15d5647375f0445404d28c11f", "M-E"),
+    # rev-SCATTER-G13 随修（TK-STRUCT-SCATTER-G13-20261231-1 载荷＝
+    # d3d749a 散件清理两处改动：_ADMIN_DIR 之 "admin"→"web"（:7210）＋
+    # _RuntimeWs docstring 形制真源 tests/spike_ws_bridge.py→
+    # .collab/evidence/spike_ws_bridge.py（:8489）＝上游票合法改码、
+    # 未随滚钉（该票漏项）＝本票 TK-DEF-PARITY-P1-PIN-20261231-1 只补滚钉
+    # 零改码＝载荷后现值现算滚更；钉值取 CRLF→LF 归一态现算值·raw 态
+    # d76e678af23ad56841550d559f21578d3318da6c 随注沿双态并收先例）
+    # ＝46ef4c7a75cf88b15d5647375f0445404d28c11f→7c0313b33b03ece500e1d2a82a669c7f779c6c8d）
+    "split_gateway.py":           ("7c0313b33b03ece500e1d2a82a669c7f779c6c8d", "M-E"),
     # rev-STRUCT-SPLIT-GW-G8 新目入册（TK-STRUCT-SPLIT-GW-G8-20261230-1＝
     # registry 状态/哈希面外移新模块 registry_status.py＝P0 目录闭集扩一枚
     # （票面租约在案＝判定结构零变＝非加格非弱化）＝import 闭包沿 P2
