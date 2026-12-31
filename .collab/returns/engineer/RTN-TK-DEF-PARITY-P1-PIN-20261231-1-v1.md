@@ -169,10 +169,10 @@ RESULT: 94 passed, 0 failed
 - message：`fix(parity): P1 blob 钉随滚——split_gateway.py 46ef4c7a→7c0313b3（d3d749a G-13 载荷未滚钉补滚）`
 - 推送：先 `git -c http.proxy= -c https.proxy= push origin main`；若首击失败，唯一一次备选 `git -c http.proxy= -c https.proxy= -c http.version=HTTP/1.1 push origin main`；两次不成即停手回报，不再试。
 
-**追记槽（提交与推送后回填 · 待追记提交）**
+**追记槽（已回填 · 追记提交）**
 
-- **commit hash：`待追记提交回填`**
-- **push 结果：`待追记提交回填`**
+- **commit hash：`614a67c6c56dce3cef06a8959f8d48f0dfe97a52`**（`fix(parity): P1 blob 钉随滚——split_gateway.py 46ef4c7a→7c0313b3（d3d749a G-13 载荷未滚钉补滚）`；`2 files changed, 192 insertions(+), 1 deletion(-)`＝本册 **9 增 1 删** ＋ 本回流件新建 1 件 183 行；提交后 `git status --porcelain` 为空）
+- **push 结果：成功** —— `git -c http.proxy= -c https.proxy= push origin main` ⇒ `To https://github.com/petercham/token-ledger-proxy.git` `b9cd531..614a67c  main -> main`，**rc=0，首击即成，未启用 HTTP/1.1 备选**（3.2s）；推后 `git rev-list --left-right --count origin/main...HEAD` ＝ `0	0`、`git status -sb` ＝ `## main...origin/main`
 
 > 追记说明：本槽由**追记提交**回填（自指限制：承变更的提交 hash 只能在其后取得），追记**只改本文件本节两行**，不改任何写域件，并同推一次（仍按「首击＋唯一 HTTP/1.1 备选」规则）。
 
