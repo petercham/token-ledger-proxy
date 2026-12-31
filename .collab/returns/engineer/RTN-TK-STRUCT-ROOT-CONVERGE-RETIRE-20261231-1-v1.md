@@ -99,11 +99,12 @@ D  .playwright-cli/page-2026-12-15T05-31-21-003Z.yml
 - 提交 hash：**见本节末追记槽**（自指限制：承变更的提交 hash 只能在其后取得，故本件以「追记提交」把 hash 与 push 结果登记回本件；追记**只改本文件本品节**，不改任何写域件）。
 - 推送：`git -c http.proxy= -c https.proxy= push origin main`（只试一次，失败即止）。
 
-**追记槽（提交与推送后回填）**
+**追记槽（提交与推送后回填 · 2026-12-31 17:19 +0800）**
 
-- commit hash：待回填
-- push 结果：待回填
-- `git status -sb`（推后）：待回填
+- **commit hash：`01ff1413b50b0ee34832d4584ad5c910e2508d6f`**（`struct: 仓根收敛票1——撤 .playwright-cli/ 与 tools/（两撤，零代码改动）`，16 条路径入链＝写域 10 ＋ 治理文书 5 ＋ 本回流件 1；`git status --porcelain` 提交后为空）
+- **push 结果：成功** —— `git -c http.proxy= -c https.proxy= push origin main` ⇒ `To https://github.com/petercham/token-ledger-proxy.git` `bd1431d..01ff141  main -> main`，exit 0（一次即成，未重试）
+- **`git status -sb`（推后）：`## main...origin/main`**（ahead/behind 清零，无 `[ahead n]` 后缀）；**`git status --porcelain`：空**（工作树 clean，含 `.collab/` 面亦无未跟踪件）
+- 追记说明：本槽由**追记提交**回填（自指限制），追记只改本文件本节，不改任何写域件；追记提交 hash 见 `git log --oneline -- .collab/returns/engineer/RTN-TK-STRUCT-ROOT-CONVERGE-RETIRE-20261231-1-v1.md`（该件有两条历史：承变更的 `01ff141` ＋ 本条追记）。
 
 ## 八 投递前对账
 
