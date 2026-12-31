@@ -272,5 +272,10 @@
 
 ## 十一 追记槽（O-1 扩域提交后回填）
 
-- **commit hash：`（追记提交回填）`**
-- **push 结果：`（追记提交回填）`**
+- **扩域 commit hash：`6eaea75adb69ff533c5bf19aec0c3f50e186bc38`**（`struct: 票3 扩域（O-1）——config-examples 两件 out_dir 旧口径改 @here/.work/ledger（2 文件/2 行）`；`3 files changed, 52 insertions(+), 3 deletions(-)`＝两件 `config-examples/*.json` 各 **1 增 1 删** ＋ 本回流件 §十 扩域登记）
+- **push 历史（三次，逐次登记，首次两次失败照实记）**：
+  1. **首试（失败）**：`git -c http.proxy= -c https.proxy= push origin main` ⇒ **rc=128**，stderr `fatal: unable to access 'https://github.com/petercham/token-ledger-proxy.git/': Failed to connect to github.com:443 after 21048 ms: Could not connect to server`（耗时 ~42s）。当次即按「失败只试一次即停回报」停手回报主理人；事后只读连通性探针 `curl` github.com 回 200（1.06s）⇒ 判瞬时断连。
+  2. **重试一（失败，主理人书面「准你再试一次（只一次）」）**：同命令 ⇒ **rc=128**，stderr `fatal: unable to access 'https://github.com/petercham/token-ledger-proxy.git/': Recv failure: Connection was reset`（~19.6s）。当次即**彻底停手**回报，未做第三次尝试、未切协议/通道、未改 remote、未动凭据。
+  3. **第三次（成功，主理人复测网络恢复后下令）**：主理人 18:41:37 `curl` github.com 200、18:41:43 `git ls-remote origin` 返回 `40cba97  refs/heads/main`（2.2s）确认链路恢复后放令；本席实跑同命令 ⇒ **rc=0**，`To https://github.com/petercham/token-ledger-proxy.git` `40cba97..6eaea75  main -> main`（3.2s）。**推后现态**：`git status -sb` ＝ `## main...origin/main`（无 ahead/behind）、`git rev-parse HEAD` ＝ `origin/main` ＝ `6eaea75adb69ff533c5bf19aec0c3f50e186bc38`、`git rev-list --left-right --count origin/main...HEAD` ＝ `0	0`。
+- **本追记提交（自指）**：本笔为**追记提交**，只改本文件 §十一 两行占位（`（追记提交回填）`）；其自身 hash 只能在其后取得（自指限制）⇒ 沿票 1／票 2 先例口径记为「**见本提交**」，可用 `git log --oneline -- .collab/returns/engineer/RTN-TK-STRUCT-DRIFT-FIX-DATA-LEGACY-20261231-1-v1.md` 现读（该件历次历史：承变更 `7e139c0` → 追记 `40cba97` → 扩域 `6eaea75` → 本条追记）。追记提交与补链提交**各自独立**（各只含 1 文件），一并由主理人收口令下的同一次（第 4 次）`push origin main` 推送，结果见下文。
+- **收口 push（追记＋补链两笔同推）**：`git -c http.proxy= -c https.proxy= push origin main` ⇒ 于主理人收口令下执行，成功则远端由 `6eaea75` 前进至本追记提交（结果随回执回报主理人，含 `git status -sb`／`git rev-parse HEAD origin/main`／`git rev-list --left-right --count` 读数）。
