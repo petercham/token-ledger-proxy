@@ -216,8 +216,9 @@
 
 **追记槽（提交与推送后回填 · 待追记提交）**
 
-- commit hash：`（追记提交回填）`
-- push 结果：`（追记提交回填）`
+- **commit hash：`7e139c0b133f9f12971e9fb7a50cbaaf3883723d`**（`struct: 票3 data/legacy 漂移修复——文档+自启样例+缺省值（7文件/23行，零行为变更）`；`8 files changed, 249 insertions(+), 23 deletions(-)`＝写域 7 文件 **23 增 23 删** ＋ 本回流件新建 1 件 226 行；提交后 `git status --porcelain` 为空）
+- **push 结果：成功** —— `git -c http.proxy= -c https.proxy= push origin main` ⇒ `To https://github.com/petercham/token-ledger-proxy.git` `c12f12e..7e139c0  main -> main`，**rc=0，一次即成，未重试**（无 `index.lock` 冲突）
+- 追记说明：本槽由**追记提交**回填（自指限制：承变更的提交 hash 只能在其后取得），追记**只改本文件本节**，不改任何写域件；追记提交 hash 见 `git log --oneline -- .collab/returns/engineer/RTN-TK-STRUCT-DRIFT-FIX-DATA-LEGACY-20261231-1-v1.md`（该件有两条历史：承变更的 `7e139c0` ＋ 本条追记）。
 
 ---
 
