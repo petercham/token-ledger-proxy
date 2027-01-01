@@ -107,5 +107,6 @@ weights:
   - {file: "yoloe-26s-seg.pt", family: misc}
   - {file: "yue2_3b_bf16.safetensors", family: yue2, kind: checkpoint}
   - {file: "yue2_3b_int8_convrot.safetensors", family: yue2, kind: checkpoint}
+  - {file: "sheetsage2_bf16.safetensors", family: yue2}
   - {file: "z_image_int8_convrot.safetensors", family: z-image, kind: unet}
   - {file: "z_image_turbo_int8_convrot.safetensors", family: z-image, kind: unet}
