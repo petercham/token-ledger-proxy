@@ -197,6 +197,12 @@ REGISTRY_SYNC_LEG = {"/comfy/admin/registry-sync"}
 # 18→20 枚（紧邻 registry-sync 同域·/comfy 门前缀零扩））
 REGISTRY_HASH_CONTENT_SYNC_LEG = {"/comfy/admin/registry-status",
                                   "/comfy/admin/registry-content-sync"}
+# rev-COMFY-V1-FORWARD 随滚（TK-FEAT-COMFY-V1-FORWARD-20270101-1＝
+# /comfy/v1/* 能力面转发腿 4 枚逐枚注册＝路由册 20→24 枚（紧邻 admin
+# 家族同域·/comfy 门前缀零扩·禁通配·DELETE 取消腿不含＝内核无
+# do_DELETE·h_v1_forward 通用转发至 D_URL））
+V1_FORWARD_LEG = {"/comfy/v1/audio/music", "/comfy/v1/audio/tasks/{id}",
+                  "/comfy/v1/models", "/comfy/v1/models/{model_id}"}
 
 
 def t0_router_closure():
@@ -215,8 +221,8 @@ def t0_router_closure():
             os.environ["GATEWAY_METER_EXIT"] = prev
     expect_off = (RENAMED_11 | TRANSITION_LEG | STATUS_FACE | UPLOAD_LEG
                   | ADMIN_FACES | GENERATE_LEG | REGISTRY_SYNC_LEG
-                  | REGISTRY_HASH_CONTENT_SYNC_LEG)
-    rec("T0a route closure env-off == renamed11 + alias + status + upload + admin2 + generate + registry-sync + hash-content-sync2 (20)",
+                  | REGISTRY_HASH_CONTENT_SYNC_LEG | V1_FORWARD_LEG)
+    rec("T0a route closure env-off == renamed11 + alias + status + upload + admin2 + generate + registry-sync + hash-content-sync2 + v1-forward4 (24)",
         paths_off == expect_off,
         "missing=%s extra=%s" % (sorted(expect_off - paths_off) or "-",
                                  sorted(paths_off - expect_off) or "-"))
@@ -239,6 +245,26 @@ def t0_router_closure():
         and not any(p == "/upload/image" for _m, p in method_paths),
         "post_face=%s" % sorted(p for _m, p in method_paths
                                 if _m == "POST"))
+    # rev-COMFY-V1-FORWARD＝method×path 逐方法钉（设计 §六.1 A-1b）：
+    # 四组在位钉（逐枚注册禁通配）＋反向钉：DELETE 取消腿零注册
+    # （内核无 do_DELETE）＋裸 /v1/... 零注册（命名空间纪律＝
+    # _build_app 只挂 /comfy 前缀面）。
+    rec("T0g v1-forward method x path pins (4 registered)",
+        ("POST", "/comfy/v1/audio/music") in method_paths
+        and ("GET", "/comfy/v1/audio/tasks/{id}") in method_paths
+        and ("GET", "/comfy/v1/models") in method_paths
+        and ("GET", "/comfy/v1/models/{model_id}") in method_paths,
+        "v1_faces=%s" % sorted(p for _m, p in method_paths
+                               if p.startswith("/comfy/v1/")))
+    rec("T0g DELETE cancel leg zero-registered (no do_DELETE)",
+        ("DELETE", "/comfy/v1/audio/tasks/{id}") not in method_paths
+        and not any(m == "DELETE" for m, _p in method_paths),
+        "delete_faces=%s" % sorted(p for m, p in method_paths
+                                   if m == "DELETE"))
+    rec("T0g bare /v1/* zero-registered (namespace discipline)",
+        not any(p.startswith("/v1/") for _m, p in method_paths),
+        "bare_v1=%s" % sorted(p for _m, p in method_paths
+                              if p.startswith("/v1/")))
 
 
 def t1_t5_runtime_face():

@@ -965,7 +965,12 @@ PINNED = {
     # 零改码＝载荷后现值现算滚更；钉值取 CRLF→LF 归一态现算值·raw 态
     # d76e678af23ad56841550d559f21578d3318da6c 随注沿双态并收先例）
     # ＝46ef4c7a75cf88b15d5647375f0445404d28c11f→7c0313b33b03ece500e1d2a82a669c7f779c6c8d）
-    "split_gateway.py":           ("7c0313b33b03ece500e1d2a82a669c7f779c6c8d", "M-E"),
+    # rev-COMFY-V1-FORWARD 随修（TK-FEAT-COMFY-V1-FORWARD-20270101-1＝
+    # h_v1_forward 通用转发 handler 新增（h_upload 之后）＋_build_app
+    # 4 枚 /comfy/v1/* 路由逐枚注册＝本票合法改码＝载荷后现值现算滚更
+    # ＝随修口径同上；钉值取 CRLF→LF 归一态现算值（入库 blob 恒 LF））
+    # ＝7c0313b33b03ece500e1d2a82a669c7f779c6c8d→98182a54e78d6a0ef14f017f7cfc8b4892a6ce85）
+    "split_gateway.py":           ("98182a54e78d6a0ef14f017f7cfc8b4892a6ce85", "M-E"),
     # rev-STRUCT-SPLIT-GW-G8 新目入册（TK-STRUCT-SPLIT-GW-G8-20261230-1＝
     # registry 状态/哈希面外移新模块 registry_status.py＝P0 目录闭集扩一枚
     # （票面租约在案＝判定结构零变＝非加格非弱化）＝import 闭包沿 P2

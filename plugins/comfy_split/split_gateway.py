@@ -5338,6 +5338,45 @@ async def h_upload(request):
                        "code": "upstream_unreachable"}}, status=502)
 
 
+# rev-COMFY-V1-FORWARD（TK-FEAT-COMFY-V1-FORWARD-20270101-1）＝8080
+# /comfy/v1/* 能力面转发腿：通用转发 handler，一枚函数服务 4 枚路由
+# （POST /comfy/v1/audio/music、GET /comfy/v1/audio/tasks/{id}、
+# GET /comfy/v1/models、GET /comfy/v1/models/{model_id}）。落点＝
+# _build_app 路由册逐枚注册（禁通配）；DELETE 取消腿不含（内核无
+# do_DELETE＝恒 501，取消经 8080 另票）。转发语义：目标固定 D_URL
+# 单点（模块级现值，禁硬编码端口字面；不按 model 查段、不回落 T/V；
+# D 不可达 → 502 具名 upstream_unreachable，三段体沿 h_upload 惯例）；
+# 路径剥 /comfy 前缀一次（_strip_alias_prefix 单点语义，{id}/{model_id}
+# 与 query_string 原样带入）；body 原样字节零解析零改写；头只转发
+# Content-Type，剥 Authorization/x-api-key（顶闸已消费 key，上游
+# auth:false 无校验收益）；响应 status/body/content_type verbatim 回传，
+# 异步 pending 透传不代轮询；handler 内零二次鉴权（KEYGATE 退役后
+# 顶闸全矩阵覆盖）。产物 url 直指 1101 为零改写律已知面（设计 §3.5）。
+async def h_v1_forward(request):
+    upstream_path = _strip_alias_prefix(request.path)
+    url = D_URL.rstrip("/") + upstream_path
+    if request.query_string:
+        url += "?" + request.query_string
+    body = await request.read() if request.can_read_body else None
+    headers = {}
+    ctype = request.headers.get("Content-Type")
+    if ctype:
+        headers["Content-Type"] = ctype
+    try:
+        async with request.app["sess"].request(
+                request.method, url, data=body, headers=headers,
+                allow_redirects=False) as r:
+            out = await r.read()
+            return web.Response(body=out, status=r.status,
+                                content_type=r.content_type
+                                or "application/json")
+    except Exception:
+        return web.json_response(
+            {"error": {"message": "upstream unreachable",
+                       "type": "upstream_error",
+                       "code": "upstream_unreachable"}}, status=502)
+
+
 async def h_object_info(request):
     async with request.app["sess"].get(D_URL + "/object_info") as r:
         return web.json_response(await r.json())
@@ -8421,6 +8460,15 @@ def _build_app():
     app.router.add_post("/comfy/admin/registry-content-sync",
                         h_admin_registry_content_sync)
     app.router.add_get("/comfy/admin", h_admin_page)
+    # rev-COMFY-V1-FORWARD（TK-FEAT-COMFY-V1-FORWARD-20270101-1）＝
+    # /comfy/v1/* 能力面转发腿 4 枚逐枚注册（紧邻 admin 家族同域·
+    # /comfy 门前缀零扩·禁通配·DELETE 取消腿不含＝内核无 do_DELETE）：
+    # h_v1_forward 通用转发至 D_URL 同名 RoundAbout 路径，顶闸先行、
+    # handler 内零二次鉴权。
+    app.router.add_post("/comfy/v1/audio/music", h_v1_forward)
+    app.router.add_get("/comfy/v1/audio/tasks/{id}", h_v1_forward)
+    app.router.add_get("/comfy/v1/models", h_v1_forward)
+    app.router.add_get("/comfy/v1/models/{model_id}", h_v1_forward)
     # rev-KEYGATE（TK-MAINT-KEYGATE-20261222-1）＝插件侧 key 闸退役登记：
     # 用户裁定「插件为什么关心 key？key 鉴权本来就是网关本体的职责」「后端
     # 的归后端，网关的归网关」＝auth_key_middleware 整挂退役（函数定义与
