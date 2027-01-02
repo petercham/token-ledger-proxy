@@ -1241,10 +1241,13 @@ def _has_import_stmt(path):
 
 def p7_package_markers():
     """TK-STRUCT-IMPORT-NORMALIZE-G10-20261231-1 §6.4-2/§6.4-4 断言：
-    两枚 __init__.py（gateway/、plugins/comfy_split/）在场且零 import 语句
-    （包导入零副作用＝不拉 split_gateway aiohttp/服务面与 collector_proxy
-    服务面）。只增断言格＝P0/P1/P2/P3 四判据函数体零触。"""
+    三枚 __init__.py（gateway/、plugins/、plugins/comfy_split/）在场且零
+    import 语句（包导入零副作用＝不拉 split_gateway aiohttp/服务面与
+    collector_proxy 服务面）。只增断言格＝P0/P1/P2/P3 四判据函数体零触。
+    STRUCT-GOV-BATCH1-20270102 事项二补 plugins/__init__.py 第三枚
+    （人工核对面关闭）。"""
     for rel in (os.path.join("gateway", "__init__.py"),
+                os.path.join("plugins", "__init__.py"),
                 os.path.join("plugins", "comfy_split", "__init__.py")):
         path = os.path.join(ROOT, rel)
         present = os.path.isfile(path)
