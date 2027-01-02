@@ -8,46 +8,11 @@
 
 ## 一、文件清单
 
-本发行版共 **35 个文件**（根目录 24 个 + `service-examples/` 3 个 + `legacy/` 3 个 + `config-examples/` 2 个 + `docs/` 3 个；下表把服务示例与兼容件各归并成一行通配登记）。逐项来源见下表，仓内条目以当次实际提交为准，不在此写死随版本变化的计数。
+文件清单以 `git ls-files` + `docs/STRUCTURE.md` §二（delivery_paths）/ §五（目录语义表）为准，仓根白名单机检见 STRUCTURE §四（恰七件）。
 
-| 文件 | 作用 | 来源 |
-|---|---|---|
-| `config.json.example` | 配置模板（样例），不含任何本机绝对路径或真人姓名；`--init` 的生成源（2026-12-07 更名自 config.template.json，防 `.json` 后缀误读成现行配置） | 本包新写 |
-| `bootstrap.py` | 生成配置 / 只读自检 / 跑回归自测 | 本包新写 |
-| `requirements.txt` | 运行依赖真相源（唯一一条＝psutil 监控增强，fail-soft 语义与服务实际解释器对齐纪律写在文件头注释；主链零依赖不受影响）——2026-12-10「环境跟仓走」配套入仓 | 本包新写 |
-| `paths.py` | 跨平台路径解析（`@here` / `@pkg` / `~` / 相对 / 绝对） | 本包新写 |
-| `README.md` | 安装、验收、迁移、回滚、边界 | 本包新写 |
-| `INSTALL.md`（原 `SKILL.md`，rev17j 改名+摘 frontmatter） | 仓根部署工序入口（模式判定、自检、拍板项、工序、验收、投递），人类与宿主 Agent 通用；非平台 skill 包 | 本包新写 |
-| `CHANGELOG.md` | 版本改动登记（人读摘要，明细仍以本文件为准） | 本包新写 |
-| `MANIFEST.md` | 本文件 | 本包新写 |
-| `collector_proxy.py` | 反代 + 按 key 记账 + 硬件监控合并（日报线程已于 2026-12-14 rev17x 退役＝独立常驻进程，见 2.53 节） | 实例版副本 + 路径补丁 |
-| `monitor_ext.py` | 硬件采样（GPU 含 UUID、显存/编解码利用率与每卡 PCIe 链路实测 18 列）、自带 `/monitor` `/monitor.js` `/monitor.css` `/monitor-sprite.svg` `/ext.json` `/health` 路由；**不再向任何页面注入脚本** | 实例版副本 + 2026-11-16 重构（见 2.8 / 2.9 / 2.10 节） |
-| `monitor.html` | 自持监控页骨架：官方 Strata 监视页的完整复刻 + 本包硬件卡「融合视图」（状态卡 / 融合卡网格 / Context fill / Recent requests / Conversation cache），页脚自报账本工具自持页面 | 本包新写（2026-11-16，三稿重写为融合视图，见 2.9 节） |
-| `monitor.js` | 监控页逻辑：每秒并发 fetch `/ext.json` + `/metrics` 双源独立容错；GPU 卡片与波形历史按 UUID 绑定、槽位号仅展示；引擎 key 读写官方同键 `localStorage["strata.apikey"]` | 本包新写（2026-11-16，三稿重写，见 2.9 节） |
-| `monitor.css` | 页面样式：官方 st-* 设计令牌与组件类逐条移植为包内自有文件（深浅色两套），零运行时依赖官方 CSS | 本包新写（2026-11-16 三稿，见 2.9 节） |
-| `monitor-sprite.svg` | 页面图标精灵：12 个 symbol 几何逐字拷自官方 sprite 以保视觉一致；由反代在 `/monitor-sprite.svg` 提供，本包从不加载官方 sprite | 本包新写（拷自官方素材，2026-11-16 三稿） |
-| `ext.js` | 旧注入式监控脚本，仅为「官方页面尚未恢复原状」的过渡兼容保留；新部署不需要。**注意**：过渡期内它仍按 nvidia-smi 槽位号分桶历史，仍可能串卡——不修复串卡，只兜过渡显示 | 实例版副本 + 2026-11-16 跨源 API 解析（见 2.8 节），退役中 |
-| `daily_report.py` | 按天日报 | 母本副本 + 路径补丁 |
-| `html_report.py` | 交互式网页报表 | 母本副本 + 路径补丁 |
-| `ledger_watchdog.py` | 5 秒巡检、配置热更新、立即补岗、脱离会话拉起服务 | 本机运维脚本副本 + 补丁 |
-| `switch_proxy.py` | 唯一切换入口，有会话硬拒绝 | 本机运维脚本副本 + 补丁 |
-| `selftest_proxy.py` | 回归自测（假上游 + 临时端口），用例数见 2.4 节 | 本机自测副本 + 补丁 |
-| `selftest_watchdog.py` | 临时端口回归用例，用例数按当次实际输出报出 | 本机自测副本，未改 |
-| `selftest_monitor.py` | 监控页回归用例（18 列解析 / UUID 身份 / PCIe 链路与零告警纪律 / lead 单线 PCIe 卡 / disks-net innerHTML / mx-sw 10×3 / disk rev6 与 net rev6b 卡形态 / CPU 图例与配色 / 小字基线骨架 / node 冒烟 / 路由与融合页静态资产断言），用例数按当次实际输出报出 | 本包新写（2026-11-16，三稿扩充 + 四稿扩充 + 五稿对齐 + 六稿卡重构/图例/骨架对齐，见 2.9 / 2.10 / 2.11 节） |
-| `monitor.js` renderRejects 来源 IP 展示锁（INTK-0008 直修·2026-12-11）| 静态锁一枚＝js 全文针含拒绝行 ip muted 渲染串＋行结构针（colspan=9 恒五∧`const ip = r.ip` 计数 1∧四处 IDS 闭集零触）；渲染级取证＝QA node DOM smoke 实渲染读数在册（判词 QA-ACCEPT-20261211-REJIP） | 本包追加（直修随锁·纯断言） || `selftest_daily_report.py` | 日报闸统计节回归用例（fixture 驱动：A/B/C1/C2 四态 + 跨日标注 + 回填口径 + 幂等 + `--day` force + 隐私 scan + 节位 + 既有四节序不变），用例数按当次实际输出报出 | 本包新写（2026-11-19 rev13，见 2.24 节） |
-| `launch/start.bat` | Windows 启动（GBK + CRLF） | 本包新写 |
-| `launch/start-daily-report.bat` | Windows 日报调度常驻进程人肉入口（GBK + CRLF，`python reporting/daily_report.py --config <仓根>/config.json --loop`，零新 config 键） | 本包新写（2026-12-14 rev17x，见 2.53 节） |
-| `launch/start.sh` | Linux / macOS 启动（LF） | 本包新写 |
-| `service-examples/*` | 登录自启 / systemd / launchd 示例 | 本包新写 |
-| `config-examples/windows-5090-single-gpu.json` | Windows 单卡终端在岗配置样例（IPv6 双栈门面 + 引擎退环回 + lock 避让改值示范） | 000 在岗实机抄录，去 `key_labels`，2026-11-17 |
-| `config-examples/ubuntu-pro5000-4090-dual-gpu.json` | Linux 双卡工作站装配参考样例（双卡零配置示范，comment 内嵌降级与 systemd 口径） | 按模板缺省口径组装（非实机抄录），2026-11-17 |
-| `docs/assets/monitor-hardware.png` | README 配图：`/monitor` 硬件区真机在岗实拍（浅色主题） | Edge headless 实拍 + 按内容边界裁切，2026-11-17（见 2.15 节） |
-| `docs/assets/monitor-ledger.png` | README 配图：`/monitor` 账本区真机在岗实拍（最近请求含合计行、对话缓存） | 同上 |
-| `api-price-table.csv` | 省钱计算器价表数据（22 款模型公开 API 牌价，含出处与峰谷/分档备注，2026-11-05 逐家官方页核验）——`html_report.py` 注释一直引用它，rev8 前未随包，本轮补入销掉悬空指针 | 母本副本（与 000 在岗 `usage/api-price-table.csv` cmp 一致），2026-11-17 |
-| `docs/assets/savings-calculator.png` | README 配图：网页报表「省钱计算器」近 30天真机账本折算实拍 | Edge headless 实拍 + 裁切，2026-11-17（见 2.17 节） |
-| `legacy/collector_log.py` | 旧读日志采集器（可选兼容件） | 母本副本，未改 |
-| `legacy/scheduler.py` | 旧定时排程（可选兼容件） | 母本副本，未改 |
-| `legacy/README.md` | 兼容件说明 | 本包新写 |
+本仓件来源分「本包新写」「实例版/母本副本 + 路径补丁」两类，逐件来源明细以 `git log` 与 `.collab/` 治理件为准（不复列逐件表）。
+
+§二流水账截至 2026-12-21（末节 2.87）；2026-12-21 后改动以 `.collab/` 治理件 + `git log` 为准。
 
 ---
 
