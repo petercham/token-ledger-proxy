@@ -11,7 +11,7 @@ project_root: "."
 |---|---|---|
 | 规范域 | `docs/` | 规范＋说明域（本文件、README.md〔原 legacy/README.md〕、截图配图） |
 | 治理域 | `.collab/` | 票/决策/回流/账本（治理登记面） |
-| 运行时 ignore 域 | `.work/`（运行态账本/日志）· `.keys/`（凭据面）· `.archive/`（历史备份，整体 gitignore）· 根级 `config.json` / `gateway_profile.json`（静态档案）/ `relaunch-now.flag` / `*.log` | 本机运行态件，`.gitignore` 在册实证，永不入库；`data/` 已于票 3 消亡（`.collab/architect/结构原则拆票-models-plugins-data-archive-20261230-v2.1.md` 票 3），`.gitignore` 的 `data/` 行已删；`gateway_profile.json` 落仓根（技术闸 v2 默认值） |
+| 运行时 ignore 域 | `.work/`（运行态账本/日志）· `.keys/`（凭据面）· `.archive/`（历史备份，整体 gitignore）· 根级 `config.json` / `gateway_profile.json`（静态档案）/ `relaunch-now.flag` / `*.log` | 本机运行态件，`.gitignore` 在册实证，永不入库；`data/` 已于票 3 消亡（`.collab/architect/结构原则拆票-models-plugins-data-archive-20261230-v2.1.md` 票 3），`.gitignore` 的 `data/` 行已删；`gateway_profile.json` 落仓根（技术闸 v2 默认值）；历史备份唯一落点 `.archive/config-bak/`，禁止无点 `archive/` 目录再生 |
 | 人类域 `sources/` | 不建 | 本仓无外部投料流（H-4 裁定按实态＝不建） |
 
 ## 二、delivery_paths（交付面清单）
