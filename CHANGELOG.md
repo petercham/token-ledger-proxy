@@ -1,5 +1,8 @@
 ﻿# 版本改动登记（CHANGELOG）
 
+## bat-launch-converge (2027-01-02) · BAT-LAUNCH 收敛：5 枚自有启动脚本 `git mv` 收敛进 `launch/` 平铺包（`start.bat` / `start.sh` / `start-proxy.bat` / `start-daily-report.bat` / `gateway/watchdog-console.bat` 原名只搬家）+ 逐枚锚点上溯一级 + `start.bat` / `start.sh` 条件闸（`config.json` 缺失才 `--init`，`--check` 恒跑，通过才拉看门狗）+ `config.json` `proxy_launch` 改指 `launch/start-proxy.bat` 绝对路径与 `launch` cwd（仅两字段）+ `docs/STRUCTURE.md` 白名单十一件→七件同步与 README / INSTALL / MANIFEST 现行登记行同步
+- 一句话摘要：仓根零 `.bat` / `.sh` 启动脚本；`launch/` 为启动入口唯一存放包；看门狗花名册其余条目与 `service-examples/` 自启链零改动；`gateway/` 内 `.py` 零改动（两处注释陈旧按票 §三.7 豁免另立薄票）。
+
 ## version-needle-17z (2026-12-14) · OPS-1214-NEEDLE：版本针滚更 rev17y→rev17z＝CONSUME 落裁1b 挂账兑现（一次带上 CONSUME＋OBSFIX 两载荷＝换码窗只开一次）＝gateway/collector_proxy.py :162 单行 replace＋tests/selftest_proxy.py 两 rec 随钉（94 格零变）
 - 一句话摘要：S-1＝GATEWAY_VERSION rev17y -> rev17z 单行性 replace（numstat 1/1＝V3 直证；/capabilities 自报字符串＝运维识别面零功能变＝:939 读取腿零触）；S-2＝④-8 keyauth law-verbatim 族与③-8 keydist 族两 rec 随钉滚更＝旧针退场一格（rev17y 计数期望 0）＋新针 rev17z 计数期望 1＋fam 族计数 1 形制零变＝随钉非加格＝格名与总格数 94 恒等。
 - 载荷对读：rev17z 一次带两载荷＝TK-UNIGW-CONSUME-20261214-1（申报消费腿接线＝门转发腿生效线接通）＋TK-UNIGW-OBSFIX-20261214-1（观察容器归因去重＝_attribute 兑现 transition 自声明契约）＝排程白纸＝本票合并晚于 OBSFIX 施工笔（V0 宽窗 N=12 主判据命中在册）。

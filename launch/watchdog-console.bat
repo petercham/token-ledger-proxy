@@ -19,5 +19,5 @@ echo   网关 8080 / 引擎 8787 / ComfyUI 分段腿 8189(申报 gate_serve 现值)
 echo   服务没在跑会自动启动; 日志: ledger-watchdog.log 与 guard-*.log
 echo   关闭此窗口 = 停止看护, 下次开机自动再起
 echo.
-"%PY%" "%~dp0watchdog-launcher.py"
+"%PY%" "%~dp0..\gateway\watchdog-launcher.py"
 if errorlevel 1 pause

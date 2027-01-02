@@ -28,7 +28,7 @@ git clone https://github.com/petercham/token-ledger-proxy.git
 cd token-ledger-proxy
 python bootstrap.py --init      # 从模板生成本机配置
 python bootstrap.py --check     # 只读自检，不动任何服务
-bash start.sh                   # 试跑（Linux/macOS；Windows 用 start.bat）
+bash launch/start.sh                   # 试跑（Linux/macOS；Windows 用 launch/start.bat）
 ```
 
 账本数据、日志、每台机器自己的 `config.json` 一律不入库（`.gitignore` 锁死），`git pull` 升级永不动你的数据。稳定版本看 tag（如 `rev8`），`main` 是最新已验证形态。
@@ -101,13 +101,13 @@ python bootstrap.py --check
 
 ### 各平台怎么启动
 
-`start.sh` / `start.bat` 是**交互式试跑**用的：守护进程在前台运行，关掉终端、SSH 断开或会话被清理，守护进程和它拉起的服务会一起消失（见第九节第 7 条）。**生产必须安装 `service-examples/` 里的自启件**，让守护进程脱离会话常驻。
+`launch/start.sh` / `launch/start.bat` 是**交互式试跑**用的：守护进程在前台运行，关掉终端、SSH 断开或会话被清理，守护进程和它拉起的服务会一起消失（见第九节第 7 条）。**生产必须安装 `service-examples/` 里的自启件**，让守护进程脱离会话常驻。
 
 | 平台 | 交互式试跑（仅验证包能用） | 生产必须装 |
 |---|---|---|
-| Windows | 双击 `start.bat`，或命令行 `python gateway/ledger_watchdog.py` | **启动夹里放一个指向** `service-examples/Token ledger watchdog.vbs` **的快捷方式**（VBS 本身留在包目录，不要复制过去） |
-| Linux | `bash start.sh`（或先 `chmod +x start.sh` 再 `./start.sh`） | `service-examples/token-ledger.service`（systemd，`Restart=always`） |
-| macOS | `bash start.sh`（或先 `chmod +x start.sh` 再 `./start.sh`） | `service-examples/com.token.ledger.plist`（launchd，`KeepAlive`） |
+| Windows | 双击 `launch/start.bat`，或命令行 `python gateway/ledger_watchdog.py` | **启动夹里放一个指向** `service-examples/Token ledger watchdog.vbs` **的快捷方式**（VBS 本身留在包目录，不要复制过去） |
+| Linux | `bash launch/start.sh`（或先 `chmod +x launch/start.sh` 再 `./launch/start.sh`） | `service-examples/token-ledger.service`（systemd，`Restart=always`） |
+| macOS | `bash launch/start.sh`（或先 `chmod +x launch/start.sh` 再 `./launch/start.sh`） | `service-examples/com.token.ledger.plist`（launchd，`KeepAlive`） |
 | 开机自启 | 不适用 | Windows 启动夹里放 VBS 的快捷方式；Linux systemd；macOS launchd |
 
 **启动逻辑只有一条**：先起守护进程，由守护进程把服务拉起来。不要在启动脚本里直接 `python gateway/collector_proxy.py`——那样服务会跟着某次终端会话一起消失。装好自启件后，用 `python switch_proxy.py --check` 确认服务与守护都在岗；不要靠一个 `Ctrl+C` 就结束的终端窗口长期供服务。Windows 启动夹 VBS（含本包 `service-examples/` 里的示例）给看门狗传了 `--lock-wait 86400`：登录时若旧看门狗还占着防重复锁，新副本会作为热备候补等待，旧看门狗一退出就零缝隙接管，不会「another watchdog already runs」后永久退出。
@@ -273,7 +273,7 @@ python reporting/html_report.py --config config.json --all
 4. **切换必须等没人用**。`switch_proxy.py` 判忙的窗口是 5 分钟——因为长生成只在完成时才记账，窗口太短会把「正忙」误判成「空闲」。
 5. 单个服务进程靠一个锁端口防重复（`lock_port`），重复启动会自己退出，不会两个实例抢端口。
 6. 缺 `psutil` / `nvidia-smi` 只是监控降级，不影响记账。
-7. **`start.sh` / `start.bat` 是前台交互式试跑**。`start.sh` 用 `exec` 把守护进程变成终端前台主进程，关掉终端、SSH 断开或会话被清理，守护进程和它拉起的服务会一起消失；`start.bat` 同理。这与 2026-11-09 17:36 那次「服务随会话消失」是同一型风险。**生产必须装 `service-examples/` 的 systemd（`Restart=always`）/ launchd（`KeepAlive`）/ 启动夹 VBS 快捷方式**（Windows 的 VBS 留在包目录、启动夹只放快捷方式，详见第二节），让守护进程脱离会话常驻；装完按第五节第 8 条自检。
+7. **`launch/start.sh` / `launch/start.bat` 是前台交互式试跑**。`launch/start.sh` 用 `exec` 把守护进程变成终端前台主进程，关掉终端、SSH 断开或会话被清理，守护进程和它拉起的服务会一起消失；`launch/start.bat` 同理。这与 2026-11-09 17:36 那次「服务随会话消失」是同一型风险。**生产必须装 `service-examples/` 的 systemd（`Restart=always`）/ launchd（`KeepAlive`）/ 启动夹 VBS 快捷方式**（Windows 的 VBS 留在包目录、启动夹只放快捷方式，详见第二节），让守护进程脱离会话常驻；装完按第五节第 8 条自检。
 8. **8 位指纹理论上可能撞码**。指纹只取 SHA-256 前 8 位十六进制（32 位空间），两把不同 key 有可能算出同一个值，人数越多概率越高。账本保留 `fp` 是为了**便于事后发现**，但代码**不做自动碰撞检测**；若团队规模大、担心撞码，可考虑把指纹加长（本次不改，加长需同时调整 `key_labels` 与历史数据口径）。
 9. **排队闸的心跳承诺不可撤回（rev10）**：流式请求排队超过 `queue_beat_s` 后，网关会先替它发出响应头＋`: ping` 注释心跳帧——头一旦上线，同一连接上就再也容不下第二个 HTTP 响应（RELAY CONTRACT §4）。此后若引擎以 HTTP 错误拒绝该请求（413 超长类），错误**无法再以 HTTP 状态码出现**，只能降为流内/流断形态——账本 `error` 字段如实登记，客户端看到的是流中断，不是 4xx。不粉饰：这是排队换心跳的代价，只在「排队期间上游本身出错」这一窄窗口出现。
 10. **非流式对话请求排队全程静默**（rev10）：非流式响应必须等 Content-Length 定长才能发头（协议本性，见第 2 条），所以排队中的非流式请求没有任何字节可发——客户端只会看到响应变慢；等满 `gate_wait_s` 照样放行。设备侧对非流式的读超时建议（≥600 秒）在开启闸门后同样覆盖排队时间。

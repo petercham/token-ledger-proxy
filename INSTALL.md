@@ -60,7 +60,7 @@
 3. **改配置**：编辑 `config.json`，落实第三步拍板的 `listen` / `upstream` / `report_hour` / `report_minute` / `key_labels`；`out_dir` 默认 `@here/.work/ledger`；`web_root` 已弃用（监控页自带在 `http://<主机>:<端口>/monitor`，本工具不再向任何外部页面注入脚本；旧配置留着不报错，可删）；`force_include_usage` 保持 `true`（流式强制带 usage，关掉＝流式请求全记成 0 token 且不报错）；`lock_port` / `watchdog_lock_port` 默认 43177 / 43176，一般不动但必须互不相同。路径支持 `@here` / `@pkg` / `~` / 相对 / 绝对；纯相对路径按配置文件所在目录解析。
 4. **只读自检**：`python bootstrap.py --check` —— 退出码 0 才能继续。
 5. **包体自测**：`python bootstrap.py --selftest` —— 退出码 0。
-6. **安装自启件（生产必须，三平台各对应一个文件）**——`start.sh` / `start.bat` 只是前台交互式试跑，关掉终端/SSH 断开服务即消失，**不得用它长期供服务**：
+6. **安装自启件（生产必须，三平台各对应一个文件）**——`launch/start.sh` / `launch/start.bat` 只是前台交互式试跑，关掉终端/SSH 断开服务即消失，**不得用它长期供服务**：
    | 平台 | 装这个文件 | 机制 |
    |---|---|---|
    | Windows | 启动夹里放**指向** `service-examples/Token ledger watchdog.vbs` **的快捷方式**（VBS 留在包目录） | 登录自启 |
@@ -115,7 +115,7 @@
 4. 切换必须等没人用；判忙窗口 5 分钟。
 5. 单实例靠 `lock_port` 防重复，重复启动自己退出。
 6. 缺 `psutil` / `nvidia-smi` 仅监控降级。
-7. `start.sh` / `start.bat` 是前台交互式试跑，生产必须装 `service-examples/` 自启件并按验收第 8 条自检。
+7. `launch/start.sh` / `launch/start.bat` 是前台交互式试跑，生产必须装 `service-examples/` 自启件并按验收第 8 条自检。
 8. 8 位指纹（SHA-256 前 8 位 hex，32 位空间）理论上可能撞码；账本每行永久保留 `fp` 便于事后发现/拆分，但代码**不做自动碰撞检测**。
 
 另有两条精度与工程化边界：

@@ -16,15 +16,15 @@ project_root: "."
 
 ## 二、delivery_paths（交付面清单）
 
-仓根白名单十一件＋六区目录逐一：
+仓根白名单七件＋七区目录逐一：
 
 ```
 README.md  INSTALL.md  CHANGELOG.md  MANIFEST.md
-start.bat  start.sh  start-proxy.bat  start-daily-report.bat  bootstrap.py  requirements.txt  .gitignore
-gateway/  plugins/  monitor/  reporting/  docs/  models/
+bootstrap.py  requirements.txt  .gitignore
+gateway/  plugins/  monitor/  reporting/  docs/  models/  launch/
 ```
 
-`data-defs/` 已删（票 4 完成：9 件已迁入 `docs/` / `gateway/` / `reporting/`，目录缺位）；`plugins/`、`models/` 补入六区枚举。
+`data-defs/` 已删（票 4 完成：9 件已迁入 `docs/` / `gateway/` / `reporting/`，目录缺位）；`plugins/`、`models/` 补入七区枚举。
 
 保留现位区：`config-examples/` · `service-examples/` · `tests/` · `legacy/` · `.collab/` · `eval/`。
 模板例外：`config.json.example` 留根入 git（＝母票表"config-examples 保留现位"同理的运行时模板件例外；2026-12-07 更名自 config.template.json＝样例件禁带现行配置后缀误读面）。
@@ -33,35 +33,36 @@ gateway/  plugins/  monitor/  reporting/  docs/  models/
 
 与 `.workbuddy/swb-anchor`（首行 `project_root: .`）对等；本文件上行 `project_root: "."`。
 
-## 四、仓根白名单条款（写死·十一件）
+## 四、仓根白名单条款（写死·七件）
 
-仓根受版本管理的文件恰＝`CHANGELOG.md INSTALL.md MANIFEST.md README.md bootstrap.py requirements.txt start-daily-report.bat start-proxy.bat start.sh start.bat .gitignore` 十一件的排序集（`config.json.example`＝模板例外照旧不计入恰集；`config.json` 等 gitignore 域运行时件除外）。
+仓根受版本管理的文件恰＝`CHANGELOG.md INSTALL.md MANIFEST.md README.md bootstrap.py requirements.txt .gitignore` 七件的排序集（`config.json.example`＝模板例外照旧不计入恰集；`config.json` 等 gitignore 域运行时件除外）。
 
 `requirements.txt` 入白名单＝2026-12-10「环境跟仓走」裁定配套（用户原话在册 DEC-HOST-20261210-ENV-AND-SWITCH）：依赖真相源必须入仓，缺它＝每台对端机重复踩「venv 裸装缺 psutil」坑。
 
-**第 12 个受版本管理的仓根文件长出＝机检判红**。机检命令：
+**第 8 个受版本管理的仓根文件长出＝机检判红**。机检命令：
 
 ```bash
 git ls-files | grep -v / | grep -v '^config.json.example$' | sort
-# 期望恰十一行（上述排序集）
+# 期望恰七行（上述排序集）
 ```
 
-> 已知未对齐项（D-5，2026-12-31 G-12 扩充登记备查）——**已闭合（G-3，2026-12-31）**：`config.json.pre-expviz-20261216` 已跟踪（2026-12-16 入链 `83f08d8`），白名单机检现跑 12 行 ≠ 期望 11 行，属 G-3 `config*.pre-*` 处置射程，G-12 本票不处置该文件；G-3 随本提交摘索引该文件（磁盘保留）、`.gitignore` 补 `*.pre-*` 忽略规则，机检回十一行、期望值仍为十一件、机检命令不变，详见 §七.6 防漂移机检表。
+> 已知未对齐项（D-5，2026-12-31 G-12 扩充登记备查）——**已闭合（G-3，2026-12-31）**：`config.json.pre-expviz-20261216` 已跟踪（2026-12-16 入链 `83f08d8`），白名单机检现跑 12 行 ≠ 期望 11 行，属 G-3 `config*.pre-*` 处置射程，G-12 本票不处置该文件；G-3 随本提交摘索引该文件（磁盘保留）、`.gitignore` 补 `*.pre-*` 忽略规则，机检回七行、期望值七件（BAT-LAUNCH 收敛后白名单十一件→七件）、机检命令不变，详见 §七.6 防漂移机检表。
 
-start-proxy.bat 入白名单＝H-8 裁定①（人用系统入口级脚本，与 start.bat/start.sh 同级；proxy_launch 人机同入口）。
-start-daily-report.bat 入白名单＝TK-UNIGW-DAYPROC-20261214-1 连带义务①誊录（DEC-HOST-20261214-DAYPROC-ADJ＝日报调度族出内核后独立常驻进程入口，与 start-proxy.bat 同级；2026-12-14 host 誊录笔）。
+`launch/start-proxy.bat` 入 `launch/` 包（原仓根白名单＝H-8 裁定①人用系统入口级脚本，与 `launch/start.bat` / `launch/start.sh` 同级；proxy_launch 人机同入口）。
+`launch/start-daily-report.bat` 入 `launch/` 包（原仓根白名单＝TK-UNIGW-DAYPROC-20261214-1 连带义务①誊录，DEC-HOST-20261214-DAYPROC-ADJ＝日报调度族出内核后独立常驻进程入口，与 `launch/start-proxy.bat` 同级；2026-12-14 host 誊录笔）。
 
 ## 五、目录语义表（照录母票§一）
 
 | 新目录 | 迁入件 | 语义 |
 |---|---|---|
-| `gateway/` | 服务主链包（18 枚 `.py`，含 `__init__.py`） | 反代（collector_proxy）＋看护（ledger_watchdog）＋换载闸（switch_proxy）＋内核族（paths / keyauth / hook_registry / plugin_registry / gate_registry / env_probe / env_profile / plugin_bootstrap）；包边界见 §七.1 |
+| `gateway/` | 服务主链包（18 枚 `.py`，含 `__init__.py`） | 反代（collector_proxy）＋看护（ledger_watchdog）＋换载闸（switch_proxy）＋内核族（paths / keyauth / hook_registry / plugin_registry / gate_registry / env_probe / env_profile / plugin_bootstrap）；包边界见 §七.1；`watchdog-console.bat` 已迁出至 `launch/`，`watchdog-launcher.py` 留守本包 |
+| `launch/` | `start.bat` · `start.sh` · `start-proxy.bat` · `start-daily-report.bat` · `watchdog-console.bat`（5 枚平铺） | 启动入口包：2 带前置闸日常入口（`start.bat` / `start.sh`）+ 3 纯日常启动（`start-proxy.bat` / `start-daily-report.bat` / `watchdog-console.bat`） |
 | `plugins/` | `llm_probe.py` + `comfy_split/`（分段插件） | 插件域本体；装载方向内核 → 插件，包边界见 §七.1 |
 | `monitor/` | monitor_ext.py · ext.js · monitor.js · monitor.html · monitor.css · monitor-sprite.svg | 硬件监视面（前后端同区） |
 | `reporting/` | html_report.py · daily_report.py | 报表面 |
 | `models/` | 仅 `extra_model_paths.yaml` 入仓 | 权重寻址区；权重实体 gitignore（`models/*`，`!models/extra_model_paths.yaml` 例外），寻址正文指针见 §七.7 |
 | `docs/` | STRUCTURE.md（布局真源）＋其余 13 件 `.md`＋3 张截图 | 规范＋说明域（14 件 `.md` 文档＋3 张截图，逐件清单以 `ls docs/` 现读为准，不在 STRUCTURE 内穷举） |
-| 保留现位 | config-examples/ · service-examples/ · tests/ · legacy/ · .collab/ · eval/ | 已治理区不动（`tests/` 维持保留现位区，不入 §二 delivery_paths 六区枚举）；`eval/` 为 flux-bench 本地测评资产，正式资产入链（TK-STRUCT-CONSOLIDATE-G2G4G5G6-20261231-1 G-2），不入 §二六区枚举、不计 §四白名单十一件 |
+| 保留现位 | config-examples/ · service-examples/ · tests/ · legacy/ · .collab/ · eval/ | 已治理区不动（`tests/` 维持保留现位区，不入 §二 delivery_paths 七区枚举）；`eval/` 为 flux-bench 本地测评资产，正式资产入链（TK-STRUCT-CONSOLIDATE-G2G4G5G6-20261231-1 G-2），不入 §二七区枚举、不计 §四白名单七件 |
 
 锚性约定（票裁 A-1）：`gateway/` 内代码的 `config` / `.work/logs` / `relaunch-now.flag` 三锚＋`@pkg` 语义（A-2）全部上溯锚**包根**＝仓根（部署面＝部署根），代码深度变化不漂移。
 
@@ -85,7 +86,7 @@ start-daily-report.bat 入白名单＝TK-UNIGW-DAYPROC-20261214-1 连带义务�
 
 ### 七.2 装载入口链
 
-三条入口：① 生产直跑 `start-proxy.bat` → `python gateway/collector_proxy.py`（脚本直跑、`__package__` 为空）；② 插件直跑 `python plugins/comfy_split/split_gateway.py`；③ tests 夹具（`sys.path.insert(0, PKG)` 顶层扁平 `import split_gateway` 17 册 / `sys.path.insert(0, ROOT)` 包前缀 `import plugins.llm_probe`）。正文指针回 G-10 设计件 §〇.4（`.collab/architect/G-10-import-normalize-design-20261231.md`）。装载入口统一＝独立票、本节不含。
+三条入口：① 生产直跑 `launch/start-proxy.bat` → `python gateway/collector_proxy.py`（脚本直跑、`__package__` 为空）；② 插件直跑 `python plugins/comfy_split/split_gateway.py`；③ tests 夹具（`sys.path.insert(0, PKG)` 顶层扁平 `import split_gateway` 17 册 / `sys.path.insert(0, ROOT)` 包前缀 `import plugins.llm_probe`）。正文指针回 G-10 设计件 §〇.4（`.collab/architect/G-10-import-normalize-design-20261231.md`）。装载入口统一＝独立票、本节不含。
 
 ### 七.3 import 形制裁定（扁平保留面）
 
@@ -108,8 +109,8 @@ start-daily-report.bat 入白名单＝TK-UNIGW-DAYPROC-20261214-1 连带义务�
 | 注入点计数 | `grep -rn "sys.path.insert" gateway/ plugins/ --include="*.py"` 行数 / `grep -rln …` 文件数 | 14 行 / 11 文件 | G-10 §6.4-5 判据（文件＋语句特征定位） |
 | 相对 import 零命中 | `grep -rn '^from \.' gateway/ plugins/ --include="*.py"` | 零命中 | §七.3 裁定断言 |
 | import 闭包 | parity `p2_import_closure()` | PASS | `tests/selftest_comfy_split_parity.py` |
-| 仓根白名单 | §四机检命令现跑 | 恰十一行 | §四机检命令 |
-| D-5 已闭合（G-3，2026-12-31；与 §四注记双落点） | §四机检命令现跑 | 11 行，D-5 已闭合（G-3）——`config.json.pre-expviz-20261216` 随本提交摘索引、磁盘保留；期望值十一件不变、不改机检命令 | §四机检命令；登记见 §四注记 |
+| 仓根白名单 | §四机检命令现跑 | 恰七行 | §四机检命令 |
+| D-5 已闭合（G-3，2026-12-31；与 §四注记双落点） | §四机检命令现跑 | 7 行，D-5 已闭合（G-3）——`config.json.pre-expviz-20261216` 随本提交摘索引、磁盘保留；期望值七件（BAT-LAUNCH 收敛后十一件→七件）、不改机检命令 | §四机检命令；登记见 §四注记 |
 
 本节任一断言红＝包边界漂移，先查代码后查文档，禁止以改文档对齐代码掩盖代码漂移。
 
