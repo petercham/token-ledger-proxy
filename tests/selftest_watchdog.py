@@ -1214,6 +1214,10 @@ def main():
         # 路径字面 logs/ → .work/logs/（guard-<name>.log 所在目录；该 docstring
         # 系 launch_guarded body[0] 故本钉随动）＝载荷后现值现算滚正＝
         # 9c0f5c23→b1876c74＝其余 15 枚臂零触＝tests/ 其余文件与断言零改】
+        # 【随修注 TK-MAINT-WATCHDOG-RELAUNCH-BACKOFF-20270102-1＝main 唯一改动
+        # ＝guard_cycle 调用位补 backoff_max 实参（read_backoff_max_s 热读）＝
+        # 退避上限接线＝本票合法改码＝载荷后现值现算滚正＝b7d2f8c4→89cb30c2
+        # ＝其余 15 枚臂零触（guard_cycle/backoff_delay 不在本钉名册）】
         ANCHOR_ARM_HASH = {
             "launch_guarded": "b1876c74", "launch_ledger": "d1b4f0d7",
             "launch_engine": "87a2648b", "child_alive": "2ef131c6",
@@ -1225,7 +1229,7 @@ def main():
             "merge_declared_guard_entries": "f1727799",
             "read_guard_roster": "be301d7d",
             "apply_type_gate": "1076d940",
-            "_install_crash_forensics": "a999e470", "main": "b7d2f8c4",
+            "_install_crash_forensics": "a999e470", "main": "89cb30c2",
         }
         _src = open(WD_SCRIPT, encoding="utf-8").read()
         _tree = ast.parse(_src)
@@ -1272,6 +1276,191 @@ def main():
             seq_ok, "mismatch=%s" % detail)
 
         wd.CONFIG_PATH = wd_cfg_path_orig
+
+    # =================================================================
+    # B-series: relaunch backoff (TK-MAINT-WATCHDOG-RELAUNCH-BACKOFF-20270102-1
+    # §八.1 格 1-7; 格 8 = this whole suite + heartbeat + safeload, run
+    # externally). In-process: guard_cycle driven with injected `now`,
+    # launch_guarded stubbed, ports in the 19xxx throwaway family (never
+    # listened on unless a cell binds a listener to prove port-up clear).
+    # family "llm" skips the card-exclusion leg so the cooldown point is
+    # isolated. Zero real launches, zero production ports.
+    # =================================================================
+    print("=== relaunch backoff B-series (TK-MAINT-WATCHDOG-RELAUNCH-BACKOFF-20270102-1) ===")
+    _real_launch_b = wd.launch_guarded
+
+    def _bo_ent(name, port, **extra):
+        item = {"name": name, "port": port,
+                "launch": {"cmd": [sys.executable, "-c", "pass"], "cwd": tmp},
+                "family": "llm", "enabled": 1}
+        item.update(extra)
+        e = wd._validate_guard_item(item, tmp)
+        assert e, name
+        return e
+
+    def _bo_stub(calls, proc=None):
+        def _s(svc, log_fn):
+            calls.append(svc["name"])
+            return proc
+        return _s
+
+    def _bo_drive(ent, st, gens, logs, now, cap, cd=5.0, fail_n=5.0):
+        before = len([l for l in logs if "GUARD DOWN" in l
+                      and "-> relaunch" in l])
+        wd.guard_cycle([ent], st, logs.append, cd, now, gens, fail_n, cap)
+        after = len([l for l in logs if "GUARD DOWN" in l
+                     and "-> relaunch" in l])
+        return after > before
+
+    # ---- 格 1 档位爬升: 6 launches, intervals 30 -> 60 -> 120 -> cap -> cap
+    _calls = []
+    wd.launch_guarded = _bo_stub(_calls)
+    _st, _gens, _logs = {}, {}, []
+    _ent = _bo_ent("bo-climb", 19401)
+    _seq = [(1000.0, True), (1029.0, False), (1030.0, True),
+            (1089.0, False), (1090.0, True), (1209.0, False),
+            (1210.0, True), (1509.0, False), (1510.0, True),
+            (1809.0, False), (1810.0, True)]
+    _ok = all(_bo_drive(_ent, _st, _gens, _logs, n, 300.0) == want
+              for n, want in _seq)
+    rec("B-1 tier climb: 6 launches, intervals 30->60->120->cap->cap",
+        _ok and len(_calls) == 6 and _st["bo-climb"]["fails"] == 6
+        and _st["bo-climb"]["last_launch"] == 1810.0,
+        "calls=%d fails=%r last=%r" % (len(_calls),
+                                       _st["bo-climb"].get("fails"),
+                                       _st["bo-climb"].get("last_launch")))
+
+    # ---- 格 2 首次零加码: fails=0 interval == cd; cap=None degrades to cd
+    rec("B-2 first-attempt zero markup (pure): delay(0,cd)=cd, cap=None->cd",
+        wd.backoff_delay(0, 5.0, 300.0) == 5.0
+        and wd.backoff_delay(1, 5.0, None) == 5.0
+        and wd.backoff_delay(3, 7.0, None) == 7.0)
+    _calls = []
+    wd.launch_guarded = _bo_stub(_calls)
+    _st, _gens, _logs = {}, {}, []
+    _ent = _bo_ent("bo-first", 19402)
+    _first = _bo_drive(_ent, _st, _gens, _logs, 1000.0, 300.0)
+    _st["bo-first"]["fails"] = 0   # 清零后重拉口径: fails=0 仍按 cd 5s
+    _ok = _first and not _bo_drive(_ent, _st, _gens, _logs, 1004.0, 300.0) \
+        and _bo_drive(_ent, _st, _gens, _logs, 1005.0, 300.0)
+    rec("B-2 fails=0 relaunch interval == cd (guard_cycle, cap=300)",
+        _ok and len(_calls) == 2 and _st["bo-first"]["last_launch"] == 1005.0,
+        "calls=%d last=%r" % (len(_calls), _st["bo-first"].get("last_launch")))
+
+    # ---- 格 3 清零: port-up one cycle clears; next relaunch back to cd
+    _calls = []
+    wd.launch_guarded = _bo_stub(_calls)
+    _st, _gens, _logs = {}, {}, []
+    _ent = _bo_ent("bo-clear", 19403)
+    _bo_drive(_ent, _st, _gens, _logs, 1000.0, 300.0)
+    _bo_drive(_ent, _st, _gens, _logs, 1030.0, 300.0)   # fails=2
+    _lis = socket.socket()
+    _lis.bind(("127.0.0.1", 19403))
+    _lis.listen(4)
+    _bo_drive(_ent, _st, _gens, _logs, 1040.0, 300.0)
+    _cleared = _st["bo-clear"]["fails"] == 0 and len(_calls) == 2
+    _lis.close()
+    time.sleep(0.2)
+    _ok = _bo_drive(_ent, _st, _gens, _logs, 1044.0, 300.0)  # 14s: cd, not 60
+    rec("B-3 port-up clears fails; next relaunch back to cd",
+        _cleared and _ok and _st["bo-clear"]["fails"] == 1
+        and _st["bo-clear"]["last_launch"] == 1044.0,
+        "cleared=%r calls=%d fails=%r" % (_cleared, len(_calls),
+                                          _st["bo-clear"].get("fails")))
+
+    # ---- 格 4 地板优先: cd=45 beats the 30 tier (max semantics)
+    rec("B-4 floor priority (pure): delay(1,45,300)=45",
+        wd.backoff_delay(1, 45.0, 300.0) == 45.0)
+    _calls = []
+    wd.launch_guarded = _bo_stub(_calls)
+    _st, _gens, _logs = {}, {}, []
+    _ent = _bo_ent("bo-floor", 19404, cooldown_s=45)
+    _ok = _bo_drive(_ent, _st, _gens, _logs, 1000.0, 300.0) \
+        and not _bo_drive(_ent, _st, _gens, _logs, 1044.0, 300.0) \
+        and _bo_drive(_ent, _st, _gens, _logs, 1045.0, 300.0)
+    rec("B-4 cd=45: fails=1 waits 45s, not shortened by 30 tier",
+        _ok and len(_calls) == 2 and _st["bo-floor"]["last_launch"] == 1045.0,
+        "calls=%d last=%r" % (len(_calls), _st["bo-floor"].get("last_launch")))
+
+    # ---- 格 5 上限封顶 + cap=1 等价关闭
+    rec("B-5 cap ceiling (pure): fails>=4 -> cap, cap=1 -> cd floor",
+        wd.backoff_delay(4, 5.0, 300.0) == 300.0
+        and wd.backoff_delay(9, 5.0, 300.0) == 300.0
+        and wd.backoff_delay(1, 5.0, 1.0) == 5.0
+        and wd.backoff_delay(3, 5.0, 1.0) == 5.0)
+    _calls = []
+    wd.launch_guarded = _bo_stub(_calls)
+    _st, _gens, _logs = {}, {}, []
+    _ent = _bo_ent("bo-cap120", 19405)
+    _ok = all(_bo_drive(_ent, _st, _gens, _logs, n, 120.0) == want for n, want
+              in [(1000.0, True), (1030.0, True), (1090.0, True),
+                  (1210.0, True), (1329.0, False), (1330.0, True)])
+    rec("B-5 cap=120: fails>=4 waits cap (no growth past tier table)",
+        _ok and len(_calls) == 5 and _st["bo-cap120"]["last_launch"] == 1330.0,
+        "calls=%d last=%r" % (len(_calls),
+                              _st["bo-cap120"].get("last_launch")))
+    _calls = []
+    wd.launch_guarded = _bo_stub(_calls)
+    _st, _gens, _logs = {}, {}, []
+    _ent = _bo_ent("bo-cap1", 19406)
+    _ok = _bo_drive(_ent, _st, _gens, _logs, 1000.0, 1.0) \
+        and not _bo_drive(_ent, _st, _gens, _logs, 1004.0, 1.0) \
+        and _bo_drive(_ent, _st, _gens, _logs, 1005.0, 1.0)
+    rec("B-5 cap=1: full streak degrades to cd (backoff off equivalent)",
+        _ok and len(_calls) == 2, "calls=%d" % len(_calls))
+
+    # ---- 格 6 不误伤: child_alive + dependency gate consume no streak
+    class _AliveProc:
+        pid = 424242
+
+        def poll(self):
+            return None
+    _calls = []
+    wd.launch_guarded = _bo_stub(_calls, proc=_AliveProc())
+    _st, _gens, _logs = {}, {}, []
+    _ent = _bo_ent("bo-alive", 19407)
+    _bo_drive(_ent, _st, _gens, _logs, 1000.0, 300.0)
+    _bo_drive(_ent, _st, _gens, _logs, 5000.0, 300.0)   # far past any wait
+    rec("B-6 child_alive hit: no relaunch, fails/last_launch untouched",
+        len(_calls) == 1 and _st["bo-alive"]["fails"] == 1
+        and _st["bo-alive"]["last_launch"] == 1000.0,
+        "calls=%d fails=%r" % (len(_calls), _st["bo-alive"].get("fails")))
+    _calls = []
+    wd.launch_guarded = _bo_stub(_calls)
+    _st, _gens, _logs = {}, {}, []
+    _ent = _bo_ent("bo-dep", 19408, wait_for=19450)
+    _bo_drive(_ent, _st, _gens, _logs, 1000.0, 300.0)
+    _bo_drive(_ent, _st, _gens, _logs, 1010.0, 300.0)
+    rec("B-6 dependency-gate wait: no launch, fails stays 0",
+        _calls == [] and _st["bo-dep"]["fails"] == 0
+        and _st["bo-dep"]["last_launch"] is None,
+        "calls=%r fails=%r" % (_calls, _st["bo-dep"].get("fails")))
+
+    # ---- 格 7 配置读取: missing -> 300; valid -> value; bad -> named + 300
+    _bo_cfg_n = [0]
+
+    def _bo_cfg(payload):
+        _bo_cfg_n[0] += 1
+        p = os.path.join(tmp, "bo-cfg-%d.json" % _bo_cfg_n[0])
+        with open(p, "w", encoding="utf-8") as f:
+            json.dump(payload, f)
+        return p
+    _missing = wd.read_backoff_max_s(_bo_cfg({}))
+    _valid = wd.read_backoff_max_s(_bo_cfg({"watchdog_backoff_max_s": 60}))
+    _oor = wd.read_backoff_max_s(_bo_cfg({"watchdog_backoff_max_s": 999}))
+    _bad = wd.read_backoff_max_s(_bo_cfg({"watchdog_backoff_max_s": "bogus-xyz"}))
+    _nofile = wd.read_backoff_max_s(os.path.join(tmp, "no-such-bo-cfg.json"))
+    try:
+        with open(wd.LOG_PATH, encoding="utf-8") as f:
+            _named = "config out of range: watchdog_backoff_max_s" in f.read()
+    except OSError:
+        _named = False
+    rec("B-7 read_backoff_max_s: missing->300, 60->60, bad/oor->300+named",
+        _missing == 300.0 and _valid == 60.0 and _oor == 300.0
+        and _bad == 300.0 and _nofile == 300.0 and _named,
+        "missing=%r valid=%r oor=%r bad=%r nofile=%r named=%r"
+        % (_missing, _valid, _oor, _bad, _nofile, _named))
+    wd.launch_guarded = _real_launch_b
 
     print("--- watchdog log (for attribution) ---")
     for line in wdlog_text().strip().splitlines():

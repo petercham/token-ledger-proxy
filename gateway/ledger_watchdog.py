@@ -300,6 +300,45 @@ def read_fail_alarm_n(config_path):
         return DEFAULT_FAIL_ALARM_N
 
 
+# ---- relaunch backoff leg (TK-MAINT-WATCHDOG-RELAUNCH-BACKOFF-20270102-1) ----
+# 病灶＝guard_services 子进程反复秒死时看门狗按固定冷却（约 33s 节奏）连弹
+# 窗口。本腿只改拉起节奏：复用 per-service 连败计数 st["fails"]（发起重拉
+# 即计一、端口见上唯一清零），有效等待 = max(cd, min(档位, 上限))。档位表
+# 为模块常量（机械节奏，非运维策略，不外置整表）；只外置上限一枚键
+# watchdog_backoff_max_s（缺省 300＝与 _bounded 全局上界 MAX_S 对齐）。
+# backoff_max=None（直调缺省）＝不退避，backoff_delay 退化返回 cd，故既有
+# 绿册直调 guard_cycle 的位置参数格零改动保绿；只有 main() 热读传入实值
+# 后退避才生效。watchdog_backoff_max_s=1 时全档被压回 1s＝等价关闭退避。
+DEFAULT_BACKOFF_MAX_S = 300.0
+BACKOFF_TIERS_S = (30.0, 60.0, 120.0)   # fails 1/2/3 档位；>=4 封顶上限
+
+
+def backoff_delay(fails, base_cd, cap):
+    """Effective relaunch wait for this service's consecutive-failure streak.
+
+    Pure function, no side effects. cap=None short-circuits to base_cd
+    BEFORE any tier/min lookup (直调不退避支 A). fails<=0 = first attempt,
+    no markup. Otherwise tier by streak, capped, floored by base_cd.
+    """
+    if cap is None:
+        return base_cd
+    if fails <= 0:
+        return base_cd
+    tier = BACKOFF_TIERS_S[fails - 1] if fails <= 3 else cap
+    return max(base_cd, min(tier, cap))
+
+
+def read_backoff_max_s(config_path):
+    """config.json "watchdog_backoff_max_s" — bounded, hot-read, default 300."""
+    try:
+        with open(config_path, encoding="utf-8") as f:
+            cfg = json.load(f)
+        return _bounded(cfg.get("watchdog_backoff_max_s", DEFAULT_BACKOFF_MAX_S),
+                        DEFAULT_BACKOFF_MAX_S, "watchdog_backoff_max_s")
+    except (OSError, ValueError, TypeError, AttributeError):
+        return DEFAULT_BACKOFF_MAX_S
+
+
 ENGINE_DEFAULT_PORT = 8787
 DEFAULT_ENGINE_GRACE_S = 120.0
 
@@ -984,7 +1023,7 @@ def card_exclusion_block(svc, profile_map, log_fn, st, now=None):
 
 
 def guard_cycle(services, states, log_fn, cooldown, now, gens=None,
-                fail_n=DEFAULT_FAIL_ALARM_N):
+                fail_n=DEFAULT_FAIL_ALARM_N, backoff_max=None):
     """One probe/relaunch pass over all guard_services entries.
 
     rev17f rules:
@@ -1008,6 +1047,15 @@ def guard_cycle(services, states, log_fn, cooldown, now, gens=None,
     _due-throttled (GUARD_ALARM_LOG_EVERY_S). Healthy paths stay silent
     (反向不落码, LLMCOCAP precedent). The card-exclusion hold path sits
     BEFORE the counter = a deferred relaunch is not a failed relaunch.
+
+    RELAUNCH BACKOFF (TK-MAINT-WATCHDOG-RELAUNCH-BACKOFF-20270102-1):
+    `backoff_max` = watchdog_backoff_max_s cap. The cooldown judgement is
+    the single changed point: it compares against
+    backoff_delay(st["fails"], cd, backoff_max) instead of raw cd, so a
+    streak waits 30/60/120/cap seconds (floored by cd). Default None =
+    direct call, no backoff (backoff_delay degrades to cd). All guards
+    above (port-up clear, dependency-generation gate, child_alive,
+    card-exclusion hold) run BEFORE the judgement and never consume it.
     """
     if gens is None:
         gens = {}
@@ -1099,7 +1147,8 @@ def guard_cycle(services, states, log_fn, cooldown, now, gens=None,
                        "(not relaunching until it appears)"
                        % (svc["name"], tgt))
             continue
-        if st["last_launch"] is None or now - st["last_launch"] >= cd:
+        if st["last_launch"] is None or now - st["last_launch"] >= backoff_delay(
+                st.get("fails", 0), cd, backoff_max):
             # ---- LLM x D-segment same-card exclusion (TK-FEAT-LLMCOCAP-20261219-1,
             #      user L2 ruling DEC-HOST-2026-12-19-SAMEGATE-ADJ): pre-beat of
             #      the cooldown-passed block, BEFORE the GUARD DOWN line. rev-2
@@ -1580,7 +1629,8 @@ def main():
             if services:
                 guard_cycle(services, states, log_fn, cooldown,
                             time.monotonic(), port_gens,
-                            read_fail_alarm_n(args.config))
+                            read_fail_alarm_n(args.config),
+                            read_backoff_max_s(args.config))
         except Exception:
             log_fn(f"guard_services ERROR: {traceback.format_exc()}")
         cycle += 1
